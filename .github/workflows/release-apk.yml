@@ -24,11 +24,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
 
       - name: Install dependencies & verify tests/build
         run: |
-          npm ci || npm install
+          npm install
           npm run lint
           npm test
           npm run build
@@ -41,14 +40,19 @@ jobs:
 
       - name: Accept Android SDK Licenses
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
       - name: Prepare Capacitor Android Project
         run: |
           npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
-          if [ ! -f "capacitor.config.ts" ] && [ ! -f "capacitor.config.json" ]; then
-            npx cap init "NASHIRA" "id.nashira.tahlil.fsw" --web-dir dist
-          fi
+          cat << 'CAPEOF' > capacitor.config.json
+          {
+            "appId": "id.nashira.tahlil.fsw",
+            "appName": "NASHIRA",
+            "webDir": "dist"
+          }
+          CAPEOF
           rm -rf android
           npx cap add android
           npx cap sync android
