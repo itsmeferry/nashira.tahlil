@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240">
+  <defs>
+    <linearGradient id="skyMaghrib" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1D0E33" />
+      <stop offset="45%" stop-color="#742546" />
+      <stop offset="80%" stop-color="#D45736" />
+      <stop offset="100%" stop-color="#F69B49" />
+    </linearGradient>
+    <radialGradient id="sunsetGlow" cx="68%" cy="86%" r="48%">
+      <stop offset="0%" stop-color="#FFCA76" stop-opacity="0.92" />
+      <stop offset="50%" stop-color="#E25D36" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#742546" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="640" height="240" fill="url(#skyMaghrib)" />
+  <rect width="640" height="240" fill="url(#sunsetGlow)" />
+  <circle cx="436" cy="196" r="34" fill="#FFD17F" opacity="0.92" />
+  <circle cx="142" cy="44" r="1.4" fill="#FFDCD6" opacity="0.65" />
+  <circle cx="244" cy="36" r="1.2" fill="#FFDCD6" opacity="0.55" />
+  <path d="M0 194 Q170 176 340 194 T640 186 L640 240 L0 240 Z" fill="#2A0F24" opacity="0.55" />
+  <g fill="#160917">
+    <rect x="0" y="202" width="640" height="38" />
+    <rect x="404" y="96" width="16" height="110" />
+    <polygon points="402,96 412,74 422,96" />
+    <rect x="400" y="114" width="24" height="5" rx="2" />
+    <path d="M446 202 V154 C446 122 518 122 518 154 V202 Z" />
+    <path d="M482 114 V128" stroke="#160917" stroke-width="3" />
+    <circle cx="482" cy="112" r="3" />
+    <path d="M420 202 V170 C420 152 452 152 452 170 V202 Z" />
+    <path d="M512 202 V170 C512 152 544 152 544 170 V202 Z" />
+    <rect x="556" y="118" width="13" height="88" />
+    <polygon points="554,118 562.5,100 571,118" />
+  </g>
+</svg>

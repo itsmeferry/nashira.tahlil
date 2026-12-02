@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/itsmeferry/nashira.tahlil/shared/schemas/content.schema.json",
+  "title": "NASHIRA Content Record Schema",
+  "description": "Shared content record contract for mc, yasin, tahlil, and doa collections (MASTER_BUILD Section 7).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "category",
+    "sequence",
+    "title",
+    "arabic",
+    "latin",
+    "translation",
+    "audio",
+    "notes",
+    "source",
+    "validation",
+    "status",
+    "contentVersion"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(mc|yasin|tahlil|doa)_[0-9]{3,}$"
+    },
+    "category": {
+      "type": "string",
+      "enum": ["mc", "yasin", "tahlil", "doa"]
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sectionType": {
+      "type": "string",
+      "enum": ["quran", "established_prayer", "customary_local", "mc_stage"],
+      "description": "Distinguishes Quranic text and established prayers from optional local customary sections."
+    },
+    "arabic": {
+      "type": ["string", "null"]
+    },
+    "latin": {
+      "type": ["string", "null"]
+    },
+    "translation": {
+      "type": ["string", "null"]
+    },
+    "repeatCount": {
+      "type": ["integer", "null"],
+      "minimum": 1
+    },
+    "audio": {
+      "type": ["object", "null"],
+      "properties": {
+        "uri": { "type": ["string", "null"] },
+        "reciter": { "type": ["string", "null"] },
+        "license": { "type": ["string", "null"] }
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "reference", "edition"],
+      "properties": {
+        "name": { "type": ["string", "null"] },
+        "reference": { "type": ["string", "null"] },
+        "edition": { "type": ["string", "null"] }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "arabic",
+        "harakat",
+        "latin",
+        "translation",
+        "sequence",
+        "reviewer",
+        "reviewedAt"
+      ],
+      "properties": {
+        "arabic": { "type": "string", "enum": ["pending", "verified", "not_applicable"] },
+        "harakat": { "type": "string", "enum": ["pending", "verified", "not_applicable"] },
+        "latin": { "type": "string", "enum": ["pending", "verified", "not_applicable"] },
+        "translation": { "type": "string", "enum": ["pending", "verified", "not_applicable"] },
+        "sequence": { "type": "string", "enum": ["pending", "verified"] },
+        "reviewer": { "type": ["string", "null"] },
+        "reviewedAt": { "type": ["string", "null"] }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "review_required", "approved", "published", "superseded"]
+    },
+    "contentVersion": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

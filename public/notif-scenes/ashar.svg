@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240">
+  <defs>
+    <linearGradient id="skyAshar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3F3268" />
+      <stop offset="46%" stop-color="#9B5B5E" />
+      <stop offset="82%" stop-color="#E39754" />
+      <stop offset="100%" stop-color="#FAD07A" />
+    </linearGradient>
+    <radialGradient id="goldenSun" cx="76%" cy="62%" r="44%">
+      <stop offset="0%" stop-color="#FFEBA6" stop-opacity="0.9" />
+      <stop offset="45%" stop-color="#F0A554" stop-opacity="0.4" />
+      <stop offset="100%" stop-color="#9B5B5E" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="640" height="240" fill="url(#skyAshar)" />
+  <rect width="640" height="240" fill="url(#goldenSun)" />
+  <circle cx="490" cy="144" r="28" fill="#FFE7A0" opacity="0.92" />
+  <path d="M0 194 Q170 176 350 192 T640 186 L640 240 L0 240 Z" fill="#3D2234" opacity="0.45" />
+  <g fill="#261322">
+    <rect x="0" y="202" width="640" height="38" />
+    <rect x="404" y="96" width="16" height="110" />
+    <polygon points="402,96 412,74 422,96" />
+    <rect x="400" y="114" width="24" height="5" rx="2" />
+    <path d="M446 202 V154 C446 122 518 122 518 154 V202 Z" />
+    <path d="M482 114 V128" stroke="#261322" stroke-width="3" />
+    <circle cx="482" cy="112" r="3" />
+    <path d="M420 202 V170 C420 152 452 152 452 170 V202 Z" />
+    <path d="M512 202 V170 C512 152 544 152 544 170 V202 Z" />
+    <rect x="556" y="118" width="13" height="88" />
+    <polygon points="554,118 562.5,100 571,118" />
+  </g>
+</svg>

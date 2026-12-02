@@ -1,0 +1,272 @@
+import { CheckCircle2, Download, ExternalLink, RefreshCw, Sparkles, X } from 'lucide-react';
+import { NASHIRA_VERSION } from '../../shared/domain/models';
+import {
+  formatBytesMb,
+  formatTransferSpeed,
+  triggerApkInstall,
+  type ApkCheckResult,
+  type ApkDownloadProgress,
+} from '../services/apkUpdateService';
+
+interface ApkUpdateModalProps {
+  open: boolean;
+  onClose: () => void;
+  checkResult: ApkCheckResult;
+  checking: boolean;
+  downloadProgress: ApkDownloadProgress;
+  onCheckAgain: () => void;
+  onStartDownload: () => void;
+  onCancelDownload: () => void;
+}
+
+export function ApkUpdateModal({
+  open,
+  onClose,
+  checkResult,
+  checking,
+  downloadProgress,
+  onCheckAgain,
+  onStartDownload,
+  onCancelDownload,
+}: ApkUpdateModalProps) {
+  if (!open) return null;
+
+  const release = checkResult.release;
+  const isUpdateAvailable = checkResult.status === 'update-available' && Boolean(release);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Pembaruan Aplikasi NASHIRA"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+      style={{ backgroundColor: 'rgba(0,0,0,0.56)' }}
+      onClick={onClose}
+    >
+      <div
+        className="w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] border overflow-hidden"
+        style={{
+          backgroundColor: 'var(--nashira-surface)',
+          borderColor: 'var(--nashira-outline)',
+          boxShadow: 'var(--nashira-elevation-3)',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div
+          className="px-5 py-4 border-b flex items-center justify-between gap-3"
+          style={{ borderColor: 'var(--nashira-outline)' }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: 'var(--nashira-primary-container)',
+                color: 'var(--nashira-on-primary-container)',
+              }}
+            >
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold truncate">
+                {isUpdateAvailable ? `Pembaruan v${release?.version} Tersedia` : 'Pembaruan Aplikasi APK'}
+              </h2>
+              <p className="text-xs truncate tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
+                Versi terpasang: v{NASHIRA_VERSION}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup popup pembaruan"
+            className="min-h-[38px] min-w-[38px] rounded-2xl flex items-center justify-center cursor-pointer"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container)',
+              color: 'var(--nashira-text)',
+            }}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4">
+          {isUpdateAvailable && release ? (
+            <>
+              <div
+                className="rounded-2xl border p-4 space-y-2"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                    {release.title}
+                  </span>
+                  <span className="tabular-nums font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {release.apkSizeBytes > 0 ? formatBytesMb(release.apkSizeBytes) : 'APK Android'}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {release.releaseNotes}
+                </p>
+              </div>
+
+              {/* Real Progress Bar */}
+              {(downloadProgress.phase === 'downloading' || downloadProgress.phase === 'ready') && (
+                <div
+                  className="rounded-2xl border p-4 space-y-2.5"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary-container)',
+                    borderColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary-container)',
+                  }}
+                >
+                  <div className="flex items-center justify-between text-xs font-bold tabular-nums">
+                    <span>
+                      {downloadProgress.phase === 'ready'
+                        ? 'Unduhan Selesai — Siap Dipasang'
+                        : 'Mengunduh Paket APK…'}
+                    </span>
+                    <span>{downloadProgress.percent}%</span>
+                  </div>
+
+                  <div
+                    className="h-2.5 w-full rounded-full overflow-hidden"
+                    style={{ backgroundColor: 'rgba(255,255,255,0.35)' }}
+                  >
+                    <div
+                      className="h-full rounded-full transition-all duration-150"
+                      style={{
+                        width: `${downloadProgress.percent}%`,
+                        backgroundColor: 'var(--nashira-primary)',
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] tabular-nums opacity-90">
+                    <span>
+                      {formatBytesMb(downloadProgress.downloadedBytes)} /{' '}
+                      {formatBytesMb(downloadProgress.totalBytes)}
+                    </span>
+                    <span>{formatTransferSpeed(downloadProgress.speedBps)}</span>
+                  </div>
+                </div>
+              )}
+
+              {downloadProgress.phase === 'error' && (
+                <div
+                  className="rounded-2xl border p-3.5 text-xs space-y-2"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface-container)',
+                    borderColor: 'var(--nashira-primary)',
+                  }}
+                >
+                  <p style={{ color: 'var(--nashira-text-muted)' }}>{downloadProgress.errorMessage}</p>
+                  <a
+                    href={release.apkDownloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-semibold underline"
+                    style={{ color: 'var(--nashira-primary)' }}
+                  >
+                    <span>Unduh APK Langsung via Browser</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                {downloadProgress.phase === 'downloading' ? (
+                  <button
+                    type="button"
+                    onClick={onCancelDownload}
+                    className="w-full min-h-[46px] px-5 rounded-2xl border text-xs font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--nashira-surface-container)',
+                      borderColor: 'var(--nashira-outline)',
+                    }}
+                  >
+                    Batalkan Unduhan
+                  </button>
+                ) : downloadProgress.phase === 'ready' && downloadProgress.downloadedObjectUrl ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerApkInstall(
+                        downloadProgress.downloadedObjectUrl!,
+                        downloadProgress.filename || release.apkName
+                      )
+                    }
+                    className="w-full min-h-[46px] px-5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary)',
+                      color: 'var(--nashira-on-primary)',
+                    }}
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Buka &amp; Pasang APK ({release.apkName})</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onStartDownload}
+                    className="w-full min-h-[46px] px-5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary)',
+                      color: 'var(--nashira-on-primary)',
+                    }}
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Unduh &amp; Pasang Sekarang</span>
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="space-y-4">
+              <div
+                className="rounded-2xl border p-4 text-xs leading-relaxed space-y-1.5"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                  color: 'var(--nashira-text-muted)',
+                }}
+              >
+                <div className="font-semibold text-sm" style={{ color: 'var(--nashira-text)' }}>
+                  {checkResult.status === 'offline'
+                    ? 'Perangkat Sedang Luring'
+                    : checkResult.status === 'no-release'
+                      ? 'Belum Ada Rilis APK Lebih Baru'
+                      : checkResult.status === 'error'
+                        ? 'Pemeriksaan Pembaruan Tertunda'
+                        : 'Aplikasi NASHIRA Sudah Versi Terbaru'}
+                </div>
+                <p>
+                  {checkResult.errorMessage ||
+                    `Saat ini Anda menggunakan NASHIRA v${NASHIRA_VERSION}. Rilis resmi dipantau dari repositori GitHub itsmeferry/nashira.tahlil.`}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={checking}
+                onClick={onCheckAgain}
+                className="w-full min-h-[46px] px-5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                style={{
+                  backgroundColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary)',
+                }}
+              >
+                <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
+                <span>{checking ? 'Memeriksa GitHub Releases…' : 'Cek Pembaruan Sekarang'}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

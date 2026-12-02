@@ -1,0 +1,354 @@
+import { NASHIRA_VERSION } from '../../shared/domain/models';
+
+export const GITHUB_RELEASES_LATEST_URL =
+  'https://api.github.com/repos/itsmeferry/nashira.tahlil/releases/latest';
+
+export const APK_UPDATE_CACHE_KEY = 'nashira_apk_update_check_v1';
+
+export interface ApkReleaseInfo {
+  version: string;
+  tagName: string;
+  title: string;
+  releaseNotes: string;
+  publishedAt: string;
+  htmlUrl: string;
+  apkName: string;
+  apkDownloadUrl: string;
+  apkSizeBytes: number;
+}
+
+export type ApkUpdateStatus =
+  | 'idle'
+  | 'update-available'
+  | 'up-to-date'
+  | 'no-release'
+  | 'offline'
+  | 'error';
+
+export interface ApkCheckResult {
+  status: ApkUpdateStatus;
+  release: ApkReleaseInfo | null;
+  checkedAt: string;
+  errorMessage?: string;
+}
+
+export interface ApkDownloadProgress {
+  phase: 'idle' | 'downloading' | 'ready' | 'error';
+  percent: number;
+  downloadedBytes: number;
+  totalBytes: number;
+  speedBps: number;
+  installMode?: 'native-bridge' | 'browser-download';
+  downloadedObjectUrl?: string;
+  filename?: string;
+  errorMessage?: string;
+}
+
+interface ParsedVersion {
+  major: number;
+  minor: number;
+  patch: number;
+  isPrerelease: boolean;
+  prereleaseNum: number;
+}
+
+export function normalizeVersionTag(raw: string): string {
+  return raw.trim().replace(/^v/i, '');
+}
+
+export function parseAppVersion(raw: string): ParsedVersion {
+  const clean = normalizeVersionTag(raw);
+  const [corePart, prePart] = clean.split('-', 2);
+  const [maj = '0', min = '0', pat = '0'] = corePart.split('.');
+  const preDigits = prePart?.match(/\d+/)?.[0];
+  return {
+    major: Number.parseInt(maj, 10) || 0,
+    minor: Number.parseInt(min, 10) || 0,
+    patch: Number.parseInt(pat, 10) || 0,
+    isPrerelease: Boolean(prePart),
+    prereleaseNum: preDigits ? Number.parseInt(preDigits, 10) : prePart ? 1 : 0,
+  };
+}
+
+/**
+ * Returns 1 if `candidateVersion` is newer than `installedVersion`,
+ * 0 if equal, and -1 if older.
+ */
+export function compareAppVersions(installedVersion: string, candidateVersion: string): -1 | 0 | 1 {
+  const a = parseAppVersion(installedVersion);
+  const b = parseAppVersion(candidateVersion);
+
+  if (b.major !== a.major) return b.major > a.major ? 1 : -1;
+  if (b.minor !== a.minor) return b.minor > a.minor ? 1 : -1;
+  if (b.patch !== a.patch) return b.patch > a.patch ? 1 : -1;
+
+  if (a.isPrerelease && !b.isPrerelease) return 1;
+  if (!a.isPrerelease && b.isPrerelease) return -1;
+  if (a.isPrerelease && b.isPrerelease) {
+    if (b.prereleaseNum !== a.prereleaseNum) return b.prereleaseNum > a.prereleaseNum ? 1 : -1;
+  }
+
+  const normA = normalizeVersionTag(installedVersion).toLowerCase();
+  const normB = normalizeVersionTag(candidateVersion).toLowerCase();
+  if (normA === normB) return 0;
+  return normB > normA ? 1 : -1;
+}
+
+export function formatBytesMb(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0.0 MB';
+  const mb = bytes / (1024 * 1024);
+  if (mb >= 0.1) return `${mb.toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+export function formatTransferSpeed(bytesPerSecond: number): string {
+  if (!Number.isFinite(bytesPerSecond) || bytesPerSecond <= 0) return '—';
+  if (bytesPerSecond >= 1024 * 1024) {
+    return `${(bytesPerSecond / (1024 * 1024)).toFixed(1)} MB/s`;
+  }
+  return `${Math.max(1, Math.round(bytesPerSecond / 1024))} KB/s`;
+}
+
+export function loadCachedApkCheck(): ApkCheckResult | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(APK_UPDATE_CACHE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as ApkCheckResult;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedApkCheck(result: ApkCheckResult): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(APK_UPDATE_CACHE_KEY, JSON.stringify(result));
+  } catch {
+    // Ignore storage quota
+  }
+}
+
+export async function checkForLatestApkRelease(
+  installedVersion: string = NASHIRA_VERSION
+): Promise<ApkCheckResult> {
+  const checkedAt = new Date().toISOString();
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    const res: ApkCheckResult = {
+      status: 'offline',
+      release: null,
+      checkedAt,
+      errorMessage: 'Perangkat sedang luring. Cek pembaruan membutuhkan koneksi internet.',
+    };
+    saveCachedApkCheck(res);
+    return res;
+  }
+
+  try {
+    const response = await fetch(GITHUB_RELEASES_LATEST_URL, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+      },
+      cache: 'no-store',
+    });
+
+    if (response.status === 404) {
+      const res: ApkCheckResult = {
+        status: 'no-release',
+        release: null,
+        checkedAt,
+      };
+      saveCachedApkCheck(res);
+      return res;
+    }
+
+    if (!response.ok) {
+      const res: ApkCheckResult = {
+        status: 'error',
+        release: null,
+        checkedAt,
+        errorMessage: `GitHub Releases mengembalikan status ${response.status}.`,
+      };
+      saveCachedApkCheck(res);
+      return res;
+    }
+
+    const data = (await response.json()) as {
+      tag_name?: string;
+      name?: string;
+      body?: string;
+      published_at?: string;
+      html_url?: string;
+      assets?: Array<{
+        name?: string;
+        browser_download_url?: string;
+        size?: number;
+      }>;
+    };
+
+    const tagName = data.tag_name ?? '';
+    const version = normalizeVersionTag(tagName);
+    const apkAsset = (data.assets ?? []).find((a) =>
+      (a.name ?? '').toLowerCase().endsWith('.apk')
+    );
+
+    if (!version || !apkAsset?.browser_download_url) {
+      const res: ApkCheckResult = {
+        status: 'up-to-date',
+        release: null,
+        checkedAt,
+      };
+      saveCachedApkCheck(res);
+      return res;
+    }
+
+    const release: ApkReleaseInfo = {
+      version,
+      tagName,
+      title: data.name || `NASHIRA ${tagName}`,
+      releaseNotes:
+        data.body?.trim() ||
+        'Peningkatan stabilitas, penyempurnaan tema Android 17 Material You, dan pembaruan jadwal.',
+      publishedAt: data.published_at ?? checkedAt,
+      htmlUrl: data.html_url ?? 'https://github.com/itsmeferry/nashira.tahlil/releases',
+      apkName: apkAsset.name || `nashira-${version}.apk`,
+      apkDownloadUrl: apkAsset.browser_download_url,
+      apkSizeBytes: apkAsset.size ?? 0,
+    };
+
+    const isNewer = compareAppVersions(installedVersion, version) === 1;
+    const res: ApkCheckResult = {
+      status: isNewer ? 'update-available' : 'up-to-date',
+      release,
+      checkedAt,
+    };
+    saveCachedApkCheck(res);
+    return res;
+  } catch (err) {
+    const res: ApkCheckResult = {
+      status: 'error',
+      release: null,
+      checkedAt,
+      errorMessage:
+        err instanceof Error
+          ? err.message
+          : 'Tidak dapat terhubung ke GitHub Releases saat ini.',
+    };
+    saveCachedApkCheck(res);
+    return res;
+  }
+}
+
+export async function downloadApkWithProgress(
+  downloadUrl: string,
+  fallbackTotalBytes: number,
+  filename: string,
+  onProgress: (progress: ApkDownloadProgress) => void,
+  signal?: AbortSignal
+): Promise<{ blob: Blob; objectUrl: string; filename: string }> {
+  const response = await fetch(downloadUrl, { signal });
+  if (!response.ok) {
+    throw new Error(`Gagal mengunduh berkas APK (HTTP ${response.status}).`);
+  }
+
+  const headerLen = Number(response.headers.get('Content-Length') ?? 0);
+  const totalBytes = headerLen > 0 ? headerLen : Math.max(0, fallbackTotalBytes);
+
+  if (!response.body) {
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    onProgress({
+      phase: 'ready',
+      percent: 100,
+      downloadedBytes: blob.size,
+      totalBytes: blob.size,
+      speedBps: 0,
+      downloadedObjectUrl: objectUrl,
+      filename,
+    });
+    return { blob, objectUrl, filename };
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let downloadedBytes = 0;
+  const startedAt = performance.now();
+  let lastReportAt = startedAt;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) {
+      chunks.push(value);
+      downloadedBytes += value.byteLength;
+      const now = performance.now();
+      if (now - lastReportAt >= 120) {
+        const elapsedSec = Math.max(0.1, (now - startedAt) / 1000);
+        const speedBps = downloadedBytes / elapsedSec;
+        const percent =
+          totalBytes > 0 ? Math.min(99, Math.round((downloadedBytes / totalBytes) * 100)) : 50;
+        onProgress({
+          phase: 'downloading',
+          percent,
+          downloadedBytes,
+          totalBytes: totalBytes || downloadedBytes,
+          speedBps,
+          filename,
+        });
+        lastReportAt = now;
+      }
+    }
+  }
+
+  const blob = new Blob(chunks as BlobPart[], {
+    type: 'application/vnd.android.package-archive',
+  });
+  const objectUrl = URL.createObjectURL(blob);
+  const elapsedSec = Math.max(0.1, (performance.now() - startedAt) / 1000);
+
+  onProgress({
+    phase: 'ready',
+    percent: 100,
+    downloadedBytes: blob.size,
+    totalBytes: totalBytes || blob.size,
+    speedBps: blob.size / elapsedSec,
+    downloadedObjectUrl: objectUrl,
+    filename,
+  });
+
+  return { blob, objectUrl, filename };
+}
+
+export function triggerApkInstall(
+  objectUrlOrDirectUrl: string,
+  filename: string
+): 'native-bridge' | 'browser-download' {
+  if (typeof window !== 'undefined') {
+    const win = window as unknown as {
+      NashiraAndroidUpdater?: { installApk?: (url: string, name: string) => void };
+      AndroidBridge?: { installApk?: (url: string, name: string) => void };
+    };
+    const bridge = win.NashiraAndroidUpdater ?? win.AndroidBridge;
+    if (bridge?.installApk) {
+      try {
+        bridge.installApk(objectUrlOrDirectUrl, filename);
+        return 'native-bridge';
+      } catch {
+        // Fallback to browser APK download below
+      }
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    const a = document.createElement('a');
+    a.href = objectUrlOrDirectUrl;
+    a.download = filename;
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  return 'browser-download';
+}

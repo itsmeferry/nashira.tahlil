@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/itsmeferry/nashira.tahlil/shared/schemas/domain.schema.json",
+  "title": "NASHIRA Shared Domain & Backup Schema",
+  "description": "Cross-platform schema for officers, schedules, per-role rotation queues, activity history, reading progress, bookmarks, preferences, and versioned backups.",
+  "$comment": "OPEN-004 remains PENDING: assignments currently stores single slot per role (AssignmentSlot | null). Supporting multiple officers per role later will require schemaVersion 2 migration to AssignmentSlot[].",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "appId",
+    "exportedAt",
+    "onboardingCompleted",
+    "officers",
+    "schedules",
+    "rotationQueues",
+    "activityHistory",
+    "lastReadingPosition",
+    "readingProgress",
+    "bookmarks",
+    "preferences"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "appId": { "type": "string", "const": "id.nashira.tahlil.fsw" },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "onboardingCompleted": { "type": "boolean" },
+    "officers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "displayName", "eligibleRoles", "isActive", "createdAt"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "displayName": { "type": "string", "minLength": 1 },
+          "eligibleRoles": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["mc", "yasin", "tahlil", "doa"] }
+          },
+          "isActive": { "type": "boolean" },
+          "notes": { "type": "string" },
+          "createdAt": { "type": "string" }
+        }
+      }
+    },
+    "schedules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "dateISO", "timeLocal", "location", "notes", "status", "assignments"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "dateISO": { "type": "string" },
+          "timeLocal": { "type": "string" },
+          "location": { "type": "string" },
+          "notes": { "type": "string" },
+          "status": { "type": "string", "enum": ["scheduled", "completed", "cancelled"] },
+          "assignments": { "$ref": "#/$defs/scheduleAssignments" }
+        }
+      }
+    },
+    "rotationQueues": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mc", "yasin", "tahlil", "doa"],
+      "properties": {
+        "mc": { "$ref": "#/$defs/roleQueue" },
+        "yasin": { "$ref": "#/$defs/roleQueue" },
+        "tahlil": { "$ref": "#/$defs/roleQueue" },
+        "doa": { "$ref": "#/$defs/roleQueue" }
+      }
+    },
+    "activityHistory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "scheduleId",
+          "title",
+          "dateISO",
+          "timeLocal",
+          "location",
+          "status",
+          "completedAt",
+          "actualRunNotes",
+          "assignmentsSnapshot"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "scheduleId": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "dateISO": { "type": "string" },
+          "timeLocal": { "type": "string" },
+          "location": { "type": "string" },
+          "status": { "type": "string", "enum": ["completed", "cancelled"] },
+          "completedAt": { "type": ["string", "null"] },
+          "actualRunNotes": { "type": "string" },
+          "assignmentsSnapshot": { "$ref": "#/$defs/scheduleAssignments" }
+        }
+      }
+    },
+    "lastReadingPosition": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["category", "contentId", "sequence", "updatedAt"],
+      "properties": {
+        "category": { "type": "string", "enum": ["mc", "yasin", "tahlil", "doa"] },
+        "contentId": { "type": "string", "minLength": 1 },
+        "sequence": { "type": "integer", "minimum": 1 },
+        "updatedAt": { "type": "string" }
+      }
+    },
+    "readingProgress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mc", "yasin", "tahlil", "doa"],
+      "properties": {
+        "mc": { "$ref": "#/$defs/categoryProgress" },
+        "yasin": { "$ref": "#/$defs/categoryProgress" },
+        "tahlil": { "$ref": "#/$defs/categoryProgress" },
+        "doa": { "$ref": "#/$defs/categoryProgress" }
+      }
+    },
+    "bookmarks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "category", "contentId", "title", "savedAt"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "category": { "type": "string", "enum": ["mc", "yasin", "tahlil", "doa"] },
+          "contentId": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "savedAt": { "type": "string" }
+        }
+      }
+    },
+    "preferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["palette", "themeMode", "dynamicColor", "reading"],
+      "properties": {
+        "palette": {
+          "type": "string",
+          "enum": [
+            "nashira-green",
+            "mint-lavender",
+            "samudra-blue",
+            "lavender-violet",
+            "lime-citrus",
+            "krem-hangat",
+            "terracotta-coral",
+            "rose-quartz",
+            "slate-monochrome"
+          ]
+        },
+        "themeMode": { "type": "string", "enum": ["light", "dark", "system"] },
+        "dynamicColor": { "type": "boolean" },
+        "reading": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "showArabic",
+            "showLatin",
+            "showTranslation",
+            "arabicScale",
+            "latinScale",
+            "translationScale"
+          ],
+          "properties": {
+            "showArabic": { "type": "boolean" },
+            "showLatin": { "type": "boolean" },
+            "showTranslation": { "type": "boolean" },
+            "arabicScale": { "type": "number", "minimum": 0.75, "maximum": 2.0 },
+            "latinScale": { "type": "number", "minimum": 0.75, "maximum": 2.0 },
+            "translationScale": { "type": "number", "minimum": 0.75, "maximum": 2.0 },
+            "audioSpeed": { "type": "number", "minimum": 0.5, "maximum": 2.0 },
+            "scrollSpeed": { "type": "number", "minimum": 0.5, "maximum": 2.0 },
+            "autoFollow": { "type": "boolean" },
+            "autoScrollEnabled": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "scheduleAssignments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mc", "yasin", "tahlil", "doa"],
+      "properties": {
+        "mc": { "$ref": "#/$defs/assignmentSlot" },
+        "yasin": { "$ref": "#/$defs/assignmentSlot" },
+        "tahlil": { "$ref": "#/$defs/assignmentSlot" },
+        "doa": { "$ref": "#/$defs/assignmentSlot" }
+      }
+    },
+    "assignmentSlot": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["officerId", "officerNameSnapshot", "mode", "overrideReason"],
+      "properties": {
+        "officerId": { "type": "string", "minLength": 1 },
+        "officerNameSnapshot": { "type": "string", "minLength": 1 },
+        "mode": { "type": "string", "enum": ["auto", "manual", "override"] },
+        "overrideReason": { "type": ["string", "null"] }
+      }
+    },
+    "roleQueue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "orderedOfficerIds", "nextIndex"],
+      "properties": {
+        "role": { "type": "string", "enum": ["mc", "yasin", "tahlil", "doa"] },
+        "orderedOfficerIds": { "type": "array", "items": { "type": "string" } },
+        "nextIndex": { "type": "integer", "minimum": 0 },
+        "skippedOfficerIds": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "categoryProgress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["completedCount", "totalCount", "lastContentId", "updatedAt"],
+      "properties": {
+        "completedCount": { "type": "integer", "minimum": 0 },
+        "totalCount": { "type": "integer", "minimum": 0 },
+        "lastContentId": { "type": ["string", "null"] },
+        "updatedAt": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

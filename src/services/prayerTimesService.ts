@@ -1,0 +1,461 @@
+import {
+  CalculationMethod,
+  CalculationParameters,
+  Coordinates,
+  Madhab,
+  PrayerTimes,
+} from 'adhan';
+import {
+  DEFAULT_INDONESIA_REGION,
+  INDONESIA_REGIONS,
+  type IndonesiaRegion,
+  type IndonesiaTimezone,
+} from '../data/indonesiaRegions';
+
+export type PrayerKey = 'subuh' | 'dzuhur' | 'ashar' | 'maghrib' | 'isya';
+
+export const PRAYER_LABELS: Record<PrayerKey, string> = {
+  subuh: 'Subuh',
+  dzuhur: 'Dzuhur',
+  ashar: 'Ashar',
+  maghrib: 'Maghrib',
+  isya: 'Isya',
+};
+
+export const PRAYER_ORDER: PrayerKey[] = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+
+export interface RegionSelection {
+  mode: 'gps' | 'manual';
+  region: IndonesiaRegion;
+  coordinates: {
+    latitude: number;
+    longitude: number;
+  };
+  distanceKm?: number;
+  gpsMatchedOutsideIndonesia?: boolean;
+  updatedAt: string;
+}
+
+export type AdzanToneId = 'makkah' | 'madinah' | 'mishary';
+
+export interface AdzanToneOption {
+  id: AdzanToneId;
+  label: string;
+  muadzin: string;
+  audioUrl: string;
+}
+
+export const ADZAN_TONE_OPTIONS: AdzanToneOption[] = [
+  {
+    id: 'makkah',
+    label: 'Adzan Makkah',
+    muadzin: 'Masjidil Haram',
+    audioUrl: 'https://www.islamcan.com/audio/adhan/azan1.mp3',
+  },
+  {
+    id: 'madinah',
+    label: 'Adzan Madinah',
+    muadzin: 'Masjid Nabawi',
+    audioUrl: 'https://www.islamcan.com/audio/adhan/azan2.mp3',
+  },
+  {
+    id: 'mishary',
+    label: 'Adzan Mishary',
+    muadzin: 'Syekh Mishary Rashid',
+    audioUrl: 'https://www.islamcan.com/audio/adhan/azan3.mp3',
+  },
+];
+
+export interface PrayerReminderSettings {
+  masterEnabled: boolean;
+  enabled: Record<PrayerKey, boolean>;
+  leadMinutes: 0 | 5 | 10;
+  adzanEnabled: boolean;
+  adzanTone: AdzanToneId;
+  soundEnabled: boolean;
+  vibrateEnabled: boolean;
+}
+
+export interface PrayerSlot {
+  key: PrayerKey;
+  label: string;
+  timeFormatted: string;
+  timestampMs: number;
+  isNext: boolean;
+}
+
+export interface ComputedPrayerSchedule {
+  imsakFormatted: string;
+  terbitFormatted: string;
+  imsakTimestampMs: number;
+  terbitTimestampMs: number;
+  slots: PrayerSlot[];
+  nextPrayerKey: PrayerKey;
+  nextPrayerLabel: string;
+  nextPrayerTimeFormatted: string;
+  nextPrayerTimestampMs: number;
+  prevBoundaryMs: number;
+  isTomorrowNextPrayer: boolean;
+  countdownText: string;
+  countdownShortText: string;
+  progressPercent: number;
+  localClockFormatted: string;
+  localDateFormatted: string;
+}
+
+export const REGION_STORAGE_KEY = 'nashira_prayer_region_v1';
+export const REMINDER_STORAGE_KEY = 'nashira_prayer_reminders_v2';
+
+export const DEFAULT_REMINDER_SETTINGS: PrayerReminderSettings = {
+  masterEnabled: true,
+  enabled: {
+    subuh: true,
+    dzuhur: true,
+    ashar: true,
+    maghrib: true,
+    isya: true,
+  },
+  leadMinutes: 0,
+  adzanEnabled: true,
+  adzanTone: 'makkah',
+  soundEnabled: false,
+  vibrateEnabled: false,
+};
+
+export function createDefaultRegionSelection(): RegionSelection {
+  return {
+    mode: 'manual',
+    region: DEFAULT_INDONESIA_REGION,
+    coordinates: {
+      latitude: DEFAULT_INDONESIA_REGION.latitude,
+      longitude: DEFAULT_INDONESIA_REGION.longitude,
+    },
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function loadSavedRegionSelection(): RegionSelection {
+  if (typeof window === 'undefined') return createDefaultRegionSelection();
+  try {
+    const raw = window.localStorage.getItem(REGION_STORAGE_KEY);
+    if (!raw) return createDefaultRegionSelection();
+    const parsed = JSON.parse(raw) as Partial<RegionSelection>;
+    if (
+      parsed &&
+      parsed.region &&
+      typeof parsed.region.id === 'string' &&
+      parsed.coordinates &&
+      typeof parsed.coordinates.latitude === 'number' &&
+      typeof parsed.coordinates.longitude === 'number'
+    ) {
+      const matched =
+        INDONESIA_REGIONS.find((r) => r.id === parsed.region?.id) ?? parsed.region;
+      return {
+        mode: parsed.mode === 'gps' ? 'gps' : 'manual',
+        region: matched,
+        coordinates: parsed.coordinates,
+        distanceKm: parsed.distanceKm,
+        gpsMatchedOutsideIndonesia: parsed.gpsMatchedOutsideIndonesia,
+        updatedAt: parsed.updatedAt ?? new Date().toISOString(),
+      };
+    }
+  } catch {
+    // Ignore invalid storage payload
+  }
+  return createDefaultRegionSelection();
+}
+
+export function saveRegionSelection(selection: RegionSelection): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(REGION_STORAGE_KEY, JSON.stringify(selection));
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+export function loadSavedReminderSettings(): PrayerReminderSettings {
+  if (typeof window === 'undefined') return DEFAULT_REMINDER_SETTINGS;
+  try {
+    const raw = window.localStorage.getItem(REMINDER_STORAGE_KEY);
+    if (!raw) return DEFAULT_REMINDER_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<PrayerReminderSettings>;
+    const validTone: AdzanToneId =
+      parsed.adzanTone === 'madinah' || parsed.adzanTone === 'mishary' ? parsed.adzanTone : 'makkah';
+    return {
+      masterEnabled: parsed.masterEnabled ?? true,
+      enabled: {
+        subuh: parsed.enabled?.subuh ?? true,
+        dzuhur: parsed.enabled?.dzuhur ?? true,
+        ashar: parsed.enabled?.ashar ?? true,
+        maghrib: parsed.enabled?.maghrib ?? true,
+        isya: parsed.enabled?.isya ?? true,
+      },
+      leadMinutes:
+        parsed.leadMinutes === 5 || parsed.leadMinutes === 10 ? parsed.leadMinutes : 0,
+      adzanEnabled: parsed.adzanEnabled ?? true,
+      adzanTone: validTone,
+      soundEnabled: parsed.soundEnabled ?? false,
+      vibrateEnabled: parsed.vibrateEnabled ?? false,
+    };
+  } catch {
+    return DEFAULT_REMINDER_SETTINGS;
+  }
+}
+
+export function saveReminderSettings(settings: PrayerReminderSettings): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(REMINDER_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+/**
+ * Standar Kemenag RI:
+ * - Sudut Subuh: 20°
+ * - Sudut Isya: 18°
+ * - Mazhab Ashar: Syafi'i (standar 1× bayangan)
+ * - Ihtiyati: +2 menit untuk 5 waktu fardhu
+ */
+export function createKemenagCalculationParameters(): CalculationParameters {
+  const params = CalculationMethod.Singapore();
+  params.fajrAngle = 20;
+  params.ishaAngle = 18;
+  params.madhab = Madhab.Shafi;
+  params.adjustments = {
+    fajr: 2,
+    sunrise: 0,
+    dhuhr: 2,
+    asr: 2,
+    maghrib: 2,
+    isha: 2,
+  };
+  return params;
+}
+
+function getTimezoneUtcOffsetHours(tz: IndonesiaTimezone): 7 | 8 | 9 {
+  if (tz === 'WITA') return 8;
+  if (tz === 'WIT') return 9;
+  return 7;
+}
+
+export function getTimezoneIanaName(
+  tz: IndonesiaTimezone
+): 'Asia/Jakarta' | 'Asia/Makassar' | 'Asia/Jayapura' {
+  if (tz === 'WITA') return 'Asia/Makassar';
+  if (tz === 'WIT') return 'Asia/Jayapura';
+  return 'Asia/Jakarta';
+}
+
+/**
+ * Extract Y-M-D calendar components in the target Indonesian timezone (WIB/WITA/WIT)
+ * independent of the host browser's local timezone.
+ */
+export function getZoneCalendarParts(
+  nowDate: Date,
+  timezone: IndonesiaTimezone
+): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
+  const offsetMs = getTimezoneUtcOffsetHours(timezone) * 60 * 60 * 1000;
+  const shifted = new Date(nowDate.getTime() + offsetMs);
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+    hour: shifted.getUTCHours(),
+    minute: shifted.getUTCMinutes(),
+    second: shifted.getUTCSeconds(),
+  };
+}
+
+export function formatTimeInIndonesianZone(date: Date, timezone: IndonesiaTimezone): string {
+  const offsetMs = getTimezoneUtcOffsetHours(timezone) * 60 * 60 * 1000;
+  const shifted = new Date(date.getTime() + offsetMs);
+  const hh = String(shifted.getUTCHours()).padStart(2, '0');
+  const mm = String(shifted.getUTCMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+export function formatClockWithSecondsInZone(date: Date, timezone: IndonesiaTimezone): string {
+  const offsetMs = getTimezoneUtcOffsetHours(timezone) * 60 * 60 * 1000;
+  const shifted = new Date(date.getTime() + offsetMs);
+  const hh = String(shifted.getUTCHours()).padStart(2, '0');
+  const mm = String(shifted.getUTCMinutes()).padStart(2, '0');
+  const ss = String(shifted.getUTCSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+export function formatCountdownIndonesian(remainingMs: number): {
+  full: string;
+  short: string;
+} {
+  const safeSeconds = Math.max(0, Math.floor(remainingMs / 1000));
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
+  const seconds = safeSeconds % 60;
+
+  if (hours > 0) {
+    return {
+      full: `${hours} jam ${minutes} menit ${seconds} detik`,
+      short: `${hours} j ${minutes} m ${String(seconds).padStart(2, '0')} d`,
+    };
+  }
+  if (minutes > 0) {
+    return {
+      full: `${minutes} menit ${seconds} detik`,
+      short: `${minutes} m ${String(seconds).padStart(2, '0')} d`,
+    };
+  }
+  return {
+    full: `${seconds} detik`,
+    short: `${seconds} detik`,
+  };
+}
+
+export function formatLocalizedCountdown(
+  remainingMs: number,
+  options: {
+    hourUnit: string;
+    minUnit: string;
+    secUnit: string;
+    suffix?: string;
+  }
+): string {
+  const safeSeconds = Math.max(0, Math.floor(remainingMs / 1000));
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
+  const seconds = safeSeconds % 60;
+  const parts: string[] = [];
+  if (hours > 0) {
+    parts.push(`${hours} ${options.hourUnit}`);
+  }
+  if (hours > 0 || minutes > 0) {
+    parts.push(`${minutes} ${options.minUnit}`);
+  }
+  parts.push(`${String(seconds).padStart(2, '0')} ${options.secUnit}`);
+  const core = parts.join(' ');
+  return options.suffix ? `${core} ${options.suffix}` : core;
+}
+
+function buildAdhanDateForParts(year: number, month: number, day: number): Date {
+  // Adhan internally reads date.getFullYear(), getMonth(), getDate().
+  // Using noon local time prevents any local-DST edge shift on calendar date lookup.
+  return new Date(year, month - 1, day, 12, 0, 0, 0);
+}
+
+export function calculateKemenagPrayerSchedule(
+  coordinates: { latitude: number; longitude: number },
+  timezone: IndonesiaTimezone,
+  nowDate: Date = new Date()
+): ComputedPrayerSchedule {
+  const parts = getZoneCalendarParts(nowDate, timezone);
+  const coords = new Coordinates(coordinates.latitude, coordinates.longitude);
+  const params = createKemenagCalculationParameters();
+
+  const todayAdhanDate = buildAdhanDateForParts(parts.year, parts.month, parts.day);
+  const todayTimes = new PrayerTimes(coords, todayAdhanDate, params);
+
+  const prevUtcDay = new Date(Date.UTC(parts.year, parts.month - 1, parts.day - 1));
+  const prevTimes = new PrayerTimes(
+    coords,
+    buildAdhanDateForParts(
+      prevUtcDay.getUTCFullYear(),
+      prevUtcDay.getUTCMonth() + 1,
+      prevUtcDay.getUTCDate()
+    ),
+    params
+  );
+
+  const nextUtcDay = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + 1));
+  const tomorrowTimes = new PrayerTimes(
+    coords,
+    buildAdhanDateForParts(
+      nextUtcDay.getUTCFullYear(),
+      nextUtcDay.getUTCMonth() + 1,
+      nextUtcDay.getUTCDate()
+    ),
+    params
+  );
+
+  const rawMap: Record<PrayerKey, Date> = {
+    subuh: todayTimes.fajr,
+    dzuhur: todayTimes.dhuhr,
+    ashar: todayTimes.asr,
+    maghrib: todayTimes.maghrib,
+    isya: todayTimes.isha,
+  };
+
+  const imsakDate = new Date(todayTimes.fajr.getTime() - 10 * 60 * 1000);
+  const terbitDate = todayTimes.sunrise;
+
+  const nowMs = nowDate.getTime();
+  let nextPrayerKey: PrayerKey = 'subuh';
+  let nextPrayerTimestampMs = tomorrowTimes.fajr.getTime();
+  let prevBoundaryMs = todayTimes.isha.getTime();
+  let isTomorrowNextPrayer = true;
+
+  for (let i = 0; i < PRAYER_ORDER.length; i++) {
+    const key = PRAYER_ORDER[i];
+    const targetMs = rawMap[key].getTime();
+    if (targetMs > nowMs) {
+      nextPrayerKey = key;
+      nextPrayerTimestampMs = targetMs;
+      isTomorrowNextPrayer = false;
+      prevBoundaryMs = i === 0 ? prevTimes.isha.getTime() : rawMap[PRAYER_ORDER[i - 1]].getTime();
+      break;
+    }
+  }
+
+  const totalSpanMs = Math.max(1, nextPrayerTimestampMs - prevBoundaryMs);
+  const elapsedMs = Math.min(totalSpanMs, Math.max(0, nowMs - prevBoundaryMs));
+  const progressPercent = Math.round((elapsedMs / totalSpanMs) * 100);
+
+  const remainingMs = Math.max(0, nextPrayerTimestampMs - nowMs);
+  const countdown = formatCountdownIndonesian(remainingMs);
+
+  const slots: PrayerSlot[] = PRAYER_ORDER.map((key) => ({
+    key,
+    label: PRAYER_LABELS[key],
+    timeFormatted: formatTimeInIndonesianZone(rawMap[key], timezone),
+    timestampMs: rawMap[key].getTime(),
+    isNext: key === nextPrayerKey,
+  }));
+
+  const nextPrayerTimeFormatted = isTomorrowNextPrayer
+    ? formatTimeInIndonesianZone(tomorrowTimes.fajr, timezone)
+    : formatTimeInIndonesianZone(rawMap[nextPrayerKey], timezone);
+
+  const iana = getTimezoneIanaName(timezone);
+  let localDateFormatted = '';
+  try {
+    localDateFormatted = new Intl.DateTimeFormat('id-ID', {
+      timeZone: iana,
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(nowDate);
+  } catch {
+    localDateFormatted = `${parts.day}/${parts.month}/${parts.year}`;
+  }
+
+  return {
+    imsakFormatted: formatTimeInIndonesianZone(imsakDate, timezone),
+    terbitFormatted: formatTimeInIndonesianZone(terbitDate, timezone),
+    imsakTimestampMs: imsakDate.getTime(),
+    terbitTimestampMs: terbitDate.getTime(),
+    slots,
+    nextPrayerKey,
+    nextPrayerLabel: PRAYER_LABELS[nextPrayerKey],
+    nextPrayerTimeFormatted,
+    nextPrayerTimestampMs,
+    prevBoundaryMs,
+    isTomorrowNextPrayer,
+    countdownText: countdown.full,
+    countdownShortText: countdown.short,
+    progressPercent,
+    localClockFormatted: formatClockWithSecondsInZone(nowDate, timezone),
+    localDateFormatted,
+  };
+}

@@ -1,0 +1,695 @@
+export type ShalawatCategory = 'Harian' | 'Maulid' | 'Tahlil' | 'Doa' | 'Mahallul Qiyam';
+
+export interface ShalawatVerse {
+  id: string;
+  sequence: number;
+  title: string;
+  sectionCategory: string;
+  arabic: string;
+  latin: string;
+  translation: string;
+  notes?: string;
+}
+
+export interface ShalawatItem {
+  id: string;
+  numberLabel: string;
+  title: string;
+  altName: string;
+  arabicSnippet: string;
+  virtueSummary: string;
+  recommendedCount: string;
+  categories: ShalawatCategory[];
+  verses: ShalawatVerse[];
+  isCustom?: boolean;
+  createdAt?: string;
+}
+
+export const SHALAWAT_CATEGORIES: Array<'Semua' | ShalawatCategory> = [
+  'Semua',
+  'Harian',
+  'Maulid',
+  'Tahlil',
+  'Doa',
+  'Mahallul Qiyam',
+];
+
+export const BUILTIN_SHALAWAT_LIST: ShalawatItem[] = [
+  {
+    id: 'shl_01_ibrahimiyah',
+    numberLabel: '01',
+    title: 'Shalawat Ibrahimiyah',
+    altName: 'Shalawat Tasyahhud Utama',
+    arabicSnippet: 'كَما صَلَّيْتَ عَلٰى إِبْرَاهِيْمَ',
+    virtueSummary: 'Shalawat paling utama yang dibaca dalam tasyahhud akhir sholat dan wirid tahlil.',
+    recommendedCount: '1× / 3× / 11×',
+    categories: ['Harian', 'Doa'],
+    verses: [
+      {
+        id: 'shl_01_v1',
+        sequence: 1,
+        title: 'Pembuka Shalawat Ibrahimiyah',
+        sectionCategory: 'Shalawat & Keberkahan',
+        arabic:
+          'اَللّٰهُمَّ صَلِّ عَلٰى سَيِّدِنَا مُحَمَّدٍ وَعَلٰى آلِ سَيِّدِنَا مُحَمَّدٍ كَمَا صَلَّيْتَ عَلٰى سَيِّدِنَا إِبْرَاهِيْمَ وَعَلٰى آلِ سَيِّدِنَا إِبْرَاهِيْمَ',
+        latin:
+          'Allaahumma shalli ‘alaa sayyidinaa Muhammadin wa ‘alaa aali sayyidinaa Muhammadin, kamaa shallaita ‘alaa sayyidinaa Ibraahiima wa ‘alaa aali sayyidinaa Ibraahiim.',
+        translation:
+          'Ya Allah, limpahkanlah rahmat kepada junjungan kami Nabi Muhammad dan keluarganya, sebagaimana Engkau melimpahkan rahmat kepada Nabi Ibrahim dan keluarganya.',
+      },
+      {
+        id: 'shl_01_v2',
+        sequence: 2,
+        title: 'Penutup Keberkahan',
+        sectionCategory: 'Shalawat & Keberkahan',
+        arabic:
+          'وَبَارِكْ عَلٰى سَيِّدِنَا مُحَمَّدٍ وَعَلٰى آلِ سَيِّدِنَا مُحَمَّدٍ كَمَا بَارَكْتَ عَلٰى سَيِّدِنَا إِبْرَاهِيْمَ وَعَلٰى آلِ سَيِّدِنَا إِبْرَاهِيْمَ فِي الْعَالَمِيْنَ إِنَّكَ حَمِيْدٌ مَجِيْدٌ',
+        latin:
+          'Wa baarik ‘alaa sayyidinaa Muhammadin wa ‘alaa aali sayyidinaa Muhammadin, kamaa baarakta ‘alaa sayyidinaa Ibraahiima wa ‘alaa aali sayyidinaa Ibraahiima fil-‘aalamiina innaka hamiidum-majiid.',
+        translation:
+          'Dan limpahkanlah keberkahan kepada Nabi Muhammad dan keluarganya sebagaimana Engkau memberkahi Nabi Ibrahim dan keluarganya di seluruh alam. Sesungguhnya Engkau Maha Terpuji lagi Maha Mulia.',
+      },
+    ],
+  },
+  {
+    id: 'shl_02_nariyah',
+    numberLabel: '02',
+    title: 'Shalawat Nariyah',
+    altName: 'Shalawat Tafrijiyah / Kamilah',
+    arabicSnippet: 'تَنْحَلُّ بِهِ الْعُقَدُ',
+    virtueSummary: 'Diamalkan untuk memohon kelapangan urusan, dihilangkan kesedihan, dan dipenuhi hajat.',
+    recommendedCount: '1× / 11× / 41×',
+    categories: ['Harian', 'Doa'],
+    verses: [
+      {
+        id: 'shl_02_v1',
+        sequence: 1,
+        title: 'Permohonan Kelapangan Urusan',
+        sectionCategory: 'Tawassul Kelapangan',
+        arabic:
+          'اَللّٰهُمَّ صَلِّ صَلَاةً كَامِلَةً وَسَلِّمْ سَلَامًا تَامًّا عَلٰى سَيِّدِنَا مُحَمَّدٍ الَّذِيْ تَنْحَلُّ بِهِ الْعُقَدُ وَتَنْفَرِجُ بِهِ الْكُرَبُ',
+        latin:
+          'Allaahumma shalli shalaatan kaamilatan wa sallim salaaman taamman ‘alaa sayyidinaa Muhammadinil-ladzii tanhallu bihil-‘uqadu wa tanfariju bihil-kurab.',
+        translation:
+          'Ya Allah, limpahkanlah shalawat yang sempurna dan salam yang paripurna kepada junjungan kami Nabi Muhammad, yang dengan berkahnya terurai segala ikatan kesulitan dan terlepas segala kesedihan.',
+      },
+      {
+        id: 'shl_02_v2',
+        sequence: 2,
+        title: 'Terpenuhinya Hajat & Husnul Khatimah',
+        sectionCategory: 'Tawassul Kelapangan',
+        arabic:
+          'وَتُقْضٰى بِهِ الْحَوَائِجُ وَتُنَالُ بِهِ الرَّغَائِبُ وَحُسْنُ الْخَوَاتِمِ وَيُسْتَسْقَى الْغَمَامُ بِوَجْهِهِ الْكَرِيْمِ وَعَلٰى آلِهِ وَصَحْبِهِ فِيْ كُلِّ لَمْحَةٍ وَنَفَسٍ بِعَدَدِ كُلِّ مَعْلُوْمٍ لَكَ',
+        latin:
+          'Wa tuqdhaa bihil-hawaa-iju wa tunaalu bihir-raghaa-ibu wa husnul-khawaatimi wa yustasqal-ghamaamu biwajhihil-kariimi wa ‘alaa aalihii wa shahbihii fii kulli lamhatin wa nafasin bi‘adadi kulli ma‘luumin-lak.',
+        translation:
+          'Dengan berkahnya dipenuhi segala hajat, diraih cita-cita mulia, dianugerahi akhir hayat yang baik (husnul khatimah), dan diturunkan hujan rahmat berkat kemuliaannya, serta kepada keluarga dan sahabatnya di setiap kedipan mata dan hembusan napas sebanyak pengetahuan-Mu.',
+      },
+    ],
+  },
+  {
+    id: 'shl_03_munjiyat',
+    numberLabel: '03',
+    title: 'Shalawat Munjiyat',
+    altName: 'Shalawat Penyelamat Majelis',
+    arabicSnippet: 'تُنْجِيْنَا بِهَا مِنْ جَمِيْعِ الْأَهْوَالِ',
+    virtueSummary: 'Sering menjadi pembuka doa tahlil agar jamaah diselamatkan dari marabahaya dan diangkat derajatnya.',
+    recommendedCount: '1× / 3× / 11×',
+    categories: ['Harian', 'Tahlil', 'Doa'],
+    verses: [
+      {
+        id: 'shl_03_v1',
+        sequence: 1,
+        title: 'Memohon Keselamatan & Pembersihan Dosa',
+        sectionCategory: 'Pembuka Doa Tahlil',
+        arabic:
+          'اَللّٰهُمَّ صَلِّ عَلٰى سَيِّدِنَا مُحَمَّدٍ صَلَاةً تُنْجِيْنَا بِهَا مِنْ جَمِيْعِ الْأَهْوَالِ وَالْآفَاتِ وَتَقْضِيْ لَنَا بِهَا جَمِيْعَ الْحَاجَاتِ وَتُطَهِّرُنَا بِهَا مِنْ جَمِيْعِ السَّيِّئَاتِ',
+        latin:
+          'Allaahumma shalli ‘alaa sayyidinaa Muhammadin shalaatan tunjiinaa bihaa min jamii‘il-ahwaali wal-aafaati wa taqdhii lanaa bihaa jamii‘al-haajaati wa tuthahhirunaa bihaa min jamii‘is-sayyi-aat.',
+        translation:
+          'Ya Allah, limpahkanlah shalawat kepada junjungan kami Nabi Muhammad, shalawat yang menyelamatkan kami dari segala marabahaya dan musibah, memenuhi segala hajat kami, serta menyucikan kami dari segala keburukan.',
+      },
+      {
+        id: 'shl_03_v2',
+        sequence: 2,
+        title: 'Mengangkat Derajat & Mengabulkan Cita',
+        sectionCategory: 'Pembuka Doa Tahlil',
+        arabic:
+          'وَتَرْفَعُنَا بِهَا عِنْدَكَ أَعْلَى الدَّرَجَاتِ وَتُبَلِّغُنَا بِهَا أَقْصَى الْغَايَاتِ مِنْ جَمِيْعِ الْخَيْرَاتِ فِي الْحَيَاةِ وَبَعْدَ الْمَمَاتِ',
+        latin:
+          'Wa tarfa‘unaa bihaa ‘indaka a‘lad-darajaati wa tuballighunaa bihaa aqshal-ghaayaati min jamii‘il-khairaati fil-hayaati wa ba‘dal-mamaat.',
+        translation:
+          'Dan dengan shalawat itu Engkau angkat kami di sisi-Mu pada derajat tertinggi, serta Engkau sampaikan kami pada puncak segala kebaikan dalam hidup maupun sesudah wafat.',
+      },
+    ],
+  },
+  {
+    id: 'shl_04_fatih',
+    numberLabel: '04',
+    title: 'Shalawat Al-Fatih',
+    altName: 'Pembuka Pintu Rahmat & Cahaya',
+    arabicSnippet: 'الْفَاتِحِ لِمَا أُغْلِقَ',
+    virtueSummary: 'Memohon dibukanya pintu kebaikan yang tertutup dan petunjuk jalan yang lurus.',
+    recommendedCount: '1× / 3× / 11×',
+    categories: ['Harian', 'Tahlil'],
+    verses: [
+      {
+        id: 'shl_04_v1',
+        sequence: 1,
+        title: 'Lafaz Shalawat Al-Fatih',
+        sectionCategory: 'Wirid Pembuka Hati',
+        arabic:
+          'اَللّٰهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلٰى سَيِّدِنَا مُحَمَّدٍ الْفَاتِحِ لِمَا أُغْلِقَ وَالْخَاتِمِ لِمَا سَبَقَ وَالنَّاصِرِ الْحَقَّ بِالْحَقِّ وَالْهَادِيْ إِلٰى صِرَاطِكَ الْمُسْتَقِيْمِ صَلَّى اللّٰهُ عَلَيْهِ وَعَلٰى آلِهِ وَأَصْحَابِهِ حَقَّ قَدْرِهِ وَمِقْدَارِهِ الْعَظِيْمِ',
+        latin:
+          'Allaahumma shalli wa sallim wa baarik ‘alaa sayyidinaa Muhammadinil-faatihi limaa ughliqa wal-khaatimi limaa sabaqa wan-naashiril-haqqa bil-haqqi wal-haadii ilaa shiraathikal-mustaqiimi shallallaahu ‘alaihi wa ‘alaa aalihii wa ash-haabihii haqqa qadrihii wa miqdaarihil-‘azhiim.',
+        translation:
+          'Ya Allah, limpahkanlah shalawat, salam, dan keberkahan kepada junjungan kami Nabi Muhammad, sang pembuka perkara yang terkunci, penutup para nabi terdahulu, pembela kebenaran dengan kebenaran, serta penunjuk ke jalan-Mu yang lurus. Semoga Allah melimpahkan rahmat atas beliau, keluarga, dan sahabatnya sesuai kedudukan dan keagungannya yang mulia.',
+      },
+    ],
+  },
+  {
+    id: 'shl_05_thibbil_qulub',
+    numberLabel: '05',
+    title: 'Shalawat Thibbil Qulub',
+    altName: 'Shalawat Syifa / Penenang Hati',
+    arabicSnippet: 'طِبِّ الْقُلُوْبِ وَدَوَائِهَا',
+    virtueSummary: 'Shalawat penyejuk batin dan doa kesembuhan jasmani maupun rohani.',
+    recommendedCount: '3× / 7× / 11×',
+    categories: ['Harian', 'Doa'],
+    verses: [
+      {
+        id: 'shl_05_v1',
+        sequence: 1,
+        title: 'Doa Ketenangan Hati & Kesehatan Badan',
+        sectionCategory: 'Shalawat Kesembuhan',
+        arabic:
+          'اَللّٰهُمَّ صَلِّ عَلٰى سَيِّدِنَا مُحَمَّدٍ طِبِّ الْقُلُوْبِ وَدَوَائِهَا وَعَافِيَةِ الْأَبْدَانِ وَشِفَائِهَا وَنُوْرِ الْأَبْصَارِ وَضِيَائِهَا وَعَلٰى آلِهِ وَصَحْبِهِ وَسَلِّمْ',
+        latin:
+          'Allaahumma shalli ‘alaa sayyidinaa Muhammadin thibbil-quluubi wa dawaa-ihaa, wa ‘aafiyatil-abdaani wa syifaa-ihaa, wa nuuril-abshaari wa dhiyaa-ihaa, wa ‘alaa aalihii wa shahbihii wa sallim.',
+        translation:
+          'Ya Allah, limpahkanlah shalawat dan salam kepada junjungan kami Nabi Muhammad—penawar hati dan obatnya, kesembuhan raga dan penawarnya, serta cahaya mata hati dan sinarnya—juga kepada keluarga dan para sahabatnya.',
+      },
+    ],
+  },
+  {
+    id: 'shl_06_badar',
+    numberLabel: '06',
+    title: 'Shalawat Badar',
+    altName: 'Shalawat Ahli Badar (Karya KH. Ali Manshur)',
+    arabicSnippet: 'صَلَاةُ اللّٰهِ سَلَامُ اللّٰهِ',
+    virtueSummary: 'Masyhur dilantunkan bersama jamaah pada pembukaan majelis ilmu, tahlilan, dan selamatan kampung.',
+    recommendedCount: '1× Lengkap / 3×',
+    categories: ['Harian', 'Maulid'],
+    verses: [
+      {
+        id: 'shl_06_v1',
+        sequence: 1,
+        title: 'Bait Pembuka Shalawatullah',
+        sectionCategory: 'Pujian Pembuka',
+        arabic:
+          'صَلَاةُ اللّٰهِ سَلَامُ اللّٰهِ عَلٰى طٰهَ رَسُوْلِ اللّٰهِ ۞ صَلَاةُ اللّٰهِ سَلَامُ اللّٰهِ عَلٰى يٰسٓ حَبِيْبِ اللّٰهِ',
+        latin:
+          'Shalaatullaahi salaamullaah ‘alaa Thaaha Rasuulillaah ۞ Shalaatullaahi salaamullaah ‘alaa Yaasiin Habiibillaah.',
+        translation:
+          'Rahmat dan keselamatan Allah semoga tercurah atas Nabi Thaha utusan Allah; rahmat dan keselamatan Allah semoga tercurah atas Nabi Yasin kekasih Allah.',
+      },
+      {
+        id: 'shl_06_v2',
+        sequence: 2,
+        title: 'Bait Tawassul Ahli Badar',
+        sectionCategory: 'Tawassul Ahli Badar',
+        arabic:
+          'تَوَسَّلْنَا بِبِسْمِ اللّٰهِ وَبِالْهَادِيْ رَسُوْلِ اللّٰهِ ۞ وَكُلِّ مُجَاهِدٍ لِلّٰهِ بِأَهْلِ الْبَدْرِ يَا اَللّٰهُ',
+        latin:
+          'Tawassalnaa bibismillaah wa bil-Haadii Rasuulillaah ۞ Wa kulli mujaahidin lillaah bi ahlil-badri yaa Allaah.',
+        translation:
+          'Kami bertawassul dengan menyebut nama Allah, dengan Nabi pembawa petunjuk utusan Allah, serta seluruh pejuang di jalan Allah bersama ahli Badar, ya Allah.',
+      },
+      {
+        id: 'shl_06_v3',
+        sequence: 3,
+        title: 'Bait Permohonan Perlindungan Umat',
+        sectionCategory: 'Doa Keselamatan',
+        arabic:
+          'إِلٰهِيْ سَلِّمِ الْأُمَّةَ مِنَ الْآفَاتِ وَالنِّقْمَةِ ۞ وَمِنْ هَمٍّ وَمِنْ غُمَّةٍ بِأَهْلِ الْبَدْرِ يَا اَللّٰهُ',
+        latin:
+          'Ilaahii sallimil-ummah minal-aafaati wan-niqmah ۞ Wa min hammin wa min ghummah bi ahlil-badri yaa Allaah.',
+        translation:
+          'Ya Tuhanku, selamatkanlah umat ini dari segala wabah dan siksa, serta dari duka dan kesusahan, berkat kemuliaan ahli Badar, ya Allah.',
+      },
+      {
+        id: 'shl_06_v4',
+        sequence: 4,
+        title: 'Bait Penutup Keluasan Rahmat',
+        sectionCategory: 'Doa Keselamatan',
+        arabic:
+          'إِلٰهِيْ نَجِّنَا وَاكْشِفْ جَمِيْعَ أَذِيَّةٍ وَاصْرِفْ ۞ مَكَايِدَ الْعِدَا وَالْطُفْ بِأَهْلِ الْبَدْرِ يَا اَللّٰهُ',
+        latin:
+          'Ilaahii najjinaa waksyif jamii‘a adziyyatin washrif ۞ Makaayidal-‘idaa walthuf bi ahlil-badri yaa Allaah.',
+        translation:
+          'Ya Tuhanku, selamatkan kami, singkirkan segala gangguan, palingkan tipu daya musuh, dan berlemah-lembutlah kepada kami berkat ahli Badar, ya Allah.',
+      },
+    ],
+  },
+  {
+    id: 'shl_07_asyghil',
+    numberLabel: '07',
+    title: 'Shalawat Asyghil',
+    altName: 'Shalawat Keselamatan & Keadilan',
+    arabicSnippet: 'وَأَشْغِلِ الظَّالِمِيْنَ بِالظَّالِمِيْنَ',
+    virtueSummary: 'Mohon perlindungan agar jamaah diselamatkan dari keburukan orang-orang zalim.',
+    recommendedCount: '3× / 7× / 11×',
+    categories: ['Harian', 'Doa'],
+    verses: [
+      {
+        id: 'shl_07_v1',
+        sequence: 1,
+        title: 'Lafaz Shalawat Asyghil',
+        sectionCategory: 'Doa Perlindungan',
+        arabic:
+          'اَللّٰهُمَّ صَلِّ عَلٰى سَيِّدِنَا مُحَمَّدٍ وَأَشْغِلِ الظَّالِمِيْنَ بِالظَّالِمِيْنَ وَأَخْرِجْنَا مِنْ بَيْنِهِمْ سَالِمِيْنَ وَعَلٰى آلِهِ وَصَحْبِهِ أَجْمَعِيْنَ',
+        latin:
+          'Allaahumma shalli ‘alaa sayyidinaa Muhammadin wa asyghilizh-zhaalimiina bizh-zhaalimiin, wa akhrijnaa min bainihim saalimiin, wa ‘alaa aalihii wa shahbihii ajma‘iin.',
+        translation:
+          'Ya Allah, limpahkanlah shalawat kepada junjungan kami Nabi Muhammad, sibukkanlah orang-orang zalim dengan sesama orang zalim, keluarkan kami dari tengah-tengah mereka dalam keadaan selamat, serta limpahkan pula kepada keluarga dan seluruh sahabat beliau.',
+      },
+    ],
+  },
+  {
+    id: 'shl_08_jibril',
+    numberLabel: '08',
+    title: 'Shalawat Jibril',
+    altName: 'Shalawat Pembuka Pintu Rezeki',
+    arabicSnippet: 'صَلَّى اللّٰهُ عَلٰى مُحَمَّدٍ',
+    virtueSummary: 'Shalawat ringkas yang ringan di lisan namun berat pahalanya sebagai zikir harian.',
+    recommendedCount: '11× / 33× / 100×',
+    categories: ['Harian', 'Tahlil'],
+    verses: [
+      {
+        id: 'shl_08_v1',
+        sequence: 1,
+        title: 'Lafaz Shalawat Jibril',
+        sectionCategory: 'Zikir Shalawat Ringkas',
+        arabic: 'صَلَّى اللّٰهُ عَلٰى مُحَمَّدٍ ۞ صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ',
+        latin: 'Shallallaahu ‘alaa Muhammad ۞ Shallallaahu ‘alaihi wa sallam.',
+        translation: 'Semoga rahmat Allah senantiasa tercurah atas Nabi Muhammad; semoga rahmat dan salam Allah tercurah atasnya.',
+      },
+    ],
+  },
+  {
+    id: 'shl_09_nuridzati',
+    numberLabel: '09',
+    title: 'Shalawat Nuridzati',
+    altName: 'Shalawat Cahaya Dzat (Imam Syadzili)',
+    arabicSnippet: 'اَلنُّوْرِ الذَّاتِيْ وَالسِّرِّ السَّارِيْ',
+    virtueSummary: 'Diamalkan untuk keteguhan iman, perlindungan diri, dan benteng spiritual keluarga.',
+    recommendedCount: '3× / 7×',
+    categories: ['Harian', 'Doa'],
+    verses: [
+      {
+        id: 'shl_09_v1',
+        sequence: 1,
+        title: 'Lafaz Shalawat Nuridzati',
+        sectionCategory: 'Shalawat Cahaya',
+        arabic:
+          'اَللّٰهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلٰى سَيِّدِنَا مُحَمَّدٍ النُّوْرِ الذَّاتِيْ وَالسِّرِّ السَّارِيْ فِيْ سَائِرِ الْأَسْمَاءِ وَالصِّفَاتِ وَعَلٰى آلِهِ وَصَحْبِهِ وَسَلِّمْ',
+        latin:
+          'Allaahumma shalli wa sallim wa baarik ‘alaa sayyidinaa Muhammadinin-nuuridz-dzaatii was-sirris-saarii fii saa-iril-asmaa-i wash-shifaati wa ‘alaa aalihii wa shahbihii wa sallim.',
+        translation:
+          'Ya Allah, limpahkanlah shalawat, salam, dan keberkahan kepada junjungan kami Nabi Muhammad, cahaya Dzat dan rahasia yang mengalir pada seluruh nama dan sifat, beserta keluarga dan sahabatnya.',
+      },
+    ],
+  },
+  {
+    id: 'shl_10_wahidiyah',
+    numberLabel: '10',
+    title: 'Shalawat Wahidiyah',
+    altName: 'Shalawat Tawasul Ketenangan Hati',
+    arabicSnippet: 'كَمَا هُوَ أَهْلُهُ',
+    virtueSummary: 'Menguatkan rasa syukur kepada Allah dan kecintaan tulus kepada Rasulullah SAW.',
+    recommendedCount: '3× / 7×',
+    categories: ['Doa', 'Tahlil'],
+    verses: [
+      {
+        id: 'shl_10_v1',
+        sequence: 1,
+        title: 'Lafaz Shalawat Wahidiyah',
+        sectionCategory: 'Shalawat Munajat',
+        arabic:
+          'اَللّٰهُمَّ يَا وَاحِدُ يَا أَحَدُ يَا وَاجِدُ يَا جَوَادُ صَلِّ وَسَلِّمْ وَبَارِكْ عَلٰى سَيِّدِنَا مُحَمَّدٍ وَعَلٰى آلِ سَيِّدِنَا مُحَمَّدٍ فِيْ كُلِّ لَمْحَةٍ وَنَفَسٍ بِعَدَدِ مَعْلُوْمَاتِ اللّٰهِ وَفُيُوْضَاتِهِ وَأَمْدَادِهِ',
+        latin:
+          'Allaahumma yaa Waahidu yaa Ahadu yaa Waajidu yaa Jawaad, shalli wa sallim wa baarik ‘alaa sayyidinaa Muhammadin wa ‘alaa aali sayyidinaa Muhammadin fii kulli lamhatin wa nafasin bi‘adadi ma‘luumaatillaahi wa fuyuudhaatihii wa amdaadih.',
+        translation:
+          'Ya Allah Yang Maha Esa, Yang Maha Tunggal, Yang Maha Ada, Yang Maha Pemurah, limpahkan shalawat, salam, dan berkah kepada junjungan kami Nabi Muhammad dan keluarganya pada tiap kedipan mata dan embusan napas sebanyak ilmu, limpahan rahmat, dan karunia-Mu.',
+      },
+    ],
+  },
+  {
+    id: 'shl_11_badawiyah',
+    numberLabel: '11',
+    title: 'Shalawat Badawiyah (Nurul Anwar)',
+    altName: 'Shalawat Syekh Ahmad Al-Badawi',
+    arabicSnippet: 'نُوْرِ الْأَنْوَارِ وَسِرِّ الْأَسْرَارِ',
+    virtueSummary: 'Dikenal pula sebagai Shalawat Nurul Anwar untuk penerang hati dan kemudahan menuntut ilmu.',
+    recommendedCount: '1× / 3×',
+    categories: ['Harian', 'Maulid'],
+    verses: [
+      {
+        id: 'shl_11_v1',
+        sequence: 1,
+        title: 'Pembuka Nurul Anwar',
+        sectionCategory: 'Pujian Cahaya Kenabian',
+        arabic:
+          'اَللّٰهُمَّ صَلِّ عَلٰى نُوْرِ الْأَنْوَارِ وَسِرِّ الْأَسْرَارِ وَتِرْيَاقِ الْأَغْيَارِ وَمِفْتَاحِ بَابِ الْيَسَارِ سَيِّدِنَا مُحَمَّدٍ الْمُخْتَارِ',
+        latin:
+          'Allaahumma shalli ‘alaa nuuril-anwaar, wa sirril-asraar, wa tiryaaqil-aghyaar, wa miftaahi baabil-yasaar, sayyidinaa Muhammadinil-mukhtaar.',
+        translation:
+          'Ya Allah, limpahkanlah rahmat kepada cahaya dari segala cahaya, rahasia dari segala rahasia, penawar duka, dan pembuka pintu kemudahan, yaitu junjungan kami Nabi Muhammad sang manusia pilihan.',
+      },
+      {
+        id: 'shl_11_v2',
+        sequence: 2,
+        title: 'Kelanjutan Nikmat & Anugerah',
+        sectionCategory: 'Pujian Cahaya Kenabian',
+        arabic:
+          'وَآلِهِ الْأَطْهَارِ وَأَصْحَابِهِ الْأَخْيَارِ عَدَدَ نِعَمِ اللّٰهِ وَإِفْضَالِهِ',
+        latin:
+          'Wa aalihil-ath-haar, wa ash-haabihil-akhyaar, ‘adada ni‘amillaahi wa ifdhaalih.',
+        translation:
+          'Beserta keluarga beliau yang suci dan para sahabat beliau yang mulia, sebanyak bilangan nikmat Allah dan karunia-Nya.',
+      },
+    ],
+  },
+  {
+    id: 'shl_12_kubro',
+    numberLabel: '12',
+    title: 'Shalawat Kubro',
+    altName: 'Shalawat Agung Para Auliya',
+    arabicSnippet: 'أَلْفُ أَلْفِ صَلَاةٍ',
+    virtueSummary: 'Untaian pujian agung beribu-ribu salam kepada Rasulullah SAW yang biasa dibaca pada majelis besar.',
+    recommendedCount: '1× Lengkap',
+    categories: ['Maulid', 'Doa'],
+    verses: [
+      {
+        id: 'shl_12_v1',
+        sequence: 1,
+        title: 'Seribu Shalawat kepada Sang Kekasih',
+        sectionCategory: 'Untaian Salam Agung',
+        arabic:
+          'أَلْفُ أَلْفِ صَلَاةٍ وَأَلْفُ أَلْفِ سَلَامٍ عَلَيْكَ يَا سَيِّدَ الْمُرْسَلِيْنَ ۞ أَلْفُ أَلْفِ صَلَاةٍ وَأَلْفُ أَلْفِ سَلَامٍ عَلَيْكَ يَا سَيِّدَ النَّبِيِّيْنَ',
+        latin:
+          'Alfu alfi shalaatin wa alfu alfi salaamin ‘alaika yaa sayyidal-mursaliin ۞ Alfu alfi shalaatin wa alfu alfi salaamin ‘alaika yaa sayyidan-nabiyyiin.',
+        translation:
+          'Berjuta-juta shalawat dan berjuta-juta salam tercurah kepadamu wahai pemimpin para rasul; berjuta-juta shalawat dan salam tercurah kepadamu wahai pemimpin para nabi.',
+      },
+      {
+        id: 'shl_12_v2',
+        sequence: 2,
+        title: 'Salam bagi Pembawa Rahmat Semesta',
+        sectionCategory: 'Untaian Salam Agung',
+        arabic:
+          'أَلْفُ أَلْفِ صَلَاةٍ وَأَلْفُ أَلْفِ سَلَامٍ عَلَيْكَ يَا رَحْمَةً لِلْعَالَمِيْنَ ۞ صَلَّى اللّٰهُ عَلَيْكَ وَسَلَّمَ يَا حَبِيْبَ رَبِّ الْعَالَمِيْنَ',
+        latin:
+          'Alfu alfi shalaatin wa alfu alfi salaamin ‘alaika yaa rahmatan lil-‘aalamiin ۞ Shallallaahu ‘alaika wa sallama yaa habiiba rabbil-‘aalamiin.',
+        translation:
+          'Berjuta-juta shalawat dan berjuta-juta salam tercurah kepadamu wahai pembawa rahmat bagi seluruh alam; semoga shalawat dan salam Allah tercurah atasmu wahai kekasih Tuhan semesta alam.',
+      },
+    ],
+  },
+  {
+    id: 'shl_13_ummi',
+    numberLabel: '13',
+    title: 'Shalawat Ummi',
+    altName: 'Shalawat Malam Jum’at',
+    arabicSnippet: 'النَّبِيِّ الْأُمِّيِّ',
+    virtueSummary: 'Dianjurkan dibaca di hari dan malam Jum’at untuk mempererat kecintaan kepada Nabi SAW.',
+    recommendedCount: '11× / 80×',
+    categories: ['Harian', 'Tahlil'],
+    verses: [
+      {
+        id: 'shl_13_v1',
+        sequence: 1,
+        title: 'Lafaz Shalawat Ummi',
+        sectionCategory: 'Amalan Hari Jum’at',
+        arabic:
+          'اَللّٰهُمَّ صَلِّ عَلٰى سَيِّدِنَا مُحَمَّدٍ النَّبِيِّ الْأُمِّيِّ وَعَلٰى آلِهِ وَصَحْبِهِ وَسَلِّمْ تَسْلِيْمًا',
+        latin:
+          'Allaahumma shalli ‘alaa sayyidinaa Muhammadinin-nabiyyil-ummiyyi wa ‘alaa aalihii wa shahbihii wa sallim tasliimaa.',
+        translation:
+          'Ya Allah, limpahkanlah rahmat kepada junjungan kami Nabi Muhammad, nabi yang ummi, beserta keluarga dan para sahabat beliau, serta limpahkanlah salam penghormatan yang sempurna.',
+      },
+    ],
+  },
+  {
+    id: 'shl_14_mahallul_qiyam',
+    numberLabel: '14',
+    title: 'Mahallul Qiyam (Ya Nabi Salam ‘Alaika)',
+    altName: 'Syair Berdiri Maulid Nabi',
+    arabicSnippet: 'يَا نَبِيْ سَلَامٌ عَلَيْكَ',
+    virtueSummary: 'Dilantunkan berjamaah sambil berdiri penuh takzim saat pembacaan Maulid Al-Barzanji atau Simthud Duror.',
+    recommendedCount: '1× Berjamaah',
+    categories: ['Mahallul Qiyam', 'Maulid'],
+    verses: [
+      {
+        id: 'shl_14_v1',
+        sequence: 1,
+        title: 'Salam Pembuka (Ya Nabi Salam ‘Alaika)',
+        sectionCategory: 'Salam Takzim',
+        arabic:
+          'يَا نَبِيْ سَلَامٌ عَلَيْكَ ۞ يَا رَسُوْلْ سَلَامٌ عَلَيْكَ ۞ يَا حَبِيْبْ سَلَامٌ عَلَيْكَ ۞ صَلَوَاتُ اللّٰهِ عَلَيْكَ',
+        latin:
+          'Yaa Nabii salaamun ‘alaik ۞ Yaa Rasuul salaamun ‘alaik ۞ Yaa Habiib salaamun ‘alaik ۞ Shalawaatullaahi ‘alaik.',
+        translation:
+          'Wahai Nabi, salam sejahtera bagimu; wahai Rasul, salam sejahtera bagimu; wahai kekasih Allah, salam sejahtera bagimu; shalawat Allah senantiasa tercurah atasmu.',
+      },
+      {
+        id: 'shl_14_v2',
+        sequence: 2,
+        title: 'Terbitnya Purnama Cahaya (Asyraqal Badru)',
+        sectionCategory: 'Salam Takzim',
+        arabic:
+          'أَشْرَقَ الْبَدْرُ عَلَيْنَا ۞ فَاخْتَفَتْ مِنْهُ الْبُدُوْرُ ۞ مِثْلَ حُسْنِكَ مَا رَأَيْنَا ۞ قَطُّ يَا وَجْهَ السُّرُوْرِ',
+        latin:
+          'Asyraqal-badru ‘alainaa ۞ Fakhtafat minhul-buduur ۞ Mitsla husnika maa ra-ainaa ۞ Qaththu yaa wajhas-suruur.',
+        translation:
+          'Telah terbit bulan purnama menyinari kami, hingga purnama-purnama lain pun meredup di hadapannya. Keindahan seindah dirimu tak pernah kami saksikan sedikit pun, wahai wajah yang memancarkan kebahagiaan.',
+      },
+      {
+        id: 'shl_14_v3',
+        sequence: 3,
+        title: 'Cahaya di Atas Cahaya (Anta Syamsun)',
+        sectionCategory: 'Pujian & Harapan Syafaat',
+        arabic:
+          'أَنْتَ شَمْسٌ أَنْتَ بَدْرٌ ۞ أَنْتَ نُوْرٌ فَوْقَ نُوْرٍ ۞ أَنْتَ إِكْسِيْرٌ وَغَالِيْ ۞ أَنْتَ مِصْبَاحُ الصُّدُوْرِ',
+        latin:
+          'Anta syamsun anta badrun ۞ Anta nuurun fauqa nuur ۞ Anta iksiirun wa ghaalii ۞ Anta mishbaahush-shuduur.',
+        translation:
+          'Engkaulah bagai matahari, engkaulah bulan purnama, engkaulah cahaya di atas cahaya. Engkaulah permata hati yang amat berharga, engkaulah lentera penerang segala dada.',
+      },
+      {
+        id: 'shl_14_v4',
+        sequence: 4,
+        title: 'Penutup Doa & Salam (Marhaban)',
+        sectionCategory: 'Pujian & Harapan Syafaat',
+        arabic:
+          'مَرْحَبًا يَا نُوْرَ الْعَيْنِ ۞ مَرْحَبًا جَدَّ الْحُسَيْنِ ۞ يَا حَبِيْبِيْ يَا مُحَمَّدْ ۞ يَا عَرُوْسَ الْخَافِقَيْنِ',
+        latin:
+          'Marhaban yaa nuural-‘aini ۞ Marhaban jaddal-Husaini ۞ Yaa habiibii yaa Muhammad ۞ Yaa ‘aruusal-khaafiqain.',
+        translation:
+          'Selamat datang wahai cahaya mata, selamat datang wahai kakek Al-Husain. Wahai kekasihku Nabi Muhammad, wahai perhiasan mulia timur dan barat.',
+      },
+    ],
+  },
+];
+
+export const CUSTOM_SHALAWAT_STORAGE_KEY = 'nashira_custom_shalawat_v1';
+
+export function loadCustomShalawat(): ShalawatItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_SHALAWAT_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is ShalawatItem =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          typeof (item as ShalawatItem).id === 'string' &&
+          typeof (item as ShalawatItem).title === 'string' &&
+          Array.isArray((item as ShalawatItem).verses)
+      )
+      .map((item) => ({ ...item, isCustom: true }));
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomShalawat(items: ShalawatItem[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CUSTOM_SHALAWAT_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage limit errors
+  }
+}
+
+export function buildShalawatFromDraft(input: {
+  title: string;
+  altName?: string;
+  arabicText: string;
+  latinText: string;
+  translationText: string;
+  virtueSummary?: string;
+  recommendedCount?: string;
+  categories?: ShalawatCategory[];
+  existingCount: number;
+}): ShalawatItem {
+  const num = input.existingCount + 1;
+  const arabicParagraphs = input.arabicText
+    .split(/\n{2,}/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const latinParagraphs = input.latinText
+    .split(/\n{2,}/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const transParagraphs = input.translationText
+    .split(/\n{2,}/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const count = Math.max(arabicParagraphs.length, latinParagraphs.length, transParagraphs.length, 1);
+  const idBase = `shl_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+  const verses: ShalawatVerse[] = Array.from({ length: count }, (_, idx) => ({
+    id: `${idBase}_v${idx + 1}`,
+    sequence: idx + 1,
+    title: count === 1 ? input.title.trim() : `${input.title.trim()} — Bait ${idx + 1}`,
+    sectionCategory: input.categories?.[0] ?? 'Harian',
+    arabic: arabicParagraphs[idx] ?? arabicParagraphs[0] ?? '',
+    latin: latinParagraphs[idx] ?? latinParagraphs[0] ?? '',
+    translation: transParagraphs[idx] ?? transParagraphs[0] ?? '',
+  }));
+
+  const firstArabicWords = (verses[0]?.arabic || 'ﷺ').split(/\s+/).slice(0, 3).join(' ');
+
+  return {
+    id: idBase,
+    numberLabel: String(num).padStart(2, '0'),
+    title: input.title.trim(),
+    altName: (input.altName ?? '').trim() || 'Koleksi Pribadi Jamaah',
+    arabicSnippet: firstArabicWords,
+    virtueSummary:
+      (input.virtueSummary ?? '').trim() || 'Shalawat tambahan yang disimpan untuk majelis.',
+    recommendedCount: (input.recommendedCount ?? '').trim() || '1× / 3×',
+    categories: input.categories && input.categories.length > 0 ? input.categories : ['Harian'],
+    verses,
+    isCustom: true,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export function parseShalawatImportText(
+  rawText: string,
+  existingCount: number
+): ShalawatItem[] {
+  const trimmed = rawText.trim();
+  if (!trimmed) return [];
+
+  // 1. Try JSON first (array or single object)
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      const arr = Array.isArray(parsed) ? parsed : [parsed];
+      const imported: ShalawatItem[] = [];
+      arr.forEach((rawItem, idx) => {
+        if (!rawItem || typeof rawItem !== 'object') return;
+        const obj = rawItem as Record<string, unknown>;
+        const title = typeof obj.title === 'string' ? obj.title : '';
+        if (!title.trim()) return;
+        if (Array.isArray(obj.verses) && obj.verses.length > 0) {
+          imported.push({
+            id: `shl_imp_${Date.now()}_${idx}`,
+            numberLabel: String(existingCount + imported.length + 1).padStart(2, '0'),
+            title: title.trim(),
+            altName:
+              typeof obj.altName === 'string' && obj.altName.trim()
+                ? obj.altName.trim()
+                : 'Impor JSON',
+            arabicSnippet:
+              typeof obj.arabicSnippet === 'string' && obj.arabicSnippet.trim()
+                ? obj.arabicSnippet.trim()
+                : 'ﷺ',
+            virtueSummary:
+              typeof obj.virtueSummary === 'string' && obj.virtueSummary.trim()
+                ? obj.virtueSummary.trim()
+                : 'Shalawat hasil impor JSON.',
+            recommendedCount:
+              typeof obj.recommendedCount === 'string' && obj.recommendedCount.trim()
+                ? obj.recommendedCount.trim()
+                : '1× / 3×',
+            categories: Array.isArray(obj.categories)
+              ? (obj.categories.filter((c): c is ShalawatCategory =>
+                  SHALAWAT_CATEGORIES.includes(c as ShalawatCategory)
+                ) as ShalawatCategory[])
+              : ['Harian'],
+            verses: (obj.verses as Array<Record<string, unknown>>).map((v, vIdx) => ({
+              id: `shl_imp_${Date.now()}_${idx}_v${vIdx + 1}`,
+              sequence: vIdx + 1,
+              title: typeof v.title === 'string' ? v.title : `${title.trim()} — Bait ${vIdx + 1}`,
+              sectionCategory:
+                typeof v.sectionCategory === 'string' ? v.sectionCategory : 'Shalawat Impor',
+              arabic: typeof v.arabic === 'string' ? v.arabic : '',
+              latin: typeof v.latin === 'string' ? v.latin : '',
+              translation: typeof v.translation === 'string' ? v.translation : '',
+            })),
+            isCustom: true,
+            createdAt: new Date().toISOString(),
+          });
+          return;
+        }
+        imported.push(
+          buildShalawatFromDraft({
+            title,
+            altName: typeof obj.altName === 'string' ? obj.altName : 'Impor JSON',
+            arabicText: typeof obj.arabic === 'string' ? obj.arabic : '',
+            latinText: typeof obj.latin === 'string' ? obj.latin : '',
+            translationText: typeof obj.translation === 'string' ? obj.translation : '',
+            virtueSummary:
+              typeof obj.virtueSummary === 'string' ? obj.virtueSummary : undefined,
+            recommendedCount:
+              typeof obj.recommendedCount === 'string' ? obj.recommendedCount : undefined,
+            existingCount: existingCount + imported.length,
+          })
+        );
+      });
+      return imported;
+    } catch {
+      // Fallback to line-based format
+    }
+  }
+
+  // 2. Pipe-delimited lines: Judul | Arab | Latin | Terjemahan
+  const lines = trimmed
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const items: ShalawatItem[] = [];
+  for (const line of lines) {
+    const parts = line.split('|').map((p) => p.trim());
+    if (parts.length >= 2 && parts[0]) {
+      items.push(
+        buildShalawatFromDraft({
+          title: parts[0],
+          arabicText: parts[1] ?? '',
+          latinText: parts[2] ?? '',
+          translationText: parts[3] ?? '',
+          existingCount: existingCount + items.length,
+        })
+      );
+    }
+  }
+  return items;
+}

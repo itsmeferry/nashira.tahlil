@@ -1,0 +1,31 @@
+[
+  {
+    "id": "doa_001",
+    "category": "doa",
+    "sequence": 1,
+    "title": "Contoh Struktur Doa Penutup (Template Fase 00)",
+    "sectionType": "established_prayer",
+    "arabic": null,
+    "latin": null,
+    "translation": null,
+    "repeatCount": null,
+    "audio": null,
+    "notes": "Rekord templat Fase 00. Teks doa terverifikasi diisi pada Phase 03.",
+    "source": {
+      "name": null,
+      "reference": null,
+      "edition": null
+    },
+    "validation": {
+      "arabic": "pending",
+      "harakat": "pending",
+      "latin": "pending",
+      "translation": "pending",
+      "sequence": "pending",
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    "status": "draft",
+    "contentVersion": 1
+  }
+]

@@ -1,0 +1,488 @@
+import { useState } from 'react';
+import {
+  BellOff,
+  Bookmark,
+  BookOpen,
+  CalendarClock,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Download,
+  SlidersHorizontal,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { OFFICER_ROLE_METADATA, type ReadingPosition, type TahlilSchedule } from '../../shared/domain/models';
+import { useAppStrings } from '../data/i18n';
+import type { AppLanguageCode } from '../data/languages';
+import type { ApkCheckResult } from '../services/apkUpdateService';
+import {
+  getPrayerAtmosphere,
+  resolveCurrentAtmospherePrayer,
+} from '../services/prayerNotificationService';
+import {
+  formatTimeInIndonesianZone,
+  type ComputedPrayerSchedule,
+  type PrayerKey,
+  type RegionSelection,
+} from '../services/prayerTimesService';
+
+export interface NotificationFeedItem {
+  id: string;
+  category: 'prayer' | 'event' | 'reading' | 'update';
+  title: string;
+  subtitle: string;
+  meta: string;
+  timestampLabel: string;
+  actionType: 'prayer-modal' | 'event-detail' | 'jadwal-tab' | 'resume-reading' | 'bookmarks' | 'apk-update';
+  targetId?: string;
+  atmospherePrayerKey?: PrayerKey;
+  sceneUrl?: string;
+  skyBadge?: string;
+  nextPrayerChip?: string;
+}
+
+export function filterClearedNotifications(
+  items: NotificationFeedItem[],
+  clearedIds: string[]
+): NotificationFeedItem[] {
+  if (clearedIds.length === 0) return items;
+  const clearedSet = new Set(clearedIds);
+  return items.filter((item) => !clearedSet.has(item.id));
+}
+
+export function mergeClearedNotificationIds(
+  existingCleared: string[],
+  itemsToClear: Pick<NotificationFeedItem, 'id'>[]
+): string[] {
+  return Array.from(new Set([...existingCleared, ...itemsToClear.map((n) => n.id)]));
+}
+
+interface NotificationCenterModalProps {
+  open: boolean;
+  onClose: () => void;
+  language: AppLanguageCode;
+  items: NotificationFeedItem[];
+  readIds: string[];
+  onClearAll: () => void;
+  onOpenNotificationSettings: () => void;
+  onSelectNotification: (item: NotificationFeedItem) => void;
+}
+
+export function buildNotificationFeed(params: {
+  prayerSchedule: ComputedPrayerSchedule;
+  regionSelection: RegionSelection;
+  nextSchedule: TahlilSchedule | null;
+  lastReading: ReadingPosition;
+  bookmarkCount: number;
+  apkCheck: ApkCheckResult;
+  prayerNames: Record<PrayerKey, string>;
+}): NotificationFeedItem[] {
+  const {
+    prayerSchedule,
+    regionSelection,
+    nextSchedule,
+    lastReading,
+    bookmarkCount,
+    apkCheck,
+    prayerNames,
+  } = params;
+
+  const list: NotificationFeedItem[] = [];
+
+  // 1. Priority APK Update notification if newer release detected
+  if (apkCheck.status === 'update-available' && apkCheck.release) {
+    list.push({
+      id: `notif-apk-${apkCheck.release.tagName}`,
+      category: 'update',
+      title: `Pembaruan APK v${apkCheck.release.version} Tersedia`,
+      subtitle: 'Ketuk untuk mengunduh dan memasang rilis terbaru NASHIRA langsung dari GitHub Releases.',
+      meta: 'Pembaruan Aplikasi',
+      timestampLabel: 'Baru saja',
+      actionType: 'apk-update',
+    });
+  }
+
+  // 2. Atmospheric Rich Prayer Notification matching real-time period
+  const currentPeriod = resolveCurrentAtmospherePrayer(prayerSchedule);
+  const atmosphere = getPrayerAtmosphere(currentPeriod);
+  const nextPrayerName = prayerNames[prayerSchedule.nextPrayerKey];
+  const currentSlot = prayerSchedule.slots.find((s) => s.key === currentPeriod);
+
+  list.push({
+    id: `notif-prayer-${currentPeriod}-${prayerSchedule.nextPrayerKey}-${prayerSchedule.nextPrayerTimeFormatted}`,
+    category: 'prayer',
+    title: atmosphere.headline,
+    subtitle: atmosphere.reflection,
+    meta: 'Pengingat Sholat',
+    timestampLabel: `${currentSlot?.timeFormatted ?? prayerSchedule.nextPrayerTimeFormatted} ${regionSelection.region.timezone}`,
+    actionType: 'prayer-modal',
+    atmospherePrayerKey: currentPeriod,
+    sceneUrl: atmosphere.sceneUrl,
+    skyBadge: atmosphere.skyBadge,
+    nextPrayerChip: `${nextPrayerName} · ${prayerSchedule.nextPrayerTimeFormatted} ${regionSelection.region.timezone} · ${regionSelection.region.name}`,
+  });
+
+  // 3. Gathering & Officers Notification
+  if (nextSchedule) {
+    const assigned = Object.values(nextSchedule.assignments).filter(Boolean).length;
+    list.push({
+      id: `notif-event-${nextSchedule.id}`,
+      category: 'event',
+      title: `${nextSchedule.title} (${nextSchedule.dateISO})`,
+      subtitle: `Pukul ${nextSchedule.timeLocal.replace(':', '.')} WIB di ${nextSchedule.location} · ${assigned}/4 petugas siap.`,
+      meta: 'Jadwal Tahlil',
+      timestampLabel: `${nextSchedule.timeLocal.replace(':', '.')} WIB`,
+      actionType: 'event-detail',
+      targetId: nextSchedule.id,
+    });
+  } else {
+    list.push({
+      id: 'notif-event-empty',
+      category: 'event',
+      title: 'Belum Ada Jadwal Tahlil Mendatang',
+      subtitle: 'Ketuk untuk menjadwalkan pertemuan warga dan giliran 4 peran petugas.',
+      meta: 'Jadwal Tahlil',
+      timestampLabel: 'Hari ini',
+      actionType: 'jadwal-tab',
+    });
+  }
+
+  // 4. Reading Activity & Bookmarks Notification
+  const roleLabel =
+    lastReading.category === 'yasin'
+      ? 'Surat Yasin'
+      : OFFICER_ROLE_METADATA[lastReading.category].label;
+  list.push({
+    id: `notif-reading-${lastReading.category}-${lastReading.contentId}`,
+    category: 'reading',
+    title: `Lanjutkan ${roleLabel} (Bagian ke-${lastReading.sequence})`,
+    subtitle: `${bookmarkCount} markah bacaan tersimpan dan siap dilanjutkan kapan saja secara luring.`,
+    meta: 'Aktivitas Bacaan',
+    timestampLabel: 'Terakhir dibaca',
+    actionType: 'resume-reading',
+  });
+
+  if (bookmarkCount > 0) {
+    list.push({
+      id: `notif-bookmarks-${bookmarkCount}`,
+      category: 'reading',
+      title: `${bookmarkCount} Markah Ayat & Fasal Tersimpan`,
+      subtitle: 'Ketuk untuk membuka daftar ayat, fasal, dan shalawat yang Anda tandai.',
+      meta: 'Markah Pribadi',
+      timestampLabel: 'Tersimpan',
+      actionType: 'bookmarks',
+    });
+  }
+
+  return list;
+}
+
+export function NotificationCenterModal({
+  open,
+  onClose,
+  language,
+  items,
+  readIds,
+  onClearAll,
+  onOpenNotificationSettings,
+  onSelectNotification,
+}: NotificationCenterModalProps) {
+  const t = useAppStrings(language);
+  const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
+
+  if (!open) return null;
+
+  const now = new Date();
+  const intlLocale = language === 'EN' ? 'en-US' : language === 'MS' ? 'ms-MY' : 'id-ID';
+  const headerClock = formatTimeInIndonesianZone(now, 'WIB');
+  const headerDate = new Intl.DateTimeFormat(intlLocale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(now);
+
+  const unreadCount = items.filter((item) => !readIds.includes(item.id)).length;
+
+  const iconForCategory = (cat: NotificationFeedItem['category']) => {
+    if (cat === 'prayer') return Clock;
+    if (cat === 'event') return CalendarClock;
+    if (cat === 'update') return Download;
+    return BookOpen;
+  };
+
+  const toggleExpand = (id: string, defaultExpanded: boolean) => {
+    setCollapsedMap((prev) => {
+      const currentExpanded = prev[id] !== undefined ? !prev[id] : defaultExpanded;
+      return { ...prev, [id]: currentExpanded };
+    });
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t.notifications.title}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm"
+      style={{ backgroundColor: 'rgba(0,0,0,0.52)' }}
+      onClick={onClose}
+    >
+      <div
+        className="w-full sm:max-w-lg max-h-[88vh] rounded-t-[32px] sm:rounded-[32px] border flex flex-col overflow-hidden"
+        style={{
+          backgroundColor: 'var(--nashira-bg)',
+          borderColor: 'var(--nashira-outline)',
+          boxShadow: 'var(--nashira-elevation-3)',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Android 17 Notification Shade Header */}
+        <div
+          className="px-5 pt-4 pb-3.5 border-b flex items-center justify-between gap-3 shrink-0"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+          }}
+        >
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-2.5">
+              <span className="font-display-clock text-2xl font-extrabold tracking-tight tabular-nums leading-none">
+                {headerClock}
+              </span>
+              <span className="text-xs font-medium capitalize" style={{ color: 'var(--nashira-text-muted)' }}>
+                {headerDate}
+              </span>
+            </div>
+            <div className="text-xs mt-1 truncate" style={{ color: 'var(--nashira-primary)' }}>
+              {items.length === 0
+                ? t.notifications.emptyClearedTitle
+                : unreadCount > 0
+                  ? t.notifications.unreadCount(unreadCount)
+                  : t.notifications.allRead}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t.beranda.close}
+            className="min-h-[38px] min-w-[38px] rounded-full border flex items-center justify-center cursor-pointer nashira-tap shrink-0"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container)',
+              borderColor: 'var(--nashira-outline)',
+              color: 'var(--nashira-text)',
+            }}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Notification Stack */}
+        <div className="p-4 space-y-3 overflow-y-auto flex-1">
+          {items.length === 0 ? (
+            <div
+              className="rounded-3xl border px-6 py-10 text-center space-y-3"
+              style={{
+                backgroundColor: 'var(--nashira-surface)',
+                borderColor: 'var(--nashira-outline)',
+              }}
+            >
+              <div
+                className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  color: 'var(--nashira-text-muted)',
+                }}
+              >
+                <BellOff className="w-6 h-6" />
+              </div>
+              <div className="font-bold text-sm">{t.notifications.emptyClearedTitle}</div>
+              <p className="text-xs leading-relaxed max-w-xs mx-auto" style={{ color: 'var(--nashira-text-muted)' }}>
+                {t.notifications.emptyClearedDesc}
+              </p>
+            </div>
+          ) : (
+            items.map((item) => {
+              const Icon = item.actionType === 'bookmarks' ? Bookmark : iconForCategory(item.category);
+              const unread = !readIds.includes(item.id);
+              const isRichPrayer = item.category === 'prayer' && Boolean(item.sceneUrl);
+              const defaultExpanded = isRichPrayer || item.category === 'update';
+              const isExpanded =
+                collapsedMap[item.id] !== undefined ? !collapsedMap[item.id] : defaultExpanded;
+
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-3xl border overflow-hidden transition-colors"
+                  style={{
+                    backgroundColor: unread
+                      ? 'var(--nashira-surface)'
+                      : 'var(--nashira-surface-container-low)',
+                    borderColor: unread ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                    boxShadow: unread ? 'var(--nashira-elevation-1)' : 'none',
+                  }}
+                >
+                  {/* Top Notification App Chrome Row */}
+                  <div className="px-4 pt-3.5 pb-1.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <img
+                        src="/nashira-icon-transparent.png"
+                        alt="NASHIRA"
+                        className="w-5 h-5 object-contain shrink-0"
+                      />
+                      <span className="text-[11px] font-bold tracking-tight">NASHIRA</span>
+                      <span className="text-[11px] opacity-60">•</span>
+                      <span
+                        className="text-[11px] font-medium truncate"
+                        style={{ color: 'var(--nashira-primary)' }}
+                      >
+                        {item.meta}
+                      </span>
+                      <span className="text-[11px] opacity-50 shrink-0 tabular-nums">
+                        · {item.timestampLabel}
+                      </span>
+                      {unread && (
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: 'var(--nashira-primary)' }}
+                        />
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(item.id, defaultExpanded)}
+                      aria-label={isExpanded ? 'Ciutkan notifikasi' : 'Bentangkan notifikasi'}
+                      className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap shrink-0"
+                      style={{
+                        backgroundColor: 'var(--nashira-surface-container)',
+                        color: 'var(--nashira-text-muted)',
+                      }}
+                    >
+                      {isExpanded ? (
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Clickable Notification Body */}
+                  <button
+                    type="button"
+                    onClick={() => onSelectNotification(item)}
+                    className="w-full px-4 pb-4 pt-1 text-left cursor-pointer space-y-2.5 nashira-tap"
+                  >
+                    <div className="flex items-start gap-3">
+                      {!isRichPrayer && (
+                        <div
+                          className="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 mt-0.5"
+                          style={{
+                            backgroundColor:
+                              item.category === 'update' || unread
+                                ? 'var(--nashira-primary-container)'
+                                : 'var(--nashira-surface-container)',
+                            color:
+                              item.category === 'update' || unread
+                                ? 'var(--nashira-on-primary-container)'
+                                : 'var(--nashira-text-muted)',
+                          }}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="font-bold text-sm leading-snug">{item.title}</div>
+                        {isExpanded && (
+                          <p
+                            className="text-xs leading-relaxed"
+                            style={{ color: 'var(--nashira-text-muted)' }}
+                          >
+                            {item.subtitle}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Rich Big-Picture Atmospheric Mosque Scene for Real-Time Prayer */}
+                    {isRichPrayer && isExpanded && item.sceneUrl && (
+                      <div
+                        className="relative rounded-2xl overflow-hidden border"
+                        style={{ borderColor: 'var(--nashira-outline)' }}
+                      >
+                        <img
+                          src={item.sceneUrl}
+                          alt={item.skyBadge ?? 'Suasana Sholat'}
+                          className="w-full h-32 sm:h-36 object-cover block"
+                        />
+                        <div
+                          className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                          style={{
+                            backgroundColor: 'var(--nashira-surface-container)',
+                            color: 'var(--nashira-text)',
+                          }}
+                        >
+                          <span className="inline-flex items-center gap-1.5 font-semibold">
+                            <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+                            <span>{item.skyBadge}</span>
+                          </span>
+                          {item.nextPrayerChip && (
+                            <span
+                              className="tabular-nums font-medium truncate"
+                              style={{ color: 'var(--nashira-text-muted)' }}
+                            >
+                              {item.nextPrayerChip}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Android 17 Bottom Action Capsule Bar */}
+        <div
+          className="px-4 py-3.5 border-t flex items-center justify-between gap-2.5 shrink-0"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={onOpenNotificationSettings}
+            className="min-h-[42px] px-4 py-2 rounded-full border text-xs font-semibold flex items-center gap-1.5 cursor-pointer nashira-tap"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container)',
+              borderColor: 'var(--nashira-outline)',
+              color: 'var(--nashira-text)',
+            }}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+            <span>{t.notifications.settingsActionBtn}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={items.length === 0}
+            onClick={onClearAll}
+            className="min-h-[42px] px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer nashira-tap disabled:opacity-40 disabled:cursor-not-allowed"
+            style={{
+              backgroundColor: 'var(--nashira-primary-container)',
+              color: 'var(--nashira-on-primary-container)',
+            }}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>{t.notifications.clearActionBtn}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

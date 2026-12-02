@@ -1,0 +1,31 @@
+[
+  {
+    "id": "tahlil_001",
+    "category": "tahlil",
+    "sequence": 1,
+    "title": "Contoh Struktur Bacaan Tahlil (Template Fase 00)",
+    "sectionType": "customary_local",
+    "arabic": null,
+    "latin": null,
+    "translation": null,
+    "repeatCount": null,
+    "audio": null,
+    "notes": "Rekord templat Fase 00. Urutan tahlil lokal dan bacaan diisi setelah tinjauan Pemilik/reviewer pada Phase 03.",
+    "source": {
+      "name": null,
+      "reference": null,
+      "edition": null
+    },
+    "validation": {
+      "arabic": "pending",
+      "harakat": "pending",
+      "latin": "pending",
+      "translation": "pending",
+      "sequence": "pending",
+      "reviewer": null,
+      "reviewedAt": null
+    },
+    "status": "draft",
+    "contentVersion": 1
+  }
+]

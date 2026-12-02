@@ -1,0 +1,1057 @@
+import { useRef, useState } from 'react';
+import {
+  BellRing,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  DatabaseBackup,
+  Download,
+  ExternalLink,
+  Globe,
+  Info,
+  MapPin,
+  Moon,
+  Palette,
+  RefreshCw,
+  Sparkles,
+  Sun,
+} from 'lucide-react';
+import {
+  NASHIRA_APP_ID,
+  NASHIRA_VERSION,
+  type ThemeMode,
+  type ThemePaletteId,
+} from '../../../shared/domain/models';
+import { PWAInstallCard } from '../../components/PWAInstallBanner';
+import { PrayerReminderPanel } from '../../components/PrayerReminderPanel';
+import { RegionPickerModal } from '../../components/RegionPickerModal';
+import { useAppStrings } from '../../data/i18n';
+import {
+  OFFICIAL_DESCRIPTION_LONG,
+  OFFICIAL_DESCRIPTION_SHORT,
+  OFFICIAL_TAGLINE,
+  PRIMARY_LANGUAGES,
+  REGIONAL_LANGUAGES,
+  getLanguageOption,
+  type AppLanguageCode,
+} from '../../data/languages';
+import { DYNAMIC_COLOR_POLICY, PALETTE_LIST } from '../../design-system/tokens';
+import type { useApkUpdater } from '../../hooks/useApkUpdater';
+import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
+import {
+  formatBytesMb,
+  formatTransferSpeed,
+  triggerApkInstall,
+} from '../../services/apkUpdateService';
+
+export type LainnyaSubView =
+  | 'menu'
+  | 'prayer-notifications'
+  | 'theme'
+  | 'language'
+  | 'apk-update'
+  | 'backup'
+  | 'about';
+
+type PrayerTrackerState = ReturnType<typeof usePrayerTracker>;
+type ApkUpdaterState = ReturnType<typeof useApkUpdater>;
+
+interface LainnyaViewProps {
+  subView: LainnyaSubView;
+  onChangeSubView: (view: LainnyaSubView) => void;
+  palette: ThemePaletteId;
+  onChangePalette: (palette: ThemePaletteId) => void;
+  mode: ThemeMode;
+  onChangeMode: (mode: ThemeMode) => void;
+  dynamicColor: boolean;
+  onChangeDynamicColor: (next: boolean) => void;
+  systemDynamicColorAvailable: boolean;
+  resolvedDark: boolean;
+  language: AppLanguageCode;
+  onChangeLanguage: (code: AppLanguageCode) => void;
+  prayerTracker: PrayerTrackerState;
+  apkUpdater: ApkUpdaterState;
+  onOpenReadingPreferences: () => void;
+  onExportBackupJson: () => void;
+  onImportBackupJson: (rawJson: string) => { ok: boolean; message: string };
+  backupSummary: {
+    officersCount: number;
+    schedulesCount: number;
+    historyCount: number;
+    bookmarksCount: number;
+    customShalawatCount: number;
+  };
+}
+
+function formatCheckedAt(iso: string): string {
+  if (!iso) return 'Belum diperiksa';
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(parsed);
+}
+
+export function LainnyaView({
+  subView,
+  onChangeSubView,
+  palette,
+  onChangePalette,
+  mode,
+  onChangeMode,
+  dynamicColor,
+  onChangeDynamicColor,
+  systemDynamicColorAvailable,
+  resolvedDark,
+  language,
+  onChangeLanguage,
+  prayerTracker,
+  apkUpdater,
+  onOpenReadingPreferences,
+  onExportBackupJson,
+  onImportBackupJson,
+  backupSummary,
+}: LainnyaViewProps) {
+  const t = useAppStrings(language);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const [regionPickerOpen, setRegionPickerOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const activePaletteMeta = PALETTE_LIST.find((p) => p.id === palette) ?? PALETTE_LIST[0];
+  const activeLanguageMeta = getLanguageOption(language);
+
+  // 1. Prayer Time Notifications & Location Screen
+  if (subView === 'prayer-notifications') {
+    return (
+      <div className="max-w-2xl mx-auto space-y-5">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">{t.settings.rowPrayerTitle}</h1>
+          <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+            Atur wilayah jadwal sholat (GPS/manual), sakelar pengingat 5 waktu, dan suara adzan otomatis.
+          </p>
+        </div>
+
+        <div
+          className="rounded-3xl border p-4 flex flex-wrap items-center justify-between gap-3"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <div
+              className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: 'var(--nashira-primary-container)',
+                color: 'var(--nashira-on-primary-container)',
+              }}
+            >
+              <MapPin className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-semibold text-sm truncate">
+                {prayerTracker.regionSelection.region.name} ({prayerTracker.regionSelection.region.timezone})
+              </div>
+              <div className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
+                {prayerTracker.regionSelection.region.province} · Mode{' '}
+                {prayerTracker.regionSelection.mode === 'gps' ? 'GPS Otomatis' : 'Manual'}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRegionPickerOpen(true)}
+            className="nashira-tap min-h-[40px] px-4 py-1.5 rounded-full border text-xs font-semibold cursor-pointer"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container)',
+              borderColor: 'var(--nashira-outline)',
+            }}
+          >
+            Ubah Wilayah / GPS
+          </button>
+        </div>
+
+        <PrayerReminderPanel
+          regionSelection={prayerTracker.regionSelection}
+          schedule={prayerTracker.schedule}
+          settings={prayerTracker.reminderSettings}
+          adzanPreviewing={prayerTracker.adzanPreviewing}
+          onUpdateSettings={prayerTracker.updateReminderSettings}
+          onToggleAdzanPreview={prayerTracker.toggleAdzanPreview}
+          onOpenRegionPicker={() => setRegionPickerOpen(true)}
+        />
+
+        <RegionPickerModal
+          open={regionPickerOpen}
+          regionSelection={prayerTracker.regionSelection}
+          gpsStatus={prayerTracker.gpsStatus}
+          onDetectGps={prayerTracker.detectGpsLocation}
+          onSelectRegion={prayerTracker.selectManualRegion}
+          onClose={() => setRegionPickerOpen(false)}
+        />
+      </div>
+    );
+  }
+
+  // 2. Language Settings Screen (All 12 Active Real-Time Languages)
+  if (subView === 'language') {
+    const renderLanguageGroup = (title: string, items: typeof PRIMARY_LANGUAGES) => (
+      <section className="space-y-2.5">
+        <h2
+          className="text-xs font-semibold tracking-wide px-1"
+          style={{ color: 'var(--nashira-text-muted)' }}
+        >
+          {title}
+        </h2>
+        <div
+          className="rounded-3xl border divide-y overflow-hidden"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          {items.map((item) => {
+            const selected = language === item.code;
+            return (
+              <button
+                key={item.code}
+                type="button"
+                onClick={() => onChangeLanguage(item.code)}
+                className="nashira-tap w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
+                style={{
+                  borderColor: 'var(--nashira-outline)',
+                  backgroundColor: selected
+                    ? 'color-mix(in srgb, var(--nashira-primary-container) 36%, var(--nashira-surface))'
+                    : 'transparent',
+                }}
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span
+                    className="w-10 h-10 rounded-2xl flex items-center justify-center text-xs font-bold tracking-wide shrink-0"
+                    style={{
+                      backgroundColor: selected
+                        ? 'var(--nashira-primary-container)'
+                        : 'var(--nashira-surface-container)',
+                      color: selected
+                        ? 'var(--nashira-on-primary-container)'
+                        : 'var(--nashira-text-muted)',
+                    }}
+                  >
+                    {item.code}
+                  </span>
+                  <span className="font-medium text-sm sm:text-base truncate">
+                    {item.name}
+                  </span>
+                </div>
+                {selected && (
+                  <Check
+                    className="w-5 h-5 shrink-0"
+                    style={{ color: 'var(--nashira-primary)' }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+
+    return (
+      <div className="max-w-2xl mx-auto space-y-6">
+        <div className="space-y-1.5">
+          <h1 className="text-2xl font-bold tracking-tight">{t.settings.languageScreenTitle}</h1>
+          <p className="text-sm leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+            {t.settings.languageScreenSubtitle}
+          </p>
+        </div>
+
+        <div
+          className="rounded-3xl border px-4 py-3.5 text-xs leading-relaxed"
+          style={{
+            backgroundColor: 'var(--nashira-primary-container)',
+            borderColor: 'var(--nashira-outline)',
+            color: 'var(--nashira-on-primary-container)',
+          }}
+        >
+          {t.settings.languageActiveNotice(activeLanguageMeta.name, activeLanguageMeta.code)}
+        </div>
+
+        {renderLanguageGroup(t.settings.primaryGroupLabel, PRIMARY_LANGUAGES)}
+        {renderLanguageGroup(t.settings.regionalGroupLabel, REGIONAL_LANGUAGES)}
+      </div>
+    );
+  }
+
+  // 3. Visual Android 17 Theme & Display Mode Screen (9 Palettes + Segmented Pill + Live Mini Preview)
+  if (subView === 'theme') {
+    const modeOptions: ThemeMode[] = ['light', 'dark', 'system'];
+    const activeModeIdx = Math.max(0, modeOptions.indexOf(mode));
+
+    return (
+      <div className="max-w-4xl mx-auto space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">{t.settings.themeScreenTitle}</h1>
+          <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+            {t.settings.themeScreenSubtitle}
+          </p>
+        </div>
+
+        {/* Display Mode Horizontal Segmented Pill + Dynamic Color Card */}
+        <div
+          className="rounded-3xl border p-5 space-y-4"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className="text-sm font-bold">{t.settings.themeModeHeading}</h2>
+            <div
+              className="relative grid grid-cols-3 rounded-full p-1 border overflow-hidden sm:w-72"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-outline)',
+              }}
+            >
+              <div
+                aria-hidden="true"
+                className="absolute top-1 bottom-1 rounded-full transition-all duration-200 ease-out"
+                style={{
+                  left: '4px',
+                  width: 'calc((100% - 8px) / 3)',
+                  transform: `translateX(${activeModeIdx * 100}%)`,
+                  backgroundColor: 'var(--nashira-primary)',
+                }}
+              />
+              {modeOptions.map((m) => {
+                const label =
+                  m === 'light'
+                    ? t.settings.themeLight
+                    : m === 'dark'
+                      ? t.settings.themeDark
+                      : t.settings.themeSystem;
+                const active = mode === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => onChangeMode(m)}
+                    className="nashira-tap relative z-10 min-h-[38px] px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors"
+                    style={{
+                      color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            className="pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{ borderColor: 'var(--nashira-outline)' }}
+          >
+            <div className="space-y-1 max-w-2xl">
+              <div className="text-sm font-semibold">Dynamic Color (Android 17 Material You)</div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+                {systemDynamicColorAvailable
+                  ? DYNAMIC_COLOR_POLICY.android
+                  : `${DYNAMIC_COLOR_POLICY.web} (${activePaletteMeta.label})`}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={dynamicColor}
+              onClick={() => onChangeDynamicColor(!dynamicColor)}
+              className="nashira-tap min-h-[40px] px-4 py-2 rounded-full border text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap"
+              style={{
+                backgroundColor: dynamicColor
+                  ? 'var(--nashira-primary-container)'
+                  : 'var(--nashira-surface-container)',
+                borderColor: dynamicColor ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                color: dynamicColor ? 'var(--nashira-on-primary-container)' : 'var(--nashira-text)',
+              }}
+            >
+              {dynamicColor ? t.bacaan.prefsActive : t.petugas.inactiveLabel}
+            </button>
+          </div>
+        </div>
+
+        {/* 9 Coordinated Android 17 Palettes with Mini UI Card Previews */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {PALETTE_LIST.map((p) => {
+            const preview = resolvedDark ? p.dark : p.light;
+            const isSelected = palette === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onChangePalette(p.id)}
+                className="nashira-tap rounded-3xl border p-4 text-left space-y-3 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--nashira-surface)',
+                  borderColor: isSelected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                  boxShadow: isSelected
+                    ? `0 0 0 1.5px ${preview.primary}`
+                    : 'var(--nashira-elevation-1)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-sm truncate">{p.label}</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {/* 3 Distinct Color Dots (Primary, Secondary, Tertiary) */}
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border"
+                      style={{ backgroundColor: preview.primary, borderColor: preview.outline }}
+                      title="Primary"
+                    />
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border"
+                      style={{ backgroundColor: preview.secondary, borderColor: preview.outline }}
+                      title="Secondary"
+                    />
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border"
+                      style={{ backgroundColor: preview.tertiary, borderColor: preview.outline }}
+                      title="Tertiary"
+                    />
+                    {isSelected && (
+                      <CheckCircle2 className="w-4 h-4 ml-1" style={{ color: 'var(--nashira-primary)' }} />
+                    )}
+                  </div>
+                </div>
+
+                {/* Miniature Interactive Android 17 UI Card Preview */}
+                <div
+                  aria-hidden="true"
+                  className="rounded-2xl border p-2.5 space-y-2"
+                  style={{
+                    backgroundColor: preview.background,
+                    borderColor: preview.outline,
+                  }}
+                >
+                  <div
+                    className="rounded-xl px-2.5 py-2 flex items-center justify-between"
+                    style={{
+                      backgroundColor: preview.primaryContainer,
+                      color: preview.onPrimaryContainer,
+                    }}
+                  >
+                    <div className="space-y-1">
+                      <div className="h-2 w-14 rounded-full" style={{ backgroundColor: preview.onPrimaryContainer, opacity: 0.85 }} />
+                      <div className="h-1.5 w-10 rounded-full" style={{ backgroundColor: preview.onPrimaryContainer, opacity: 0.45 }} />
+                    </div>
+                    <div
+                      className="h-5 w-5 rounded-lg"
+                      style={{ backgroundColor: preview.primary }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-0.5">
+                    <div
+                      className="flex-1 rounded-xl p-2 border flex items-center gap-2"
+                      style={{
+                        backgroundColor: preview.surface,
+                        borderColor: preview.outline,
+                      }}
+                    >
+                      <span
+                        className="w-3.5 h-3.5 rounded-md shrink-0"
+                        style={{ backgroundColor: preview.secondaryContainer }}
+                      />
+                      <span
+                        className="h-1.5 flex-1 rounded-full"
+                        style={{ backgroundColor: preview.onSurfaceMuted, opacity: 0.5 }}
+                      />
+                    </div>
+                    <span
+                      className="h-6 w-12 rounded-full"
+                      style={{ backgroundColor: preview.primary }}
+                    />
+                  </div>
+                </div>
+
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {p.description}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // 4. Backup & Restore Screen (Working JSON File Export + Import)
+  if (subView === 'backup') {
+    return (
+      <div className="max-w-3xl mx-auto space-y-5">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">{t.settings.backupScreenTitle}</h1>
+          <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+            {t.settings.backupScreenSubtitle}
+          </p>
+        </div>
+
+        <div
+          className="rounded-3xl border p-6 space-y-5"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+            {[
+              { label: t.nav.petugas, val: backupSummary.officersCount },
+              { label: t.nav.jadwal, val: backupSummary.schedulesCount },
+              { label: t.jadwal.historyTab, val: backupSummary.historyCount },
+              { label: t.beranda.cardMarkersTitle.split(' ')[0], val: backupSummary.bookmarksCount },
+              { label: t.beranda.cardShalawatTitle, val: backupSummary.customShalawatCount },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-2xl border p-3.5"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                <div className="text-xl font-bold tabular-nums">{stat.val}</div>
+                <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {stat.label}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                onExportBackupJson();
+                setBackupNotice('Berkas cadangan JSON berhasil diunduh ke perangkat Anda.');
+              }}
+              className="nashira-tap min-h-[44px] px-5 py-2 rounded-full text-sm font-semibold cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary)',
+              }}
+            >
+              {t.settings.exportJsonBtn}
+            </button>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const res = onImportBackupJson(String(reader.result ?? ''));
+                  setBackupNotice(res.message);
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="nashira-tap min-h-[44px] px-5 py-2 rounded-full border text-sm font-medium cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-outline)',
+              }}
+            >
+              {t.settings.importJsonBtn}
+            </button>
+          </div>
+
+          {backupNotice && (
+            <p className="text-xs font-medium" style={{ color: 'var(--nashira-primary)' }}>
+              {backupNotice}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // 5. About Application Screen + Integrated APK Updater Card (also handles 'apk-update' fallback)
+  if (subView === 'about' || subView === 'apk-update') {
+    const { checkResult, checking, downloadProgress } = apkUpdater;
+    const release = checkResult.release;
+    const isUpdateAvailable = checkResult.status === 'update-available' && Boolean(release);
+
+    return (
+      <div className="max-w-2xl mx-auto space-y-5">
+        <div
+          className="rounded-3xl border p-6 sm:p-8 text-center space-y-5"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <img
+            src="/nashira-icon-transparent.png"
+            alt="Logo Resmi NASHIRA"
+            className="w-24 h-24 mx-auto object-contain scale-110 drop-shadow-md"
+            referrerPolicy="no-referrer"
+          />
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-bold tracking-tight">NASHIRA</h1>
+            <p className="text-sm font-semibold" style={{ color: 'var(--nashira-primary)' }}>
+              {OFFICIAL_TAGLINE}
+            </p>
+            <p className="text-xs leading-relaxed max-w-md mx-auto" style={{ color: 'var(--nashira-text-muted)' }}>
+              {OFFICIAL_DESCRIPTION_LONG}
+            </p>
+          </div>
+
+          <div
+            className="rounded-2xl border divide-y text-left text-sm"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container)',
+              borderColor: 'var(--nashira-outline)',
+            }}
+          >
+            <div
+              className="px-4 py-3 flex items-center justify-between gap-3"
+              style={{ borderColor: 'var(--nashira-outline)' }}
+            >
+              <span style={{ color: 'var(--nashira-text-muted)' }}>
+                {t.settings.aboutVersionLabel}
+              </span>
+              <span className="font-medium text-right tabular-nums">{NASHIRA_VERSION}</span>
+            </div>
+
+            <div
+              className="px-4 py-3 flex items-center justify-between gap-3"
+              style={{ borderColor: 'var(--nashira-outline)' }}
+            >
+              <span style={{ color: 'var(--nashira-text-muted)' }}>
+                {t.settings.aboutAppIdLabel}
+              </span>
+              <span className="font-medium text-right tabular-nums">{NASHIRA_APP_ID}</span>
+            </div>
+
+            <div
+              className="px-4 py-3 flex items-center justify-between gap-3"
+              style={{ borderColor: 'var(--nashira-outline)' }}
+            >
+              <span style={{ color: 'var(--nashira-text-muted)' }}>
+                {t.settings.aboutOwnerLabel}
+              </span>
+              <a
+                href="https://itsmefsw-portfolio.ai.studio/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold inline-flex items-center gap-1.5 hover:underline"
+                style={{ color: 'var(--nashira-primary)' }}
+              >
+                <span>itsmefsw</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+
+          {/* Embedded Android 17 APK Updater Card inside About NASHIRA */}
+          <div
+            className="rounded-3xl border p-5 space-y-4 text-left"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container-low)',
+              borderColor: isUpdateAvailable ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-sm font-bold truncate">{t.apkUpdate.rowTitle}</div>
+                <div className="text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.apkUpdate.lastCheckedPrefix}: {formatCheckedAt(checkResult.checkedAt)}
+                </div>
+              </div>
+
+              <span
+                className="px-3 py-1 rounded-full text-[11px] font-bold shrink-0"
+                style={{
+                  backgroundColor: isUpdateAvailable
+                    ? 'var(--nashira-primary)'
+                    : 'var(--nashira-primary-container)',
+                  color: isUpdateAvailable
+                    ? 'var(--nashira-on-primary)'
+                    : 'var(--nashira-on-primary-container)',
+                }}
+              >
+                {isUpdateAvailable ? t.apkUpdate.availableLabel : t.apkUpdate.upToDateLabel}
+              </span>
+            </div>
+
+            {isUpdateAvailable && release ? (
+              <div
+                className="rounded-2xl border p-4 space-y-3"
+                style={{
+                  backgroundColor: 'var(--nashira-surface)',
+                  borderColor: 'var(--nashira-primary)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                    {release.title} (v{release.version})
+                  </span>
+                  <span className="tabular-nums font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {release.apkSizeBytes > 0 ? formatBytesMb(release.apkSizeBytes) : 'APK Android'}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {release.releaseNotes}
+                </p>
+
+                {(downloadProgress.phase === 'downloading' || downloadProgress.phase === 'ready') && (
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between text-xs font-bold tabular-nums">
+                      <span>
+                        {downloadProgress.phase === 'ready'
+                          ? 'Unduhan Selesai — Siap Dipasang'
+                          : 'Mengunduh APK…'}
+                      </span>
+                      <span>{downloadProgress.percent}%</span>
+                    </div>
+                    <div
+                      className="h-2.5 w-full rounded-full overflow-hidden"
+                      style={{ backgroundColor: 'var(--nashira-surface-high)' }}
+                    >
+                      <div
+                        className="h-full rounded-full transition-all duration-150"
+                        style={{
+                          width: `${downloadProgress.percent}%`,
+                          backgroundColor: 'var(--nashira-primary)',
+                        }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
+                      <span>
+                        {formatBytesMb(downloadProgress.downloadedBytes)} /{' '}
+                        {formatBytesMb(downloadProgress.totalBytes)}
+                      </span>
+                      <span>{formatTransferSpeed(downloadProgress.speedBps)}</span>
+                    </div>
+                  </div>
+                )}
+
+                {downloadProgress.phase === 'error' && (
+                  <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {downloadProgress.errorMessage}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-2.5 pt-1">
+                  {downloadProgress.phase === 'downloading' ? (
+                    <button
+                      type="button"
+                      onClick={apkUpdater.cancelDownload}
+                      className="nashira-tap flex-1 min-h-[42px] px-4 rounded-full border text-xs font-semibold cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--nashira-surface-container)',
+                        borderColor: 'var(--nashira-outline)',
+                      }}
+                    >
+                      Batalkan Unduhan
+                    </button>
+                  ) : downloadProgress.phase === 'ready' && downloadProgress.downloadedObjectUrl ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        triggerApkInstall(
+                          downloadProgress.downloadedObjectUrl!,
+                          downloadProgress.filename || release.apkName
+                        )
+                      }
+                      className="nashira-tap flex-1 min-h-[42px] px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--nashira-primary)',
+                        color: 'var(--nashira-on-primary)',
+                      }}
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Buka &amp; Pasang APK</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void apkUpdater.startDownloadAndInstall();
+                      }}
+                      className="nashira-tap flex-1 min-h-[42px] px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--nashira-primary)',
+                        color: 'var(--nashira-on-primary)',
+                      }}
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Unduh &amp; Pasang Sekarang</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+                {checkResult.errorMessage ||
+                  `Repositori resmi: itsmeferry/nashira.tahlil · Terpasang NASHIRA v${NASHIRA_VERSION}.`}
+              </p>
+            )}
+
+            <button
+              type="button"
+              disabled={checking}
+              onClick={() => {
+                void apkUpdater.manualCheckForUpdates();
+              }}
+              className="nashira-tap w-full min-h-[44px] px-5 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              style={{
+                backgroundColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary)',
+              }}
+            >
+              <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
+              <span>{checking ? t.apkUpdate.checkingLabel : t.apkUpdate.checkBtn}</span>
+            </button>
+          </div>
+
+          <div
+            className="rounded-2xl border p-5 space-y-3 text-left"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container)',
+              borderColor: 'var(--nashira-outline)',
+            }}
+          >
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+              <h2 className="text-sm font-bold">{t.settings.aboutFeaturesTitle}</h2>
+            </div>
+            <ul className="space-y-2 text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+              {t.settings.aboutFeatures.map((feat, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <CheckCircle2
+                    className="w-3.5 h-3.5 shrink-0 mt-0.5"
+                    style={{ color: 'var(--nashira-primary)' }}
+                  />
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+            {OFFICIAL_DESCRIPTION_SHORT}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Main Android 17 Settings Hub: App Identity Hero Card + 6 Clean Individual Cards
+  const hasApkUpdate = apkUpdater.checkResult.status === 'update-available';
+
+  const settingsCards = [
+    {
+      title: t.settings.rowPrayerTitle,
+      subtitle: `${prayerTracker.regionSelection.region.name} (${prayerTracker.regionSelection.region.timezone}) · ${
+        prayerTracker.reminderSettings.adzanEnabled ? 'Suara Adzan ON' : 'Senyap'
+      }`,
+      badge: prayerTracker.reminderSettings.masterEnabled ? 'Aktif' : 'Jeda',
+      badgeHighlight: prayerTracker.reminderSettings.masterEnabled,
+      iconBg: 'var(--nashira-primary-container)',
+      iconFg: 'var(--nashira-on-primary-container)',
+      icon: BellRing,
+      action: () => onChangeSubView('prayer-notifications'),
+    },
+    {
+      title: t.settings.rowThemeTitle,
+      subtitle: `${activePaletteMeta.label} · ${
+        mode === 'system'
+          ? t.settings.themeSystem
+          : resolvedDark
+            ? t.settings.themeDark
+            : t.settings.themeLight
+      }`,
+      badge: '9 Palet',
+      badgeHighlight: false,
+      iconBg: 'var(--nashira-secondary-container)',
+      iconFg: 'var(--nashira-on-secondary-container)',
+      icon: Palette,
+      action: () => onChangeSubView('theme'),
+    },
+    {
+      title: t.settings.rowReadingAudioTitle,
+      subtitle: t.settings.rowReadingAudioSubtitle,
+      iconBg: 'var(--nashira-primary-container)',
+      iconFg: 'var(--nashira-on-primary-container)',
+      icon: BookOpen,
+      action: onOpenReadingPreferences,
+    },
+    {
+      title: t.settings.rowLanguageTitle,
+      subtitle: `${activeLanguageMeta.name} · 12 Bahasa Aktif`,
+      badge: activeLanguageMeta.code,
+      badgeHighlight: false,
+      iconBg: 'var(--nashira-secondary-container)',
+      iconFg: 'var(--nashira-on-secondary-container)',
+      icon: Globe,
+      action: () => onChangeSubView('language'),
+    },
+    {
+      title: t.settings.rowBackupTitle,
+      subtitle: t.settings.rowBackupSubtitle,
+      iconBg: 'var(--nashira-primary-container)',
+      iconFg: 'var(--nashira-on-primary-container)',
+      icon: DatabaseBackup,
+      action: () => onChangeSubView('backup'),
+    },
+    {
+      title: t.settings.rowAboutTitle,
+      subtitle: `${t.settings.aboutVersionLabel} ${NASHIRA_VERSION} · ${NASHIRA_APP_ID}`,
+      badge: hasApkUpdate ? 'Update' : undefined,
+      badgeHighlight: hasApkUpdate,
+      iconBg: hasApkUpdate ? 'var(--nashira-primary)' : 'var(--nashira-secondary-container)',
+      iconFg: hasApkUpdate ? 'var(--nashira-on-primary)' : 'var(--nashira-on-secondary-container)',
+      icon: Info,
+      action: () => onChangeSubView('about'),
+    },
+  ];
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">{t.settings.title}</h1>
+        <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+          {t.settings.subtitle}
+        </p>
+      </div>
+
+      {/* App Identity Hero Card w/ Quick Light/Dark Toggle */}
+      <div
+        className="rounded-3xl border p-5 flex items-center justify-between gap-4"
+        style={{
+          backgroundColor: 'var(--nashira-primary-container)',
+          borderColor: 'var(--nashira-outline)',
+          color: 'var(--nashira-on-primary-container)',
+          boxShadow: 'var(--nashira-elevation-1)',
+        }}
+      >
+        <div className="flex items-center gap-3.5 min-w-0">
+          <img
+            src="/nashira-icon-transparent.png"
+            alt="Logo NASHIRA"
+            className="w-12 h-12 object-contain shrink-0 drop-shadow-sm"
+            referrerPolicy="no-referrer"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-lg tracking-tight">NASHIRA</span>
+              <span
+                className="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+                style={{
+                  backgroundColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary)',
+                }}
+              >
+                v{NASHIRA_VERSION}
+              </span>
+            </div>
+            <div className="text-xs opacity-85 truncate">{OFFICIAL_TAGLINE}</div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onChangeMode(resolvedDark ? 'light' : 'dark')}
+          aria-label={resolvedDark ? t.nav.lightMode : t.nav.darkMode}
+          className="nashira-tap min-h-[42px] px-3.5 py-2 rounded-full border text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+            color: 'var(--nashira-text)',
+          }}
+        >
+          {resolvedDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          <span className="hidden sm:inline">
+            {resolvedDark ? t.settings.themeLight : t.settings.themeDark}
+          </span>
+        </button>
+      </div>
+
+      <PWAInstallCard />
+
+      {/* Individual Separated Android 17 Settings Cards */}
+      <div className="space-y-2.5">
+        {settingsCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.title}
+              type="button"
+              onClick={card.action}
+              className="nashira-tap w-full rounded-3xl border p-4 sm:px-5 flex items-center justify-between gap-3 text-left cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-surface)',
+                borderColor: 'var(--nashira-outline)',
+                boxShadow: 'var(--nashira-elevation-1)',
+              }}
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div
+                  className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: card.iconBg,
+                    color: card.iconFg,
+                  }}
+                >
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <div className="font-bold text-sm truncate">{card.title}</div>
+                  <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {card.subtitle}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {card.badge && (
+                  <span
+                    className="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap"
+                    style={{
+                      backgroundColor: card.badgeHighlight
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-surface-container)',
+                      color: card.badgeHighlight
+                        ? 'var(--nashira-on-primary)'
+                        : 'var(--nashira-text-muted)',
+                    }}
+                  >
+                    {card.badge}
+                  </span>
+                )}
+                <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-text-muted)' }} />
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
