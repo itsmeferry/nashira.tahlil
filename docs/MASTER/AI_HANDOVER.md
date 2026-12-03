@@ -54,6 +54,14 @@ UX-01 through UX-11 are approved at baseline level:
 - UX-10: category-filtered notification center; retention per category policy; push opt-in; opening detail marks read; critical security notices treated separately.
 - UX-11: cached local data with offline status; inline errors + contextual retry; manual conflict resolution; snackbar for simple success and dialogs for consequential actions.
 
+## Current documentation work state
+
+- Consolidation PR: [#1](https://github.com/itsmeferry/nashira.tahlil/pull/1), Draft, targeting `feature/phase-02b-technical-foundation-audit`; do not merge without separate Owner approval.
+- Documentation branch: `docs/master-knowledge-base-consolidation`.
+- Initial documentation reconciliation audit: recorded in `docs/PHASE_02B_DOCUMENTATION_RECONCILIATION_AUDIT.md`.
+- Detailed Phase 02B API/domain contract documents: `docs/phase-02b/contracts/`; all remain design drafts pending Owner review.
+- No application source, test, content, workflow, deployment or backend files are authorized to change under the current documentation-only scope.
+
 ## Phase status and execution boundary
 
 - Phase 02A — Repository & Build Governance: COMPLETE, Owner approved 2026-12-03.
