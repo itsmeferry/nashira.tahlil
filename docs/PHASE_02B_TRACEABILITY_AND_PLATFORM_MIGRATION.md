@@ -162,11 +162,15 @@ The current `src/App.tsx` declares these keys:
 - `nashira_officers_v1`
 - `nashira_schedules_v1`
 - `nashira_activity_history_v1`
-- `nashira_rotation_queues_v1` (confirm exact constant/value from source before writing importer)
+- `nashira_rotation_queues_v1`
 - `nashira_bookmarks_v1`
-- `nashira_language`
-- `nashira_onboarding_completed` (confirm exact constant/value from source before writing importer)
-- reading preferences and additional service-specific keys, including APK-update cache/dismissal state.
+- `nashira_onboarding_completed_v1`
+- `nashira_reading_prefs_v1`
+- `nashira_notif_prompted_v1`
+- `nashira_reading_indices_v1`
+- `nashira_last_reading_v1`
+
+Separate service-specific keys also exist, including APK-update cache/dismissal state. The list above is the exact set of application storage constants declared in the inspected `src/App.tsx`; before implementing migration, inspect all repository call sites and service modules for additional keys outside this file.
 
 Migration requirements:
 
@@ -180,7 +184,7 @@ Migration requirements:
 8. Do not import ephemeral notification permission, active alarms or APK cache as ordinary user data.
 9. Do not automatically upload legacy local data until account ownership and consent behavior are approved.
 
-The exact key list above is an initial inventory from source inspection; the uncertain keys must be confirmed from their declarations before implementation.
+The key list above is verified against the storage constant declarations in `src/App.tsx`. It is not yet a complete repository-wide inventory because other hooks and services may maintain additional independent keys.
 
 ## 6. Synchronization design requirements (provider-neutral)
 
