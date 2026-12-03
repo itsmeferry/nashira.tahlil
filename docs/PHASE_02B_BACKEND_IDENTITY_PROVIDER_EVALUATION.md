@@ -1,16 +1,16 @@
 # Phase 02B.3 — Backend & Identity Provider Evaluation
 
-**Status:** RESEARCH_COMPLETE — OWNER_PROVIDER_DECISION_REQUIRED  
+**Status:** OWNER_DECISIONS_RECORDED — DESIGN_ONLY — POC_NOT_PROVISIONED  
 **Date:** 2026-12-03  
 **Product tenancy decision:** Hybrid workspace model accepted (ADR-02B-001)  
-**No provider has been selected or provisioned.**
+**Owner decision (2026-12-03):** Supabase approved as a non-production POC candidate only. No provider has been provisioned; production provider remains undecided.
 
 ## 1. Evaluation scope
 
 Evaluate backend candidates for NASHIRA v2.0's confirmed requirements:
 
 - Kotlin + Jetpack Compose Android client and separate React + TypeScript Web client.
-- Email/password authentication, email verification and account recovery (current product direction).
+- Email/password plus Google Sign-In (Owner-approved design direction); email verification, account recovery and identity linking require detailed design.
 - Hybrid tenancy: private personal workspace plus optional Community/RT workspaces.
 - Workspace-scoped membership and role authorization.
 - Relational schedules, officers, assignments, rotation queues and activity history.
@@ -167,18 +167,20 @@ Before launch, estimate:
 
 For Supabase specifically, the current pricing page lists Pro from $25/month, while compute, additional projects, egress and storage can affect total spend. The free tier currently lists 500 MB database, 50K MAU, 5 GB egress and 1 GB storage, and free projects pause after one week inactive. Recheck live pricing before any purchase.
 
-## 8. Owner decisions required
+## 8. Owner decisions recorded — 2026-12-03
 
-Please approve or amend the following:
+- [x] Hybrid personal + community workspace model — accepted; ADR-02B-001.
+- [x] Supabase as a non-production POC candidate only — accepted; ADR-02B-002.
+- [x] Authentication design: email/password plus Google Sign-In — accepted; ADR-02B-002.
+- [x] Community workspace creation: user request followed by authorized administrator approval/rejection — accepted; ADR-02B-002.
+- [ ] Define exact workspace role and permission matrix.
+- [ ] Define initial approving-administrator bootstrap and administrator succession.
+- [ ] Define guest-to-account data migration and consent behavior.
+- [ ] Define account deletion/export and workspace-owned data retention policy.
+- [ ] Define account linking, MFA, session lifetime/revocation and recovery safeguards.
+- [ ] Approve a production provider only after POC evidence, security review, cost review and explicit Owner sign-off.
 
-- [x] Hybrid personal + community workspace model — Owner approved 2026-12-03; ADR-02B-001.
-- [ ] Select Supabase as the provider for a non-production proof-of-concept only.
-- [ ] Confirm whether email/password remains the required initial auth method.
-- [ ] Approve workspace creation policy (e.g. personal workspace auto-created; community workspace creation restricted to approved roles).
-- [ ] Approve initial workspace role model and permissions.
-- [ ] Approve guest-to-account data migration behavior.
-- [ ] Approve account deletion/export and community data ownership policy.
-- [ ] Approve production provider only after proof-of-concept, security review, cost review and explicit Owner sign-off.
+The Owner's approval is limited to documentation and design. It does not authorize Supabase provisioning, database/schema creation, OAuth setup, credential generation, billing activation or application implementation.
 
 ## 9. Official references
 
@@ -195,6 +197,10 @@ Research snapshot: 2026-12-03. Pricing/quota figures are provider-published and 
 
 **Hybrid workspace model:** accepted and recorded in ADR-02B-001.
 
-**Backend provider:** not selected. Supabase is the recommended candidate for a non-production proof-of-concept, pending Owner approval.
+**Backend provider:** Supabase approved for a non-production POC only. Production provider remains undecided. See `docs/adr/ADR-02B-002-identity-auth-community-approval.md`.
 
-**Implementation:** not authorized. No provider project, database, authentication integration, production schema or credentials have been provisioned.
+**Authentication:** email/password plus Google Sign-In approved as the design direction.
+
+**Community workspace creation:** request-and-admin-approval policy approved as the design direction.
+
+**Implementation/provisioning:** not authorized. No provider project, database, schema, OAuth client, API key, credential, billing plan or authentication integration has been provisioned or implemented.
