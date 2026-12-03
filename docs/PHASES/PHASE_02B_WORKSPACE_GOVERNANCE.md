@@ -97,14 +97,24 @@ Invitation, membership activation and role assignment are separate state transit
 - This normal transfer rule does not define emergency recovery for an inactive or inaccessible Owner; that is a separate C5 decision.
 - Platform personnel do not receive automatic content access or Owner privileges through this consent workflow.
 
-### Owner decision C5 — APPROVED (Option A)\n\n- Recovery for an inactive, inaccessible or apparently abandoned Community Owner account requires review by the Platform Super Admin.\n- A report or recovery request must be reviewed before any Owner reassignment is authorized.\n- The review must consider the reported circumstances and available evidence; no inactivity-only automatic takeover is permitted.\n- The decision and rationale, including the resulting Owner recovery or reassignment action, must be recorded in an auditable history.\n- This review authority does not grant the Platform Super Admin blanket access to private or community content. Access remains separately authorized and least-privilege.\n- Detailed inactivity thresholds, evidence standards, notice periods, appeal path and emergency handling remain to be specified; this approval does not invent those rules.\n\n### Remaining Owner decisions C6–C7 — NOT APPROVED
+### Owner decision C5 — APPROVED (Option A)
+
+- Recovery for an inactive, inaccessible or apparently abandoned Community Owner account requires review by the Platform Super Admin.
+- A report or recovery request must be reviewed before any Owner reassignment is authorized.
+- The review must consider the reported circumstances and available evidence; no inactivity-only automatic takeover is permitted.
+- The decision and rationale, including the resulting Owner recovery or reassignment action, must be recorded in an auditable history.
+- This review authority does not grant the Platform Super Admin blanket access to private or community content. Access remains separately authorized and least-privilege.
+- Detailed inactivity thresholds, evidence standards, notice periods, appeal path and emergency handling remain to be specified; this approval does not invent those rules.
+
+### Owner decision C6 — APPROVED (Option A)\n\n- The Community Owner may submit a request to close the Community Workspace.\n- The closure request requires an additional explicit confirmation to reduce accidental or unauthorized closure.\n- After confirmation, the Workspace enters `Closure Pending`; the request is not treated as completed closure merely because it was submitted.\n- Closure handling must account for outstanding Owner responsibilities and applicable data-governance requirements.\n- Closure is a lifecycle state/action distinct from archiving, retention, and permanent deletion. C6 does not authorize immediate purge or define retention periods.\n- Detailed confirmation UX, pending-state duration, cancellation window and handling of unresolved responsibilities remain to be specified.\n\n### Remaining Owner decision C7 — NOT APPROVED
 
 | ID | Proposal | Status |
 |---|---|---|
 | C1 | Candidate initial Owner must explicitly accept nomination before assignment becomes effective and Workspace activation can proceed | APPROVED — Option A |
 | C2 | Owner, Admin and Moderator may invite members | APPROVED — Option B |
 | C3 | Standard member invitation expires after 7 calendar days if not accepted | APPROVED — Option A |
-| C4 | Normal Owner transfer requires explicit consent from current Owner and nominated successor | APPROVED — Option A |\n| C5 | Inactive or inaccessible Owner recovery requires Platform Super Admin review; no automatic takeover | APPROVED — Option A |
+| C4 | Normal Owner transfer requires explicit consent from current Owner and nominated successor | APPROVED — Option A |
+| C5 | Inactive or inaccessible Owner recovery requires Platform Super Admin review; no automatic takeover | APPROVED — Option A |\n| C6 | Owner may request Workspace closure with additional confirmation; closure is distinct from permanent deletion | APPROVED — Option A |
 | C3 | Invitation expiry after 7 days | PROPOSED |
 | C4 | Normal Owner transfer requires consent of current Owner and candidate | PROPOSED |
 | C5 | Inactive Owner recovery through Platform Super Admin review; no automatic takeover | PROPOSED |
@@ -183,4 +193,4 @@ Advanced threat modeling, security monitoring dashboards, compliance workflows, 
 
 ## 8. Approval boundary
 
-This record distinguishes approved constraints from proposals. C6–C7 and D1–D7 must not be treated as approved in full. C1 is approved under Option A, C2 under Option B, C3 under Option A, C4 under Option A and C5 under Option A as recorded above. No provisioning, database/schema creation, OAuth setup, application implementation, production migration or merge to main is authorized.
+This record distinguishes approved constraints from proposals. C7 and D1–D7 must not be treated as approved in full. C1 is approved under Option A, C2 under Option B, C3 under Option A, C4 under Option A, C5 under Option A and C6 under Option A as recorded above. No provisioning, database/schema creation, OAuth setup, application implementation, production migration or merge to main is authorized.
