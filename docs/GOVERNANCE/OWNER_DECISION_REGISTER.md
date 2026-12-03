@@ -43,7 +43,8 @@
 | NASHIRA-02B-021 | Domain events through Transactional Outbox | APPROVED | F5 |
 | NASHIRA-02B-022 | TypeScript/Kotlin field, nullability and validation parity | APPROVED | F6 |
 | NASHIRA-02B-023 | API prefix /api/v1/; schema/event versions separate | APPROVED | F7 |
-| NASHIRA-02B-024 | Contract tests required before platform integration | APPROVED | F8 |\n| NASHIRA-02B-025 | Candidate initial Community Owner must explicitly accept the nomination before the Owner assignment becomes effective and the Workspace can proceed to activation | APPROVED | Phase 02B.4-C1, Option A; refusal returns the request to Owner reassignment; expiry duration remains undecided |
+| NASHIRA-02B-024 | Contract tests required before platform integration | APPROVED | F8 |
+| NASHIRA-02B-025 | Candidate initial Community Owner must explicitly accept the nomination before the Owner assignment becomes effective and the Workspace can proceed to activation | APPROVED | Phase 02B.4-C1, Option A; refusal returns the request to Owner reassignment; expiry duration remains undecided |\n| NASHIRA-02B-026 | Community Owner, Community Admin and Moderator may invite members | APPROVED | Phase 02B.4-C2, Option B; invitation expiry and other lifecycle controls remain separate decisions |
 
 ## UX Owner decisions
 
@@ -56,7 +57,7 @@
 | NASHIRA-UX-05 | Arabic + Latin + translation default; inline audio; no persistent global mini-player |
 | NASHIRA-UX-06 | Mode Panduan and Mode Petugas; four official roles; per-reading and overall progress |
 | NASHIRA-UX-07 | Location permission requested only when Prayer Schedule is opened; manual location fallback; Tasbih, Qiblat and Kalender Islam Coming Soon |
-| NASHIRA-UX-08 | Workspace selector at top of Community page; member tabs by status; calendar + list; manual assignment with recommendations; assisted rotation confirmed by Admin; invites by Owner/Admin |
+| NASHIRA-UX-08 | Workspace selector at top of Community page; member tabs by status; calendar + list; manual assignment with recommendations; assisted rotation confirmed by Admin; invitations permitted for Owner, Admin and Moderator (C2) |
 | NASHIRA-UX-09 | Editable profile; System Default theme plus Light/Dark; Indonesian default with extensible languages; detailed sync status; category-based notification preferences; export and account deletion request with Owner responsibility check |
 | NASHIRA-UX-10 | Category-filtered Notification Center; retention by category policy; push opt-in; opening detail marks read; critical security notices separately handled |
 | NASHIRA-UX-11 | Offline uses available local data with explicit status; inline error + contextual retry; manual conflict resolution; snackbar for simple success and dialog for consequential actions |
@@ -64,7 +65,7 @@
 ## Proposals not approved
 
 These remain proposals and must not be represented as Owner-approved:
-- UX-08 lifecycle details C2–C7: invite authority edge cases, invitation expiry, transfer consent, inactive Owner recovery, closure confirmation, archive/delete retention. C1 candidate initial Owner acceptance is now Owner-approved.
+- UX-08 lifecycle details C3–C7: invitation expiry, transfer consent, inactive Owner recovery, closure confirmation, archive/delete retention. C1 candidate initial Owner acceptance and C2 invitation authority (Owner, Admin and Moderator) are Owner-approved.
 - UX-08 detailed role/permission matrix beyond the explicitly approved platform authority and initial Owner assignment rules.
 - UX-09 detailed field-level profile visibility and exact retention periods.
 - Phase 02B.4-D proposed data ownership/privacy/retention/deletion choices D1–D7.
