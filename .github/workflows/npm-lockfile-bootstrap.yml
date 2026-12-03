@@ -21,11 +21,10 @@ jobs:
       - name: Checkout feature branch
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22 and npm cache
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Generate package-lock.json without installing packages
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
