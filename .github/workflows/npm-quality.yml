@@ -17,15 +17,6 @@ on:
   pull_request:
     branches:
       - main
-    paths:
-      - "package.json"
-      - "package-lock.json"
-      - ".npmrc"
-      - "src/**"
-      - "tests/**"
-      - "index.html"
-      - "vite.config.*"
-      - "tsconfig*.json"
   workflow_dispatch:
 
 permissions:
