@@ -43,7 +43,7 @@
 | NASHIRA-02B-021 | Domain events through Transactional Outbox | APPROVED | F5 |
 | NASHIRA-02B-022 | TypeScript/Kotlin field, nullability and validation parity | APPROVED | F6 |
 | NASHIRA-02B-023 | API prefix /api/v1/; schema/event versions separate | APPROVED | F7 |
-| NASHIRA-02B-024 | Contract tests required before platform integration | APPROVED | F8 |
+| NASHIRA-02B-024 | Contract tests required before platform integration | APPROVED | F8 |\n| NASHIRA-02B-025 | Candidate initial Community Owner must explicitly accept the nomination before the Owner assignment becomes effective and the Workspace can proceed to activation | APPROVED | Phase 02B.4-C1, Option A; refusal returns the request to Owner reassignment; expiry duration remains undecided |
 
 ## UX Owner decisions
 
@@ -64,7 +64,7 @@
 ## Proposals not approved
 
 These remain proposals and must not be represented as Owner-approved:
-- UX-08 lifecycle details C1–C7: candidate Owner consent, invite authority edge cases, seven-day expiry, transfer consent, inactive Owner recovery, closure confirmation, archive/delete retention.
+- UX-08 lifecycle details C2–C7: invite authority edge cases, invitation expiry, transfer consent, inactive Owner recovery, closure confirmation, archive/delete retention. C1 candidate initial Owner acceptance is now Owner-approved.
 - UX-08 detailed role/permission matrix beyond the explicitly approved platform authority and initial Owner assignment rules.
 - UX-09 detailed field-level profile visibility and exact retention periods.
 - Phase 02B.4-D proposed data ownership/privacy/retention/deletion choices D1–D7.
