@@ -62,6 +62,8 @@
 
 [Consolidated UX baseline](../UX_UI/FINAL_UI_UX_SPECIFICATION.md)
 
+[UX/UI Readiness Screen Inventory](../UX_UI/UX_UI_READINESS_SCREEN_INVENTORY.md) — Draft screen map, reusable component inventory and visual acceptance checklist.
+
 ## Phase 02B contract specifications
 
 - [API Contract](../phase-02b/contracts/API_CONTRACT.md)
