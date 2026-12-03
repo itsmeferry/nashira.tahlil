@@ -72,6 +72,8 @@
 - [Versioning Policy](../phase-02b/contracts/VERSIONING_POLICY.md)
 - [Validation Rules](../phase-02b/contracts/VALIDATION_RULES.md)
 - [Contract Test Strategy](../phase-02b/contracts/CONTRACT_TEST_STRATEGY.md)
+- [Synchronization Protocol](../phase-02b/contracts/SYNC_PROTOCOL.md)
+- [Data Ownership Classification](../phase-02b/contracts/DATA_OWNERSHIP_CLASSIFICATION.md)
 
 ## Governance and engineering records
 
