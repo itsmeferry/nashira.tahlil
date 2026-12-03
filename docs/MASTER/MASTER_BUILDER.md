@@ -19,7 +19,7 @@
 - Repository: `itsmeferry/nashira.tahlil`.
 - Design authority: NASHIRA Design System (OPEN-001 Option C); WargaKITA-17 is supplementary visual reference only.
 
-The product is broader than a tahlil reader. The initial core includes reading experiences, worship support, personal account capabilities and optional community workspace coordination. Deferred ideas must be clearly marked Coming Soon rather than represented as delivered features.
+The product is broader than a tahlil reader. The Core release includes account identity and cloud synchronization alongside reading experiences, worship support, personal account capabilities and optional community workspace coordination. Local-first behavior remains a resilience and usability requirement; it does not mean the product is limited to a single device or has no account/cloud capability. Deferred ideas must be clearly marked Coming Soon rather than represented as delivered features.
 
 ## 2. Product principles
 
