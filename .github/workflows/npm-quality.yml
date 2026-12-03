@@ -1,5 +1,7 @@
 name: NASHIRA npm Quality Checks
 
+# Governance: PR checks are unconditional; push checks stay path-filtered.
+
 on:
   push:
     branches:
