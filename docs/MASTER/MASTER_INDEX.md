@@ -22,6 +22,7 @@
 - [Phase 01 UX Foundation Record](../PHASES/PHASE_01_UX_FOUNDATION_RECORD.md)
 - [Phase 02B Technical Foundation Record](../PHASES/PHASE_02B_TECHNICAL_FOUNDATION_RECORD.md)
 - [Phase 02B Sync & API Contract Baseline](../PHASES/PHASE_02B_SYNC_AND_API_CONTRACT_BASELINE.md)
+- [Phase 02B Workspace Governance](../PHASES/PHASE_02B_WORKSPACE_GOVERNANCE.md)
 - Phase 02A detailed record: [Repository & Build Governance](../PHASE_02A_REPOSITORY_GOVERNANCE.md)
 
 ## Existing source documents retained
