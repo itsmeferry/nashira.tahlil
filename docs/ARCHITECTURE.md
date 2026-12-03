@@ -1,3 +1,5 @@
+<!-- Historical architecture notice (2026-12-03): Preserve this document as the original architecture record. Its platform sequencing and persistence assumptions predate the approved NASHIRA v2.0 architecture. Current normative direction is in MASTER/MASTER_BUILDER.md, PHASE_02B_TECHNICAL_FOUNDATION_AUDIT.md and the accepted ADRs. -->
+
 # Arsitektur Teknis NASHIRA (Web PWA & Android Native)
 
 NASHIRA dirancang sebagai dua aplikasi platform dengan **kontrak domain dan skema konten bersama**, sehingga perilaku bisnis pada Web PWA dan Android Native selalu konsisten tanpa memaksakan berbagi kode UI yang mengorbankan kualitas native.
