@@ -62,11 +62,11 @@ Invited, Pending, Active, Suspended, Removed, Declined and Expired.
 
 Invitation, membership activation and role assignment are separate state transitions.
 
-### Proposed Owner decisions C1–C7 — NOT APPROVED
+### Owner decision C1 — APPROVED (Option A)\n\n- Platform Admin nominates/designates a candidate initial Owner after the workspace request is approved.\n- The candidate must explicitly accept the nomination before the initial Owner assignment becomes effective.\n- The workspace cannot proceed to activation while the candidate's acceptance is pending.\n- If the candidate declines, the request returns to the Owner reassignment step; Platform Admin may nominate another candidate.\n- No automatic Owner assignment occurs through requester status or workspace-request approval.\n- Invitation/acceptance expiry duration is not decided by C1 and remains open for C3 or a separate Owner decision.\n\n### Remaining Owner decisions C2–C7 — NOT APPROVED
 
 | ID | Proposal | Status |
 |---|---|---|
-| C1 | Candidate initial Owner must consent before assignment | PROPOSED |
+| C1 | Candidate initial Owner must explicitly accept nomination before assignment becomes effective and Workspace activation can proceed | APPROVED — Option A |
 | C2 | Owner/Admin can invite; Moderator has no default invite permission | PROPOSED as governance rule; UX-08 invitation surface approved for Owner/Admin |
 | C3 | Invitation expiry after 7 days | PROPOSED |
 | C4 | Normal Owner transfer requires consent of current Owner and candidate | PROPOSED |
@@ -146,4 +146,4 @@ Advanced threat modeling, security monitoring dashboards, compliance workflows, 
 
 ## 8. Approval boundary
 
-This record distinguishes approved constraints from proposals. C1–C7 and D1–D7 must not be treated as approved in full. No provisioning, database/schema creation, OAuth setup, application implementation, production migration or merge to main is authorized.
+This record distinguishes approved constraints from proposals. C2–C7 and D1–D7 must not be treated as approved in full. C1 is approved under Option A as recorded above. No provisioning, database/schema creation, OAuth setup, application implementation, production migration or merge to main is authorized.
