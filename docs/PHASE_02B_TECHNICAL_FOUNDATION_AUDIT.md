@@ -21,7 +21,9 @@ Latest approved product/platform direction to preserve:
 - React + TypeScript remains a separate Web platform; it is not the Android implementation.
 - Android target baseline: Android 17 / API 37 toolchain, subject to the approved SDK policy and device-behavior QA.
 - Account and cloud synchronization are included in the Core release.
-- Backend/authentication provider is not yet selected in the latest product-pivot decision record available to this audit.
+- Supabase is approved only as a non-production POC candidate; production provider remains undecided (ADR-02B-002).
+- Authentication design: email/password plus Google Sign-In.
+- Community Workspace creation: user request followed by authorized administrator approval/rejection.
 - Preserve the NASHIRA design authority (OPEN-001, Option C); WargaKITA-17 is supplementary only.
 - Do not publish religious content without traceable sources and human review.
 - Phase progression requires audit and explicit Owner approval.
@@ -80,7 +82,7 @@ A migration plan must define:
 
 No backend SDK/client, authentication flow, server schema/migration, row-level security policy, storage bucket policy, or sync worker was found in the inspected repository tree.
 
-Account and cloud sync are in the approved Core release direction, but the backend/authentication provider is not selected in the latest decision context available to this audit. The older Supabase target in prior repository architecture notes must be treated as provisional until reconciled with the newer Owner decision.
+Account and cloud sync are in the approved Core release direction. The Owner has now approved Supabase only as a non-production POC candidate, with email/password plus Google Sign-In as the authentication design and request-plus-admin-approval for Community Workspace creation. Production provider selection remains open. The earlier Supabase references are not evidence of provisioning or implementation.
 
 No credentials, cloud project, billing plan, or production database should be created during this audit.
 
@@ -122,7 +124,7 @@ These are audit/design deliverables, not implementation authorization.
 
 1. **02B.1 — Source-to-PRD traceability:** map current files/features/data to the approved NASHIRA v2.0 PRD; identify keep, migrate, rewrite, retire and unresolved items.
 2. **02B.2 — Platform boundary & migration map:** define the separation of Android Native Kotlin/Compose and Web React; map current Capacitor/WebView functions to native equivalents or Web-only responsibilities.
-3. **02B.3 — Identity/backend decision record:** compare provider candidates only as needed, document authentication, account lifecycle, authorization, privacy and cost implications; obtain Owner selection before provisioning.
+3. **02B.3 — Identity/backend decision record:** compare provider candidates, document authentication, account lifecycle, authorization, privacy and cost implications; Owner has selected Supabase for non-production POC only, email/password plus Google Sign-In, and request-plus-admin-approval for Community Workspace creation. Provisioning remains prohibited.
 4. **02B.4 — Data architecture:** define shared domain contracts, Room schema/migrations, Web IndexedDB schema, server data model, RLS/authorization policy, backup/export and legacy localStorage migration.
 5. **02B.5 — Synchronization design:** define outbox, operation IDs/idempotency, server revisions, retry/backoff, tombstones, conflict policy, offline-first behavior and account recovery.
 6. **02B.6 — Native/Web build foundations:** specify Android Gradle/Kotlin/Compose toolchain and independent Web build/deployment without starting implementation.
@@ -130,7 +132,7 @@ These are audit/design deliverables, not implementation authorization.
 
 ## 6. Blocking decisions and constraints
 
-- Backend/authentication provider: unresolved; Owner decision required before provisioning.
+- Production backend provider: unresolved; Supabase is approved for non-production POC documentation only. Provisioning requires separate Owner approval.
 - Cloud data ownership, privacy/retention, account deletion and recovery: must be specified before production data design is approved.
 - Existing localStorage migration: exact key inventory, versioning and import behavior need source-level mapping.
 - Native Android implementation: no Kotlin project exists in the audited tree; migration/build plan is required.
@@ -154,3 +156,16 @@ These are audit/design deliverables, not implementation authorization.
 
 **Phase 02B:** SOURCE_AUDIT_DRAFT_READY — initial source findings, traceability matrix and platform migration blueprint are documented in `docs/PHASE_02B_TRACEABILITY_AND_PLATFORM_MIGRATION.md`. Owner review is required before finalizing PRD v2.0, Architecture v2.0, ADR register and Roadmap v2.0. No application code, Kotlin/Compose project, backend, authentication, cloud database, production migration or merge to `main` is authorized by this document.
 
+
+
+## 9. Phase 02B.3 Owner decision update — 2026-12-03
+
+The Owner's decisions are recorded in `docs/adr/ADR-02B-002-identity-auth-community-approval.md`:
+
+- Supabase: non-production POC candidate only; production provider not selected.
+- Authentication: email/password plus Google Sign-In.
+- Community Workspace creation: user request, followed by approval or rejection by an authorized administrator.
+
+This updates the provider/authentication open item in the earlier audit. It does not change the source-level finding that the repository contains no backend or authentication implementation.
+
+**Authorization boundary:** documentation and design only. No Supabase project, database, schema, migration, OAuth client, API key, credential, billing plan, authentication integration, application code or merge to `main` is authorized. Further provisioning or implementation requires a separate explicit Owner approval.
