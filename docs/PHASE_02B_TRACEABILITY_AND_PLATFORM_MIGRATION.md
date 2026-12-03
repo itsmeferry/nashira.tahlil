@@ -242,16 +242,30 @@ No conflict policy is considered approved until the Owner reviews concrete examp
 - Authorization tests prove private/workspace isolation.
 - Account deletion/export and retention behavior are verified before production release.
 
-## 9. Open decisions required from Owner
+## 9. Owner decisions and remaining open items
 
-1. Confirm backend/authentication provider selection; no provider is assumed in this blueprint.
-2. Approve account data ownership and guest-to-account migration behavior.
-3. Approve workspace model: private personal space and optional community workspace, including who can create/manage each.
-4. Approve conflict examples for schedule edits, rotation advancement, history and bookmarks.
-5. Approve whether prayer settings/reminders sync across devices or remain device-specific.
-6. Approve minimum supported Android version and exact target/compile SDK policy; API 37 is the intended target baseline but toolchain compatibility must be verified when implementation is authorized.
-7. Approve Web IndexedDB library/adapter strategy after dependency and maintenance review.
-8. Approve content editorial roles, authoritative editions, licensing and release gate.
+### 9.1 Confirmed: Hybrid workspace model
+
+**Owner decision: APPROVED.** On 2026-12-03, the Owner explicitly confirmed the Hybrid model:
+
+- Every account has a private personal workspace.
+- A user may join one or more community/RT workspaces when invited or granted access.
+- Personal data and community/workspace data must have explicit ownership and authorization boundaries.
+- A workspace membership does not automatically grant access to a user's private personal data.
+- Workspace roles and permissions must be modeled separately from global account identity.
+
+The exact role matrix, workspace creation policy, invitations, member removal, ownership transfer and community deletion behavior remain to be specified in the authorization ADR. These operational details are not implied as approved by the high-level Hybrid decision.
+
+### 9.2 Remaining Owner decisions
+
+1. Backend/authentication provider selection; no provider is assumed in this blueprint.
+2. Guest-to-account migration and account data ownership details.
+3. Exact workspace roles, invitations, member removal, ownership transfer and deletion behavior.
+4. Conflict examples for schedule edits, rotation advancement, history and bookmarks.
+5. Whether prayer settings/reminders sync across devices or remain device-specific.
+6. Minimum supported Android version and exact target/compile SDK policy; API 37 is intended target baseline but toolchain compatibility must be verified when implementation is authorized.
+7. Web IndexedDB library/adapter strategy after dependency and maintenance review.
+8. Content editorial roles, authoritative editions, licensing and release gate.
 
 ## 10. Phase 02B.1 / 02B.2 disposition
 
@@ -262,7 +276,8 @@ No conflict policy is considered approved until the Owner reviews concrete examp
 - [x] Drafted source-to-PRD traceability matrix.
 - [x] Drafted platform migration boundary and Android native migration map.
 - [x] Drafted legacy localStorage migration requirements.
-- [ ] Owner review and approval of this blueprint.
+- [x] Owner confirmed Hybrid personal + community workspace model on 2026-12-03.
+- [ ] Owner review and approval of the remaining blueprint decisions.
 - [ ] Complete detailed key-by-key localStorage inventory before implementation.
 - [ ] Finalize provider-neutral data and synchronization ADRs.
 - [ ] Reconcile PRD v2.0, Architecture v2.0, ADR register and Roadmap v2.0.
