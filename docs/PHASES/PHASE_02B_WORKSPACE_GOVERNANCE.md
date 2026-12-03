@@ -88,13 +88,23 @@ Invitation, membership activation and role assignment are separate state transit
 - This rule applies to ordinary member invitations only. It does not set the acceptance deadline for an initial Owner nomination under C1.
 - Revocation, resend throttling and notification behavior remain separate design details unless decided elsewhere.
 
-### Owner decision C4 — APPROVED (Option A)\n\n- A normal Community Owner transfer requires explicit consent from both the current Owner and the nominated successor.\n- The current Owner initiates or authorizes the proposed transfer; the nominated successor must affirmatively accept.\n- The transfer does not become effective until both consents are recorded.\n- If either party declines, the proposed transfer is cancelled and the current Owner remains in role.\n- This normal transfer rule does not define emergency recovery for an inactive or inaccessible Owner; that is a separate C5 decision.\n- Platform personnel do not receive automatic content access or Owner privileges through this consent workflow.\n\n### Remaining Owner decisions C5–C7 — NOT APPROVED
+### Owner decision C4 — APPROVED (Option A)
+
+- A normal Community Owner transfer requires explicit consent from both the current Owner and the nominated successor.
+- The current Owner initiates or authorizes the proposed transfer; the nominated successor must affirmatively accept.
+- The transfer does not become effective until both consents are recorded.
+- If either party declines, the proposed transfer is cancelled and the current Owner remains in role.
+- This normal transfer rule does not define emergency recovery for an inactive or inaccessible Owner; that is a separate C5 decision.
+- Platform personnel do not receive automatic content access or Owner privileges through this consent workflow.
+
+### Owner decision C5 — APPROVED (Option A)\n\n- Recovery for an inactive, inaccessible or apparently abandoned Community Owner account requires review by the Platform Super Admin.\n- A report or recovery request must be reviewed before any Owner reassignment is authorized.\n- The review must consider the reported circumstances and available evidence; no inactivity-only automatic takeover is permitted.\n- The decision and rationale, including the resulting Owner recovery or reassignment action, must be recorded in an auditable history.\n- This review authority does not grant the Platform Super Admin blanket access to private or community content. Access remains separately authorized and least-privilege.\n- Detailed inactivity thresholds, evidence standards, notice periods, appeal path and emergency handling remain to be specified; this approval does not invent those rules.\n\n### Remaining Owner decisions C6–C7 — NOT APPROVED
 
 | ID | Proposal | Status |
 |---|---|---|
 | C1 | Candidate initial Owner must explicitly accept nomination before assignment becomes effective and Workspace activation can proceed | APPROVED — Option A |
 | C2 | Owner, Admin and Moderator may invite members | APPROVED — Option B |
-| C3 | Standard member invitation expires after 7 calendar days if not accepted | APPROVED — Option A |\n| C4 | Normal Owner transfer requires explicit consent from current Owner and nominated successor | APPROVED — Option A |
+| C3 | Standard member invitation expires after 7 calendar days if not accepted | APPROVED — Option A |
+| C4 | Normal Owner transfer requires explicit consent from current Owner and nominated successor | APPROVED — Option A |\n| C5 | Inactive or inaccessible Owner recovery requires Platform Super Admin review; no automatic takeover | APPROVED — Option A |
 | C3 | Invitation expiry after 7 days | PROPOSED |
 | C4 | Normal Owner transfer requires consent of current Owner and candidate | PROPOSED |
 | C5 | Inactive Owner recovery through Platform Super Admin review; no automatic takeover | PROPOSED |
@@ -173,4 +183,4 @@ Advanced threat modeling, security monitoring dashboards, compliance workflows, 
 
 ## 8. Approval boundary
 
-This record distinguishes approved constraints from proposals. C5–C7 and D1–D7 must not be treated as approved in full. C1 is approved under Option A, C2 under Option B, C3 under Option A and C4 under Option A as recorded above. No provisioning, database/schema creation, OAuth setup, application implementation, production migration or merge to main is authorized.
+This record distinguishes approved constraints from proposals. C6–C7 and D1–D7 must not be treated as approved in full. C1 is approved under Option A, C2 under Option B, C3 under Option A, C4 under Option A and C5 under Option A as recorded above. No provisioning, database/schema creation, OAuth setup, application implementation, production migration or merge to main is authorized.
