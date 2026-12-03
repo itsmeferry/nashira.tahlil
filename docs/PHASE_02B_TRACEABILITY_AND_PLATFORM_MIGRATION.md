@@ -1,6 +1,6 @@
 # NASHIRA v2.0 — Phase 02B.1 / 02B.2 Traceability & Platform Migration Blueprint
 
-**Status:** DRAFT_FOR_OWNER_REVIEW  
+**Status:** OWNER_DECISIONS_RECORDED — DESIGN_ONLY  
 **Repository:** `itsmeferry/nashira.tahlil`  
 **Branch:** `feature/phase-02b-technical-foundation-audit`  
 **Prepared:** 2026-12-03  
@@ -29,6 +29,9 @@ This blueprint follows the Owner-approved direction retained in the current proj
 - Web remains React + TypeScript as a separate platform.
 - NASHIRA's own design system is authoritative (OPEN-001, Option C); WargaKITA-17 is supplementary only.
 - Account and cloud synchronization belong to the Core release.
+- Supabase is approved only as a non-production POC candidate; production provider remains undecided.
+- Authentication design: email/password plus Google Sign-In.
+- Community workspace creation follows a user-request and authorized-admin approval/rejection flow.
 - Religious content must have traceable sources, validation status and human review before publication.
 - No implementation begins before audit/design review and explicit Owner approval.
 
@@ -121,9 +124,9 @@ Proposed boundaries:
 
 The Android application must not depend on a generated Capacitor project or WebView to deliver its core screens and business logic.
 
-### 4.4 Backend boundary (provider-neutral until decision)
+### 4.4 Backend boundary (Supabase POC candidate; production provider undecided)
 
-Before selecting a provider, define provider-neutral contracts for:
+Keep provider-neutral domain/application contracts while using Supabase as the documented POC reference. Define contracts for:
 
 - Identity and account profile.
 - User-owned/private workspace and optional community workspace authorization.
@@ -258,7 +261,7 @@ The exact role matrix, workspace creation policy, invitations, member removal, o
 
 ### 9.2 Remaining Owner decisions
 
-1. Backend/authentication provider selection; no provider is assumed in this blueprint.
+1. Production backend provider selection remains open; Supabase is approved for a non-production POC only.
 2. Guest-to-account migration and account data ownership details.
 3. Exact workspace roles, invitations, member removal, ownership transfer and deletion behavior.
 4. Conflict examples for schedule edits, rotation advancement, history and bookmarks.
@@ -284,3 +287,49 @@ The exact role matrix, workspace creation policy, invitations, member removal, o
 - [ ] Owner explicitly authorizes implementation phase.
 
 **Current disposition:** Phase 02A remains COMPLETE. Phase 02B.1 and 02B.2 have draft audit/design deliverables ready for Owner review. No app implementation, backend provisioning, production migration or merge to `main` has been performed.
+
+
+## 11. Phase 02B.3 Owner decisions — 2026-12-03
+
+The Owner approved the following design decisions, recorded in `docs/adr/ADR-02B-002-identity-auth-community-approval.md`:
+
+| Decision area | Approved design baseline | Boundary |
+|---|---|---|
+| Backend | Supabase for non-production POC only | No production provider selection or provisioning |
+| Authentication | Email/password plus Google Sign-In | Identity linking, MFA, session policy and recovery details remain open |
+| Community workspace creation | User submits request; authorized administrator approves or rejects | Initial approver bootstrap, role matrix and request lifecycle details remain open |
+
+### 11.1 Identity and authorization design implications
+
+- Global authentication establishes account identity only; it does not automatically grant Community Workspace access.
+- Personal workspace creation remains an account invariant from ADR-02B-001.
+- Community workspace request status must not be treated as membership.
+- Pending requests confer no access to community data.
+- Approval must be attributable to an authorized administrator and leave an auditable decision record.
+- Workspace membership, role authorization and row-level data isolation must be evaluated independently from sign-in method.
+- Email/password and Google Sign-In must resolve to one account only through explicitly designed, secure account-linking rules; no silent account merge is permitted.
+
+### 11.2 Remaining design questions
+
+1. Who is authorized to approve the first Community Workspace request, and how is that authority established?
+2. Which roles may approve requests or appoint other administrators?
+3. Does approval immediately create an active workspace, or does it create a setup/pending-owner state?
+4. What are request expiry, duplicate, rejection reason, resubmission and appeal rules?
+5. What are the account-linking, MFA, session expiry/revocation and recovery policies?
+6. What exact role/permission matrix applies to Owner, administrator, moderator and member?
+
+These questions remain design work and do not block recording the high-level decisions. They must be resolved before implementation.
+
+### 11.3 Phase 02B.3 disposition and authorization boundary
+
+- [x] Owner selected Supabase for non-production POC only.
+- [x] Owner selected email/password plus Google Sign-In.
+- [x] Owner selected request-and-admin-approval policy for Community Workspace creation.
+- [x] Decision recorded in ADR-02B-002.
+- [ ] Complete detailed identity lifecycle and account-linking design.
+- [ ] Complete workspace request lifecycle and administrator bootstrap design.
+- [ ] Complete role/permission matrix and RLS policy design.
+- [ ] Complete provider-specific POC validation plan and acceptance criteria.
+- [ ] Obtain separate Owner approval before any provisioning or implementation.
+
+**Explicit restriction:** No Supabase project, database, schema, migration, OAuth client, API key, credential, billing plan, authentication integration or application implementation may be created under the current approval. No merge to `main` is authorized.
