@@ -71,6 +71,8 @@ Repository branch protection and required status checks are not asserted as conf
 
 ## 5. Build and CI baseline — observed state
 
+The Owner approved npm as the sole package manager on 2026-12-03. The repository now declares Node.js `>=22` and npm `>=10 <12`; `.npmrc` sets `legacy-peer-deps=true` so dependency resolution is consistent with the existing CI install behavior. The authoritative npm lockfile is still pending generation and verification.
+
 The inspected `package.json` currently declares:
 
 - Package version: `0.0.10-beta`
@@ -124,7 +126,8 @@ No production cutover or merge to `main` is implied by completing an individual 
 - [x] Create isolated Phase 02A feature branch from `main`.
 - [x] Record approved v2.0 ADR baseline and unresolved decisions.
 - [x] Record current build/lockfile and release-workflow risks.
-- [ ] Standardize package manager and commit exactly one authoritative lockfile.
+- [x] Approve npm as the sole package manager; declare Node.js >=22 and npm >=10 <12; standardize peer-dependency resolution via `.npmrc`.
+- [ ] Generate and commit `package-lock.json` using `npm install --package-lock-only` (then verify clean `npm ci`).
 - [ ] Add environment validation and safe example configuration.
 - [ ] Define CI checks for pull requests and feature branches.
 - [ ] Verify branch protection / required checks in GitHub settings.
