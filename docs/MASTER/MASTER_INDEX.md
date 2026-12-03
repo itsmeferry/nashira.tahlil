@@ -66,6 +66,8 @@
 
 [Core Screen Layout Blueprint](../UX_UI/CORE_SCREEN_LAYOUT_BLUEPRINT.md) — Draft layout hierarchy and interaction notes for high-priority screens.
 
+[Global App Shell Visual Review](../UX_UI/GLOBAL_APP_SHELL_VISUAL_REVIEW.md) — Draft review of shared app chrome, five-destination navigation, responsive composition and global interaction behavior.
+
 ## Phase 02B contract specifications
 
 - [API Contract](../phase-02b/contracts/API_CONTRACT.md)
