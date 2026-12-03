@@ -1,0 +1,62 @@
+name: NASHIRA npm Quality Checks
+
+on:
+  push:
+    branches:
+      - feature/phase-02a-repository-governance
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".npmrc"
+      - "src/**"
+      - "tests/**"
+      - "index.html"
+      - "vite.config.*"
+      - "tsconfig*.json"
+      - ".github/workflows/npm-quality.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".npmrc"
+      - "src/**"
+      - "tests/**"
+      - "index.html"
+      - "vite.config.*"
+      - "tsconfig*.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nashira-npm-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Clean install, typecheck, tests, and production build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 and npm cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Clean dependency installation
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript type checking
+        run: npm run lint
+
+      - name: Automated tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
