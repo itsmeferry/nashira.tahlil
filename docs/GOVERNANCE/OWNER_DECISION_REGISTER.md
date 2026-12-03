@@ -45,7 +45,7 @@
 | NASHIRA-02B-023 | API prefix /api/v1/; schema/event versions separate | APPROVED | F7 |
 | NASHIRA-02B-024 | Contract tests required before platform integration | APPROVED | F8 |
 | NASHIRA-02B-025 | Candidate initial Community Owner must explicitly accept the nomination before the Owner assignment becomes effective and the Workspace can proceed to activation | APPROVED | Phase 02B.4-C1, Option A; refusal returns the request to Owner reassignment; expiry duration remains undecided |
-| NASHIRA-02B-026 | Community Owner, Community Admin and Moderator may invite members | APPROVED | Phase 02B.4-C2, Option B; invitation expiry and other lifecycle controls remain separate decisions |
+| NASHIRA-02B-026 | Community Owner, Community Admin and Moderator may invite members | APPROVED | Phase 02B.4-C2, Option B; invitation expiry and other lifecycle controls remain separate decisions |\n| NASHIRA-02B-027 | Standard Community Workspace invitations expire after 7 calendar days if not accepted | APPROVED | Phase 02B.4-C3, Option A; applies to member invitations, not initial Owner nomination acceptance under C1 |
 
 ## UX Owner decisions
 
@@ -66,7 +66,7 @@
 ## Proposals not approved
 
 These remain proposals and must not be represented as Owner-approved:
-- UX-08 lifecycle details C3–C7: invitation expiry, transfer consent, inactive Owner recovery, closure confirmation, archive/delete retention. C1 candidate initial Owner acceptance and C2 invitation authority (Owner, Admin and Moderator) are Owner-approved.
+- UX-08 lifecycle details C4–C7: Owner transfer consent, inactive Owner recovery, closure confirmation, archive/delete retention. C1 candidate initial Owner acceptance, C2 invitation authority (Owner, Admin and Moderator), and C3 seven-calendar-day member invitation expiry are Owner-approved.
 - UX-08 detailed role/permission matrix beyond the explicitly approved platform authority and initial Owner assignment rules.
 - UX-09 detailed field-level profile visibility and exact retention periods.
 - Phase 02B.4-D proposed data ownership/privacy/retention/deletion choices D1–D7.
