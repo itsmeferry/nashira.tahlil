@@ -64,6 +64,8 @@
 
 [UX/UI Readiness Screen Inventory](../UX_UI/UX_UI_READINESS_SCREEN_INVENTORY.md) — Draft screen map, reusable component inventory and visual acceptance checklist.
 
+[Core Screen Layout Blueprint](../UX_UI/CORE_SCREEN_LAYOUT_BLUEPRINT.md) — Draft layout hierarchy and interaction notes for high-priority screens.
+
 ## Phase 02B contract specifications
 
 - [API Contract](../phase-02b/contracts/API_CONTRACT.md)
