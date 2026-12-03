@@ -1,3 +1,5 @@
+<!-- Historical roadmap notice (2026-12-03): Preserve this roadmap as a record of the earlier phase plan. Its phase sequencing and platform assumptions are not the current v2.0 execution authority. See MASTER/MASTER_BUILDER.md, PHASES/PHASE_REGISTER.md and GOVERNANCE/OWNER_DECISION_REGISTER.md. -->
+
 # Peta Jalan Pengembangan & Gerbang Fase NASHIRA
 
 Setiap fase mengikuti siklus status: `NOT_STARTED` → `IN_PROGRESS` → `READY_FOR_AUDIT` → `APPROVED`.
