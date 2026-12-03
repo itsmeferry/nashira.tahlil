@@ -30,7 +30,7 @@ Community Workspace is a primary navigation destination; Home is a dashboard.
 | UX-05 Reading | Arabic + Latin + translation; independent typography controls; inline audio; no global mini-player |
 | UX-06 Tahlil | Mode Panduan + Mode Petugas; four roles; explicit per-reading and overall progress |
 | UX-07 Ibadah | Contextual location permission; manual location fallback; Tasbih/Qiblat/Kalender Islam Coming Soon |
-| UX-08 Community | Top selector; member status tabs; calendar + list; manual assignment; assisted rotation; invitations by Owner/Admin |
+| UX-08 Community | Top selector; member status tabs; calendar + list; manual assignment; assisted rotation; invitations by Owner/Admin/Moderator |
 | UX-09 Account | Editable profile; System/Light/Dark; Indonesian default; sync detail; category preferences; export/deletion request |
 | UX-10 Notifications | Category filters; policy-based retention; push opt-in; opening detail marks read; critical security separate |
 | UX-11 Global States | Cached offline data; inline errors/retry; manual conflict resolution; snackbar/simple success and dialog/consequential success |
