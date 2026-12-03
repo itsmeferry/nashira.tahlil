@@ -54,8 +54,8 @@ Audit actual repository implementation against NASHIRA v2.0 approved product dir
 | 02B.2 | Platform boundary and migration | Documented; design only |
 | 02B.3 | Backend/identity evaluation | Owner decisions recorded; Supabase POC only |
 | 02B.4 | Data architecture/authorization | Design document exists; distinguish approved constraints from proposals |
-| 02B.5 | Synchronization | E1–E7 baseline approved; detailed design evidence must be consolidated |
-| 02B.6 | API/domain contracts | F1–F8 baseline approved; contract documents require full reconciliation |
+| 02B.5 | Synchronization | E1–E7 baseline approved; Sync Protocol draft created, detailed operational parameters remain open |
+| 02B.6 | API/domain contracts | F1–F8 baseline approved; API, model, event, cross-platform, error, versioning, validation and contract-test drafts created |
 | 02B.7 | Acceptance and verification | Audit exit criteria remain open |
 
 ## Open / not approved
