@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Check, ChevronDown, Moon, Sun } from 'lucide-react';
+import { Bell, Check, ChevronDown, Moon, Sun, Volume2, X } from 'lucide-react';
 import {
   NASHIRA_APP_ID,
   type ActivityHistoryRecord,
@@ -54,6 +54,11 @@ import type { JadwalSubView } from './features/schedule/JadwalView';
 import type { LainnyaSubView } from './features/settings/LainnyaView';
 import { useApkUpdater } from './hooks/useApkUpdater';
 import { usePrayerTracker } from './hooks/usePrayerTracker';
+import {
+  dispatchPrayerNotification,
+  stopAdzanAudioPreview,
+  type InAppPrayerBannerDetail,
+} from './services/prayerNotificationService';
 
 const READ_NOTIFS_STORAGE_KEY = 'nashira_read_notifications_v1';
 const CLEARED_NOTIFS_STORAGE_KEY = 'nashira_cleared_notifications_v1';
@@ -182,6 +187,9 @@ export default function App() {
       // Ignore storage access restriction
     }
     setIntroState({ stage: null, autoAdvance: false });
+    if (prayerTracker.notificationPermission === 'default') {
+      void prayerTracker.requestNotificationPermission();
+    }
   };
 
   // Nested sub-views across all 5 primary navigation hubs
@@ -374,6 +382,15 @@ export default function App() {
       assignments: { mc: null, yasin: null, tahlil: null, doa: null },
     };
     setSchedules((prev) => [...prev, created]);
+    void dispatchPrayerNotification({
+      title: `Jadwal Baru: ${created.title}`,
+      body: `${created.dateISO} pukul ${created.timeLocal.replace(':', '.')} WIB di ${created.location}.`,
+      tag: `tahlil-schedule-${created.id}`,
+      prayerKey: 'event',
+      sound: true,
+      vibrate: false,
+      emitInAppBanner: true,
+    });
   };
 
   const handleUpdateScheduleStatus = (
@@ -703,6 +720,31 @@ export default function App() {
       // Ignore storage error
     }
   };
+
+  // Live Synchronized In-App Adzan / Push Banner
+  const [liveAlertBanner, setLiveAlertBanner] = useState<InAppPrayerBannerDetail | null>(null);
+  const liveAlertTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onAlertBanner = (ev: Event) => {
+      const detail = (ev as CustomEvent<InAppPrayerBannerDetail>).detail;
+      if (!detail) return;
+      setLiveAlertBanner(detail);
+      if (liveAlertTimerRef.current !== null) {
+        window.clearTimeout(liveAlertTimerRef.current);
+      }
+      liveAlertTimerRef.current = window.setTimeout(() => {
+        setLiveAlertBanner(null);
+      }, detail.adzanPlaying ? 30000 : 7000);
+    };
+    window.addEventListener('nashira-prayer-alert-banner', onAlertBanner);
+    return () => {
+      window.removeEventListener('nashira-prayer-alert-banner', onAlertBanner);
+      if (liveAlertTimerRef.current !== null) {
+        window.clearTimeout(liveAlertTimerRef.current);
+      }
+    };
+  }, []);
 
   // Global Android / Browser Back Navigation Handler + Double-Back Exit Guard
   const [exitToastVisible, setExitToastVisible] = useState(false);
@@ -1166,6 +1208,8 @@ export default function App() {
         language={appLanguage}
         items={visibleNotificationFeed}
         readIds={readNotificationIds}
+        notificationPermission={prayerTracker.notificationPermission}
+        onRequestNotificationPermission={prayerTracker.requestNotificationPermission}
         onDismissNotification={handleDismissNotification}
         onClearAll={handleClearAllNotifications}
         onOpenNotificationSettings={() => {
@@ -1190,6 +1234,63 @@ export default function App() {
         }}
         onCancelDownload={apkUpdater.cancelDownload}
       />
+
+      {liveAlertBanner && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-50">
+          <div
+            className="rounded-3xl border px-4 py-3 flex items-start justify-between gap-3 backdrop-blur-xl"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
+              borderColor: 'var(--nashira-primary)',
+              boxShadow: 'var(--nashira-elevation-3)',
+            }}
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              <div
+                className="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 mt-0.5"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                {liveAlertBanner.adzanPlaying ? (
+                  <Volume2 className="w-4 h-4 animate-pulse" />
+                ) : (
+                  <Bell className="w-4 h-4" />
+                )}
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-xs font-bold leading-snug">{liveAlertBanner.title}</div>
+                <p className="text-[11px] leading-snug line-clamp-2" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {liveAlertBanner.body}
+                </p>
+                {liveAlertBanner.toneLabel && (
+                  <div className="text-[10px] font-semibold" style={{ color: 'var(--nashira-primary)' }}>
+                    Sedang memutar: {liveAlertBanner.toneLabel}
+                  </div>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (liveAlertBanner.adzanPlaying) {
+                  stopAdzanAudioPreview();
+                }
+                setLiveAlertBanner(null);
+              }}
+              aria-label="Tutup notifikasi"
+              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer nashira-tap"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                color: 'var(--nashira-text)',
+              }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {exitToastVisible && (
         <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none">

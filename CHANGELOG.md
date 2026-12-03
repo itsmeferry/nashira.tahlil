@@ -2,6 +2,18 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.0.9-beta] — 2026-12-03 (Push Notifikasi HP Native + Izin Akses, Adzan Tepat Waktu Sinkron, Murottal Qari 128kbps & Pemutaran Berkelanjutan Penuh)
+
+### Push Notifikasi HP Native, Izin Akses & Pemicu Adzan Tepat Waktu (`prayerNotificationService.ts`, `usePrayerTracker.ts`, `PrayerReminderPanel.tsx`, `NotificationCenterModal.tsx`, `App.tsx`, `release-apk.yml`)
+- **Push Notifikasi Native Android (`@capacitor/local-notifications`)**: Mengintegrasikan `@capacitor/local-notifications` + izin `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `WAKE_LOCK`, `VIBRATE`, dan `RECEIVE_BOOT_COMPLETED` agar pengingat sholat, jadwal tahlil, dan info update APK mendorong notifikasi sistem ke bilah notifikasi HP bahkan saat layar mati/latar belakang.
+- **Bundling Audio Adzan Offline `res/raw/` & Saluran Android**: Mengemas MP3 asli *Adzan Makkah*, *Adzan Madinah*, dan *Adzan Mishary* (`adzan_makkah.mp3`, `adzan_madinah.mp3`, `adzan_mishary.mp3`) sebagai saluran notifikasi prioritas tinggi di Android APK.
+- **Izin Akses Notifikasi & Tes Push Langsung**: Menambahkan tombol **Izinkan** dan **Tes Push** di panel *Pengingat Sholat* serta banner permintaan izin di *Pusat Notifikasi*, serta permintaan izin otomatis saat menyelesaikan onboarding perdana.
+- **Sinkronisasi Adzan + Notifikasi Tepat Saat Masuk Waktu**: Menambahkan penjadwalan `setTimeout` presisi milidetik ke detik masuk sholat, *unlock* audio pada sentuhan pertama, dan *Live Alert Banner* di atas aplikasi yang menyala bersamaan dengan kumandang Adzan dan push notifikasi sistem.
+
+### Pemutaran Otomatis Penuh Tanpa Berhenti & Suara Qari 128kbps Sesuai Nama (`recitationPlayer.ts`, `ContinuousReader.tsx`, `BacaanHub.tsx`, `ShalawatView.tsx`)
+- **Perbaikan Pemutaran Berhenti Setelah 1 Ayat**: Menghilangkan re-alokasi referensi `items` di `BacaanHub` & `ShalawatView` via `useMemo` serta menghapus `items` dari efek pembersihan `stopPlayback` di `ContinuousReader`, memindahkan timer ke `setInterval`, dan menambah tombol **Pause/Resume** nyata sehingga **Surat Yasin (1–83)**, **Tahlil (1–12)**, **Doa (1–7)**, **MC (1–10)**, dan **Shalawat** berlanjut otomatis sampai bait terakhir.
+- **Murottal Qari 128kbps Sesuai Pilihan Nama**: Memakai sumber terverifikasi **EveryAyah 128kbps** sesuai nama Qari (*Alafasy*, *Al-Husary*, *Al-Husary Mujawwad*, *Al-Minshawi*, *Maher Al-Muaiqly*, *Al-Hudhaify*, *Ahmed Al-Ajmy*) dengan *fallback* otomatis **Islamic Network**, tombol **Pratinjau Suara** pada tiap kartu Qari di Settings, serta pergantian suara langsung saat mengganti Qari di menu `Aa`.
+
 ## [0.0.8-beta] — 2026-12-03 (Perbaikan 8 Bug Utama, 7 Qira'ah + Subtitle Sinkron, Auto-Scroll, GPS Akurat, Native APK Updater & Slider Android 17)
 
 ### Perbaikan Navigasi Back, Onboarding Perdana & Notification Center (`App.tsx`, `NotificationCenterModal.tsx`, `RegionPickerModal.tsx`, `ShalawatView.tsx`)

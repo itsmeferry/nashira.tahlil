@@ -125,9 +125,9 @@ export function ShalawatView({
     'Mahallul Qiyam': t.shalawat.catMahallulQiyam,
   };
 
-  // Reader View when a Shalawat card is opened
-  if (selectedShalawat) {
-    const readableItems: ReadableSectionItem[] = selectedShalawat.verses.map((v) => ({
+  const selectedShalawatReadableItems: ReadableSectionItem[] = useMemo(() => {
+    if (!selectedShalawat) return [];
+    return selectedShalawat.verses.map((v) => ({
       id: v.id,
       sequence: v.sequence,
       title: v.title,
@@ -137,13 +137,16 @@ export function ShalawatView({
       translation: v.translation,
       notes: v.notes ?? selectedShalawat.virtueSummary,
     }));
+  }, [selectedShalawat]);
 
+  // Reader View when a Shalawat card is opened
+  if (selectedShalawat) {
     return (
       <ContinuousReader
         categoryKey="shalawat"
         title={selectedShalawat.title}
         subtitle={`${selectedShalawat.altName} · ${t.shalawat.recCountPrefix}: ${selectedShalawat.recommendedCount}`}
-        items={readableItems}
+        items={selectedShalawatReadableItems}
         activeIndex={activeVerseIdx}
         onSelectIndex={(idx) => setActiveVerseIdx(idx)}
         prefs={prefs}

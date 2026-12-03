@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.0.8--beta-0E7C66?style=for-the-badge" alt="Version 0.0.8-beta" />
+  <img src="https://img.shields.io/badge/Version-0.0.9--beta-0E7C66?style=for-the-badge" alt="Version 0.0.9-beta" />
   <img src="https://img.shields.io/badge/App%20ID-id.nashira.tahlil.fsw-1B6B52?style=for-the-badge" alt="App ID" />
   <img src="https://img.shields.io/badge/Design-Android%2017%20Material%20You-4A635D?style=for-the-badge" alt="Design" />
   <img src="https://img.shields.io/badge/PWA-Offline%20First-2E6B5C?style=for-the-badge" alt="PWA" />

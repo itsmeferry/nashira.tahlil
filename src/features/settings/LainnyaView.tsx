@@ -183,6 +183,9 @@ export function LainnyaView({
           schedule={prayerTracker.schedule}
           settings={prayerTracker.reminderSettings}
           adzanPreviewing={prayerTracker.adzanPreviewing}
+          notificationPermission={prayerTracker.notificationPermission}
+          onRequestNotificationPermission={prayerTracker.requestNotificationPermission}
+          onTestPushNotification={prayerTracker.sendTestPushAndAdzan}
           onUpdateSettings={prayerTracker.updateReminderSettings}
           onToggleAdzanPreview={prayerTracker.toggleAdzanPreview}
           onOpenRegionPicker={() => setRegionPickerOpen(true)}

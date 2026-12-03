@@ -14,6 +14,7 @@ export interface QariOption {
   name: string;
   style: string;
   origin: string;
+  everyAyahFolder: string;
 }
 
 export const DEFAULT_QARI_ID: QariId = 'ar.alafasy';
@@ -24,42 +25,49 @@ export const QARI_OPTIONS: QariOption[] = [
     name: 'Syekh Mishary Rashid Alafasy',
     style: 'Murattal Populer & Jernih',
     origin: 'Kuwait',
+    everyAyahFolder: 'Alafasy_128kbps',
   },
   {
     id: 'ar.husary',
     name: 'Syekh Mahmoud Khalil Al-Husary',
     style: 'Murattal Klasik / Tartil Tajwid',
     origin: 'Mesir',
+    everyAyahFolder: 'Husary_128kbps',
   },
   {
     id: 'ar.husarymujawwad',
     name: 'Syekh Al-Husary (Mujawwad)',
     style: 'Qira’ah Berirama Lambat & Mendalam',
     origin: 'Mesir',
+    everyAyahFolder: 'Husary_128kbps_Mujawwad',
   },
   {
     id: 'ar.minshawi',
     name: 'Syekh Muhammad Siddiq Al-Minshawi',
     style: 'Qira’ah Klasik Penuh Penghayatan',
     origin: 'Mesir',
+    everyAyahFolder: 'Minshawy_Murattal_128kbps',
   },
   {
     id: 'ar.mahermuaiqly',
     name: 'Syekh Maher Al-Muaiqly',
     style: 'Imam Masjidil Haram Makkah',
     origin: 'Arab Saudi',
+    everyAyahFolder: 'MaherAlMuaiqly128kbps',
   },
   {
     id: 'ar.hudhaify',
     name: 'Syekh Ali Al-Hudhaify',
     style: 'Imam Masjid Nabawi Madinah',
     origin: 'Arab Saudi',
+    everyAyahFolder: 'Hudhaify_128kbps',
   },
   {
     id: 'ar.ahmedajamy',
     name: 'Syekh Ahmed ibn Ali Al-Ajmy',
     style: 'Murattal Haromain Merdu',
     origin: 'Arab Saudi',
+    everyAyahFolder: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net',
   },
 ];
 
@@ -68,6 +76,11 @@ export function resolveValidQariId(raw?: string | null): QariId {
     return raw as QariId;
   }
   return DEFAULT_QARI_ID;
+}
+
+export function getQariOption(qariId?: string | null): QariOption {
+  const valid = resolveValidQariId(qariId);
+  return QARI_OPTIONS.find((q) => q.id === valid) ?? QARI_OPTIONS[0];
 }
 
 export interface RecitationTrackItem {
@@ -80,8 +93,59 @@ export interface RecitationTrackItem {
   murottalUrl?: string | null;
 }
 
-function buildAyahAudioUrl(qariId: QariId, globalAyahNumber: number): string {
+export interface MurottalAudioTrack {
+  primaryUrl: string;
+  fallbackUrl: string;
+}
+
+function buildCdnIslamicAyahUrl(qariId: QariId, globalAyahNumber: number): string {
   return `https://cdn.islamic.network/quran/audio/128/${qariId}/${globalAyahNumber}.mp3`;
+}
+
+function buildEveryAyahUrl(qariId: QariId, surah: number, ayah: number): string {
+  const folder = getQariOption(qariId).everyAyahFolder;
+  const sss = String(surah).padStart(3, '0');
+  const aaa = String(ayah).padStart(3, '0');
+  return `https://everyayah.com/data/${folder}/${sss}${aaa}.mp3`;
+}
+
+/**
+ * Maps global Quran ayah numbers used in Yasin & Tahlil to (surah, ayahInSurah)
+ * so every Qari has true 128kbps EveryAyah primary + Islamic Network fallback.
+ */
+function globalAyahToSurahAyah(globalAyah: number): { surah: number; ayah: number } | null {
+  if (globalAyah >= 1 && globalAyah <= 7) {
+    return { surah: 1, ayah: globalAyah };
+  }
+  if (globalAyah >= 8 && globalAyah <= 293) {
+    return { surah: 2, ayah: globalAyah - 7 };
+  }
+  if (globalAyah >= 3706 && globalAyah <= 3788) {
+    return { surah: 36, ayah: globalAyah - 3705 };
+  }
+  if (globalAyah >= 6222 && globalAyah <= 6225) {
+    return { surah: 112, ayah: globalAyah - 6221 };
+  }
+  if (globalAyah >= 6226 && globalAyah <= 6230) {
+    return { surah: 113, ayah: globalAyah - 6225 };
+  }
+  if (globalAyah >= 6231 && globalAyah <= 6236) {
+    return { surah: 114, ayah: globalAyah - 6230 };
+  }
+  return null;
+}
+
+function buildTrackForGlobalAyah(qariId: QariId, globalAyahNumber: number): MurottalAudioTrack {
+  const mapped = globalAyahToSurahAyah(globalAyahNumber);
+  const cdnUrl = buildCdnIslamicAyahUrl(qariId, globalAyahNumber);
+  if (!mapped) {
+    return { primaryUrl: cdnUrl, fallbackUrl: cdnUrl };
+  }
+  const everyAyahUrl = buildEveryAyahUrl(qariId, mapped.surah, mapped.ayah);
+  return {
+    primaryUrl: everyAyahUrl,
+    fallbackUrl: cdnUrl,
+  };
 }
 
 /**
@@ -93,27 +157,48 @@ export function resolveMurottalAudioUrl(
   recordId: string,
   qariId: QariId = DEFAULT_QARI_ID
 ): string | null {
-  const safeQari = resolveValidQariId(qariId);
-  if (category === 'yasin' && sequence >= 1 && sequence <= 83) {
-    // Surah Ya-Sin is Surah 36; global ayah offset before 36:1 is 3705
-    const globalAyahNumber = 3705 + sequence;
-    return buildAyahAudioUrl(safeQari, globalAyahNumber);
-  }
-  if (category === 'tahlil') {
-    if (recordId === 'tahlil_003' || recordId === 'tahlil_003_kursi') {
-      return buildAyahAudioUrl(safeQari, 262);
-    }
-    if (recordId === 'tahlil_001' || recordId === 'tahlil_012') {
-      return buildAyahAudioUrl(safeQari, 1);
-    }
-  }
-  return null;
+  const tracks = resolveMurottalTrackQueue(category, sequence, recordId, qariId);
+  return tracks[0]?.primaryUrl ?? null;
 }
 
 /**
- * Computes ordered multi-ayah murottal queues for Quranic sections inside Yasin & Tahlil,
- * allowing multi-verse sections (e.g. Al-Fatihah, Al-Ikhlas/Falaq/Nas, Al-Baqarah 1-5 + Kursi, 284-286)
- * to recite continuously using the user's chosen Qira'ah / Qari.
+ * Computes ordered multi-ayah murottal track pairs (EveryAyah primary + Islamic Network fallback)
+ * for Yasin & Quranic Tahlil sections using the exact Qari selected by the user.
+ */
+export function resolveMurottalTrackQueue(
+  category: 'mc' | 'yasin' | 'tahlil' | 'doa' | 'shalawat',
+  sequence: number,
+  recordId: string,
+  qariId: QariId = DEFAULT_QARI_ID
+): MurottalAudioTrack[] {
+  const safeQari = resolveValidQariId(qariId);
+
+  if (category === 'yasin' && sequence >= 1 && sequence <= 83) {
+    return [buildTrackForGlobalAyah(safeQari, 3705 + sequence)];
+  }
+
+  if (category === 'tahlil') {
+    if (recordId === 'tahlil_001' || recordId === 'tahlil_012') {
+      return [1, 2, 3, 4, 5, 6, 7].map((n) => buildTrackForGlobalAyah(safeQari, n));
+    }
+    if (recordId === 'tahlil_002') {
+      const ayahs: number[] = [];
+      for (let n = 6222; n <= 6236; n++) ayahs.push(n);
+      return ayahs.map((n) => buildTrackForGlobalAyah(safeQari, n));
+    }
+    if (recordId === 'tahlil_003' || recordId === 'tahlil_003_kursi') {
+      return [8, 9, 10, 11, 12, 170, 262].map((n) => buildTrackForGlobalAyah(safeQari, n));
+    }
+    if (recordId === 'tahlil_004') {
+      return [291, 292, 293].map((n) => buildTrackForGlobalAyah(safeQari, n));
+    }
+  }
+
+  return [];
+}
+
+/**
+ * Legacy helper returning ordered primary audio URLs for a reading item.
  */
 export function resolveMurottalAudioQueue(
   category: 'mc' | 'yasin' | 'tahlil' | 'doa' | 'shalawat',
@@ -121,34 +206,87 @@ export function resolveMurottalAudioQueue(
   recordId: string,
   qariId: QariId = DEFAULT_QARI_ID
 ): string[] {
-  const safeQari = resolveValidQariId(qariId);
+  return resolveMurottalTrackQueue(category, sequence, recordId, qariId).map((t) => t.primaryUrl);
+}
 
-  if (category === 'yasin' && sequence >= 1 && sequence <= 83) {
-    return [buildAyahAudioUrl(safeQari, 3705 + sequence)];
+let activeQariPreviewAudio: HTMLAudioElement | null = null;
+let qariPreviewSession = 0;
+
+export function stopQariPreview(): void {
+  qariPreviewSession += 1;
+  if (activeQariPreviewAudio) {
+    try {
+      activeQariPreviewAudio.onended = null;
+      activeQariPreviewAudio.onerror = null;
+      activeQariPreviewAudio.pause();
+      activeQariPreviewAudio.removeAttribute('src');
+    } catch {
+      // Ignore cleanup errors
+    }
+    activeQariPreviewAudio = null;
+  }
+}
+
+export async function previewQariVoice(
+  qariId: QariId,
+  onEnded?: () => void
+): Promise<boolean> {
+  stopQariPreview();
+  const session = qariPreviewSession;
+  const track = buildTrackForGlobalAyah(resolveValidQariId(qariId), 3706); // Yasin verse 1 sample
+  const urls = [track.primaryUrl, track.fallbackUrl];
+
+  if (typeof Audio === 'undefined') {
+    onEnded?.();
+    return false;
   }
 
-  if (category === 'tahlil') {
-    if (recordId === 'tahlil_001' || recordId === 'tahlil_012') {
-      // Al-Fatihah (ayahs 1..7)
-      return [1, 2, 3, 4, 5, 6, 7].map((n) => buildAyahAudioUrl(safeQari, n));
-    }
-    if (recordId === 'tahlil_002') {
-      // Al-Ikhlas (6222..6225) + Al-Falaq (6226..6230) + An-Nas (6231..6236)
-      const ayahs: number[] = [];
-      for (let n = 6222; n <= 6236; n++) ayahs.push(n);
-      return ayahs.map((n) => buildAyahAudioUrl(safeQari, n));
-    }
-    if (recordId === 'tahlil_003' || recordId === 'tahlil_003_kursi') {
-      // Al-Baqarah 1-5 (8..12) + 2:163 (170) + Ayat Kursi 2:255 (262)
-      return [8, 9, 10, 11, 12, 170, 262].map((n) => buildAyahAudioUrl(safeQari, n));
-    }
-    if (recordId === 'tahlil_004') {
-      // Al-Baqarah 284-286 (291..293)
-      return [291, 292, 293].map((n) => buildAyahAudioUrl(safeQari, n));
+  for (const url of urls) {
+    if (qariPreviewSession !== session) return false;
+    try {
+      const audio = new Audio(url);
+      activeQariPreviewAudio = audio;
+      const started = await new Promise<boolean>((resolve) => {
+        let settled = false;
+        audio.onended = () => {
+          if (qariPreviewSession !== session) return;
+          stopQariPreview();
+          onEnded?.();
+        };
+        audio.onerror = () => {
+          if (!settled) {
+            settled = true;
+            resolve(false);
+          }
+        };
+        const p = audio.play();
+        if (p) {
+          p.then(() => {
+            if (!settled) {
+              settled = true;
+              resolve(true);
+            }
+          }).catch(() => {
+            if (!settled) {
+              settled = true;
+              resolve(false);
+            }
+          });
+        } else {
+          settled = true;
+          resolve(true);
+        }
+      });
+      if (started) return true;
+    } catch {
+      // Try mirror
     }
   }
 
-  return [];
+  if (qariPreviewSession === session) {
+    onEnded?.();
+  }
+  return false;
 }
 
 /**

@@ -19,11 +19,12 @@ import {
   estimateTrackDurationMs,
   getReadingSectionCategory,
   playGuidedCadenceCue,
-  resolveMurottalAudioQueue,
+  resolveMurottalTrackQueue,
   resolveValidQariId,
   selectPreferredVoice,
   splitKaraokeWords,
   stopAllAudioPlayback,
+  type QariId,
 } from '../services/recitationPlayer';
 import { Android17Slider } from './Android17Controls';
 
@@ -221,8 +222,23 @@ export function ContinuousReader({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const speechTickerRef = useRef<number | null>(null);
+  const timerIntervalRef = useRef<number | null>(null);
+  const advanceTimerRef = useRef<number | null>(null);
   const playbackSessionRef = useRef(0);
+  const pauseResumeCallbackRef = useRef<(() => void) | null>(null);
+  const pauseActionCallbackRef = useRef<(() => void) | null>(null);
+
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const onSelectIndexRef = useRef(onSelectIndex);
+  onSelectIndexRef.current = onSelectIndex;
   const autoFollowEnabled = prefs.autoFollow !== false;
+  const autoFollowRef = useRef(autoFollowEnabled);
+  autoFollowRef.current = autoFollowEnabled;
+  const audioRateRef = useRef(audioRate);
+  audioRateRef.current = audioRate;
+  const activeQariIdRef = useRef<QariId>(activeQariId);
+  activeQariIdRef.current = activeQariId;
 
   const safeIdx = Math.min(Math.max(activeIndex, 0), Math.max(0, items.length - 1));
   const current = items[safeIdx];
@@ -233,23 +249,38 @@ export function ContinuousReader({
 
   const handleBackAction = onBackFromShalawat ?? onBack;
 
-  const stopPlayback = useCallback(() => {
-    playbackSessionRef.current += 1;
+  const clearPlaybackTimers = useCallback(() => {
     if (speechTickerRef.current !== null) {
       cancelAnimationFrame(speechTickerRef.current);
       speechTickerRef.current = null;
     }
+    if (timerIntervalRef.current !== null) {
+      window.clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  }, []);
+
+  const stopPlayback = useCallback(() => {
+    playbackSessionRef.current += 1;
+    clearPlaybackTimers();
+    pauseResumeCallbackRef.current = null;
+    pauseActionCallbackRef.current = null;
     stopAllAudioPlayback(audioRef.current);
+    audioRef.current = null;
     setPlayingIdx(null);
     setIsPaused(false);
     setKaraokeProgress(0);
-  }, []);
+  }, [clearPlaybackTimers]);
 
   useEffect(() => {
     return () => {
       stopPlayback();
     };
-  }, [categoryKey, items, stopPlayback]);
+  }, [categoryKey, stopPlayback]);
 
   const scrollVerseIntoView = useCallback(
     (itemId: string, block: ScrollLogicalPosition = 'center') => {
@@ -264,8 +295,9 @@ export function ContinuousReader({
   );
 
   const startPlaybackAt = useCallback(
-    (idx: number) => {
-      const target = items[idx];
+    (idx: number, qariOverride?: QariId) => {
+      const currentItems = itemsRef.current;
+      const target = currentItems[idx];
       if (!target) {
         stopPlayback();
         return;
@@ -273,30 +305,31 @@ export function ContinuousReader({
 
       const session = playbackSessionRef.current + 1;
       playbackSessionRef.current = session;
-      if (speechTickerRef.current !== null) {
-        cancelAnimationFrame(speechTickerRef.current);
-        speechTickerRef.current = null;
-      }
+      clearPlaybackTimers();
+      pauseResumeCallbackRef.current = null;
+      pauseActionCallbackRef.current = null;
       stopAllAudioPlayback(audioRef.current);
-      playbackSessionRef.current = session;
+      audioRef.current = null;
 
       setPlayingIdx(idx);
       setIsPaused(false);
       setKaraokeProgress(0);
-      onSelectIndex(idx, target);
-      if (autoFollowEnabled) {
+      onSelectIndexRef.current(idx, target);
+      if (autoFollowRef.current) {
         scrollVerseIntoView(target.id, 'center');
       }
 
       const finishAndAdvance = () => {
         if (playbackSessionRef.current !== session) return;
+        clearPlaybackTimers();
         setKaraokeProgress(1);
-        if (idx + 1 < items.length) {
-          window.setTimeout(() => {
+        const latestItems = itemsRef.current;
+        if (idx + 1 < latestItems.length) {
+          advanceTimerRef.current = window.setTimeout(() => {
             if (playbackSessionRef.current === session) {
-              startPlaybackAt(idx + 1);
+              startPlaybackAt(idx + 1, qariOverride);
             }
-          }, 320);
+          }, 260);
         } else {
           stopPlayback();
         }
@@ -304,6 +337,7 @@ export function ContinuousReader({
 
       const startSpeechWithTimerFallback = () => {
         if (playbackSessionRef.current !== session) return;
+        const rate = audioRateRef.current;
         const textToSpeak =
           categoryKey === 'mc'
             ? target.latin || target.translation || target.title
@@ -318,29 +352,65 @@ export function ContinuousReader({
             latin: target.latin,
             lang: lang === 'ar' ? 'ar-SA' : 'id-ID',
           },
-          audioRate
+          rate
         );
 
         let speechDone = false;
-        const startedAt = performance.now();
+        let accumulatedElapsed = 0;
+        let runStartedAt = performance.now();
+        let pausedLocal = false;
 
-        const tickTimer = (now: number) => {
-          if (playbackSessionRef.current !== session || speechDone) return;
-          const elapsed = now - startedAt;
-          const ratio = Math.min(0.98, elapsed / estimatedMs);
-          setKaraokeProgress((prev) => Math.max(prev, ratio));
-          if (elapsed >= estimatedMs) {
-            speechDone = true;
-            finishAndAdvance();
-            return;
+        const startTicking = () => {
+          if (timerIntervalRef.current !== null) {
+            window.clearInterval(timerIntervalRef.current);
           }
-          speechTickerRef.current = requestAnimationFrame(tickTimer);
+          runStartedAt = performance.now();
+          timerIntervalRef.current = window.setInterval(() => {
+            if (playbackSessionRef.current !== session || speechDone || pausedLocal) return;
+            const totalElapsed = accumulatedElapsed + (performance.now() - runStartedAt);
+            const ratio = Math.min(0.99, totalElapsed / estimatedMs);
+            setKaraokeProgress((prev) => Math.max(prev, ratio));
+            if (totalElapsed >= estimatedMs) {
+              speechDone = true;
+              finishAndAdvance();
+            }
+          }, 80);
         };
-        speechTickerRef.current = requestAnimationFrame(tickTimer);
+
+        pauseActionCallbackRef.current = () => {
+          if (pausedLocal || speechDone) return;
+          pausedLocal = true;
+          accumulatedElapsed += performance.now() - runStartedAt;
+          if (timerIntervalRef.current !== null) {
+            window.clearInterval(timerIntervalRef.current);
+            timerIntervalRef.current = null;
+          }
+          if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+            try {
+              window.speechSynthesis.pause();
+            } catch {
+              // Ignore
+            }
+          }
+        };
+
+        pauseResumeCallbackRef.current = () => {
+          if (!pausedLocal || speechDone) return;
+          pausedLocal = false;
+          startTicking();
+          if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+            try {
+              window.speechSynthesis.resume();
+            } catch {
+              // Ignore
+            }
+          }
+        };
+
+        startTicking();
 
         const voice = selectPreferredVoice(lang);
         if (!voice) {
-          // Gentle cadence chime when native WebView TTS voice is missing
           playGuidedCadenceCue();
         }
 
@@ -348,112 +418,140 @@ export function ContinuousReader({
           try {
             const utter = new SpeechSynthesisUtterance(textToSpeak);
             utter.lang = lang === 'ar' ? 'ar-SA' : 'id-ID';
-            utter.rate = audioRate;
+            utter.rate = rate;
             if (voice) utter.voice = voice;
 
             utter.onboundary = (ev) => {
-              if (playbackSessionRef.current !== session) return;
+              if (playbackSessionRef.current !== session || pausedLocal) return;
               if (typeof ev.charIndex === 'number' && textToSpeak.length > 0) {
                 const charRatio = Math.min(0.98, ev.charIndex / textToSpeak.length);
-                setKaraokeProgress(charRatio);
+                setKaraokeProgress((prev) => Math.max(prev, charRatio));
               }
             };
             utter.onend = () => {
-              if (playbackSessionRef.current !== session || speechDone) return;
+              if (playbackSessionRef.current !== session || speechDone || pausedLocal) return;
               speechDone = true;
-              if (speechTickerRef.current !== null) {
-                cancelAnimationFrame(speechTickerRef.current);
-              }
               finishAndAdvance();
             };
             utter.onerror = () => {
-              // Keep smooth timer fallback active
+              // Keep timer fallback running cleanly
             };
             window.speechSynthesis.speak(utter);
           } catch {
-            // Keep smooth timer fallback active
+            // Keep timer fallback running cleanly
           }
         }
       };
 
-      const audioQueue =
+      const effectiveQari = qariOverride ?? activeQariIdRef.current;
+      const trackQueue =
         typeof navigator !== 'undefined' && navigator.onLine === false
           ? []
-          : resolveMurottalAudioQueue(categoryKey, target.sequence, target.id, activeQariId);
+          : resolveMurottalTrackQueue(categoryKey, target.sequence, target.id, effectiveQari);
 
-      const playQueueItem = (qIdx: number) => {
+      const playQueueItem = (qIdx: number, useMirror = false) => {
         if (playbackSessionRef.current !== session) return;
-        if (qIdx >= audioQueue.length) {
+        if (qIdx >= trackQueue.length) {
           finishAndAdvance();
           return;
         }
-        const url = audioQueue[qIdx];
+        const track = trackQueue[qIdx];
+        const url = useMirror ? track.fallbackUrl : track.primaryUrl;
+
         try {
           const audio = new Audio(url);
           audioRef.current = audio;
-          audio.playbackRate = audioRate;
+          audio.playbackRate = audioRateRef.current;
 
-          const baseProgress = qIdx / audioQueue.length;
-          const spanProgress = 1 / audioQueue.length;
+          const baseProgress = qIdx / trackQueue.length;
+          const spanProgress = 1 / trackQueue.length;
 
-          const syncAudioFrame = () => {
-            if (playbackSessionRef.current !== session || audio.paused) return;
-            if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
-              const segRatio = Math.min(1, audio.currentTime / audio.duration);
-              setKaraokeProgress(Math.min(1, baseProgress + segRatio * spanProgress));
+          const startProgressMonitor = () => {
+            if (timerIntervalRef.current !== null) {
+              window.clearInterval(timerIntervalRef.current);
             }
-            speechTickerRef.current = requestAnimationFrame(syncAudioFrame);
+            timerIntervalRef.current = window.setInterval(() => {
+              if (playbackSessionRef.current !== session || audio.paused) return;
+              if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
+                const segRatio = Math.min(1, audio.currentTime / audio.duration);
+                setKaraokeProgress(Math.min(1, baseProgress + segRatio * spanProgress));
+              }
+            }, 80);
+          };
+
+          pauseActionCallbackRef.current = () => {
+            try {
+              audio.pause();
+            } catch {
+              // Ignore
+            }
+          };
+
+          pauseResumeCallbackRef.current = () => {
+            try {
+              audio.playbackRate = audioRateRef.current;
+              void audio.play();
+            } catch {
+              // Ignore
+            }
           };
 
           audio.onplay = () => {
             if (playbackSessionRef.current !== session) return;
-            speechTickerRef.current = requestAnimationFrame(syncAudioFrame);
+            startProgressMonitor();
           };
           audio.onended = () => {
             if (playbackSessionRef.current !== session) return;
-            if (speechTickerRef.current !== null) cancelAnimationFrame(speechTickerRef.current);
-            if (qIdx + 1 < audioQueue.length) {
-              playQueueItem(qIdx + 1);
+            clearPlaybackTimers();
+            if (qIdx + 1 < trackQueue.length) {
+              playQueueItem(qIdx + 1, false);
             } else {
               finishAndAdvance();
             }
           };
           audio.onerror = () => {
             if (playbackSessionRef.current !== session) return;
-            if (speechTickerRef.current !== null) cancelAnimationFrame(speechTickerRef.current);
+            clearPlaybackTimers();
+            if (!useMirror && track.fallbackUrl && track.fallbackUrl !== track.primaryUrl) {
+              playQueueItem(qIdx, true);
+              return;
+            }
+            if (qIdx + 1 < trackQueue.length) {
+              playQueueItem(qIdx + 1, false);
+              return;
+            }
             startSpeechWithTimerFallback();
           };
 
           const playPromise = audio.play();
           if (playPromise) {
             playPromise.catch(() => {
-              if (playbackSessionRef.current === session) {
-                startSpeechWithTimerFallback();
+              if (playbackSessionRef.current !== session) return;
+              clearPlaybackTimers();
+              if (!useMirror && track.fallbackUrl && track.fallbackUrl !== track.primaryUrl) {
+                playQueueItem(qIdx, true);
+                return;
               }
+              startSpeechWithTimerFallback();
             });
           }
         } catch {
+          if (!useMirror && track.fallbackUrl && track.fallbackUrl !== track.primaryUrl) {
+            playQueueItem(qIdx, true);
+            return;
+          }
           startSpeechWithTimerFallback();
         }
       };
 
-      if (audioQueue.length > 0 && typeof Audio !== 'undefined') {
-        playQueueItem(0);
+      if (trackQueue.length > 0 && typeof Audio !== 'undefined') {
+        playQueueItem(0, false);
         return;
       }
 
       startSpeechWithTimerFallback();
     },
-    [
-      activeQariId,
-      audioRate,
-      autoFollowEnabled,
-      categoryKey,
-      items,
-      onSelectIndex,
-      scrollVerseIntoView,
-      stopPlayback,
-    ]
+    [categoryKey, clearPlaybackTimers, scrollVerseIntoView, stopPlayback]
   );
 
   // Trigger auto-start if opened via "Putar Audio" button on Shalawat list
@@ -870,7 +968,12 @@ export function ContinuousReader({
                   <button
                     key={qari.id}
                     type="button"
-                    onClick={() => onUpdatePrefs({ ...prefs, qariId: qari.id })}
+                    onClick={() => {
+                      onUpdatePrefs({ ...prefs, qariId: qari.id });
+                      if (playingIdx !== null) {
+                        startPlaybackAt(playingIdx, qari.id);
+                      }
+                    }}
                     className="px-3 py-1.5 rounded-full border text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer nashira-tap"
                     style={{
                       backgroundColor: selected
@@ -1079,7 +1182,7 @@ export function ContinuousReader({
                 Subtitle Aktif · {pillLabel}
               </span>
               <span className="truncate opacity-80" style={{ color: 'var(--nashira-text-muted)' }}>
-                {categoryKey === 'yasin' || (categoryKey === 'tahlil' && resolveMurottalAudioQueue(categoryKey, pillTargetItem.sequence, pillTargetItem.id, activeQariId).length > 0)
+                {categoryKey === 'yasin' || (categoryKey === 'tahlil' && resolveMurottalTrackQueue(categoryKey, pillTargetItem.sequence, pillTargetItem.id, activeQariId).length > 0)
                   ? activeQari.name
                   : 'Panduan Audio Lafaz'}
               </span>
@@ -1132,8 +1235,12 @@ export function ContinuousReader({
           <button
             type="button"
             onClick={() => {
-              if (isPlaying) {
-                stopPlayback();
+              if (playingIdx !== null && !isPaused) {
+                setIsPaused(true);
+                pauseActionCallbackRef.current?.();
+              } else if (playingIdx !== null && isPaused) {
+                setIsPaused(false);
+                pauseResumeCallbackRef.current?.();
               } else {
                 startPlaybackAt(pillTargetIdx);
               }
@@ -1149,8 +1256,11 @@ export function ContinuousReader({
           </button>
 
           <div className="px-1.5 min-w-[74px] text-center">
-            <div className="text-xs font-bold tabular-nums leading-tight">{pillLabel}</div>
-            {isPlaying ? (
+            <div className="text-xs font-bold tabular-nums leading-tight">
+              {pillLabel}
+              {playingIdx !== null ? ` / ${items.length}` : ''}
+            </div>
+            {playingIdx !== null ? (
               <div
                 className="h-1 w-16 mx-auto mt-1 rounded-full overflow-hidden"
                 style={{ backgroundColor: 'var(--nashira-surface-container)' }}

@@ -775,6 +775,9 @@ export function BerandaView({
         schedule={schedule}
         settings={reminderSettings}
         adzanPreviewing={prayerTracker.adzanPreviewing}
+        notificationPermission={prayerTracker.notificationPermission}
+        onRequestNotificationPermission={prayerTracker.requestNotificationPermission}
+        onTestPushNotification={prayerTracker.sendTestPushAndAdzan}
         onUpdateSettings={prayerTracker.updateReminderSettings}
         onToggleAdzanPreview={prayerTracker.toggleAdzanPreview}
         onOpenRegionPicker={() => {

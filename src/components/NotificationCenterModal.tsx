@@ -17,6 +17,7 @@ import { OFFICER_ROLE_METADATA, type ReadingPosition, type TahlilSchedule } from
 import { useAppStrings } from '../data/i18n';
 import type { AppLanguageCode } from '../data/languages';
 import type { ApkCheckResult } from '../services/apkUpdateService';
+import type { BrowserNotificationPermission } from '../services/prayerNotificationService';
 import {
   getPrayerAtmosphere,
   resolveCurrentAtmospherePrayer,
@@ -65,6 +66,8 @@ interface NotificationCenterModalProps {
   language: AppLanguageCode;
   items: NotificationFeedItem[];
   readIds: string[];
+  notificationPermission?: BrowserNotificationPermission;
+  onRequestNotificationPermission?: () => Promise<BrowserNotificationPermission>;
   onDismissNotification: (item: NotificationFeedItem) => void;
   onClearAll: () => void;
   onOpenNotificationSettings: () => void;
@@ -472,6 +475,8 @@ export function NotificationCenterModal({
   language,
   items,
   readIds,
+  notificationPermission = 'granted',
+  onRequestNotificationPermission,
   onDismissNotification,
   onClearAll,
   onOpenNotificationSettings,
@@ -568,6 +573,38 @@ export function NotificationCenterModal({
 
         {/* Notification Stack */}
         <div className="p-4 space-y-3 overflow-y-auto flex-1">
+          {notificationPermission !== 'granted' && onRequestNotificationPermission && (
+            <div
+              className="rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+              style={{
+                backgroundColor: 'var(--nashira-primary-container)',
+                borderColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary-container)',
+              }}
+            >
+              <span className="text-xs font-semibold leading-snug">
+                {notificationPermission === 'denied'
+                  ? 'Izin notifikasi HP diblokir. Aktifkan di Pengaturan Aplikasi HP agar push muncul.'
+                  : 'Aktifkan izin notifikasi agar adzan & jadwal muncul di bilah notifikasi HP.'}
+              </span>
+              {notificationPermission !== 'denied' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void onRequestNotificationPermission();
+                  }}
+                  className="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 cursor-pointer nashira-tap"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  Izinkan
+                </button>
+              )}
+            </div>
+          )}
+
           {items.length > 0 && (
             <p className="text-[11px] text-center opacity-70" style={{ color: 'var(--nashira-text-muted)' }}>
               Geser kartu ke kiri atau kanan untuk menghapus satu per satu

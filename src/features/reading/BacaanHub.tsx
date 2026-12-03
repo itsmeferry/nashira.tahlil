@@ -1,11 +1,14 @@
+import { useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
   BookOpen,
   ChevronRight,
   Layers,
   Mic,
+  Play,
   SlidersHorizontal,
   Sparkles,
+  Square,
   Trash2,
 } from 'lucide-react';
 import {
@@ -25,7 +28,10 @@ import type { ShalawatItem } from '../../data/shalawatData';
 import {
   QARI_OPTIONS,
   getReadingSectionCategory,
+  previewQariVoice,
   resolveValidQariId,
+  stopQariPreview,
+  type QariId,
 } from '../../services/recitationPlayer';
 import { ShalawatView } from './ShalawatView';
 
@@ -83,6 +89,41 @@ export function BacaanHub({
   onToggleFullscreen,
 }: BacaanHubProps) {
   const t = useAppStrings(language);
+  const [previewingQariId, setPreviewingQariId] = useState<QariId | null>(null);
+
+  useEffect(() => {
+    return () => {
+      stopQariPreview();
+    };
+  }, [subView.type]);
+
+  const readerCategory = subView.type === 'reader' ? subView.category : 'yasin';
+  const readableItems: ReadableSectionItem[] = useMemo(() => {
+    const list = PREVIEW_READING_CONTENT[readerCategory];
+    return list.map((rec) => ({
+      id: rec.id,
+      sequence: rec.sequence,
+      title: rec.title,
+      sectionCategory: getReadingSectionCategory(readerCategory, rec.sequence),
+      arabic: rec.arabic,
+      latin: rec.latin,
+      translation: rec.translation,
+      notes: rec.notes,
+      repeatCount: rec.repeatCount,
+    }));
+  }, [readerCategory]);
+
+  const handleToggleQariPreview = (qId: QariId) => {
+    if (previewingQariId === qId) {
+      stopQariPreview();
+      setPreviewingQariId(null);
+      return;
+    }
+    setPreviewingQariId(qId);
+    void previewQariVoice(qId, () => {
+      setPreviewingQariId((cur) => (cur === qId ? null : cur));
+    });
+  };
 
   const roleLabels: Record<OfficerRoleKey, string> = {
     mc: t.beranda.cardMcTitle,
@@ -460,18 +501,17 @@ export function BacaanHub({
           <div className="space-y-4 pt-2 border-t" style={{ borderColor: 'var(--nashira-outline)' }}>
             <h2 className="text-sm font-semibold">{t.bacaan.prefsAudioHeading}</h2>
 
-            {/* Selectable Qira'ah / Qari Options */}
+            {/* Selectable Qira'ah / Qari Options with Live Voice Preview */}
             <div className="space-y-2 text-xs">
               <div className="font-medium">Pilihan Qira’ah / Qari Murottal</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {QARI_OPTIONS.map((qari) => {
                   const selected = currentQariId === qari.id;
+                  const isPreviewing = previewingQariId === qari.id;
                   return (
-                    <button
+                    <div
                       key={qari.id}
-                      type="button"
-                      onClick={() => onUpdatePrefs({ ...prefs, qariId: qari.id })}
-                      className="rounded-2xl border px-3.5 py-2.5 text-left cursor-pointer nashira-tap transition-colors"
+                      className="rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition-colors"
                       style={{
                         backgroundColor: selected
                           ? 'var(--nashira-primary-container)'
@@ -482,11 +522,41 @@ export function BacaanHub({
                           : 'var(--nashira-text)',
                       }}
                     >
-                      <div className="font-bold text-xs truncate">{qari.name}</div>
-                      <div className="text-[11px] opacity-80 truncate">
-                        {qari.style} · {qari.origin}
-                      </div>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => onUpdatePrefs({ ...prefs, qariId: qari.id })}
+                        className="min-w-0 flex-1 text-left cursor-pointer"
+                      >
+                        <div className="font-bold text-xs truncate">{qari.name}</div>
+                        <div className="text-[11px] opacity-80 truncate">
+                          {qari.style} · {qari.origin}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleQariPreview(qari.id)}
+                        aria-label={isPreviewing ? `Hentikan contoh suara ${qari.name}` : `Dengarkan contoh suara ${qari.name}`}
+                        title={isPreviewing ? 'Hentikan pratinjau' : 'Dengarkan suara Qari ini'}
+                        className="w-8 h-8 rounded-full border flex items-center justify-center shrink-0 cursor-pointer nashira-tap"
+                        style={{
+                          backgroundColor: isPreviewing
+                            ? 'var(--nashira-primary)'
+                            : 'var(--nashira-surface)',
+                          borderColor: isPreviewing
+                            ? 'var(--nashira-primary)'
+                            : 'var(--nashira-outline)',
+                          color: isPreviewing
+                            ? 'var(--nashira-on-primary)'
+                            : 'var(--nashira-primary)',
+                        }}
+                      >
+                        {isPreviewing ? (
+                          <Square className="w-3.5 h-3.5 fill-current" />
+                        ) : (
+                          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                        )}
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -667,17 +737,6 @@ export function BacaanHub({
   // Reader View: MC, Yasin, Tahlil, Doa using ContinuousReader
   const category = subView.category;
   const list = PREVIEW_READING_CONTENT[category];
-  const readableItems: ReadableSectionItem[] = list.map((rec) => ({
-    id: rec.id,
-    sequence: rec.sequence,
-    title: rec.title,
-    sectionCategory: getReadingSectionCategory(category, rec.sequence),
-    arabic: rec.arabic,
-    latin: rec.latin,
-    translation: rec.translation,
-    notes: rec.notes,
-    repeatCount: rec.repeatCount,
-  }));
 
   const readerSubtitle =
     category === 'yasin'

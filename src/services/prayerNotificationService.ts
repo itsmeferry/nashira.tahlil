@@ -13,6 +13,115 @@ export type BrowserNotificationPermission = NotificationPermission | 'unsupporte
 
 const DISPATCHED_KEY = 'nashira_prayer_notified_v1';
 
+interface CapacitorLocalNotifPlugin {
+  checkPermissions?: () => Promise<{ display?: string }>;
+  requestPermissions?: () => Promise<{ display?: string }>;
+  createChannel?: (channel: {
+    id: string;
+    name: string;
+    description?: string;
+    importance?: number;
+    sound?: string;
+    vibration?: boolean;
+    visibility?: number;
+  }) => Promise<void>;
+  schedule?: (options: {
+    notifications: Array<{
+      id: number;
+      title: string;
+      body: string;
+      channelId?: string;
+      sound?: string;
+      schedule?: { at: Date; allowWhileIdle?: boolean };
+      extra?: Record<string, string>;
+    }>;
+  }) => Promise<void>;
+  getPending?: () => Promise<{ notifications?: Array<{ id: number }> }>;
+  cancel?: (options: { notifications: Array<{ id: number }> }) => Promise<void>;
+}
+
+function getCapacitorLocalNotifications(): CapacitorLocalNotifPlugin | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    Capacitor?: {
+      Plugins?: {
+        LocalNotifications?: CapacitorLocalNotifPlugin;
+      };
+    };
+  };
+  return win.Capacitor?.Plugins?.LocalNotifications ?? null;
+}
+
+export function isNativeNotificationCapable(): boolean {
+  return Boolean(getCapacitorLocalNotifications()?.schedule);
+}
+
+function mapCapacitorPermission(raw?: string): BrowserNotificationPermission {
+  if (raw === 'granted') return 'granted';
+  if (raw === 'denied') return 'denied';
+  return 'default';
+}
+
+export function adzanChannelIdForTone(tone: AdzanToneId): string {
+  if (tone === 'madinah') return 'nashira_adzan_madinah';
+  if (tone === 'mishary') return 'nashira_adzan_mishary';
+  return 'nashira_adzan_makkah';
+}
+
+export function adzanRawSoundForTone(tone: AdzanToneId): string {
+  if (tone === 'madinah') return 'adzan_madinah.mp3';
+  if (tone === 'mishary') return 'adzan_mishary.mp3';
+  return 'adzan_makkah.mp3';
+}
+
+let channelsInitialized = false;
+
+export async function ensureAndroidNotificationChannels(): Promise<void> {
+  if (channelsInitialized) return;
+  const plugin = getCapacitorLocalNotifications();
+  if (!plugin?.createChannel) return;
+  channelsInitialized = true;
+  try {
+    await plugin.createChannel({
+      id: 'nashira_adzan_makkah',
+      name: 'Adzan Sholat (Makkah)',
+      description: 'Pengingat waktu sholat dengan kumandang Adzan Makkah',
+      importance: 5,
+      sound: 'adzan_makkah.mp3',
+      vibration: true,
+      visibility: 1,
+    });
+    await plugin.createChannel({
+      id: 'nashira_adzan_madinah',
+      name: 'Adzan Sholat (Madinah)',
+      description: 'Pengingat waktu sholat dengan kumandang Adzan Madinah',
+      importance: 5,
+      sound: 'adzan_madinah.mp3',
+      vibration: true,
+      visibility: 1,
+    });
+    await plugin.createChannel({
+      id: 'nashira_adzan_mishary',
+      name: 'Adzan Sholat (Mishary)',
+      description: 'Pengingat waktu sholat dengan kumandang Adzan Syekh Mishary',
+      importance: 5,
+      sound: 'adzan_mishary.mp3',
+      vibration: true,
+      visibility: 1,
+    });
+    await plugin.createChannel({
+      id: 'nashira_general',
+      name: 'Notifikasi NASHIRA',
+      description: 'Pengingat tahlil, pembaruan APK, dan notifikasi senyap saat adzan in-app aktif',
+      importance: 4,
+      vibration: true,
+      visibility: 1,
+    });
+  } catch {
+    channelsInitialized = false;
+  }
+}
+
 export interface PrayerAtmosphereInfo {
   prayerKey: PrayerKey;
   sceneUrl: string;
@@ -91,22 +200,80 @@ export function getPrayerAtmosphere(prayerKey: PrayerKey): PrayerAtmosphereInfo 
 let activeAdzanAudio: HTMLAudioElement | null = null;
 let activeAdzanStopTimer: number | null = null;
 let activeAdzanSessionId = 0;
+let audioContextUnlocked = false;
+
+export function unlockAudioPlaybackOnGesture(): void {
+  if (audioContextUnlocked || typeof window === 'undefined') return;
+  audioContextUnlocked = true;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') {
+        void ctx.resume().finally(() => {
+          void ctx.close();
+        });
+      } else {
+        void ctx.close();
+      }
+    }
+  } catch {
+    // Ignore audio context restriction
+  }
+}
 
 export function getNotificationPermissionState(): BrowserNotificationPermission {
-  if (typeof window === 'undefined' || !('Notification' in window)) {
+  if (typeof window === 'undefined') return 'unsupported';
+  if (isNativeNotificationCapable()) {
+    return 'default';
+  }
+  if (!('Notification' in window)) {
     return 'unsupported';
   }
   return Notification.permission;
+}
+
+export async function checkUnifiedNotificationPermission(): Promise<BrowserNotificationPermission> {
+  const plugin = getCapacitorLocalNotifications();
+  if (plugin?.checkPermissions) {
+    try {
+      const res = await plugin.checkPermissions();
+      const mapped = mapCapacitorPermission(res?.display);
+      if (mapped === 'granted') {
+        await ensureAndroidNotificationChannels();
+      }
+      return mapped;
+    } catch {
+      // Fall through to Web Notification
+    }
+  }
+  return getNotificationPermissionState();
 }
 
 export function getNotificationPermissionLabel(status: BrowserNotificationPermission): string {
   if (status === 'granted') return 'Aktif';
   if (status === 'denied') return 'Diblokir';
   if (status === 'unsupported') return 'Tidak Didukung';
-  return 'Siap';
+  return 'Perlu Izin';
 }
 
 export async function requestPrayerNotificationPermission(): Promise<BrowserNotificationPermission> {
+  const plugin = getCapacitorLocalNotifications();
+  if (plugin?.requestPermissions) {
+    try {
+      const res = await plugin.requestPermissions();
+      const mapped = mapCapacitorPermission(res?.display);
+      if (mapped === 'granted') {
+        await ensureAndroidNotificationChannels();
+      }
+      return mapped;
+    } catch {
+      // Fall through
+    }
+  }
+
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return 'unsupported';
   }
@@ -146,7 +313,6 @@ function playAdzanHarmonicMotif(tone: AdzanToneId): void {
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    // Hijaz/Bayati-inspired warm resonant motif when offline
     const motifs: Record<AdzanToneId, number[]> = {
       makkah: [293.66, 329.63, 392.0, 440.0, 392.0],
       madinah: [261.63, 311.13, 349.23, 392.0, 349.23],
@@ -293,32 +459,63 @@ export interface PrayerNotificationPayload {
   title: string;
   body: string;
   tag: string;
-  prayerKey?: PrayerKey | 'test' | 'apk-update';
+  prayerKey?: PrayerKey | 'test' | 'apk-update' | 'event';
   image?: string;
   adzanEnabled?: boolean;
   adzanTone?: AdzanToneId;
   sound: boolean;
   vibrate: boolean;
+  emitInAppBanner?: boolean;
 }
+
+export interface InAppPrayerBannerDetail {
+  title: string;
+  body: string;
+  prayerKey?: PrayerKey | 'test' | 'apk-update' | 'event';
+  adzanPlaying: boolean;
+  toneLabel?: string;
+}
+
+function emitInAppAlertBanner(detail: InAppPrayerBannerDetail): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent<InAppPrayerBannerDetail>('nashira-prayer-alert-banner', { detail }));
+  } catch {
+    // Ignore
+  }
+}
+
+let dynamicLocalNotifSeq = 2100;
 
 export async function dispatchPrayerNotification(
   payload: PrayerNotificationPayload
-): Promise<{ delivered: boolean; channel: 'service-worker' | 'web-notification' | 'blocked' }> {
-  const perm = getNotificationPermissionState();
-  if (perm !== 'granted') {
-    return { delivered: false, channel: 'blocked' };
-  }
-
+): Promise<{ delivered: boolean; channel: 'native-android' | 'service-worker' | 'web-notification' | 'in-app-only' }> {
   const sceneImage =
     payload.image ??
     (payload.prayerKey && payload.prayerKey in PRAYER_ATMOSPHERE
       ? PRAYER_ATMOSPHERE[payload.prayerKey as PrayerKey].sceneUrl
       : undefined);
 
-  if (payload.adzanEnabled) {
-    void playAdzanSound(payload.adzanTone ?? 'makkah', { maxPreviewMs: 18000 });
-  } else if (payload.sound) {
+  const tone = payload.adzanTone ?? 'makkah';
+  const toneMeta = ADZAN_TONE_OPTIONS.find((t) => t.id === tone) ?? ADZAN_TONE_OPTIONS[0];
+  const isForeground =
+    typeof document === 'undefined' ? true : document.visibilityState === 'visible';
+
+  // Always play Adzan/chime right when prayer notification triggers in-app (never drop Adzan silently!)
+  if (payload.adzanEnabled && isForeground) {
+    void playAdzanSound(tone, { maxPreviewMs: 45000 });
+  } else if (payload.sound && isForeground) {
     playGentleChime();
+  }
+
+  if (payload.emitInAppBanner !== false) {
+    emitInAppAlertBanner({
+      title: payload.title,
+      body: payload.body,
+      prayerKey: payload.prayerKey,
+      adzanPlaying: Boolean(payload.adzanEnabled),
+      toneLabel: payload.adzanEnabled ? `${toneMeta.label} (${toneMeta.muadzin})` : undefined,
+    });
   }
 
   if (payload.vibrate && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -327,6 +524,47 @@ export async function dispatchPrayerNotification(
     } catch {
       // Ignore vibration API restriction
     }
+  }
+
+  // 1. Native Android Capacitor LocalNotifications push into Android system tray
+  const localPlugin = getCapacitorLocalNotifications();
+  if (localPlugin?.schedule) {
+    try {
+      const perm = await checkUnifiedNotificationPermission();
+      if (perm === 'granted') {
+        await ensureAndroidNotificationChannels();
+        dynamicLocalNotifSeq = dynamicLocalNotifSeq >= 2999 ? 2100 : dynamicLocalNotifSeq + 1;
+        // Use general channel when foreground JS is already playing streaming Adzan so two audio tracks don't clash
+        const channelId =
+          payload.adzanEnabled && !isForeground ? adzanChannelIdForTone(tone) : 'nashira_general';
+        await localPlugin.schedule({
+          notifications: [
+            {
+              id: dynamicLocalNotifSeq,
+              title: payload.title,
+              body: payload.body,
+              channelId,
+              sound:
+                payload.adzanEnabled && !isForeground ? adzanRawSoundForTone(tone) : undefined,
+              schedule: { at: new Date(Date.now() + 200), allowWhileIdle: true },
+              extra: { tag: payload.tag, prayerKey: payload.prayerKey ?? 'general' },
+            },
+          ],
+        });
+        return { delivered: true, channel: 'native-android' };
+      }
+    } catch {
+      // Fall through to Web/SW Notification
+    }
+  }
+
+  // 2. Web / PWA Notifications
+  const webPerm =
+    typeof window !== 'undefined' && 'Notification' in window
+      ? Notification.permission
+      : 'unsupported';
+  if (webPerm !== 'granted') {
+    return { delivered: false, channel: 'in-app-only' };
   }
 
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
@@ -383,7 +621,7 @@ export async function dispatchPrayerNotification(
     };
     return { delivered: true, channel: 'web-notification' };
   } catch {
-    return { delivered: false, channel: 'blocked' };
+    return { delivered: false, channel: 'in-app-only' };
   }
 }
 
@@ -443,6 +681,63 @@ export function buildUpcomingReminderItems(
   return items;
 }
 
+const NATIVE_PRAYER_NOTIFICATION_IDS: Record<PrayerKey, number> = {
+  subuh: 1001,
+  dzuhur: 1002,
+  ashar: 1003,
+  maghrib: 1004,
+  isya: 1005,
+};
+
+export async function syncRemindersToNativeAndroid(
+  items: ScheduledReminderSyncItem[],
+  settings: PrayerReminderSettings
+): Promise<boolean> {
+  const plugin = getCapacitorLocalNotifications();
+  if (!plugin?.schedule) return false;
+  try {
+    const perm = await checkUnifiedNotificationPermission();
+    if (perm !== 'granted') return false;
+    await ensureAndroidNotificationChannels();
+
+    // Cancel previously scheduled prayer IDs before re-scheduling fresh exact timestamps
+    if (plugin.cancel) {
+      await plugin.cancel({
+        notifications: Object.values(NATIVE_PRAYER_NOTIFICATION_IDS).map((id) => ({ id })),
+      });
+    }
+
+    if (!settings.masterEnabled || items.length === 0) {
+      return true;
+    }
+
+    const nowMs = Date.now();
+    const channelId = settings.adzanEnabled
+      ? adzanChannelIdForTone(settings.adzanTone)
+      : 'nashira_general';
+    const sound = settings.adzanEnabled ? adzanRawSoundForTone(settings.adzanTone) : undefined;
+
+    const toSchedule = items
+      .filter((item) => item.triggerAtMs > nowMs + 1500)
+      .map((item) => ({
+        id: NATIVE_PRAYER_NOTIFICATION_IDS[item.prayerKey],
+        title: item.title,
+        body: item.body,
+        channelId,
+        sound,
+        schedule: { at: new Date(item.triggerAtMs), allowWhileIdle: true },
+        extra: { tag: item.id, prayerKey: item.prayerKey },
+      }));
+
+    if (toSchedule.length > 0) {
+      await plugin.schedule({ notifications: toSchedule });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function getDispatchedHistory(): Record<string, number> {
   if (typeof window === 'undefined') return {};
   try {
@@ -500,13 +795,12 @@ export async function checkAndFireDuePrayerReminders(
   nowMs: number = Date.now()
 ): Promise<void> {
   if (!settings.masterEnabled) return;
-  if (getNotificationPermissionState() !== 'granted') return;
   const dispatched = getDispatchedHistory();
 
   for (const item of items) {
     if (dispatched[item.id]) continue;
     const delta = nowMs - item.triggerAtMs;
-    if (delta >= 0 && delta <= 90_000) {
+    if (delta >= 0 && delta <= 120_000) {
       markReminderDispatched(item.id);
       await dispatchPrayerNotification({
         title: item.title,
@@ -517,6 +811,7 @@ export async function checkAndFireDuePrayerReminders(
         adzanTone: settings.adzanTone,
         sound: settings.soundEnabled,
         vibrate: settings.vibrateEnabled,
+        emitInAppBanner: true,
       });
     }
   }

@@ -22,6 +22,8 @@ import {
 } from '../src/components/NotificationCenterModal.tsx';
 import {
   PRAYER_ATMOSPHERE,
+  adzanChannelIdForTone,
+  adzanRawSoundForTone,
   resolveCurrentAtmospherePrayer,
 } from '../src/services/prayerNotificationService.ts';
 import {
@@ -36,6 +38,7 @@ import {
   getReadingSectionCategory,
   resolveMurottalAudioQueue,
   resolveMurottalAudioUrl,
+  resolveMurottalTrackQueue,
   resolveValidQariId,
   splitKaraokeWords,
 } from '../src/services/recitationPlayer.ts';
@@ -135,15 +138,15 @@ test('Shalawat draft builder and JSON/pipe-text importer parse valid custom entr
 test('Recitation audio mapper, karaoke tokenizer, and Scroll-Spy categories behave deterministically', () => {
   assert.equal(
     resolveMurottalAudioUrl('yasin', 1, 'yasin_001'),
-    'https://cdn.islamic.network/quran/audio/128/ar.alafasy/3706.mp3'
+    'https://everyayah.com/data/Alafasy_128kbps/036001.mp3'
   );
   assert.equal(
     resolveMurottalAudioUrl('yasin', 83, 'yasin_083'),
-    'https://cdn.islamic.network/quran/audio/128/ar.alafasy/3788.mp3'
+    'https://everyayah.com/data/Alafasy_128kbps/036083.mp3'
   );
   assert.equal(
     resolveMurottalAudioUrl('tahlil', 3, 'tahlil_003_kursi'),
-    'https://cdn.islamic.network/quran/audio/128/ar.alafasy/262.mp3'
+    'https://everyayah.com/data/Alafasy_128kbps/002001.mp3'
   );
   assert.equal(resolveMurottalAudioUrl('mc', 1, 'mc_001'), null);
 
@@ -277,21 +280,38 @@ test('0.0.7-beta features: localized countdown, atmospheric prayer scenes, and r
   assert.equal(visible[0].id, 'notif-3-new');
 });
 
-test('0.0.8-beta features: Qari choices, multi-ayah queues, tahlil_003 fix & Adzan mirrors', () => {
-  assert.equal(NASHIRA_VERSION, '0.0.8-beta');
+test('0.0.8-beta & 0.0.9-beta features: Qari matching 128kbps, multi-ayah queues, Adzan channels & version bump', () => {
+  assert.equal(NASHIRA_VERSION, '0.0.9-beta');
   assert.equal(QARI_OPTIONS.length, 7);
   assert.equal(resolveValidQariId('ar.minshawi'), 'ar.minshawi');
   assert.equal(resolveValidQariId('invalid-id'), 'ar.alafasy');
 
-  // Verify Tahlil Quranic sections resolve cleanly across selected Qaris
+  // Verify Tahlil & Yasin resolve cleanly with distinct EveryAyah 128kbps primary + Islamic Network fallback per Qari
+  const husaryQueue = resolveMurottalTrackQueue('tahlil', 3, 'tahlil_003', 'ar.husary');
+  assert.equal(husaryQueue.length, 7);
   assert.equal(
-    resolveMurottalAudioUrl('tahlil', 3, 'tahlil_003', 'ar.husary'),
+    husaryQueue[6].primaryUrl,
+    'https://everyayah.com/data/Husary_128kbps/002255.mp3'
+  );
+  assert.equal(
+    husaryQueue[6].fallbackUrl,
     'https://cdn.islamic.network/quran/audio/128/ar.husary/262.mp3'
   );
+
   assert.equal(resolveMurottalAudioQueue('tahlil', 1, 'tahlil_001', 'ar.alafasy').length, 7);
   assert.equal(resolveMurottalAudioQueue('tahlil', 2, 'tahlil_002', 'ar.husary').length, 15);
   assert.equal(resolveMurottalAudioQueue('tahlil', 3, 'tahlil_003', 'ar.minshawi').length, 7);
   assert.equal(resolveMurottalAudioQueue('tahlil', 4, 'tahlil_004', 'ar.mahermuaiqly').length, 3);
+
+  // Verify every Qari uses a unique EveryAyah folder
+  const qariFolders = new Set(QARI_OPTIONS.map((q) => q.everyAyahFolder));
+  assert.equal(qariFolders.size, QARI_OPTIONS.length);
+
+  // Verify native Android Adzan notification channels and raw sound names
+  assert.equal(adzanChannelIdForTone('makkah'), 'nashira_adzan_makkah');
+  assert.equal(adzanChannelIdForTone('madinah'), 'nashira_adzan_madinah');
+  assert.equal(adzanChannelIdForTone('mishary'), 'nashira_adzan_mishary');
+  assert.equal(adzanRawSoundForTone('mishary'), 'adzan_mishary.mp3');
 
   // Every Adzan tone option must carry a distinct primary URL plus fallback mirrors
   const seenPrimary = new Set<string>();

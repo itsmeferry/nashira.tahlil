@@ -6,11 +6,15 @@ import {
 import {
   buildUpcomingReminderItems,
   checkAndFireDuePrayerReminders,
+  checkUnifiedNotificationPermission,
+  dispatchPrayerNotification,
   getNotificationPermissionState,
   playAdzanSound,
   requestPrayerNotificationPermission,
   stopAdzanAudioPreview,
+  syncRemindersToNativeAndroid,
   syncRemindersToServiceWorker,
+  unlockAudioPlaybackOnGesture,
   type BrowserNotificationPermission,
 } from '../services/prayerNotificationService';
 import {
@@ -48,6 +52,30 @@ export function usePrayerTracker() {
   const [adzanPreviewing, setAdzanPreviewing] = useState(false);
 
   useEffect(() => () => stopAdzanAudioPreview(), []);
+
+  // Unlock browser/WebView audio playback on first user touch/click + sync real notification permission
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onGesture = () => {
+      unlockAudioPlaybackOnGesture();
+    };
+    window.addEventListener('pointerdown', onGesture, { passive: true, once: true });
+    window.addEventListener('touchstart', onGesture, { passive: true, once: true });
+
+    const refreshPerm = () => {
+      void checkUnifiedNotificationPermission().then((perm) => {
+        setNotificationPermission(perm);
+      });
+    };
+    refreshPerm();
+    document.addEventListener('visibilitychange', refreshPerm);
+
+    return () => {
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('touchstart', onGesture);
+      document.removeEventListener('visibilitychange', refreshPerm);
+    };
+  }, []);
 
   const schedule = useMemo(
     () =>
@@ -107,14 +135,16 @@ export function usePrayerTracker() {
 
   useEffect(() => {
     void syncRemindersToServiceWorker(upcomingItems);
-  }, [upcomingItems, zoneDateStamp]);
+    void syncRemindersToNativeAndroid(upcomingItems, reminderSettings);
+  }, [upcomingItems, reminderSettings, notificationPermission, zoneDateStamp]);
 
   const upcomingItemsRef = useRef(upcomingItems);
   upcomingItemsRef.current = upcomingItems;
   const reminderSettingsRef = useRef(reminderSettings);
   reminderSettingsRef.current = reminderSettings;
 
-  // Background due-notification check (runs silently without causing React state re-renders)
+  // Exact-millisecond trigger timer + 10s background check so Adzan & push notification
+  // fire simultaneously at the exact second prayer time begins.
   useEffect(() => {
     const runCheck = () => {
       void checkAndFireDuePrayerReminders(
@@ -123,10 +153,29 @@ export function usePrayerTracker() {
         Date.now()
       );
     };
+
     runCheck();
-    const checker = window.setInterval(runCheck, 15000);
-    return () => window.clearInterval(checker);
-  }, [zoneDateStamp]);
+
+    const nowMs = Date.now();
+    const nextItem = upcomingItems
+      .filter((item) => item.triggerAtMs >= nowMs)
+      .sort((a, b) => a.triggerAtMs - b.triggerAtMs)[0];
+
+    let exactTimer: number | null = null;
+    if (nextItem) {
+      const delayMs = Math.min(Math.max(50, nextItem.triggerAtMs - nowMs + 80), 60 * 60 * 1000);
+      exactTimer = window.setTimeout(runCheck, delayMs);
+    }
+
+    const checker = window.setInterval(runCheck, 10000);
+    document.addEventListener('visibilitychange', runCheck);
+
+    return () => {
+      if (exactTimer !== null) window.clearTimeout(exactTimer);
+      window.clearInterval(checker);
+      document.removeEventListener('visibilitychange', runCheck);
+    };
+  }, [upcomingItems, zoneDateStamp]);
 
   const selectManualRegion = useCallback((region: IndonesiaRegion) => {
     const next: RegionSelection = {
@@ -178,7 +227,6 @@ export function usePrayerTracker() {
           : `Koordinat di luar Indonesia (${exactCoords.latitude}, ${exactCoords.longitude}). Diselaraskan ke ${matched.region.timezone}.`,
       });
 
-      // Refine exact district/city name in background when online
       const geocoded = await reverseGeocodeIndonesianLocation(latitude, longitude);
       if (geocoded) {
         const refined: RegionSelection = {
@@ -233,7 +281,6 @@ export function usePrayerTracker() {
       }
     };
 
-    // 1. Prefer native Capacitor Geolocation inside Android APK
     const capGeo =
       typeof window !== 'undefined'
         ? (window as unknown as {
@@ -265,7 +312,6 @@ export function usePrayerTracker() {
         await applyDetectedCoordinates(pos.coords.latitude, pos.coords.longitude);
         return;
       } catch (err) {
-        // Fall through to browser geolocation if webview supports it, else show clear error
         if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
           handleGpsError(undefined, err instanceof Error ? err.message : undefined);
           return;
@@ -297,21 +343,25 @@ export function usePrayerTracker() {
     );
   }, []);
 
-  const updateReminderSettings = useCallback((next: PrayerReminderSettings) => {
-    setReminderSettings(next);
-    saveReminderSettings(next);
-    if (next.masterEnabled && getNotificationPermissionState() === 'default') {
-      void requestPrayerNotificationPermission().then((perm) => {
-        setNotificationPermission(perm);
-      });
-    }
-  }, []);
-
   const requestNotificationPermission = useCallback(async () => {
     const perm = await requestPrayerNotificationPermission();
     setNotificationPermission(perm);
+    if (perm === 'granted') {
+      void syncRemindersToNativeAndroid(upcomingItemsRef.current, reminderSettingsRef.current);
+    }
     return perm;
   }, []);
+
+  const updateReminderSettings = useCallback(
+    (next: PrayerReminderSettings) => {
+      setReminderSettings(next);
+      saveReminderSettings(next);
+      if (next.masterEnabled && notificationPermission !== 'granted') {
+        void requestNotificationPermission();
+      }
+    },
+    [notificationPermission, requestNotificationPermission]
+  );
 
   const toggleAdzanPreview = useCallback(
     async (toneOverride?: AdzanToneId) => {
@@ -329,6 +379,37 @@ export function usePrayerTracker() {
     [adzanPreviewing, reminderSettings.adzanTone]
   );
 
+  const sendTestPushAndAdzan = useCallback(async () => {
+    let perm = notificationPermission;
+    if (perm !== 'granted') {
+      perm = await requestNotificationPermission();
+    }
+    const res = await dispatchPrayerNotification({
+      title: `Pengingat ${schedule.nextPrayerLabel} · ${schedule.nextPrayerTimeFormatted} ${regionSelection.region.timezone}`,
+      body: `Simulasi notifikasi push & suara adzan untuk wilayah ${regionSelection.region.name}.`,
+      tag: `nashira-test-${Date.now()}`,
+      prayerKey: schedule.nextPrayerKey,
+      adzanEnabled: reminderSettings.adzanEnabled,
+      adzanTone: reminderSettings.adzanTone,
+      sound: reminderSettings.soundEnabled || true,
+      vibrate: reminderSettings.vibrateEnabled,
+      emitInAppBanner: true,
+    });
+    return { perm, ...res };
+  }, [
+    notificationPermission,
+    regionSelection.region.name,
+    regionSelection.region.timezone,
+    reminderSettings.adzanEnabled,
+    reminderSettings.adzanTone,
+    reminderSettings.soundEnabled,
+    reminderSettings.vibrateEnabled,
+    requestNotificationPermission,
+    schedule.nextPrayerKey,
+    schedule.nextPrayerLabel,
+    schedule.nextPrayerTimeFormatted,
+  ]);
+
   return {
     regionSelection,
     reminderSettings,
@@ -341,5 +422,6 @@ export function usePrayerTracker() {
     updateReminderSettings,
     requestNotificationPermission,
     toggleAdzanPreview,
+    sendTestPushAndAdzan,
   };
 }

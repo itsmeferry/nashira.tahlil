@@ -45,7 +45,7 @@ jobs:
 
       - name: Prepare Capacitor Android Project
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android @capacitor/app @capacitor/geolocation
+          npm install --no-save --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android @capacitor/app @capacitor/geolocation @capacitor/local-notifications
           cat << 'CAPEOF' > capacitor.config.json
           {
             "appId": "id.nashira.tahlil.fsw",
@@ -60,6 +60,13 @@ jobs:
             cp -rf docs/android-launcher-pack/res/* android/app/src/main/res/
           fi
 
+          # Bundle genuine Adzan MP3 raw sounds for offline Android LocalNotifications channels
+          mkdir -p android/app/src/main/res/raw
+          curl -fSL "https://cdn.jsdelivr.net/gh/abodehq/Athan-MP3@master/Sounds/Athan%20Makkah.mp3" -o android/app/src/main/res/raw/adzan_makkah.mp3 || curl -fSL "https://archive.org/download/Mp3CollectionAdzan/Adzan%20%28Makkah%29.mp3" -o android/app/src/main/res/raw/adzan_makkah.mp3
+          curl -fSL "https://archive.org/download/Mp3CollectionAdzan/Adzan%20%28Madina%29.mp3" -o android/app/src/main/res/raw/adzan_madinah.mp3 || curl -fSL "https://archive.org/download/Mp3CollectionAdzan/Adzan%20%28%20Madina%20%29.mp3" -o android/app/src/main/res/raw/adzan_madinah.mp3
+          curl -fSL "https://cdn.jsdelivr.net/gh/abodehq/Athan-MP3@master/Sounds/Athan%20Mishary%20Alafasi.mp3" -o android/app/src/main/res/raw/adzan_mishary.mp3 || curl -fSL "https://archive.org/download/adhan.notifications/Mishary_Rashid_al_Afasy_Fajr_Adhan.mp3" -o android/app/src/main/res/raw/adzan_mishary.mp3
+          ls -lh android/app/src/main/res/raw/
+
           python3 - << 'PYEOF'
           from pathlib import Path
 
@@ -70,6 +77,10 @@ jobs:
               "android.permission.ACCESS_FINE_LOCATION",
               "android.permission.ACCESS_COARSE_LOCATION",
               "android.permission.POST_NOTIFICATIONS",
+              "android.permission.SCHEDULE_EXACT_ALARM",
+              "android.permission.WAKE_LOCK",
+              "android.permission.VIBRATE",
+              "android.permission.RECEIVE_BOOT_COMPLETED",
               "android.permission.REQUEST_INSTALL_PACKAGES",
           ]
           perm_lines = "".join(
@@ -303,7 +314,7 @@ jobs:
 
       - name: Build Android APK
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.0.8-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.0.9-beta}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon

@@ -1,4 +1,6 @@
-import { Bell, MapPin, Play, Square, Vibrate, Volume2, X } from 'lucide-react';
+import { useState } from 'react';
+import { Bell, BellRing, CheckCircle2, MapPin, Play, ShieldAlert, Square, Vibrate, Volume2, X } from 'lucide-react';
+import type { BrowserNotificationPermission } from '../services/prayerNotificationService';
 import {
   ADZAN_TONE_OPTIONS,
   PRAYER_LABELS,
@@ -15,6 +17,9 @@ interface PrayerReminderPanelProps {
   schedule: ComputedPrayerSchedule;
   settings: PrayerReminderSettings;
   adzanPreviewing: boolean;
+  notificationPermission?: BrowserNotificationPermission;
+  onRequestNotificationPermission?: () => Promise<BrowserNotificationPermission>;
+  onTestPushNotification?: () => Promise<{ perm: BrowserNotificationPermission; delivered: boolean; channel: string }>;
   onUpdateSettings: (next: PrayerReminderSettings) => void;
   onToggleAdzanPreview: (tone?: AdzanToneId) => void;
   onOpenRegionPicker?: () => void;
@@ -51,10 +56,14 @@ export function PrayerReminderPanel({
   schedule,
   settings,
   adzanPreviewing,
+  notificationPermission = 'default',
+  onRequestNotificationPermission,
+  onTestPushNotification,
   onUpdateSettings,
   onToggleAdzanPreview,
   onOpenRegionPicker,
 }: PrayerReminderPanelProps) {
+  const [testFeedback, setTestFeedback] = useState<string | null>(null);
   const togglePrayer = (key: PrayerKey) => {
     onUpdateSettings({
       ...settings,
@@ -170,6 +179,89 @@ export function PrayerReminderPanel({
           </div>
           <MaterialSwitch checked={settings.masterEnabled} />
         </button>
+
+        {/* Compact Phone Push Notification Access & Live Test Bar */}
+        <div
+          className="rounded-2xl border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor:
+              notificationPermission === 'granted'
+                ? 'color-mix(in srgb, var(--nashira-primary) 45%, var(--nashira-outline))'
+                : 'var(--nashira-outline)',
+          }}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            {notificationPermission === 'granted' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+            ) : (
+              <ShieldAlert className="w-4 h-4 shrink-0" style={{ color: '#F59E0B' }} />
+            )}
+            <div className="min-w-0">
+              <div className="text-xs font-bold truncate">
+                {notificationPermission === 'granted'
+                  ? 'Push Notifikasi HP Aktif'
+                  : notificationPermission === 'denied'
+                    ? 'Izin Notifikasi HP Diblokir'
+                    : 'Izin Notifikasi HP Diperlukan'}
+              </div>
+              <div className="text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                {notificationPermission === 'granted'
+                  ? 'Adzan & pengingat siap muncul di bilah notifikasi HP'
+                  : notificationPermission === 'denied'
+                    ? 'Buka Pengaturan HP > Aplikasi > NASHIRA > Izinkan Notifikasi'
+                    : 'Ketuk Izinkan agar adzan & jadwal muncul di notifikasi HP'}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {notificationPermission !== 'granted' && onRequestNotificationPermission && (
+              <button
+                type="button"
+                onClick={() => {
+                  void onRequestNotificationPermission();
+                }}
+                className="min-h-[34px] px-3 py-1 rounded-full text-xs font-semibold cursor-pointer nashira-tap"
+                style={{
+                  backgroundColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary)',
+                }}
+              >
+                Izinkan
+              </button>
+            )}
+            {onTestPushNotification && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await onTestPushNotification();
+                  setTestFeedback(
+                    res.delivered
+                      ? 'Notifikasi push & audio adzan terkirim ke perangkat.'
+                      : res.perm === 'denied'
+                        ? 'Izin notifikasi HP masih diblokir sistem — audio diputar di aplikasi.'
+                        : 'Audio & banner pengingat aktif di aplikasi.'
+                  );
+                }}
+                className="min-h-[34px] px-3 py-1 rounded-full border text-xs font-semibold flex items-center gap-1 cursor-pointer nashira-tap"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                  color: 'var(--nashira-text)',
+                }}
+              >
+                <BellRing className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+                <span>Tes Push</span>
+              </button>
+            )}
+          </div>
+          {testFeedback && (
+            <p className="w-full text-[11px] font-medium pt-0.5" style={{ color: 'var(--nashira-primary)' }}>
+              {testFeedback}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* 2. Per-Prayer Switch List */}
