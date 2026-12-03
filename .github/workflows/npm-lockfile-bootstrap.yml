@@ -1,0 +1,42 @@
+name: Bootstrap npm lockfile
+
+on:
+  push:
+    branches:
+      - feature/phase-02a-repository-governance
+    paths:
+      - package.json
+      - .npmrc
+      - .github/workflows/npm-lockfile-bootstrap.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-lockfile:
+    name: Generate reproducible npm lockfile
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 and npm cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Generate package-lock.json without installing packages
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Validate lockfile with clean npm ci
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Upload generated lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: nashira-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 7
