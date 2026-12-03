@@ -18,6 +18,7 @@ import {
   getZoneCalendarParts,
   loadSavedRegionSelection,
   loadSavedReminderSettings,
+  reverseGeocodeIndonesianLocation,
   saveRegionSelection,
   saveReminderSettings,
   type AdzanToneId,
@@ -143,7 +144,135 @@ export function usePrayerTracker() {
     setGpsStatus({ state: 'idle' });
   }, []);
 
-  const detectGpsLocation = useCallback(() => {
+  const detectGpsLocation = useCallback(async () => {
+    setGpsStatus({ state: 'locating' });
+
+    const applyDetectedCoordinates = async (latitude: number, longitude: number) => {
+      const matched = findNearestIndonesianRegion(latitude, longitude);
+      const exactCoords = {
+        latitude: Number(latitude.toFixed(5)),
+        longitude: Number(longitude.toFixed(5)),
+      };
+
+      const initialRegion: IndonesiaRegion = {
+        ...matched.region,
+        latitude: exactCoords.latitude,
+        longitude: exactCoords.longitude,
+      };
+
+      const next: RegionSelection = {
+        mode: 'gps',
+        region: initialRegion,
+        coordinates: exactCoords,
+        distanceKm: matched.distanceKm,
+        gpsMatchedOutsideIndonesia: !matched.isWithinIndonesia,
+        updatedAt: new Date().toISOString(),
+      };
+      setRegionSelection(next);
+      saveRegionSelection(next);
+      setScheduleAnchor(new Date());
+      setGpsStatus({
+        state: 'success',
+        message: matched.isWithinIndonesia
+          ? `Lokasi GPS akurat: ${matched.region.name} (${matched.region.timezone} · ${exactCoords.latitude}, ${exactCoords.longitude}).`
+          : `Koordinat di luar Indonesia (${exactCoords.latitude}, ${exactCoords.longitude}). Diselaraskan ke ${matched.region.timezone}.`,
+      });
+
+      // Refine exact district/city name in background when online
+      const geocoded = await reverseGeocodeIndonesianLocation(latitude, longitude);
+      if (geocoded) {
+        const refined: RegionSelection = {
+          ...next,
+          region: {
+            ...initialRegion,
+            id: `gps-${exactCoords.latitude}-${exactCoords.longitude}`,
+            name: geocoded.cityName,
+            province: geocoded.provinceName,
+          },
+          updatedAt: new Date().toISOString(),
+        };
+        setRegionSelection(refined);
+        saveRegionSelection(refined);
+        setGpsStatus({
+          state: 'success',
+          message: `Lokasi GPS akurat: ${geocoded.cityName} (${initialRegion.timezone} · ${exactCoords.latitude}, ${exactCoords.longitude}).`,
+        });
+      }
+    };
+
+    const handleGpsError = (code?: number, rawMsg?: string) => {
+      const offlineNow = typeof navigator !== 'undefined' && !navigator.onLine;
+      if (code === 1 || /denied|permission/i.test(rawMsg ?? '')) {
+        setGpsStatus({
+          state: 'error',
+          reason: 'denied',
+          message:
+            'Izin lokasi GPS ditolak. Aktifkan izin Lokasi di pengaturan HP atau pilih kota secara manual di bawah.',
+        });
+      } else if (offlineNow) {
+        setGpsStatus({
+          state: 'error',
+          reason: 'offline',
+          message:
+            'Perangkat sedang luring. Pilih kota/kabupaten secara manual — jadwal tetap dihitung akurat secara luring.',
+        });
+      } else if (code === 3 || /timeout/i.test(rawMsg ?? '')) {
+        setGpsStatus({
+          state: 'error',
+          reason: 'timeout',
+          message:
+            'Waktu tunggu sinyal GPS habis. Pastikan GPS HP aktif di ruang terbuka atau pilih kota secara manual.',
+        });
+      } else {
+        setGpsStatus({
+          state: 'error',
+          reason: 'unavailable',
+          message:
+            'Lokasi GPS belum tersedia saat ini. Pastikan GPS perangkat menyala atau pilih kota manual di bawah.',
+        });
+      }
+    };
+
+    // 1. Prefer native Capacitor Geolocation inside Android APK
+    const capGeo =
+      typeof window !== 'undefined'
+        ? (window as unknown as {
+            Capacitor?: {
+              Plugins?: {
+                Geolocation?: {
+                  requestPermissions?: () => Promise<{ location?: string; coarseLocation?: string }>;
+                  getCurrentPosition: (opts?: {
+                    enableHighAccuracy?: boolean;
+                    timeout?: number;
+                    maximumAge?: number;
+                  }) => Promise<{ coords: { latitude: number; longitude: number } }>;
+                };
+              };
+            };
+          }).Capacitor?.Plugins?.Geolocation
+        : undefined;
+
+    if (capGeo?.getCurrentPosition) {
+      try {
+        if (capGeo.requestPermissions) {
+          await capGeo.requestPermissions();
+        }
+        const pos = await capGeo.getCurrentPosition({
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 30000,
+        });
+        await applyDetectedCoordinates(pos.coords.latitude, pos.coords.longitude);
+        return;
+      } catch (err) {
+        // Fall through to browser geolocation if webview supports it, else show clear error
+        if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+          handleGpsError(undefined, err instanceof Error ? err.message : undefined);
+          return;
+        }
+      }
+    }
+
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setGpsStatus({
         state: 'error',
@@ -153,68 +282,17 @@ export function usePrayerTracker() {
       return;
     }
 
-    setGpsStatus({ state: 'locating' });
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const { latitude, longitude } = position.coords;
-        const matched = findNearestIndonesianRegion(latitude, longitude);
-        const next: RegionSelection = {
-          mode: 'gps',
-          region: matched.region,
-          coordinates: {
-            latitude: Number(latitude.toFixed(4)),
-            longitude: Number(longitude.toFixed(4)),
-          },
-          distanceKm: matched.distanceKm,
-          gpsMatchedOutsideIndonesia: !matched.isWithinIndonesia,
-          updatedAt: new Date().toISOString(),
-        };
-        setRegionSelection(next);
-        saveRegionSelection(next);
-        setScheduleAnchor(new Date());
-        setGpsStatus({
-          state: 'success',
-          message: matched.isWithinIndonesia
-            ? `Lokasi GPS terdeteksi: ${matched.region.name} (${matched.region.timezone} · ~${matched.distanceKm} km).`
-            : `Koordinat berada di luar Indonesia. Diselaraskan ke zona ${matched.region.timezone} (${matched.region.name}).`,
-        });
+        void applyDetectedCoordinates(position.coords.latitude, position.coords.longitude);
       },
       (error) => {
-        const offlineNow = typeof navigator !== 'undefined' && !navigator.onLine;
-        if (error.code === error.PERMISSION_DENIED) {
-          setGpsStatus({
-            state: 'error',
-            reason: 'denied',
-            message:
-              'Izin lokasi GPS belum diberikan. Silakan pilih kota/kabupaten Indonesia secara manual di bawah.',
-          });
-        } else if (offlineNow) {
-          setGpsStatus({
-            state: 'error',
-            reason: 'offline',
-            message:
-              'Perangkat sedang luring. Silakan pilih kota/kabupaten secara manual — jadwal tetap dihitung akurat secara luring.',
-          });
-        } else if (error.code === error.TIMEOUT) {
-          setGpsStatus({
-            state: 'error',
-            reason: 'timeout',
-            message:
-              'Waktu tunggu sinyal GPS habis. Pilih kota secara manual di bawah.',
-          });
-        } else {
-          setGpsStatus({
-            state: 'error',
-            reason: 'unavailable',
-            message:
-              'Lokasi GPS belum tersedia saat ini. Pilih kota/kabupaten Indonesia secara manual.',
-          });
-        }
+        handleGpsError(error.code, error.message);
       },
       {
         enableHighAccuracy: true,
-        timeout: 12000,
-        maximumAge: 60000,
+        timeout: 15000,
+        maximumAge: 30000,
       }
     );
   }, []);

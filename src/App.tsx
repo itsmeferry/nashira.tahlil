@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Check, ChevronDown, Moon, Sun } from 'lucide-react';
 import {
   NASHIRA_APP_ID,
@@ -13,6 +13,7 @@ import {
   type RoleRotationQueue,
   type TahlilSchedule,
 } from '../shared/domain/models';
+import { Android17ProgressBar } from './components/Android17Controls';
 import { ApkUpdateModal } from './components/ApkUpdateModal';
 import { NashiraShell, type NavTab } from './components/NashiraShell';
 import {
@@ -56,6 +57,8 @@ import { usePrayerTracker } from './hooks/usePrayerTracker';
 
 const READ_NOTIFS_STORAGE_KEY = 'nashira_read_notifications_v1';
 const CLEARED_NOTIFS_STORAGE_KEY = 'nashira_cleared_notifications_v1';
+const ONBOARDING_COMPLETED_KEY = 'nashira_onboarding_completed_v1';
+const READING_PREFS_STORAGE_KEY = 'nashira_reading_prefs_v1';
 
 const BerandaView = lazy(() =>
   import('./features/dashboard/BerandaView').then((m) => ({ default: m.BerandaView }))
@@ -81,6 +84,7 @@ const DEFAULT_READING_PREFS: ReadingPreferences = {
   latinScale: 1,
   translationScale: 1,
   audioSpeed: 1,
+  qariId: 'ar.alafasy',
   scrollSpeed: 1,
   autoFollow: true,
   autoScrollEnabled: false,
@@ -161,7 +165,7 @@ export default function App() {
     try {
       if (
         typeof window !== 'undefined' &&
-        window.sessionStorage.getItem('nashira_splash_seen') === '1'
+        window.localStorage.getItem(ONBOARDING_COMPLETED_KEY) === '1'
       ) {
         return { stage: null, autoAdvance: false };
       }
@@ -173,7 +177,7 @@ export default function App() {
 
   const closeIntroOverlay = () => {
     try {
-      window.sessionStorage.setItem('nashira_splash_seen', '1');
+      window.localStorage.setItem(ONBOARDING_COMPLETED_KEY, '1');
     } catch {
       // Ignore storage access restriction
     }
@@ -194,7 +198,29 @@ export default function App() {
     PREVIEW_ROTATION_QUEUES
   );
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(PREVIEW_INITIAL_BOOKMARKS);
-  const [readingPrefs, setReadingPrefs] = useState<ReadingPreferences>(DEFAULT_READING_PREFS);
+  const [readingPrefs, setReadingPrefs] = useState<ReadingPreferences>(() => {
+    try {
+      const raw =
+        typeof window !== 'undefined'
+          ? window.localStorage.getItem(READING_PREFS_STORAGE_KEY)
+          : null;
+      if (raw) {
+        return { ...DEFAULT_READING_PREFS, ...(JSON.parse(raw) as Partial<ReadingPreferences>) };
+      }
+    } catch {
+      // Ignore storage read error
+    }
+    return DEFAULT_READING_PREFS;
+  });
+
+  const handleUpdateReadingPrefs = (next: ReadingPreferences) => {
+    setReadingPrefs(next);
+    try {
+      window.localStorage.setItem(READING_PREFS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage write error
+    }
+  };
   const [readingIndices, setReadingIndices] = useState<Record<ContentCategory, number>>({
     mc: 0,
     yasin: 0,
@@ -668,6 +694,155 @@ export default function App() {
     }
   };
 
+  const handleDismissNotification = (item: NotificationFeedItem) => {
+    const mergedCleared = mergeClearedNotificationIds(clearedNotificationIds, [item]);
+    setClearedNotificationIds(mergedCleared);
+    try {
+      window.localStorage.setItem(CLEARED_NOTIFS_STORAGE_KEY, JSON.stringify(mergedCleared));
+    } catch {
+      // Ignore storage error
+    }
+  };
+
+  // Global Android / Browser Back Navigation Handler + Double-Back Exit Guard
+  const [exitToastVisible, setExitToastVisible] = useState(false);
+  const lastRootBackTsRef = useRef(0);
+  const exitToastTimerRef = useRef<number | null>(null);
+
+  const handleGlobalBackRef = useRef<() => void>(() => {});
+  handleGlobalBackRef.current = () => {
+    if (introState.stage !== null) {
+      closeIntroOverlay();
+      return;
+    }
+    if (apkUpdater.popupOpen) {
+      apkUpdater.dismissPopup();
+      return;
+    }
+    if (notificationCenterOpen) {
+      setNotificationCenterOpen(false);
+      return;
+    }
+    if (prayerReminderModalOpen) {
+      setPrayerReminderModalOpen(false);
+      return;
+    }
+    if (homeLangMenuOpen) {
+      setHomeLangMenuOpen(false);
+      return;
+    }
+
+    const backEvent = new CustomEvent('nashira-handle-back', { cancelable: true });
+    if (!window.dispatchEvent(backEvent)) {
+      // Closed a child modal/picker (e.g. TOC, Aa popup, RegionPickerModal, Shalawat modal)
+      return;
+    }
+
+    if (canGoBack && onBack) {
+      onBack();
+      return;
+    }
+    if (activeTab === 'jadwal' && jadwalSubView.type !== 'calendar') {
+      setJadwalSubView({ type: 'calendar' });
+      return;
+    }
+    if (activeTab === 'petugas' && petugasSubView.type !== 'roster') {
+      setPetugasSubView({ type: 'roster' });
+      return;
+    }
+    if (activeTab !== 'beranda') {
+      handleSelectTab('beranda');
+      return;
+    }
+
+    // At root Beranda with no overlays: require 2 presses within 2 seconds before exiting
+    const now = Date.now();
+    if (now - lastRootBackTsRef.current < 2000) {
+      const capApp = (
+        window as unknown as {
+          Capacitor?: { Plugins?: { App?: { exitApp?: () => void } } };
+        }
+      ).Capacitor?.Plugins?.App;
+      if (capApp?.exitApp) {
+        capApp.exitApp();
+      }
+      return;
+    }
+
+    lastRootBackTsRef.current = now;
+    setExitToastVisible(true);
+    if (exitToastTimerRef.current !== null) {
+      window.clearTimeout(exitToastTimerRef.current);
+    }
+    exitToastTimerRef.current = window.setTimeout(() => {
+      setExitToastVisible(false);
+    }, 2000);
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    // Sentinel history guard so hardware/gesture Back on WebView fires popstate instead of closing app
+    try {
+      if (!window.history.state || !window.history.state.nashiraGuard) {
+        window.history.pushState({ nashiraGuard: true }, '');
+      }
+    } catch {
+      // Ignore history restriction
+    }
+
+    const onPopState = () => {
+      handleGlobalBackRef.current();
+      try {
+        window.history.pushState({ nashiraGuard: true }, '');
+      } catch {
+        // Ignore history restriction
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+
+    let capBackRemove: (() => void) | null = null;
+    const capAppPlugin = (
+      window as unknown as {
+        Capacitor?: {
+          Plugins?: {
+            App?: {
+              addListener?: (
+                ev: string,
+                cb: () => void
+              ) => Promise<{ remove: () => void }> | { remove: () => void };
+            };
+          };
+        };
+      }
+    ).Capacitor?.Plugins?.App;
+
+    if (capAppPlugin?.addListener) {
+      try {
+        const res = capAppPlugin.addListener('backButton', () => {
+          handleGlobalBackRef.current();
+        });
+        if (res && typeof (res as Promise<{ remove: () => void }>).then === 'function') {
+          void (res as Promise<{ remove: () => void }>).then((handle) => {
+            capBackRemove = () => handle.remove();
+          });
+        } else if (res && typeof (res as { remove: () => void }).remove === 'function') {
+          capBackRemove = () => (res as { remove: () => void }).remove();
+        }
+      } catch {
+        // Ignore Capacitor listener error
+      }
+    }
+
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (capBackRemove) capBackRemove();
+      if (exitToastTimerRef.current !== null) {
+        window.clearTimeout(exitToastTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleSelectNotification = (item: NotificationFeedItem) => {
     if (!readNotificationIds.includes(item.id)) {
       persistReadNotifIds([...readNotificationIds, item.id]);
@@ -832,14 +1007,15 @@ export default function App() {
         <Suspense
           fallback={
             <div
-              className="rounded-2xl border p-6 text-sm"
+              className="rounded-3xl border p-6 space-y-3"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
                 borderColor: 'var(--nashira-outline)',
                 color: 'var(--nashira-text-muted)',
               }}
             >
-              …
+              <div className="text-xs font-medium">Memuat tampilan…</div>
+              <Android17ProgressBar indeterminate height="md" />
             </div>
           }
         >
@@ -886,7 +1062,7 @@ export default function App() {
               indices={readingIndices}
               onSelectIndex={handleSelectReadingIndex}
               prefs={readingPrefs}
-              onUpdatePrefs={setReadingPrefs}
+              onUpdatePrefs={handleUpdateReadingPrefs}
               bookmarks={bookmarks}
               onToggleBookmark={handleToggleBookmark}
               onToggleGenericBookmark={handleToggleGenericBookmark}
@@ -990,6 +1166,7 @@ export default function App() {
         language={appLanguage}
         items={visibleNotificationFeed}
         readIds={readNotificationIds}
+        onDismissNotification={handleDismissNotification}
         onClearAll={handleClearAllNotifications}
         onOpenNotificationSettings={() => {
           setNotificationCenterOpen(false);
@@ -1013,6 +1190,22 @@ export default function App() {
         }}
         onCancelDownload={apkUpdater.cancelDownload}
       />
+
+      {exitToastVisible && (
+        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
+          <div
+            className="px-4 py-2 rounded-full border text-xs font-semibold shadow-lg whitespace-nowrap"
+            style={{
+              backgroundColor: 'var(--nashira-surface-high)',
+              borderColor: 'var(--nashira-primary)',
+              color: 'var(--nashira-text)',
+              boxShadow: 'var(--nashira-elevation-3)',
+            }}
+          >
+            Tekan kembali sekali lagi untuk keluar
+          </div>
+        </div>
+      )}
 
       {introState.stage !== null && (
         <SplashAndOnboardingModal

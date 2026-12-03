@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { NASHIRA_VERSION } from '../shared/domain/models.ts';
 import { APP_LANGUAGES } from '../src/data/languages.ts';
 import { APP_I18N, useAppStrings } from '../src/data/i18n.ts';
 import {
@@ -30,9 +31,12 @@ import {
   formatLocalizedCountdown,
 } from '../src/services/prayerTimesService.ts';
 import {
+  QARI_OPTIONS,
   estimateTrackDurationMs,
   getReadingSectionCategory,
+  resolveMurottalAudioQueue,
   resolveMurottalAudioUrl,
+  resolveValidQariId,
   splitKaraokeWords,
 } from '../src/services/recitationPlayer.ts';
 
@@ -271,4 +275,30 @@ test('0.0.7-beta features: localized countdown, atmospheric prayer scenes, and r
   const visible = filterClearedNotifications(withNewArrival, clearedIds);
   assert.equal(visible.length, 1);
   assert.equal(visible[0].id, 'notif-3-new');
+});
+
+test('0.0.8-beta features: Qari choices, multi-ayah queues, tahlil_003 fix & Adzan mirrors', () => {
+  assert.equal(NASHIRA_VERSION, '0.0.8-beta');
+  assert.equal(QARI_OPTIONS.length, 7);
+  assert.equal(resolveValidQariId('ar.minshawi'), 'ar.minshawi');
+  assert.equal(resolveValidQariId('invalid-id'), 'ar.alafasy');
+
+  // Verify Tahlil Quranic sections resolve cleanly across selected Qaris
+  assert.equal(
+    resolveMurottalAudioUrl('tahlil', 3, 'tahlil_003', 'ar.husary'),
+    'https://cdn.islamic.network/quran/audio/128/ar.husary/262.mp3'
+  );
+  assert.equal(resolveMurottalAudioQueue('tahlil', 1, 'tahlil_001', 'ar.alafasy').length, 7);
+  assert.equal(resolveMurottalAudioQueue('tahlil', 2, 'tahlil_002', 'ar.husary').length, 15);
+  assert.equal(resolveMurottalAudioQueue('tahlil', 3, 'tahlil_003', 'ar.minshawi').length, 7);
+  assert.equal(resolveMurottalAudioQueue('tahlil', 4, 'tahlil_004', 'ar.mahermuaiqly').length, 3);
+
+  // Every Adzan tone option must carry a distinct primary URL plus fallback mirrors
+  const seenPrimary = new Set<string>();
+  for (const tone of ADZAN_TONE_OPTIONS) {
+    assert.ok(tone.audioUrl.startsWith('https://'));
+    assert.ok(!seenPrimary.has(tone.audioUrl), `Duplicate primary Adzan URL on ${tone.id}`);
+    seenPrimary.add(tone.audioUrl);
+    assert.ok((tone.fallbackAudioUrls?.length ?? 0) >= 1, `Missing fallback URLs on ${tone.id}`);
+  }
 });

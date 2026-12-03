@@ -2,6 +2,23 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.0.8-beta] — 2026-12-03 (Perbaikan 8 Bug Utama, 7 Qira'ah + Subtitle Sinkron, Auto-Scroll, GPS Akurat, Native APK Updater & Slider Android 17)
+
+### Perbaikan Navigasi Back, Onboarding Perdana & Notification Center (`App.tsx`, `NotificationCenterModal.tsx`, `RegionPickerModal.tsx`, `ShalawatView.tsx`)
+- **Swipe-to-Dismiss Notifikasi (`NotificationCenterModal.tsx`)**: Setiap kartu di Pusat Notifikasi kini dapat digeser (*swipe*) ke kiri maupun ke kanan untuk dihapus satu per satu (atau lewat tombol hapus `×`) dan tersimpan permanen di `localStorage`.
+- **Onboarding 1× Per Instalasi (`App.tsx`)**: Status penyelesaian onboarding dipindah ke `localStorage` (`nashira_onboarding_completed_v1`) sehingga layar pembuka/onboarding hanya tampil sekali saat instalasi perdana dan tidak muncul berulang kali.
+- **Tumpukan Navigasi Back Android/Browser (`App.tsx`)**: Menambahkan penjaga riwayat `popstate` + *listener* `App.backButton` Capacitor agar tombol *Back* menutup modal (`Daftar Isi`, `Aa`, *Pusat Notifikasi*, *Pengingat Sholat*, *Pemilih Wilayah*, modal *Shalawat*) atau kembali dari sub-layar/tab menuju `Beranda`, dengan konfirmasi *Tekan kembali sekali lagi untuk keluar* agar aplikasi tidak langsung tertutup mendadak.
+
+### Audio Adzan Autentik, 7 Pilihan Qira'ah/Qari, Subtitle Sinkron & Auto-Scroll Nyata (`prayerTimesService.ts`, `recitationPlayer.ts`, `ContinuousReader.tsx`, `BacaanHub.tsx`)
+- **Audio Adzan Sesuai Pilihan (`prayerTimesService.ts`, `prayerNotificationService.ts`)**: Memperbarui sumber MP3 terverifikasi untuk *Adzan Makkah*, *Adzan Madinah*, dan *Adzan Mishary* lengkap dengan cermin cadangan dan pembersihan sesi audio agar tidak bertumpuk.
+- **Auto-Scroll Akurat Sub-Pixel (`ContinuousReader.tsx`)**: Memperbaiki kegagalan pemotongan sub-piksel pada Android WebView memakai akumulator piksel pecahan dan pemicu otomatis saat pengguna pertama kali menggulir layar (`MC`, `Yasin`, `Tahlil`, `Doa`, `Shalawat`), dilengkapi jeda sentuh otomatis dan lencana status cepat.
+- **Auto Baca + 7 Qira'ah & Subtitle Sinkron (`recitationPlayer.ts`, `ContinuousReader.tsx`, `BacaanHub.tsx`)**: Menambahkan pilihan 7 Qari (*Alafasy, Al-Husary, Al-Husary Mujawwad, Al-Minshawi, Maher Al-Muaiqly, Al-Hudhaify, Ahmed Al-Ajmy*), memperbaiki pemetaan antrean multi-ayat Tahlil (`tahlil_001`–`tahlil_004`), menambahkan *Floating Synchronized Subtitle Card* berjenjang (Arab + Latin + Terjemahan) selama pembacaan aktif, serta *cadence cue* untuk bacaan non-murottal.
+
+### Akurasi GPS, Updater APK In-App Native & Desain Kontrol Android 17 (`usePrayerTracker.ts`, `apkUpdateService.ts`, `release-apk.yml`, `Android17Controls.tsx`)
+- **GPS Akurat Sesuai Lokasi HP (`usePrayerTracker.ts`, `prayerTimesService.ts`, `release-apk.yml`)**: Mengintegrasikan `@capacitor/geolocation` + izin lokasi Android (`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`), memakai koordinat GPS tepat perangkat untuk kalkulasi Kemenag RI, serta *reverse geocoding* nama kecamatan/kota setempat.
+- **In-App APK Download & Install Langsung (`.github/workflows/release-apk.yml`, `useApkUpdater.ts`)**: Menambahkan *native Android bridge* (`NashiraUpdaterBridge.java`) dengan `FileProvider` dan `REQUEST_INSTALL_PACKAGES` sehingga pengunduhan `.apk` rilis GitHub dan pembukaan pemasang Android terjadi langsung di dalam aplikasi tanpa terhambat CORS, disertai *fallback* unduhan langsung di browser PWA.
+- **Android 17 Expressive Sliders & Loaders (`Android17Controls.tsx`, `BacaanHub.tsx`, `SplashAndOnboardingModal.tsx`, `ApkUpdateModal.tsx`, `LainnyaView.tsx`)**: Mengganti seluruh slider tipis dan *loading bar* standar dengan desain Android 17 Expressive (trek kapsul tebal, indikator ujung kontras, ibu jari bulat berbingkai, serta animasi *indeterminate sweep*).
+
 ## [0.0.7-beta] — 2026-12-02 (Android 17 UI Polish, Clean Reader, Rich Sholat Notification & Anti-Flicker Fix)
 
 ### Perbaikan Kritis Anti-Kedip & Penghilangan Scrollbar (`PrayerCountdownTicker.tsx`, `usePrayerTracker.ts`, `index.css`)

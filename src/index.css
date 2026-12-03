@@ -63,3 +63,22 @@
 .nashira-tap:active:not(:disabled) {
   transform: scale(0.97);
 }
+
+@keyframes nashiraA17Indeterminate {
+  0% {
+    transform: translateX(-100%);
+    width: 38%;
+  }
+  50% {
+    transform: translateX(70%);
+    width: 55%;
+  }
+  100% {
+    transform: translateX(260%);
+    width: 38%;
+  }
+}
+
+.nashira-a17-indeterminate {
+  animation: nashiraA17Indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}

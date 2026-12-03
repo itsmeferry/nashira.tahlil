@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Play,
@@ -72,6 +72,23 @@ export function ShalawatView({
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importRawText, setImportRawText] = useState('');
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!addModalOpen && !importModalOpen) return;
+    const onHandleBack = (ev: Event) => {
+      if (addModalOpen) {
+        ev.preventDefault();
+        setAddModalOpen(false);
+        return;
+      }
+      if (importModalOpen) {
+        ev.preventDefault();
+        setImportModalOpen(false);
+      }
+    };
+    window.addEventListener('nashira-handle-back', onHandleBack);
+    return () => window.removeEventListener('nashira-handle-back', onHandleBack);
+  }, [addModalOpen, importModalOpen]);
 
   const selectedShalawat = useMemo(
     () => (selectedShalawatId ? items.find((item) => item.id === selectedShalawatId) ?? null : null),

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   LocateFixed,
@@ -34,6 +34,16 @@ export function RegionPickerModal({
 }: RegionPickerModalProps) {
   const [query, setQuery] = useState('');
   const [tzFilter, setTzFilter] = useState<IndonesiaTimezone | 'ALL'>('ALL');
+
+  useEffect(() => {
+    if (!open) return;
+    const onHandleBack = (ev: Event) => {
+      ev.preventDefault();
+      onClose();
+    };
+    window.addEventListener('nashira-handle-back', onHandleBack);
+    return () => window.removeEventListener('nashira-handle-back', onHandleBack);
+  }, [open, onClose]);
 
   const filteredRegions = useMemo(
     () => searchIndonesianRegions(query, tzFilter),

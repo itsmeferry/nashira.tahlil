@@ -16,12 +16,17 @@ import {
   type OfficerRoleKey,
   type ReadingPreferences,
 } from '../../../shared/domain/models';
+import { Android17Slider } from '../../components/Android17Controls';
 import { ContinuousReader, type ReadableSectionItem } from '../../components/ContinuousReader';
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import { PREVIEW_READING_CONTENT } from '../../data/readingContent';
 import type { ShalawatItem } from '../../data/shalawatData';
-import { getReadingSectionCategory } from '../../services/recitationPlayer';
+import {
+  QARI_OPTIONS,
+  getReadingSectionCategory,
+  resolveValidQariId,
+} from '../../services/recitationPlayer';
 import { ShalawatView } from './ShalawatView';
 
 export type ReadingSubView =
@@ -256,6 +261,7 @@ export function BacaanHub({
     const currentScrollSpeed = prefs.scrollSpeed ?? 1;
     const currentAutoFollow = prefs.autoFollow !== false;
     const currentAutoScroll = Boolean(prefs.autoScrollEnabled);
+    const currentQariId = resolveValidQariId(prefs.qariId);
     const scrollSpeedOptions = [0.5, 1, 1.5, 2] as const;
     const activeScrollIdx = Math.max(0, scrollSpeedOptions.indexOf(currentScrollSpeed as 0.5 | 1 | 1.5 | 2));
 
@@ -313,56 +319,59 @@ export function BacaanHub({
           <div className="space-y-4 pt-2 border-t" style={{ borderColor: 'var(--nashira-outline)' }}>
             <h2 className="text-sm font-semibold">{t.bacaan.prefsFontHeading}</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <label className="space-y-2 text-xs">
-                <span className="flex justify-between font-medium">
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between font-medium">
                   <span>Latin</span>
-                  <span className="tabular-nums">{latinPx}px</span>
-                </span>
-                <input
-                  type="range"
+                  <span className="tabular-nums font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                    {latinPx}px
+                  </span>
+                </div>
+                <Android17Slider
                   min={14}
                   max={28}
                   value={latinPx}
-                  onChange={(e) =>
-                    onUpdatePrefs({ ...prefs, latinScale: Number(e.target.value) / 18 })
+                  ariaLabel="Ukuran huruf Latin"
+                  onChange={(val) =>
+                    onUpdatePrefs({ ...prefs, latinScale: val / 18 })
                   }
-                  className="w-full accent-[var(--nashira-primary)]"
                 />
-              </label>
+              </div>
 
-              <label className="space-y-2 text-xs">
-                <span className="flex justify-between font-medium">
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between font-medium">
                   <span>Arab (RTL)</span>
-                  <span className="tabular-nums">{arabicPx}px</span>
-                </span>
-                <input
-                  type="range"
+                  <span className="tabular-nums font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                    {arabicPx}px
+                  </span>
+                </div>
+                <Android17Slider
                   min={22}
                   max={44}
                   value={arabicPx}
-                  onChange={(e) =>
-                    onUpdatePrefs({ ...prefs, arabicScale: Number(e.target.value) / 28 })
+                  ariaLabel="Ukuran huruf Arab"
+                  onChange={(val) =>
+                    onUpdatePrefs({ ...prefs, arabicScale: val / 28 })
                   }
-                  className="w-full accent-[var(--nashira-primary)]"
                 />
-              </label>
+              </div>
 
-              <label className="space-y-2 text-xs">
-                <span className="flex justify-between font-medium">
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between font-medium">
                   <span>{t.bacaan.prefsTranslationLayer}</span>
-                  <span className="tabular-nums">{transPx}px</span>
-                </span>
-                <input
-                  type="range"
+                  <span className="tabular-nums font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                    {transPx}px
+                  </span>
+                </div>
+                <Android17Slider
                   min={13}
                   max={22}
                   value={transPx}
-                  onChange={(e) =>
-                    onUpdatePrefs({ ...prefs, translationScale: Number(e.target.value) / 15 })
+                  ariaLabel="Ukuran huruf Terjemahan"
+                  onChange={(val) =>
+                    onUpdatePrefs({ ...prefs, translationScale: val / 15 })
                   }
-                  className="w-full accent-[var(--nashira-primary)]"
                 />
-              </label>
+              </div>
             </div>
           </div>
 
@@ -447,9 +456,41 @@ export function BacaanHub({
             </div>
           </div>
 
-          {/* Active Audio Recitation Settings */}
+          {/* Active Audio Recitation & Qira'ah Settings */}
           <div className="space-y-4 pt-2 border-t" style={{ borderColor: 'var(--nashira-outline)' }}>
             <h2 className="text-sm font-semibold">{t.bacaan.prefsAudioHeading}</h2>
+
+            {/* Selectable Qira'ah / Qari Options */}
+            <div className="space-y-2 text-xs">
+              <div className="font-medium">Pilihan Qira’ah / Qari Murottal</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {QARI_OPTIONS.map((qari) => {
+                  const selected = currentQariId === qari.id;
+                  return (
+                    <button
+                      key={qari.id}
+                      type="button"
+                      onClick={() => onUpdatePrefs({ ...prefs, qariId: qari.id })}
+                      className="rounded-2xl border px-3.5 py-2.5 text-left cursor-pointer nashira-tap transition-colors"
+                      style={{
+                        backgroundColor: selected
+                          ? 'var(--nashira-primary-container)'
+                          : 'var(--nashira-surface-container)',
+                        borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                        color: selected
+                          ? 'var(--nashira-on-primary-container)'
+                          : 'var(--nashira-text)',
+                      }}
+                    >
+                      <div className="font-bold text-xs truncate">{qari.name}</div>
+                      <div className="text-[11px] opacity-80 truncate">
+                        {qari.style} · {qari.origin}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             <div className="space-y-2 text-xs">
               <div className="font-medium">{t.bacaan.prefsAudioSpeed}</div>
@@ -477,27 +518,34 @@ export function BacaanHub({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 pt-1">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={currentAutoFollow}
+              onClick={() => onUpdatePrefs({ ...prefs, autoFollow: !currentAutoFollow })}
+              className="w-full flex items-center justify-between gap-3 pt-1 text-left cursor-pointer nashira-tap"
+            >
               <span className="text-xs font-medium">{t.bacaan.prefsAutoFollow}</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={currentAutoFollow}
-                onClick={() => onUpdatePrefs({ ...prefs, autoFollow: !currentAutoFollow })}
-                className="min-h-[40px] px-4 rounded-full border text-xs font-semibold cursor-pointer nashira-tap"
+              <span
+                className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200"
                 style={{
                   backgroundColor: currentAutoFollow
-                    ? 'var(--nashira-primary-container)'
-                    : 'var(--nashira-surface-container)',
+                    ? 'var(--nashira-primary)'
+                    : 'var(--nashira-surface-high)',
                   borderColor: currentAutoFollow ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                  color: currentAutoFollow
-                    ? 'var(--nashira-on-primary-container)'
-                    : 'var(--nashira-text)',
                 }}
               >
-                {currentAutoFollow ? t.bacaan.prefsActive : t.bacaan.prefsHidden}
-              </button>
-            </div>
+                <span
+                  className="inline-block h-5 w-5 rounded-full transition-transform duration-200"
+                  style={{
+                    transform: currentAutoFollow ? 'translateX(22px)' : 'translateX(3px)',
+                    backgroundColor: currentAutoFollow
+                      ? 'var(--nashira-on-primary)'
+                      : 'var(--nashira-text-muted)',
+                  }}
+                />
+              </span>
+            </button>
           </div>
 
           <div

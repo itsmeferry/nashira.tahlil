@@ -43,26 +43,37 @@ export interface AdzanToneOption {
   label: string;
   muadzin: string;
   audioUrl: string;
+  fallbackAudioUrls?: string[];
 }
 
 export const ADZAN_TONE_OPTIONS: AdzanToneOption[] = [
   {
     id: 'makkah',
     label: 'Adzan Makkah',
-    muadzin: 'Masjidil Haram',
-    audioUrl: 'https://www.islamcan.com/audio/adhan/azan1.mp3',
+    muadzin: 'Masjidil Haram · Syekh Ali Mulla',
+    audioUrl: 'https://cdn.jsdelivr.net/gh/abodehq/Athan-MP3@master/Sounds/Athan%20Makkah.mp3',
+    fallbackAudioUrls: [
+      'https://archive.org/download/Mp3CollectionAdzan/Adzan%20%28Makkah%29.mp3',
+    ],
   },
   {
     id: 'madinah',
     label: 'Adzan Madinah',
-    muadzin: 'Masjid Nabawi',
-    audioUrl: 'https://www.islamcan.com/audio/adhan/azan2.mp3',
+    muadzin: 'Masjid Nabawi Madinah',
+    audioUrl: 'https://archive.org/download/Mp3CollectionAdzan/Adzan%20%28Madina%29.mp3',
+    fallbackAudioUrls: [
+      'https://archive.org/download/Mp3CollectionAdzan/Adzan%20%28%20Madina%20%29.mp3',
+    ],
   },
   {
     id: 'mishary',
     label: 'Adzan Mishary',
-    muadzin: 'Syekh Mishary Rashid',
-    audioUrl: 'https://www.islamcan.com/audio/adhan/azan3.mp3',
+    muadzin: 'Syekh Mishary Rashid Alafasy',
+    audioUrl:
+      'https://cdn.jsdelivr.net/gh/abodehq/Athan-MP3@master/Sounds/Athan%20Mishary%20Alafasi.mp3',
+    fallbackAudioUrls: [
+      'https://archive.org/download/adhan.notifications/Mishary_Rashid_al_Afasy_Fajr_Adhan.mp3',
+    ],
   },
 ];
 
@@ -144,12 +155,15 @@ export function loadSavedRegionSelection(): RegionSelection {
       parsed &&
       parsed.region &&
       typeof parsed.region.id === 'string' &&
+      typeof parsed.region.name === 'string' &&
       parsed.coordinates &&
       typeof parsed.coordinates.latitude === 'number' &&
       typeof parsed.coordinates.longitude === 'number'
     ) {
       const matched =
-        INDONESIA_REGIONS.find((r) => r.id === parsed.region?.id) ?? parsed.region;
+        parsed.mode === 'gps'
+          ? parsed.region
+          : INDONESIA_REGIONS.find((r) => r.id === parsed.region?.id) ?? parsed.region;
       return {
         mode: parsed.mode === 'gps' ? 'gps' : 'manual',
         region: matched,
@@ -163,6 +177,61 @@ export function loadSavedRegionSelection(): RegionSelection {
     // Ignore invalid storage payload
   }
   return createDefaultRegionSelection();
+}
+
+export async function reverseGeocodeIndonesianLocation(
+  latitude: number,
+  longitude: number
+): Promise<{ cityName: string; provinceName: string } | null> {
+  if (typeof fetch === 'undefined' || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    return null;
+  }
+  const controller = new AbortController();
+  const timeout = typeof window !== 'undefined' ? window.setTimeout(() => controller.abort(), 4500) : null;
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
+      latitude.toFixed(5)
+    )}&lon=${encodeURIComponent(longitude.toFixed(5))}&accept-language=id`;
+    const resp = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as {
+      address?: {
+        suburb?: string;
+        village?: string;
+        city_district?: string;
+        district?: string;
+        town?: string;
+        city?: string;
+        county?: string;
+        municipality?: string;
+        state?: string;
+      };
+    };
+    const addr = data.address;
+    if (!addr) return null;
+
+    const cityMain = addr.city || addr.town || addr.county || addr.municipality;
+    const subArea = addr.city_district || addr.district || addr.suburb || addr.village;
+    const cityName =
+      subArea && cityMain && !cityMain.toLowerCase().includes(subArea.toLowerCase())
+        ? `${subArea}, ${cityMain}`
+        : cityMain || subArea || '';
+
+    if (!cityName) return null;
+    return {
+      cityName,
+      provinceName: addr.state || 'Indonesia',
+    };
+  } catch {
+    return null;
+  } finally {
+    if (timeout !== null && typeof window !== 'undefined') {
+      window.clearTimeout(timeout);
+    }
+  }
 }
 
 export function saveRegionSelection(selection: RegionSelection): void {

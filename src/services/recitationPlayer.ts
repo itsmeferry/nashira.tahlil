@@ -1,5 +1,75 @@
 export type RecitationAudioMode = 'murottal' | 'speech' | 'timer';
 
+export type QariId =
+  | 'ar.alafasy'
+  | 'ar.husary'
+  | 'ar.husarymujawwad'
+  | 'ar.minshawi'
+  | 'ar.mahermuaiqly'
+  | 'ar.hudhaify'
+  | 'ar.ahmedajamy';
+
+export interface QariOption {
+  id: QariId;
+  name: string;
+  style: string;
+  origin: string;
+}
+
+export const DEFAULT_QARI_ID: QariId = 'ar.alafasy';
+
+export const QARI_OPTIONS: QariOption[] = [
+  {
+    id: 'ar.alafasy',
+    name: 'Syekh Mishary Rashid Alafasy',
+    style: 'Murattal Populer & Jernih',
+    origin: 'Kuwait',
+  },
+  {
+    id: 'ar.husary',
+    name: 'Syekh Mahmoud Khalil Al-Husary',
+    style: 'Murattal Klasik / Tartil Tajwid',
+    origin: 'Mesir',
+  },
+  {
+    id: 'ar.husarymujawwad',
+    name: 'Syekh Al-Husary (Mujawwad)',
+    style: 'Qira’ah Berirama Lambat & Mendalam',
+    origin: 'Mesir',
+  },
+  {
+    id: 'ar.minshawi',
+    name: 'Syekh Muhammad Siddiq Al-Minshawi',
+    style: 'Qira’ah Klasik Penuh Penghayatan',
+    origin: 'Mesir',
+  },
+  {
+    id: 'ar.mahermuaiqly',
+    name: 'Syekh Maher Al-Muaiqly',
+    style: 'Imam Masjidil Haram Makkah',
+    origin: 'Arab Saudi',
+  },
+  {
+    id: 'ar.hudhaify',
+    name: 'Syekh Ali Al-Hudhaify',
+    style: 'Imam Masjid Nabawi Madinah',
+    origin: 'Arab Saudi',
+  },
+  {
+    id: 'ar.ahmedajamy',
+    name: 'Syekh Ahmed ibn Ali Al-Ajmy',
+    style: 'Murattal Haromain Merdu',
+    origin: 'Arab Saudi',
+  },
+];
+
+export function resolveValidQariId(raw?: string | null): QariId {
+  if (raw && QARI_OPTIONS.some((q) => q.id === raw)) {
+    return raw as QariId;
+  }
+  return DEFAULT_QARI_ID;
+}
+
 export interface RecitationTrackItem {
   id: string;
   sequence: number;
@@ -10,26 +80,75 @@ export interface RecitationTrackItem {
   murottalUrl?: string | null;
 }
 
+function buildAyahAudioUrl(qariId: QariId, globalAyahNumber: number): string {
+  return `https://cdn.islamic.network/quran/audio/128/${qariId}/${globalAyahNumber}.mp3`;
+}
+
 /**
- * Computes direct Quran ayah murottal URL (Sheikh Mishary Rashid Alafasy via Islamic Network CDN)
- * when online, with seamless fallback to offline Web Speech API + smooth timer karaoke.
+ * Computes primary direct Quran ayah murottal URL for a reading item & selected Qira'ah/Qari.
  */
 export function resolveMurottalAudioUrl(
   category: 'mc' | 'yasin' | 'tahlil' | 'doa' | 'shalawat',
   sequence: number,
-  recordId: string
+  recordId: string,
+  qariId: QariId = DEFAULT_QARI_ID
 ): string | null {
+  const safeQari = resolveValidQariId(qariId);
   if (category === 'yasin' && sequence >= 1 && sequence <= 83) {
     // Surah Ya-Sin is Surah 36; global ayah offset before 36:1 is 3705
     const globalAyahNumber = 3705 + sequence;
-    return `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${globalAyahNumber}.mp3`;
+    return buildAyahAudioUrl(safeQari, globalAyahNumber);
   }
   if (category === 'tahlil') {
-    if (recordId === 'tahlil_003_kursi') {
-      return 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/262.mp3';
+    if (recordId === 'tahlil_003' || recordId === 'tahlil_003_kursi') {
+      return buildAyahAudioUrl(safeQari, 262);
+    }
+    if (recordId === 'tahlil_001' || recordId === 'tahlil_012') {
+      return buildAyahAudioUrl(safeQari, 1);
     }
   }
   return null;
+}
+
+/**
+ * Computes ordered multi-ayah murottal queues for Quranic sections inside Yasin & Tahlil,
+ * allowing multi-verse sections (e.g. Al-Fatihah, Al-Ikhlas/Falaq/Nas, Al-Baqarah 1-5 + Kursi, 284-286)
+ * to recite continuously using the user's chosen Qira'ah / Qari.
+ */
+export function resolveMurottalAudioQueue(
+  category: 'mc' | 'yasin' | 'tahlil' | 'doa' | 'shalawat',
+  sequence: number,
+  recordId: string,
+  qariId: QariId = DEFAULT_QARI_ID
+): string[] {
+  const safeQari = resolveValidQariId(qariId);
+
+  if (category === 'yasin' && sequence >= 1 && sequence <= 83) {
+    return [buildAyahAudioUrl(safeQari, 3705 + sequence)];
+  }
+
+  if (category === 'tahlil') {
+    if (recordId === 'tahlil_001' || recordId === 'tahlil_012') {
+      // Al-Fatihah (ayahs 1..7)
+      return [1, 2, 3, 4, 5, 6, 7].map((n) => buildAyahAudioUrl(safeQari, n));
+    }
+    if (recordId === 'tahlil_002') {
+      // Al-Ikhlas (6222..6225) + Al-Falaq (6226..6230) + An-Nas (6231..6236)
+      const ayahs: number[] = [];
+      for (let n = 6222; n <= 6236; n++) ayahs.push(n);
+      return ayahs.map((n) => buildAyahAudioUrl(safeQari, n));
+    }
+    if (recordId === 'tahlil_003' || recordId === 'tahlil_003_kursi') {
+      // Al-Baqarah 1-5 (8..12) + 2:163 (170) + Ayat Kursi 2:255 (262)
+      return [8, 9, 10, 11, 12, 170, 262].map((n) => buildAyahAudioUrl(safeQari, n));
+    }
+    if (recordId === 'tahlil_004') {
+      // Al-Baqarah 284-286 (291..293)
+      return [291, 292, 293].map((n) => buildAyahAudioUrl(safeQari, n));
+    }
+  }
+
+  return [];
 }
 
 /**
@@ -89,6 +208,9 @@ export function estimateTrackDurationMs(item: RecitationTrackItem, rate: number)
 export function stopAllAudioPlayback(audioEl: HTMLAudioElement | null): void {
   if (audioEl) {
     try {
+      audioEl.onplay = null;
+      audioEl.onended = null;
+      audioEl.onerror = null;
       audioEl.pause();
       audioEl.removeAttribute('src');
       audioEl.load();
@@ -117,5 +239,37 @@ export function selectPreferredVoice(langPrefix: 'ar' | 'id'): SpeechSynthesisVo
     );
   } catch {
     return null;
+  }
+}
+
+/**
+ * Soft acoustic cadence chime when Web Speech API is unavailable (e.g., certain Android WebViews)
+ * so guided Auto-Read always gives clear auditory cues at each verse/stage transition.
+ */
+export function playGuidedCadenceCue(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 528;
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.045, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+    window.setTimeout(() => {
+      void ctx.close();
+    }, 450);
+  } catch {
+    // Ignore audio context restriction
   }
 }

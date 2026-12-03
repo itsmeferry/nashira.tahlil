@@ -4,6 +4,7 @@ import {
   formatClockWithSecondsInZone,
   formatLocalizedCountdown,
 } from '../services/prayerTimesService';
+import { Android17ProgressBar } from './Android17Controls';
 
 interface PrayerCountdownTickerProps {
   nextPrayerLabel: string;
@@ -92,19 +93,8 @@ export function PrayerCountdownTicker({
         </div>
       </div>
 
-      {/* Real-Time Progress Bar */}
-      <div
-        className="h-1.5 w-full rounded-full overflow-hidden"
-        style={{ backgroundColor: 'var(--nashira-surface-high)' }}
-      >
-        <div
-          className="h-full rounded-full transition-[width] duration-500 ease-out"
-          style={{
-            width: `${progressPercent}%`,
-            backgroundColor: 'var(--nashira-primary)',
-          }}
-        />
-      </div>
+      {/* Android 17 Expressive Real-Time Progress Bar */}
+      <Android17ProgressBar percent={progressPercent} height="sm" />
     </div>
   );
 }

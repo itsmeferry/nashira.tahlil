@@ -8,19 +8,24 @@ import {
   SkipForward,
   SlidersHorizontal,
   Star,
+  Volume2,
   X,
 } from 'lucide-react';
 import type { BookmarkItem, ReadingPreferences } from '../../shared/domain/models';
 import { useAppStrings } from '../data/i18n';
 import type { AppLanguageCode } from '../data/languages';
 import {
+  QARI_OPTIONS,
   estimateTrackDurationMs,
   getReadingSectionCategory,
-  resolveMurottalAudioUrl,
+  playGuidedCadenceCue,
+  resolveMurottalAudioQueue,
+  resolveValidQariId,
   selectPreferredVoice,
   splitKaraokeWords,
   stopAllAudioPlayback,
 } from '../services/recitationPlayer';
+import { Android17Slider } from './Android17Controls';
 
 export interface ReadableSectionItem {
   id: string;
@@ -56,6 +61,7 @@ interface ContinuousReaderProps {
 
 type ScrollSpeed = 0.5 | 1 | 1.5 | 2;
 type AudioRate = 0.75 | 1 | 1.25;
+type AutoScrollPhase = 'off' | 'armed' | 'running' | 'paused-touch';
 
 /**
  * Splits text by whitespace tokens so Arabic connected ligatures inside every word
@@ -170,20 +176,48 @@ export function ContinuousReader({
   );
 
   // Auto-Scroll controlled from Settings (prefs.autoScrollEnabled & prefs.scrollSpeed)
-  const [autoScrollRunning, setAutoScrollRunning] = useState<boolean>(
-    Boolean(prefs.autoScrollEnabled)
+  // Enters 'armed' state when opened with Auto-Scroll enabled -> begins continuous downward scroll
+  // right after user's first scroll gesture!
+  const [autoScrollPhase, setAutoScrollPhase] = useState<AutoScrollPhase>(() =>
+    prefs.autoScrollEnabled ? 'armed' : 'off'
   );
   const scrollSpeed = (prefs.scrollSpeed as ScrollSpeed | undefined) ?? 1;
+  const scrollAccumRef = useRef(0);
+  const programmaticScrollTsRef = useRef(0);
+  const resumeTouchTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    setAutoScrollRunning(Boolean(prefs.autoScrollEnabled));
-  }, [prefs.autoScrollEnabled]);
+    setAutoScrollPhase(prefs.autoScrollEnabled ? 'armed' : 'off');
+    scrollAccumRef.current = 0;
+  }, [prefs.autoScrollEnabled, categoryKey]);
 
-  // Live Recitation Audio + Karaoke state
+  // Listen to global Back button handler so open TOC or Aa popup closes before navigating away
+  useEffect(() => {
+    const onHandleBack = (ev: Event) => {
+      if (tocOpen) {
+        ev.preventDefault();
+        setTocOpen(false);
+        return;
+      }
+      if (quickPrefsOpen) {
+        ev.preventDefault();
+        setQuickPrefsOpen(false);
+      }
+    };
+    window.addEventListener('nashira-handle-back', onHandleBack);
+    return () => window.removeEventListener('nashira-handle-back', onHandleBack);
+  }, [tocOpen, quickPrefsOpen]);
+
+  // Live Recitation Audio + Synchronized Subtitle / Karaoke state
   const [playingIdx, setPlayingIdx] = useState<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [karaokeProgress, setKaraokeProgress] = useState(0);
   const audioRate = (prefs.audioSpeed as AudioRate | undefined) ?? 1;
+  const activeQariId = resolveValidQariId(prefs.qariId);
+  const activeQari = useMemo(
+    () => QARI_OPTIONS.find((q) => q.id === activeQariId) ?? QARI_OPTIONS[0],
+    [activeQariId]
+  );
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const speechTickerRef = useRef<number | null>(null);
@@ -262,7 +296,7 @@ export function ContinuousReader({
             if (playbackSessionRef.current === session) {
               startPlaybackAt(idx + 1);
             }
-          }, 300);
+          }, 320);
         } else {
           stopPlayback();
         }
@@ -304,12 +338,17 @@ export function ContinuousReader({
         };
         speechTickerRef.current = requestAnimationFrame(tickTimer);
 
+        const voice = selectPreferredVoice(lang);
+        if (!voice) {
+          // Gentle cadence chime when native WebView TTS voice is missing
+          playGuidedCadenceCue();
+        }
+
         if (typeof window !== 'undefined' && 'speechSynthesis' in window && textToSpeak) {
           try {
             const utter = new SpeechSynthesisUtterance(textToSpeak);
             utter.lang = lang === 'ar' ? 'ar-SA' : 'id-ID';
             utter.rate = audioRate;
-            const voice = selectPreferredVoice(lang);
             if (voice) utter.voice = voice;
 
             utter.onboundary = (ev) => {
@@ -337,21 +376,31 @@ export function ContinuousReader({
         }
       };
 
-      const murottalUrl =
+      const audioQueue =
         typeof navigator !== 'undefined' && navigator.onLine === false
-          ? null
-          : resolveMurottalAudioUrl(categoryKey, target.sequence, target.id);
+          ? []
+          : resolveMurottalAudioQueue(categoryKey, target.sequence, target.id, activeQariId);
 
-      if (murottalUrl && typeof Audio !== 'undefined') {
+      const playQueueItem = (qIdx: number) => {
+        if (playbackSessionRef.current !== session) return;
+        if (qIdx >= audioQueue.length) {
+          finishAndAdvance();
+          return;
+        }
+        const url = audioQueue[qIdx];
         try {
-          const audio = new Audio(murottalUrl);
+          const audio = new Audio(url);
           audioRef.current = audio;
           audio.playbackRate = audioRate;
+
+          const baseProgress = qIdx / audioQueue.length;
+          const spanProgress = 1 / audioQueue.length;
 
           const syncAudioFrame = () => {
             if (playbackSessionRef.current !== session || audio.paused) return;
             if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
-              setKaraokeProgress(Math.min(1, audio.currentTime / audio.duration));
+              const segRatio = Math.min(1, audio.currentTime / audio.duration);
+              setKaraokeProgress(Math.min(1, baseProgress + segRatio * spanProgress));
             }
             speechTickerRef.current = requestAnimationFrame(syncAudioFrame);
           };
@@ -363,7 +412,11 @@ export function ContinuousReader({
           audio.onended = () => {
             if (playbackSessionRef.current !== session) return;
             if (speechTickerRef.current !== null) cancelAnimationFrame(speechTickerRef.current);
-            finishAndAdvance();
+            if (qIdx + 1 < audioQueue.length) {
+              playQueueItem(qIdx + 1);
+            } else {
+              finishAndAdvance();
+            }
           };
           audio.onerror = () => {
             if (playbackSessionRef.current !== session) return;
@@ -379,16 +432,20 @@ export function ContinuousReader({
               }
             });
           }
-          return;
         } catch {
           startSpeechWithTimerFallback();
-          return;
         }
+      };
+
+      if (audioQueue.length > 0 && typeof Audio !== 'undefined') {
+        playQueueItem(0);
+        return;
       }
 
       startSpeechWithTimerFallback();
     },
     [
+      activeQariId,
       audioRate,
       autoFollowEnabled,
       categoryKey,
@@ -439,42 +496,99 @@ export function ContinuousReader({
     return () => observer.disconnect();
   }, [items]);
 
-  // Smooth Auto-Scroll Loop when enabled in Settings + Smart Touch Pause
+  // Arm-on-Enter & Sub-Pixel Smooth Auto-Scroll Engine (works on mobile touch & desktop wheel/scroll)
   useEffect(() => {
-    if (!autoScrollRunning) return;
+    if (autoScrollPhase === 'off') return;
 
-    let rafId = 0;
-    let lastTs = performance.now();
-    const pxPerSec = 32 * scrollSpeed;
+    const clearResumeTimer = () => {
+      if (resumeTouchTimerRef.current !== null) {
+        window.clearTimeout(resumeTouchTimerRef.current);
+        resumeTouchTimerRef.current = null;
+      }
+    };
 
-    const step = (now: number) => {
-      const dt = Math.min(0.1, (now - lastTs) / 1000);
-      lastTs = now;
-      window.scrollBy({ top: pxPerSec * dt, behavior: 'auto' });
+    const activateOrPauseOnInteraction = (kind: 'scroll' | 'touchstart' | 'touchend' | 'wheel') => {
+      const isProgrammatic = performance.now() - programmaticScrollTsRef.current < 85;
+      if (kind === 'scroll' && isProgrammatic) return;
 
-      const reachedBottom =
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      if (reachedBottom) {
-        setAutoScrollRunning(false);
+      if (autoScrollPhase === 'armed') {
+        if (kind === 'scroll' || kind === 'wheel' || kind === 'touchend') {
+          scrollAccumRef.current = 0;
+          setAutoScrollPhase('running');
+        }
         return;
       }
+
+      if (autoScrollPhase === 'running') {
+        if (kind === 'touchstart' || kind === 'wheel') {
+          clearResumeTimer();
+          setAutoScrollPhase('paused-touch');
+          if (kind === 'wheel') {
+            resumeTouchTimerRef.current = window.setTimeout(() => {
+              setAutoScrollPhase((cur) => (cur === 'paused-touch' ? 'running' : cur));
+            }, 950);
+          }
+        }
+        return;
+      }
+
+      if (autoScrollPhase === 'paused-touch') {
+        if (kind === 'touchend' || kind === 'wheel') {
+          clearResumeTimer();
+          resumeTouchTimerRef.current = window.setTimeout(() => {
+            setAutoScrollPhase((cur) => (cur === 'paused-touch' ? 'running' : cur));
+          }, 950);
+        }
+      }
+    };
+
+    const onScroll = () => activateOrPauseOnInteraction('scroll');
+    const onTouchStart = () => activateOrPauseOnInteraction('touchstart');
+    const onTouchEnd = () => activateOrPauseOnInteraction('touchend');
+    const onWheel = () => activateOrPauseOnInteraction('wheel');
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('wheel', onWheel, { passive: true });
+
+    let rafId = 0;
+    if (autoScrollPhase === 'running') {
+      let lastTs = performance.now();
+      const pxPerSec = 36 * scrollSpeed;
+
+      const step = (now: number) => {
+        const dt = Math.min(0.1, (now - lastTs) / 1000);
+        lastTs = now;
+        scrollAccumRef.current += pxPerSec * dt;
+
+        if (scrollAccumRef.current >= 1) {
+          const wholePx = Math.floor(scrollAccumRef.current);
+          scrollAccumRef.current -= wholePx;
+          programmaticScrollTsRef.current = performance.now();
+          window.scrollBy(0, wholePx);
+        }
+
+        const reachedBottom =
+          window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        if (reachedBottom) {
+          setAutoScrollPhase('armed');
+          return;
+        }
+        rafId = requestAnimationFrame(step);
+      };
       rafId = requestAnimationFrame(step);
-    };
-    rafId = requestAnimationFrame(step);
-
-    const pauseOnUserTouch = () => {
-      setAutoScrollRunning(false);
-    };
-
-    window.addEventListener('touchstart', pauseOnUserTouch, { passive: true });
-    window.addEventListener('wheel', pauseOnUserTouch, { passive: true });
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('touchstart', pauseOnUserTouch);
-      window.removeEventListener('wheel', pauseOnUserTouch);
+      if (rafId) cancelAnimationFrame(rafId);
+      clearResumeTimer();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('wheel', onWheel);
     };
-  }, [autoScrollRunning, scrollSpeed]);
+  }, [autoScrollPhase, scrollSpeed]);
 
   // Build grouped TOC entries
   const tocSections = useMemo(() => {
@@ -602,7 +716,47 @@ export function ContinuousReader({
         </div>
       </header>
 
-      {/* Quick Aa Typography & Layers Popup */}
+      {/* Auto-Scroll Status Banner when enabled in Settings */}
+      {prefs.autoScrollEnabled && (
+        <div
+          className="rounded-full border px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs"
+          style={{
+            backgroundColor:
+              autoScrollPhase === 'running'
+                ? 'var(--nashira-primary-container)'
+                : 'var(--nashira-surface-container)',
+            borderColor:
+              autoScrollPhase === 'running' ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+            color:
+              autoScrollPhase === 'running'
+                ? 'var(--nashira-on-primary-container)'
+                : 'var(--nashira-text)',
+          }}
+        >
+          <span className="truncate font-medium">
+            {autoScrollPhase === 'running'
+              ? `Auto-Scroll aktif (${scrollSpeed}x)`
+              : autoScrollPhase === 'paused-touch'
+                ? `Auto-Scroll dijeda sejenak (${scrollSpeed}x)`
+                : `Auto-Scroll siap (${scrollSpeed}x) — gulir ke bawah untuk mulai`}
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              setAutoScrollPhase((cur) => (cur === 'running' ? 'armed' : 'running'))
+            }
+            className="px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer shrink-0 nashira-tap"
+            style={{
+              backgroundColor: 'var(--nashira-primary)',
+              color: 'var(--nashira-on-primary)',
+            }}
+          >
+            {autoScrollPhase === 'running' ? 'Jeda' : 'Mulai'}
+          </button>
+        </div>
+      )}
+
+      {/* Quick Aa Typography, Layers & Qari Popup */}
       {quickPrefsOpen && (
         <div
           className="rounded-3xl border p-4 space-y-3.5"
@@ -613,7 +767,7 @@ export function ContinuousReader({
           }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-bold">Pengaturan Cepat Huruf &amp; Lapisan</div>
+            <div className="text-xs font-bold">Pengaturan Cepat Huruf, Lapisan &amp; Qari</div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -667,32 +821,70 @@ export function ContinuousReader({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <label className="flex items-center gap-3">
-              <span className="w-16 shrink-0 tabular-nums">Arab ({arabicPx}px)</span>
-              <input
-                type="range"
+            <div className="space-y-1.5">
+              <div className="flex justify-between font-medium">
+                <span>Arab</span>
+                <span className="tabular-nums font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                  {arabicPx}px
+                </span>
+              </div>
+              <Android17Slider
                 min={22}
                 max={44}
                 value={arabicPx}
-                onChange={(e) =>
-                  onUpdatePrefs({ ...prefs, arabicScale: Number(e.target.value) / 28 })
+                ariaLabel="Ukuran huruf Arab"
+                onChange={(val) =>
+                  onUpdatePrefs({ ...prefs, arabicScale: val / 28 })
                 }
-                className="flex-1 accent-[var(--nashira-primary)]"
               />
-            </label>
-            <label className="flex items-center gap-3">
-              <span className="w-16 shrink-0 tabular-nums">Latin ({latinPx}px)</span>
-              <input
-                type="range"
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex justify-between font-medium">
+                <span>Latin</span>
+                <span className="tabular-nums font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                  {latinPx}px
+                </span>
+              </div>
+              <Android17Slider
                 min={14}
                 max={28}
                 value={latinPx}
-                onChange={(e) =>
-                  onUpdatePrefs({ ...prefs, latinScale: Number(e.target.value) / 18 })
+                ariaLabel="Ukuran huruf Latin"
+                onChange={(val) =>
+                  onUpdatePrefs({ ...prefs, latinScale: val / 18 })
                 }
-                className="flex-1 accent-[var(--nashira-primary)]"
               />
-            </label>
+            </div>
+          </div>
+
+          {/* Quick Qira'ah / Qari Selector */}
+          <div className="pt-2 border-t space-y-2 text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
+            <div className="font-semibold flex items-center gap-1.5">
+              <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+              <span>Qira’ah / Qari Audio Bacaan</span>
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {QARI_OPTIONS.map((qari) => {
+                const selected = activeQariId === qari.id;
+                return (
+                  <button
+                    key={qari.id}
+                    type="button"
+                    onClick={() => onUpdatePrefs({ ...prefs, qariId: qari.id })}
+                    className="px-3 py-1.5 rounded-full border text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer nashira-tap"
+                    style={{
+                      backgroundColor: selected
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-surface-container)',
+                      borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                      color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                    }}
+                  >
+                    {qari.name.replace('Syekh ', '')}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
@@ -871,6 +1063,62 @@ export function ContinuousReader({
         })}
       </div>
 
+      {/* Floating Synchronized Subtitle Bar during Auto Baca */}
+      {isPlaying && pillTargetItem && (
+        <div className="fixed bottom-[140px] md:bottom-[76px] left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-xl z-25 pointer-events-none">
+          <div
+            className="pointer-events-auto rounded-3xl border px-4 py-3 space-y-1.5 backdrop-blur-xl"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
+              borderColor: 'var(--nashira-primary)',
+              boxShadow: 'var(--nashira-elevation-3)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold truncate" style={{ color: 'var(--nashira-primary)' }}>
+                Subtitle Aktif · {pillLabel}
+              </span>
+              <span className="truncate opacity-80" style={{ color: 'var(--nashira-text-muted)' }}>
+                {categoryKey === 'yasin' || (categoryKey === 'tahlil' && resolveMurottalAudioQueue(categoryKey, pillTargetItem.sequence, pillTargetItem.id, activeQariId).length > 0)
+                  ? activeQari.name
+                  : 'Panduan Audio Lafaz'}
+              </span>
+            </div>
+
+            {pillTargetItem.arabic && (
+              <KaraokeLine
+                text={pillTargetItem.arabic}
+                progress={karaokeProgress}
+                isPlayingThis
+                isArabic
+                fontSizePx={19}
+                baseColor="var(--nashira-text)"
+              />
+            )}
+
+            {pillTargetItem.latin && (
+              <KaraokeLine
+                text={pillTargetItem.latin}
+                progress={karaokeProgress}
+                isPlayingThis
+                isItalic={categoryKey !== 'mc'}
+                fontSizePx={13}
+                baseColor="var(--nashira-primary)"
+              />
+            )}
+
+            {pillTargetItem.translation && (
+              <p
+                className="text-[11px] leading-snug line-clamp-2"
+                style={{ color: 'var(--nashira-text-muted)' }}
+              >
+                {pillTargetItem.translation}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Compact Android 17 Floating Audio Pill Following Scroll (above Bottom Dock) */}
       <div className="fixed bottom-21 md:bottom-5 left-1/2 -translate-x-1/2 z-25 pointer-events-none">
         <div
@@ -900,11 +1148,11 @@ export function ContinuousReader({
             {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
           </button>
 
-          <div className="px-1.5 min-w-[68px] text-center">
+          <div className="px-1.5 min-w-[74px] text-center">
             <div className="text-xs font-bold tabular-nums leading-tight">{pillLabel}</div>
-            {isPlaying && (
+            {isPlaying ? (
               <div
-                className="h-1 w-14 mx-auto mt-1 rounded-full overflow-hidden"
+                className="h-1 w-16 mx-auto mt-1 rounded-full overflow-hidden"
                 style={{ backgroundColor: 'var(--nashira-surface-container)' }}
               >
                 <div
@@ -914,6 +1162,10 @@ export function ContinuousReader({
                     backgroundColor: 'var(--nashira-primary)',
                   }}
                 />
+              </div>
+            ) : (
+              <div className="text-[10px] truncate max-w-[100px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                {activeQari.name.replace('Syekh ', '')}
               </div>
             )}
           </div>

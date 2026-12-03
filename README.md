@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.0.7--beta-0E7C66?style=for-the-badge" alt="Version 0.0.7-beta" />
+  <img src="https://img.shields.io/badge/Version-0.0.8--beta-0E7C66?style=for-the-badge" alt="Version 0.0.8-beta" />
   <img src="https://img.shields.io/badge/App%20ID-id.nashira.tahlil.fsw-1B6B52?style=for-the-badge" alt="App ID" />
   <img src="https://img.shields.io/badge/Design-Android%2017%20Material%20You-4A635D?style=for-the-badge" alt="Design" />
   <img src="https://img.shields.io/badge/PWA-Offline%20First-2E6B5C?style=for-the-badge" alt="PWA" />
@@ -109,17 +109,17 @@ Seluruh tangkapan layar di bawah diambil langsung dari aplikasi **NASHIRA v0.0.7
 
 - **Beranda Terpadu & Anti-Kedip (`PrayerCountdownTicker`)**:
   - Timer hitung mundur sholat per detik diisolasi ke komponen daun tersendiri sehingga antarmuka **bebas kedipan (*zero flicker*)**, dilengkapi tipografi jam ekspresif `Outfit`, satuan hitung mundur yang mengikuti **12 bahasa** secara penuh (contoh `7 h 17 m 16 s left` / `7 j 17 m 16 d lagi`), strip kalender **Masehi · Pasaran Jawa · Hijriyah**, dan akses cepat **Lanjutkan membaca**.
-- **Jadwal Sholat Kemenag RI & Notifikasi Atmosferik**:
-  - Perhitungan astronomis luring (*Fajr 20°, Isha 18°, Syafi'i, ihtiyati +2 mnt*) untuk **120+ kota/kabupaten di 38 provinsi (`WIB/WITA/WIT`)** + deteksi GPS otomatis.
-  - Pengingat 5 waktu (**Tepat Waktu**, **5 Mnt**, **10 Mnt Sebelum**), **Suara Adzan otomatis (Default ON)** (*Adzan Makkah, Madinah, Mishary* + *Pratinjau Suara*), serta ilustrasi suasana langit & siluet masjid otomatis (**Subuh, Dzuhur, Ashar, Maghrib, Isya**) di **Pusat Notifikasi** dan notifikasi *Service Worker* HP.
-- **Pembaca Bersih Modern & Floating Audio Pill (`ContinuousReader`)**:
+- **Jadwal Sholat Kemenag RI Akurat GPS & Notifikasi Atmosferik**:
+  - Perhitungan astronomis luring (*Fajr 20°, Isha 18°, Syafi'i, ihtiyati +2 mnt*) menggunakan koordinat GPS tepat HP (*Capacitor Geolocation* + reverse geocoding kecamatan/kota Indonesia) serta basis data **120+ kota/kabupaten (`WIB/WITA/WIT`)**.
+  - Pengingat 5 waktu (**Tepat Waktu**, **5 Mnt**, **10 Mnt Sebelum**), **Suara Adzan otomatis autentik (Default ON)** sesuai pilihan *Adzan Makkah*, *Adzan Madinah*, dan *Adzan Mishary*, serta kartu notifikasi yang bisa **digeser (*swipe* kiri/kanan)** untuk dihapus 1 per 1.
+- **Pembaca Bersih Modern, Auto-Scroll & Auto Baca + Qira'ah (`ContinuousReader`)**:
   - Header bersih hanya menampilkan tombol kembali (`←`), judul + subjudul singkat, dan 3 tombol ringkas (**Markah**, **Daftar Isi**, **`Aa`**), tanpa bar kontrol menumpuk.
-  - Kartu ayat membulat selang-seling (`rounded-3xl`), Arab Utsmani (`Amiri` / `Scheherazade New`), transliterasi Latin miring dengan garis aksen vertikal, terjemahan nyaman di mata, penghitung dzikir `+ Hitung`, *karaoke word-by-word highlight*, dan kapsul pemutar audio melayang (`rounded-full`) di atas *Floating Pill Dock*.
-  - Kontrol **Auto-Scroll Bacaan** (*switch* otomatis + kecepatan `0.5x–2x` dengan *Smart Touch Pause*) tersedia rapi di **Settings → Preferensi Bacaan & Audio**.
-- **Korpus Lengkap & Koleksi Shalawat**:
-  - **Pembawa Acara / MC (`10 tahap`)**, **Surah Yasin (`83 ayat utuh`)**, **Tahlil (`12 susunan`)**, **Doa Arwah (`7 rangkaian`)**, dan **14+ Shalawat Masyhur** yang bisa ditambah secara kustom maupun diimpor dari JSON/teks.
-- **Settings Terkonsolidasi & Cadangan JSON**:
-  - Pemeriksaan & pengunduhan rilis `.apk` dari GitHub Releases (`itsmeferry/nashira.tahlil`) kini tergabung rapi di **Tentang NASHIRA** (plus popup otomatis di Beranda jika tersedia versi baru), serta fitur **Ekspor/Impor JSON** lengkap untuk seluruh jadwal, petugas, markah, dan shalawat kustom.
+  - **Auto-Scroll Bacaan**: Diatur dari Settings (`0.5x–2x`), otomatis mulai menggulir ke bawah pada sentuhan gulir pertama pembaca (*MC, Yasin, Tahlil, Doa, Shalawat*) dan jeda lembut saat disentuh.
+  - **Auto Baca dengan Pilihan 7 Qira’ah / Qari & Subtitle Sinkron**: Mendukung pilihan 7 Qari (*Mishary Alafasy, Al-Husary, Al-Husary Mujawwad, Al-Minshawi, Maher Al-Muaiqly, Al-Hudhaify, Ahmed Al-Ajmy*) untuk Surah Yasin (83 ayat) & bacaan Al-Qur'an Tahlil, lengkap dengan **Floating Synchronized Subtitle Bar** Arab, Latin, dan terjemahan.
+  - **Navigasi Back Android & Onboarding 1×**: Onboarding hanya tampil saat pemasangan perdana (`localStorage`), dan tombol *Back* menutup modal/sub-halaman secara bertahap sebelum keluar dengan konfirmasi 2 ketukan.
+- **Korpus Lengkap, Slider Android 17 & Update APK Langsung di Aplikasi**:
+  - **Pembawa Acara / MC (`10 tahap`)**, **Surah Yasin (`83 ayat utuh`)**, **Tahlil (`12 susunan`)**, **Doa Arwah (`7 rangkaian`)**, dan **14+ Shalawat Masyhur** yang bisa ditambah kustom maupun diimpor.
+  - Pengaturan huruf menggunakan **Android 17 Expressive Slider**, dan pembaruan APK otomatis mengunduh serta memicu pemasangan langsung di dalam aplikasi Android (`FileProvider` native bridge).
 
 ---
 
@@ -156,7 +156,7 @@ Perubahan bahasa langsung diterapkan ke seluruh navigasi, Beranda, hitung mundur
 | --- | --- |
 | Nama Aplikasi | **NASHIRA** (`Your Tahlil Companion`) |
 | Application ID | `id.nashira.tahlil.fsw` |
-| Versi Saat Ini | `0.0.7-beta` |
+| Versi Saat Ini | `0.0.8-beta` |
 | Pemilik | `itsmefsw` ([Profil Portofolio](https://itsmefsw-portfolio.ai.studio/)) |
 | Repositori | https://github.com/itsmeferry/nashira.tahlil |
 
@@ -194,8 +194,8 @@ npm run build     # Membangun bundel produksi PWA ke folder dist/
 Alur `.github/workflows/release-apk.yml` memvalidasi kode, membungkus hasil build `dist/` dengan Capacitor Android (`id.nashira.tahlil.fsw`), lalu mengunggah berkas `.apk` secara otomatis setiap kali tag versi dikirim:
 
 ```bash
-git tag v0.0.7-beta
-git push origin v0.0.7-beta
+git tag v0.0.8-beta
+git push origin v0.0.8-beta
 ```
 
 Setelah rilis tersedia di GitHub Releases, pengguna dapat memeriksa, mengunduh dengan bilah progres nyata (`0–100%`), dan memasang pembaruan langsung melalui **Settings → Tentang NASHIRA** atau popup otomatis di Beranda.

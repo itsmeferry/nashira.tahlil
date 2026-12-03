@@ -23,6 +23,7 @@ import {
   type ThemeMode,
   type ThemePaletteId,
 } from '../../../shared/domain/models';
+import { Android17ProgressBar } from '../../components/Android17Controls';
 import { PWAInstallCard } from '../../components/PWAInstallBanner';
 import { PrayerReminderPanel } from '../../components/PrayerReminderPanel';
 import { RegionPickerModal } from '../../components/RegionPickerModal';
@@ -730,18 +731,10 @@ export function LainnyaView({
                       </span>
                       <span>{downloadProgress.percent}%</span>
                     </div>
-                    <div
-                      className="h-2.5 w-full rounded-full overflow-hidden"
-                      style={{ backgroundColor: 'var(--nashira-surface-high)' }}
-                    >
-                      <div
-                        className="h-full rounded-full transition-all duration-150"
-                        style={{
-                          width: `${downloadProgress.percent}%`,
-                          backgroundColor: 'var(--nashira-primary)',
-                        }}
-                      />
-                    </div>
+                    <Android17ProgressBar
+                      percent={downloadProgress.percent}
+                      height="lg"
+                    />
                     <div className="flex items-center justify-between text-[11px] tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
                       <span>
                         {formatBytesMb(downloadProgress.downloadedBytes)} /{' '}

@@ -20,6 +20,7 @@ import {
   getOnboardingLocaleStrings,
   type AppLanguageCode,
 } from '../data/languages';
+import { Android17ProgressBar } from './Android17Controls';
 
 export type IntroStage = 0 | 1 | 2 | 3; // 0 = SCR-001 Splash, 1..3 = SCR-002..004 Onboarding
 
@@ -221,14 +222,15 @@ export function SplashAndOnboardingModal({
             </p>
 
             {autoActive && (
-              <div className="w-48 space-y-1.5 pt-1">
-                <div className="h-1.5 w-full rounded-full bg-white/20 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-emerald-300 animate-pulse"
-                    style={{ width: '100%' }}
-                  />
-                </div>
-                <p className="text-[11px] text-emerald-100/75">
+              <div className="w-52 space-y-2 pt-1">
+                <Android17ProgressBar
+                  indeterminate
+                  height="md"
+                  trackBg="rgba(255,255,255,0.22)"
+                  fillBg="#6EE7B7"
+                  showEndDot={false}
+                />
+                <p className="text-[11px] text-emerald-100/80">
                   {copy.splashLoading}
                 </p>
               </div>

@@ -320,23 +320,68 @@ export async function downloadApkWithProgress(
   return { blob, objectUrl, filename };
 }
 
+export interface NativeAndroidApkProgressDetail {
+  phase: 'downloading' | 'ready' | 'error';
+  percent?: number;
+  downloadedBytes?: number;
+  totalBytes?: number;
+  speedBps?: number;
+  filename?: string;
+  errorMessage?: string;
+}
+
+interface NashiraAndroidUpdaterBridge {
+  downloadAndInstallApk?: (url: string, filename: string) => void;
+  installLastDownloadedApk?: () => void;
+  installApk?: (url: string, filename: string) => void;
+}
+
+function getAndroidUpdaterBridge(): NashiraAndroidUpdaterBridge | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    NashiraAndroidUpdater?: NashiraAndroidUpdaterBridge;
+    AndroidBridge?: NashiraAndroidUpdaterBridge;
+  };
+  return win.NashiraAndroidUpdater ?? win.AndroidBridge ?? null;
+}
+
+export function hasNativeAndroidApkUpdater(): boolean {
+  const bridge = getAndroidUpdaterBridge();
+  return typeof bridge?.downloadAndInstallApk === 'function';
+}
+
+export function startNativeAndroidApkUpdate(downloadUrl: string, filename: string): boolean {
+  const bridge = getAndroidUpdaterBridge();
+  if (bridge?.downloadAndInstallApk) {
+    try {
+      bridge.downloadAndInstallApk(downloadUrl, filename);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 export function triggerApkInstall(
   objectUrlOrDirectUrl: string,
   filename: string
 ): 'native-bridge' | 'browser-download' {
-  if (typeof window !== 'undefined') {
-    const win = window as unknown as {
-      NashiraAndroidUpdater?: { installApk?: (url: string, name: string) => void };
-      AndroidBridge?: { installApk?: (url: string, name: string) => void };
-    };
-    const bridge = win.NashiraAndroidUpdater ?? win.AndroidBridge;
-    if (bridge?.installApk) {
-      try {
-        bridge.installApk(objectUrlOrDirectUrl, filename);
-        return 'native-bridge';
-      } catch {
-        // Fallback to browser APK download below
-      }
+  const bridge = getAndroidUpdaterBridge();
+  if (bridge?.installLastDownloadedApk) {
+    try {
+      bridge.installLastDownloadedApk();
+      return 'native-bridge';
+    } catch {
+      // Fall through
+    }
+  }
+  if (bridge?.installApk) {
+    try {
+      bridge.installApk(objectUrlOrDirectUrl, filename);
+      return 'native-bridge';
+    } catch {
+      // Fallback to browser APK download below
     }
   }
 

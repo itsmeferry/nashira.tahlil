@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   BellOff,
   Bookmark,
@@ -65,6 +65,7 @@ interface NotificationCenterModalProps {
   language: AppLanguageCode;
   items: NotificationFeedItem[];
   readIds: string[];
+  onDismissNotification: (item: NotificationFeedItem) => void;
   onClearAll: () => void;
   onOpenNotificationSettings: () => void;
   onSelectNotification: (item: NotificationFeedItem) => void;
@@ -179,12 +180,299 @@ export function buildNotificationFeed(params: {
   return list;
 }
 
+function SwipeableNotificationCard({
+  item,
+  unread,
+  isRichPrayer,
+  isExpanded,
+  defaultExpanded,
+  Icon,
+  onToggleExpand,
+  onSelect,
+  onDismiss,
+}: {
+  item: NotificationFeedItem;
+  unread: boolean;
+  isRichPrayer: boolean;
+  isExpanded: boolean;
+  defaultExpanded: boolean;
+  Icon: typeof Clock;
+  onToggleExpand: () => void;
+  onSelect: () => void;
+  onDismiss: () => void;
+}) {
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [removingDir, setRemovingDir] = useState<-1 | 1 | null>(null);
+
+  const startRef = useRef<{ x: number; y: number; pointerId: number; locked: 'h' | 'v' | null } | null>(null);
+  const wasSwipedRef = useRef(false);
+
+  const triggerDismiss = (dir: -1 | 1) => {
+    setRemovingDir(dir);
+    setDragging(false);
+    window.setTimeout(() => {
+      onDismiss();
+    }, 180);
+  };
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    startRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      pointerId: e.pointerId,
+      locked: null,
+    };
+    wasSwipedRef.current = false;
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const start = startRef.current;
+    if (!start || removingDir !== null) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+
+    if (start.locked === null) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+        start.locked = 'h';
+        setDragging(true);
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore pointer capture restriction
+        }
+      } else {
+        start.locked = 'v';
+        return;
+      }
+    }
+
+    if (start.locked === 'h') {
+      if (Math.abs(dx) > 12) wasSwipedRef.current = true;
+      setDragX(dx);
+    }
+  };
+
+  const finishSwipe = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const start = startRef.current;
+    startRef.current = null;
+    if (!start || removingDir !== null) return;
+    if (start.locked === 'h') {
+      try {
+        if (e.currentTarget.hasPointerCapture(start.pointerId)) {
+          e.currentTarget.releasePointerCapture(start.pointerId);
+        }
+      } catch {
+        // Ignore capture release errors
+      }
+      if (Math.abs(dragX) >= 84) {
+        triggerDismiss(dragX >= 0 ? 1 : -1);
+        return;
+      }
+    }
+    setDragging(false);
+    setDragX(0);
+  };
+
+  const translateOffset = removingDir !== null ? removingDir * 360 : dragX;
+  const opacity = removingDir !== null ? 0 : Math.max(0.25, 1 - Math.abs(dragX) / 220);
+
+  return (
+    <div className="relative rounded-3xl overflow-hidden">
+      {/* Revealed Swipe-to-Delete Backdrop */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 rounded-3xl px-5 flex items-center justify-between text-xs font-bold"
+        style={{
+          backgroundColor: 'color-mix(in srgb, #DC2626 22%, var(--nashira-surface-container))',
+          color: '#EF4444',
+        }}
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <Trash2 className="w-4 h-4" />
+          <span>Hapus notifikasi</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span>Hapus notifikasi</span>
+          <Trash2 className="w-4 h-4" />
+        </span>
+      </div>
+
+      {/* Sliding Foreground Notification Card */}
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishSwipe}
+        onPointerCancel={finishSwipe}
+        style={{
+          touchAction: 'pan-y',
+          transform: `translateX(${translateOffset}px)`,
+          opacity,
+          transition: dragging
+            ? 'none'
+            : 'transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 180ms ease',
+          backgroundColor: unread
+            ? 'var(--nashira-surface)'
+            : 'var(--nashira-surface-container-low)',
+          borderColor: unread ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+          boxShadow: unread ? 'var(--nashira-elevation-1)' : 'none',
+        }}
+        className="relative z-10 rounded-3xl border overflow-hidden select-none"
+      >
+        {/* Top Notification App Chrome Row */}
+        <div className="px-4 pt-3.5 pb-1.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <img
+              src="/nashira-icon-transparent.png"
+              alt="NASHIRA"
+              className="w-5 h-5 object-contain shrink-0"
+            />
+            <span className="text-[11px] font-bold tracking-tight">NASHIRA</span>
+            <span className="text-[11px] opacity-60">•</span>
+            <span
+              className="text-[11px] font-medium truncate"
+              style={{ color: 'var(--nashira-primary)' }}
+            >
+              {item.meta}
+            </span>
+            <span className="text-[11px] opacity-50 shrink-0 tabular-nums">
+              · {item.timestampLabel}
+            </span>
+            {unread && (
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: 'var(--nashira-primary)' }}
+              />
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={onToggleExpand}
+              aria-label={isExpanded ? 'Ciutkan notifikasi' : 'Bentangkan notifikasi'}
+              className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap shrink-0"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                color: 'var(--nashira-text-muted)',
+              }}
+            >
+              {isExpanded ? (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
+            </button>
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => triggerDismiss(1)}
+              aria-label={`Hapus notifikasi ${item.title}`}
+              title="Hapus notifikasi ini"
+              className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap shrink-0"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                color: 'var(--nashira-text-muted)',
+              }}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Clickable Notification Body */}
+        <button
+          type="button"
+          onClick={() => {
+            if (wasSwipedRef.current) {
+              wasSwipedRef.current = false;
+              return;
+            }
+            onSelect();
+          }}
+          className="w-full px-4 pb-4 pt-1 text-left cursor-pointer space-y-2.5 nashira-tap"
+        >
+          <div className="flex items-start gap-3">
+            {!isRichPrayer && (
+              <div
+                className="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 mt-0.5"
+                style={{
+                  backgroundColor:
+                    item.category === 'update' || unread
+                      ? 'var(--nashira-primary-container)'
+                      : 'var(--nashira-surface-container)',
+                  color:
+                    item.category === 'update' || unread
+                      ? 'var(--nashira-on-primary-container)'
+                      : 'var(--nashira-text-muted)',
+                }}
+              >
+                <Icon className="w-4 h-4" />
+              </div>
+            )}
+
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="font-bold text-sm leading-snug">{item.title}</div>
+              {isExpanded && (
+                <p
+                  className="text-xs leading-relaxed"
+                  style={{ color: 'var(--nashira-text-muted)' }}
+                >
+                  {item.subtitle}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Rich Big-Picture Atmospheric Mosque Scene for Real-Time Prayer */}
+          {isRichPrayer && isExpanded && item.sceneUrl && (
+            <div
+              className="relative rounded-2xl overflow-hidden border"
+              style={{ borderColor: 'var(--nashira-outline)' }}
+            >
+              <img
+                src={item.sceneUrl}
+                alt={item.skyBadge ?? 'Suasana Sholat'}
+                className="w-full h-32 sm:h-36 object-cover block"
+              />
+              <div
+                className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  color: 'var(--nashira-text)',
+                }}
+              >
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+                  <span>{item.skyBadge}</span>
+                </span>
+                {item.nextPrayerChip && (
+                  <span
+                    className="tabular-nums font-medium truncate"
+                    style={{ color: 'var(--nashira-text-muted)' }}
+                  >
+                    {item.nextPrayerChip}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function NotificationCenterModal({
   open,
   onClose,
   language,
   items,
   readIds,
+  onDismissNotification,
   onClearAll,
   onOpenNotificationSettings,
   onSelectNotification,
@@ -280,6 +568,11 @@ export function NotificationCenterModal({
 
         {/* Notification Stack */}
         <div className="p-4 space-y-3 overflow-y-auto flex-1">
+          {items.length > 0 && (
+            <p className="text-[11px] text-center opacity-70" style={{ color: 'var(--nashira-text-muted)' }}>
+              Geser kartu ke kiri atau kanan untuk menghapus satu per satu
+            </p>
+          )}
           {items.length === 0 ? (
             <div
               className="rounded-3xl border px-6 py-10 text-center space-y-3"
@@ -312,135 +605,18 @@ export function NotificationCenterModal({
                 collapsedMap[item.id] !== undefined ? !collapsedMap[item.id] : defaultExpanded;
 
               return (
-                <div
+                <SwipeableNotificationCard
                   key={item.id}
-                  className="rounded-3xl border overflow-hidden transition-colors"
-                  style={{
-                    backgroundColor: unread
-                      ? 'var(--nashira-surface)'
-                      : 'var(--nashira-surface-container-low)',
-                    borderColor: unread ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                    boxShadow: unread ? 'var(--nashira-elevation-1)' : 'none',
-                  }}
-                >
-                  {/* Top Notification App Chrome Row */}
-                  <div className="px-4 pt-3.5 pb-1.5 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <img
-                        src="/nashira-icon-transparent.png"
-                        alt="NASHIRA"
-                        className="w-5 h-5 object-contain shrink-0"
-                      />
-                      <span className="text-[11px] font-bold tracking-tight">NASHIRA</span>
-                      <span className="text-[11px] opacity-60">•</span>
-                      <span
-                        className="text-[11px] font-medium truncate"
-                        style={{ color: 'var(--nashira-primary)' }}
-                      >
-                        {item.meta}
-                      </span>
-                      <span className="text-[11px] opacity-50 shrink-0 tabular-nums">
-                        · {item.timestampLabel}
-                      </span>
-                      {unread && (
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: 'var(--nashira-primary)' }}
-                        />
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleExpand(item.id, defaultExpanded)}
-                      aria-label={isExpanded ? 'Ciutkan notifikasi' : 'Bentangkan notifikasi'}
-                      className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap shrink-0"
-                      style={{
-                        backgroundColor: 'var(--nashira-surface-container)',
-                        color: 'var(--nashira-text-muted)',
-                      }}
-                    >
-                      {isExpanded ? (
-                        <ChevronUp className="w-3.5 h-3.5" />
-                      ) : (
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Clickable Notification Body */}
-                  <button
-                    type="button"
-                    onClick={() => onSelectNotification(item)}
-                    className="w-full px-4 pb-4 pt-1 text-left cursor-pointer space-y-2.5 nashira-tap"
-                  >
-                    <div className="flex items-start gap-3">
-                      {!isRichPrayer && (
-                        <div
-                          className="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 mt-0.5"
-                          style={{
-                            backgroundColor:
-                              item.category === 'update' || unread
-                                ? 'var(--nashira-primary-container)'
-                                : 'var(--nashira-surface-container)',
-                            color:
-                              item.category === 'update' || unread
-                                ? 'var(--nashira-on-primary-container)'
-                                : 'var(--nashira-text-muted)',
-                          }}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-                      )}
-
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="font-bold text-sm leading-snug">{item.title}</div>
-                        {isExpanded && (
-                          <p
-                            className="text-xs leading-relaxed"
-                            style={{ color: 'var(--nashira-text-muted)' }}
-                          >
-                            {item.subtitle}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Rich Big-Picture Atmospheric Mosque Scene for Real-Time Prayer */}
-                    {isRichPrayer && isExpanded && item.sceneUrl && (
-                      <div
-                        className="relative rounded-2xl overflow-hidden border"
-                        style={{ borderColor: 'var(--nashira-outline)' }}
-                      >
-                        <img
-                          src={item.sceneUrl}
-                          alt={item.skyBadge ?? 'Suasana Sholat'}
-                          className="w-full h-32 sm:h-36 object-cover block"
-                        />
-                        <div
-                          className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
-                          style={{
-                            backgroundColor: 'var(--nashira-surface-container)',
-                            color: 'var(--nashira-text)',
-                          }}
-                        >
-                          <span className="inline-flex items-center gap-1.5 font-semibold">
-                            <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
-                            <span>{item.skyBadge}</span>
-                          </span>
-                          {item.nextPrayerChip && (
-                            <span
-                              className="tabular-nums font-medium truncate"
-                              style={{ color: 'var(--nashira-text-muted)' }}
-                            >
-                              {item.nextPrayerChip}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </button>
-                </div>
+                  item={item}
+                  unread={unread}
+                  isRichPrayer={isRichPrayer}
+                  isExpanded={isExpanded}
+                  defaultExpanded={defaultExpanded}
+                  Icon={Icon}
+                  onToggleExpand={() => toggleExpand(item.id, defaultExpanded)}
+                  onSelect={() => onSelectNotification(item)}
+                  onDismiss={() => onDismissNotification(item)}
+                />
               );
             })
           )}

@@ -90,6 +90,7 @@ export function getPrayerAtmosphere(prayerKey: PrayerKey): PrayerAtmosphereInfo 
 
 let activeAdzanAudio: HTMLAudioElement | null = null;
 let activeAdzanStopTimer: number | null = null;
+let activeAdzanSessionId = 0;
 
 export function getNotificationPermissionState(): BrowserNotificationPermission {
   if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -118,12 +119,15 @@ export async function requestPrayerNotificationPermission(): Promise<BrowserNoti
 }
 
 export function stopAdzanAudioPreview(): void {
+  activeAdzanSessionId += 1;
   if (activeAdzanStopTimer !== null && typeof window !== 'undefined') {
     window.clearTimeout(activeAdzanStopTimer);
     activeAdzanStopTimer = null;
   }
   if (activeAdzanAudio) {
     try {
+      activeAdzanAudio.onended = null;
+      activeAdzanAudio.onerror = null;
       activeAdzanAudio.pause();
       activeAdzanAudio.currentTime = 0;
       activeAdzanAudio.removeAttribute('src');
@@ -176,38 +180,81 @@ export async function playAdzanSound(
   options?: { maxPreviewMs?: number; onEnded?: () => void }
 ): Promise<'mp3' | 'synthesized'> {
   stopAdzanAudioPreview();
+  const sessionId = activeAdzanSessionId;
   const meta = ADZAN_TONE_OPTIONS.find((item) => item.id === tone) ?? ADZAN_TONE_OPTIONS[0];
+  const candidateUrls = [meta.audioUrl, ...(meta.fallbackAudioUrls ?? [])];
   const online = typeof navigator === 'undefined' ? true : navigator.onLine;
 
   if (online && typeof Audio !== 'undefined') {
-    try {
-      const audio = new Audio(meta.audioUrl);
-      audio.crossOrigin = 'anonymous';
-      activeAdzanAudio = audio;
-      audio.onended = () => {
-        stopAdzanAudioPreview();
-        options?.onEnded?.();
-      };
-      audio.onerror = () => {
-        stopAdzanAudioPreview();
-        playAdzanHarmonicMotif(tone);
-        window.setTimeout(() => options?.onEnded?.(), 1700);
-      };
-      await audio.play();
-      if (options?.maxPreviewMs) {
-        activeAdzanStopTimer = window.setTimeout(() => {
-          stopAdzanAudioPreview();
-          options.onEnded?.();
-        }, options.maxPreviewMs);
+    for (const url of candidateUrls) {
+      if (activeAdzanSessionId !== sessionId) {
+        return 'mp3';
       }
-      return 'mp3';
-    } catch {
-      stopAdzanAudioPreview();
+      try {
+        const audio = new Audio(url);
+        audio.preload = 'auto';
+        activeAdzanAudio = audio;
+
+        const started = await new Promise<boolean>((resolve) => {
+          let settled = false;
+          audio.onended = () => {
+            if (activeAdzanSessionId !== sessionId) return;
+            stopAdzanAudioPreview();
+            options?.onEnded?.();
+          };
+          audio.onerror = () => {
+            if (!settled) {
+              settled = true;
+              resolve(false);
+            } else if (activeAdzanSessionId === sessionId) {
+              stopAdzanAudioPreview();
+              options?.onEnded?.();
+            }
+          };
+          const p = audio.play();
+          if (p) {
+            p.then(() => {
+              if (!settled) {
+                settled = true;
+                resolve(true);
+              }
+            }).catch(() => {
+              if (!settled) {
+                settled = true;
+                resolve(false);
+              }
+            });
+          } else {
+            settled = true;
+            resolve(true);
+          }
+        });
+
+        if (started && activeAdzanSessionId === sessionId) {
+          if (options?.maxPreviewMs) {
+            activeAdzanStopTimer = window.setTimeout(() => {
+              if (activeAdzanSessionId !== sessionId) return;
+              stopAdzanAudioPreview();
+              options.onEnded?.();
+            }, options.maxPreviewMs);
+          }
+          return 'mp3';
+        }
+      } catch {
+        // Try next mirror URL
+      }
     }
   }
 
+  if (activeAdzanSessionId !== sessionId) {
+    return 'synthesized';
+  }
   playAdzanHarmonicMotif(tone);
-  window.setTimeout(() => options?.onEnded?.(), 1750);
+  activeAdzanStopTimer = window.setTimeout(() => {
+    if (activeAdzanSessionId === sessionId) {
+      options?.onEnded?.();
+    }
+  }, 1750);
   return 'synthesized';
 }
 

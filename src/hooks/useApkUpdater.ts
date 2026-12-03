@@ -3,10 +3,13 @@ import { NASHIRA_VERSION } from '../../shared/domain/models';
 import {
   checkForLatestApkRelease,
   downloadApkWithProgress,
+  hasNativeAndroidApkUpdater,
   loadCachedApkCheck,
+  startNativeAndroidApkUpdate,
   triggerApkInstall,
   type ApkCheckResult,
   type ApkDownloadProgress,
+  type NativeAndroidApkProgressDetail,
 } from '../services/apkUpdateService';
 import { dispatchPrayerNotification } from '../services/prayerNotificationService';
 
@@ -35,6 +38,31 @@ export function useApkUpdater() {
   const abortRef = useRef<AbortController | null>(null);
   const autoCheckedRef = useRef(false);
 
+  // Listen to native Android APK downloader & FileProvider installer events
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onNativeProgress = (ev: Event) => {
+      const detail = (ev as CustomEvent<NativeAndroidApkProgressDetail>).detail;
+      if (!detail) return;
+      setDownloadProgress((prev) => ({
+        phase: detail.phase,
+        percent: detail.percent ?? (detail.phase === 'ready' ? 100 : prev.percent),
+        downloadedBytes: detail.downloadedBytes ?? prev.downloadedBytes,
+        totalBytes: detail.totalBytes ?? prev.totalBytes,
+        speedBps: detail.speedBps ?? 0,
+        installMode: 'native-bridge',
+        downloadedObjectUrl:
+          checkResult.release?.apkDownloadUrl ?? prev.downloadedObjectUrl,
+        filename: detail.filename ?? prev.filename,
+        errorMessage: detail.errorMessage,
+      }));
+    };
+    window.addEventListener('nashira-native-apk-progress', onNativeProgress);
+    return () => {
+      window.removeEventListener('nashira-native-apk-progress', onNativeProgress);
+    };
+  }, [checkResult.release?.apkDownloadUrl]);
+
   const runCheck = useCallback(async (opts?: { isAuto?: boolean }) => {
     setChecking(true);
     const res = await checkForLatestApkRelease(NASHIRA_VERSION);
@@ -56,7 +84,7 @@ export function useApkUpdater() {
       if (opts?.isAuto) {
         void dispatchPrayerNotification({
           title: `Pembaruan NASHIRA v${res.release.version} Tersedia`,
-          body: 'Ketuk untuk mengunduh dan memasang APK versi terbaru.',
+          body: 'Ketuk untuk mengunduh dan memasang APK versi terbaru langsung di aplikasi.',
           tag: `apk-update-${res.release.tagName}`,
           prayerKey: 'apk-update',
           sound: false,
@@ -102,6 +130,19 @@ export function useApkUpdater() {
       filename: release.apkName,
     });
 
+    // 1. Inside Android APK: use native Capacitor bridge + FileProvider installer (no CORS, zero external browser hop)
+    if (
+      hasNativeAndroidApkUpdater() &&
+      startNativeAndroidApkUpdate(release.apkDownloadUrl, release.apkName)
+    ) {
+      setDownloadProgress((prev) => ({
+        ...prev,
+        installMode: 'native-bridge',
+      }));
+      return;
+    }
+
+    // 2. Web / PWA: try streaming progress; if GitHub CDN blocks CORS fetch, start direct HTTPS download cleanly
     try {
       const { objectUrl, filename } = await downloadApkWithProgress(
         release.apkDownloadUrl,
@@ -131,6 +172,23 @@ export function useApkUpdater() {
         });
         return;
       }
+
+      // GitHub release-assets CDN omits Access-Control-Allow-Origin -> fall back seamlessly to direct HTTPS APK download
+      const fallbackMode = triggerApkInstall(release.apkDownloadUrl, release.apkName);
+      if (err instanceof TypeError || /cors|failed to fetch|network/i.test(err instanceof Error ? err.message : '')) {
+        setDownloadProgress({
+          phase: 'ready',
+          percent: 100,
+          downloadedBytes: release.apkSizeBytes,
+          totalBytes: release.apkSizeBytes,
+          speedBps: 0,
+          installMode: fallbackMode,
+          downloadedObjectUrl: release.apkDownloadUrl,
+          filename: release.apkName,
+        });
+        return;
+      }
+
       setDownloadProgress({
         phase: 'error',
         percent: 0,
@@ -140,7 +198,7 @@ export function useApkUpdater() {
         errorMessage:
           err instanceof Error
             ? err.message
-            : 'Unduhan langsung terhambat CORS atau jaringan. Anda dapat mengunduh APK langsung melalui tautan rilis GitHub.',
+            : 'Unduhan langsung terganggu. Gunakan tombol unduh langsung di bawah.',
       });
     }
   }, [checkResult.release]);

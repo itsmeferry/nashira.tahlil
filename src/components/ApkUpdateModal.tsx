@@ -7,6 +7,7 @@ import {
   type ApkCheckResult,
   type ApkDownloadProgress,
 } from '../services/apkUpdateService';
+import { Android17ProgressBar } from './Android17Controls';
 
 interface ApkUpdateModalProps {
   open: boolean;
@@ -114,7 +115,7 @@ export function ApkUpdateModal({
                 </p>
               </div>
 
-              {/* Real Progress Bar */}
+              {/* Android 17 Progress Bar */}
               {(downloadProgress.phase === 'downloading' || downloadProgress.phase === 'ready') && (
                 <div
                   className="rounded-2xl border p-4 space-y-2.5"
@@ -133,18 +134,11 @@ export function ApkUpdateModal({
                     <span>{downloadProgress.percent}%</span>
                   </div>
 
-                  <div
-                    className="h-2.5 w-full rounded-full overflow-hidden"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.35)' }}
-                  >
-                    <div
-                      className="h-full rounded-full transition-all duration-150"
-                      style={{
-                        width: `${downloadProgress.percent}%`,
-                        backgroundColor: 'var(--nashira-primary)',
-                      }}
-                    />
-                  </div>
+                  <Android17ProgressBar
+                    percent={downloadProgress.percent}
+                    height="lg"
+                    trackBg="rgba(255,255,255,0.35)"
+                  />
 
                   <div className="flex items-center justify-between text-[11px] tabular-nums opacity-90">
                     <span>

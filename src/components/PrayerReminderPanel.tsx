@@ -314,35 +314,56 @@ export function PrayerReminderPanel({
 
           {/* Adzan Tone Choices */}
           {settings.adzanEnabled && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {ADZAN_TONE_OPTIONS.map((tone) => {
-                const selected = settings.adzanTone === tone.id;
-                return (
-                  <button
-                    key={tone.id}
-                    type="button"
-                    onClick={() => {
-                      onUpdateSettings({ ...settings, adzanTone: tone.id });
-                      onToggleAdzanPreview(tone.id);
-                    }}
-                    className="rounded-2xl border px-3 py-2.5 text-left cursor-pointer transition-colors"
-                    style={{
-                      backgroundColor: selected
-                        ? 'var(--nashira-primary-container)'
-                        : 'var(--nashira-surface-container)',
-                      borderColor: selected
-                        ? 'var(--nashira-primary)'
-                        : 'var(--nashira-outline)',
-                      color: selected
-                        ? 'var(--nashira-on-primary-container)'
-                        : 'var(--nashira-text)',
-                    }}
-                  >
-                    <div className="text-xs font-bold truncate">{tone.label}</div>
-                    <div className="text-[10px] opacity-80 truncate">{tone.muadzin}</div>
-                  </button>
-                );
-              })}
+            <div className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {ADZAN_TONE_OPTIONS.map((tone) => {
+                  const selected = settings.adzanTone === tone.id;
+                  return (
+                    <button
+                      key={tone.id}
+                      type="button"
+                      onClick={() => {
+                        onUpdateSettings({ ...settings, adzanTone: tone.id });
+                        onToggleAdzanPreview(tone.id);
+                      }}
+                      className="rounded-2xl border px-3 py-2.5 text-left cursor-pointer transition-colors nashira-tap"
+                      style={{
+                        backgroundColor: selected
+                          ? 'var(--nashira-primary-container)'
+                          : 'var(--nashira-surface-container)',
+                        borderColor: selected
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-outline)',
+                        color: selected
+                          ? 'var(--nashira-on-primary-container)'
+                          : 'var(--nashira-text)',
+                      }}
+                    >
+                      <div className="text-xs font-bold truncate">{tone.label}</div>
+                      <div className="text-[10px] opacity-80 truncate">{tone.muadzin}</div>
+                    </button>
+                  );
+                })}
+              </div>
+              {adzanPreviewing && (
+                <div
+                  className="text-[11px] font-semibold px-3 py-1.5 rounded-full inline-flex items-center gap-2"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary-container)',
+                    color: 'var(--nashira-on-primary-container)',
+                  }}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full animate-pulse"
+                    style={{ backgroundColor: 'var(--nashira-primary)' }}
+                  />
+                  <span>
+                    Memutar{' '}
+                    {ADZAN_TONE_OPTIONS.find((t) => t.id === settings.adzanTone)?.label ?? 'Adzan'} (
+                    {ADZAN_TONE_OPTIONS.find((t) => t.id === settings.adzanTone)?.muadzin})
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>
