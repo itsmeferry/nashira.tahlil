@@ -1,6 +1,6 @@
 # NASHIRA v2.0 — Phase 02B Technical Foundation Audit
 
-**Status:** SOURCE_AUDIT_IN_PROGRESS — OWNER_REVIEW_REQUIRED  
+**Status:** SOURCE_AUDIT_DRAFT_READY — OWNER_REVIEW_REQUIRED  
 **Repository:** `itsmeferry/nashira.tahlil`  
 **Audit branch:** `feature/phase-02b-technical-foundation-audit`  
 **Audit base:** Phase 02A completed feature branch  
@@ -152,5 +152,5 @@ These are audit/design deliverables, not implementation authorization.
 
 **Phase 02A:** COMPLETE — Owner approved 2026-12-03.
 
-**Phase 02B:** SOURCE_AUDIT_IN_PROGRESS — initial repository/source findings recorded. The next deliverable is a complete traceability and migration specification. No application code, Kotlin/Compose project, backend, authentication, cloud database, production migration or merge to `main` is authorized by this document.
+**Phase 02B:** SOURCE_AUDIT_DRAFT_READY — initial source findings, traceability matrix and platform migration blueprint are documented in `docs/PHASE_02B_TRACEABILITY_AND_PLATFORM_MIGRATION.md`. Owner review is required before finalizing PRD v2.0, Architecture v2.0, ADR register and Roadmap v2.0. No application code, Kotlin/Compose project, backend, authentication, cloud database, production migration or merge to `main` is authorized by this document.
 
