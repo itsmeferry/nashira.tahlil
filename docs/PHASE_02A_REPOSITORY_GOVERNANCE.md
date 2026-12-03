@@ -1,6 +1,6 @@
 # NASHIRA v2.0 — Phase 02A Repository & Build Governance
 
-**Status:** IMPLEMENTATION_VALIDATED — POST_SYNC_VALIDATION_PENDING  
+**Status:** IMPLEMENTATION_VALIDATED — OWNER_SIGN_OFF_PENDING  
 **Repository:** `itsmeferry/nashira.tahlil`  
 **Default branch:** `main`  
 **Working branch:** `feature/phase-02a-repository-governance`  
@@ -132,7 +132,7 @@ The only main-side change since the recorded merge base was a zero-byte `package
 
 Post-synchronization compare result: feature branch is 15 commits ahead and 0 commits behind `main`; compare status is `ahead`. The merge base is now the current `main` HEAD. The feature branch remains separate; no PR was merged and `main` was not modified.
 
-The npm quality workflow file received a comment-only governance annotation to cause a fresh push-triggered run while preserving the approved trigger behavior. Post-sync workflow runs must complete successfully before final closure.
+The npm quality workflow file received a comment-only governance annotation to cause fresh push-triggered runs while preserving the approved trigger behavior. Post-synchronization validation completed successfully on commit `e6712e36d0659392192ee3081aa8b8fd0bc6dbd5`: NASHIRA npm Quality Checks run #3 and NASHIRA Secret Scan run #6 both completed with conclusion `success`. The subsequent commit `75b90669c09bd9ecf59e34d5107e35294e56bd46` changed only this governance document; no application or workflow code changed after those successful checks.
 
 No merge to `main` was performed as part of this synchronization.
 
@@ -151,9 +151,9 @@ No merge to `main` was performed as part of this synchronization.
 - [x] Make npm quality checks unconditional for PRs targeting `main`.
 - [x] Verify both required workflow runs succeed on feature HEAD `532309a`.
 - [x] Reconcile feature branch with the latest `main` and resolve the empty/populated `package-lock.json` add/add conflict while retaining the populated lockfile.
-- [ ] Re-run both required workflows after branch synchronization and confirm success.
+- [x] Re-run both required workflows after branch synchronization and confirm success (npm Quality Checks #3 and Secret Scan #6, both successful on `e6712e3`).
 - [ ] Owner final sign-off before Phase 02B work is authorized.
 
-**Current disposition:** Repository governance configuration is implemented. The feature branch is now synchronized with `main` and is 15 commits ahead / 0 behind. Phase 02A remains **open pending post-synchronization CI success and explicit Owner sign-off**.
+**Current disposition:** Repository governance configuration is implemented. The feature branch is now synchronized with `main` and is 15 commits ahead / 0 behind. Phase 02A remains **open only pending explicit Owner sign-off**; both required post-synchronization workflows passed.
 
 No application feature implementation, production backend, billing configuration, production data migration, or merge to `main` is authorized by this document.
