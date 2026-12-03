@@ -40,7 +40,7 @@ The notices do not rewrite or remove the historical contents. A complete line-by
 ## 4. Decision integrity checks
 
 - Approved decisions remain scoped to the exact decision text and do not grant implementation authority.
-- C1 is Owner-approved (Option A): candidate initial Owner must explicitly accept the nomination before assignment becomes effective and activation can proceed. C2 is Owner-approved (Option B): Owner, Admin and Moderator may invite members. C3 is now Owner-approved (Option A): ordinary member invitations expire after 7 calendar days if not accepted; this does not set the initial Owner nomination acceptance deadline. C4 is now Owner-approved (Option A): normal Owner transfer requires explicit consent from both the current Owner and nominated successor; if either declines, the transfer is cancelled. C5 is now Owner-approved (Option A): inactive or inaccessible Owner recovery requires Platform Super Admin review, with no automatic takeover and an auditable decision. C6–C7 remain proposals.
+- C1 is Owner-approved (Option A): candidate initial Owner must explicitly accept the nomination before assignment becomes effective and activation can proceed. C2 is Owner-approved (Option B): Owner, Admin and Moderator may invite members. C3 is now Owner-approved (Option A): ordinary member invitations expire after 7 calendar days if not accepted; this does not set the initial Owner nomination acceptance deadline. C4 is now Owner-approved (Option A): normal Owner transfer requires explicit consent from both the current Owner and nominated successor; if either declines, the transfer is cancelled. C5 is now Owner-approved (Option A): inactive or inaccessible Owner recovery requires Platform Super Admin review, with no automatic takeover and an auditable decision. C6 is now Owner-approved (Option A): Owner may request Workspace closure with an additional explicit confirmation; the Workspace enters `Closure Pending`, and closure remains distinct from permanent deletion. C7 remains a proposal.
 - D1–D7 detailed data/privacy proposals remain unapproved, except principles separately confirmed by the high-level Hybrid ADR or UX baselines.
 - Production provider, physical schema, exact retention periods, full role matrix and detailed identity lifecycle remain open.
 - UX approval is not equivalent to final visual audit completion.
@@ -90,7 +90,11 @@ On 2026-12-04, the Owner approved Phase 02B.4-C3, Option A. Standard Community W
 
 On 2026-12-04, the Owner approved Phase 02B.4-C4, Option A. A normal Community Owner transfer requires explicit consent from both the current Owner and nominated successor. The transfer becomes effective only after both consents are recorded; if either declines, it is cancelled and the current Owner remains in role. Emergency recovery for an inactive or inaccessible Owner remains separate under C5.
 
-## 12. Owner decision update — C5\n\nOn 2026-12-04, the Owner approved Phase 02B.4-C5, Option A. Recovery for an inactive or inaccessible Community Owner requires Platform Super Admin review. No automatic takeover is permitted. The review decision and rationale must be auditable, and this authority does not grant blanket access to workspace content. Inactivity thresholds, evidence standards, notice periods and appeal procedures remain to be specified.\n\n## 13. Final status
+## 12. Owner decision update — C5
+
+On 2026-12-04, the Owner approved Phase 02B.4-C5, Option A. Recovery for an inactive or inaccessible Community Owner requires Platform Super Admin review. No automatic takeover is permitted. The review decision and rationale must be auditable, and this authority does not grant blanket access to workspace content. Inactivity thresholds, evidence standards, notice periods and appeal procedures remain to be specified.
+
+## 13. Owner decision update — C6\n\nOn 2026-12-04, the Owner approved Phase 02B.4-C6, Option A. The Community Owner may request Workspace closure with an additional explicit confirmation. The Workspace enters `Closure Pending`, subject to responsibility and data-governance checks. Closure does not imply archive, purge or permanent deletion; those policies remain separate under C7.\n\n## 14. Final status
 
 **Documentation reconciliation initial pass: COMPLETE.**  
 **Full Phase 02B documentation package: IN PROGRESS.**  
