@@ -59,7 +59,7 @@ UX-01 through UX-11 are approved at baseline level:
 - Consolidation PR: [#1](https://github.com/itsmeferry/nashira.tahlil/pull/1), Draft, targeting `feature/phase-02b-technical-foundation-audit`; do not merge without separate Owner approval.
 - Documentation branch: `docs/master-knowledge-base-consolidation`.
 - Initial documentation reconciliation audit: recorded in `docs/PHASE_02B_DOCUMENTATION_RECONCILIATION_AUDIT.md`.
-- Detailed Phase 02B API/domain contract documents: `docs/phase-02b/contracts/`; all remain design drafts pending Owner review.
+- Detailed Phase 02B API/domain contract and sync documents: `docs/phase-02b/contracts/`; all remain design drafts pending Owner review. The data ownership classification is a proposal; do not treat D1–D7 as approved.
 - No application source, test, content, workflow, deployment or backend files are authorized to change under the current documentation-only scope.
 
 ## Phase status and execution boundary
