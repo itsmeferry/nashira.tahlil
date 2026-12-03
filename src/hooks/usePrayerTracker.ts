@@ -143,9 +143,33 @@ export function usePrayerTracker() {
   const reminderSettingsRef = useRef(reminderSettings);
   reminderSettingsRef.current = reminderSettings;
 
-  // Exact-millisecond trigger timer + 10s background check so Adzan & push notification
-  // fire simultaneously at the exact second prayer time begins.
+  // Exact-millisecond chained trigger timer + 10s background check so Adzan & push notification
+  // fire simultaneously at the exact second prayer time begins (even if >1h away at mount).
   useEffect(() => {
+    let exactTimer: number | null = null;
+    let disposed = false;
+
+    const armNextExactTimer = () => {
+      if (exactTimer !== null) {
+        window.clearTimeout(exactTimer);
+        exactTimer = null;
+      }
+      if (disposed) return;
+      const nowMs = Date.now();
+      const nextItem = upcomingItemsRef.current
+        .filter((item) => item.triggerAtMs >= nowMs)
+        .sort((a, b) => a.triggerAtMs - b.triggerAtMs)[0];
+
+      if (!nextItem) return;
+      const remaining = nextItem.triggerAtMs - nowMs;
+      const waitMs = remaining > 60 * 60 * 1000 ? 55 * 60 * 1000 : Math.max(40, remaining + 60);
+      exactTimer = window.setTimeout(() => {
+        if (disposed) return;
+        runCheck();
+        armNextExactTimer();
+      }, waitMs);
+    };
+
     const runCheck = () => {
       void checkAndFireDuePrayerReminders(
         upcomingItemsRef.current,
@@ -155,25 +179,24 @@ export function usePrayerTracker() {
     };
 
     runCheck();
+    armNextExactTimer();
 
-    const nowMs = Date.now();
-    const nextItem = upcomingItems
-      .filter((item) => item.triggerAtMs >= nowMs)
-      .sort((a, b) => a.triggerAtMs - b.triggerAtMs)[0];
+    const checker = window.setInterval(() => {
+      runCheck();
+      armNextExactTimer();
+    }, 15000);
 
-    let exactTimer: number | null = null;
-    if (nextItem) {
-      const delayMs = Math.min(Math.max(50, nextItem.triggerAtMs - nowMs + 80), 60 * 60 * 1000);
-      exactTimer = window.setTimeout(runCheck, delayMs);
-    }
-
-    const checker = window.setInterval(runCheck, 10000);
-    document.addEventListener('visibilitychange', runCheck);
+    const onVisibility = () => {
+      runCheck();
+      armNextExactTimer();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
+      disposed = true;
       if (exactTimer !== null) window.clearTimeout(exactTimer);
       window.clearInterval(checker);
-      document.removeEventListener('visibilitychange', runCheck);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [upcomingItems, zoneDateStamp]);
 

@@ -2,6 +2,28 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.0.10-beta] — 2026-12-03 (Perbaikan 13 Bug Menyeluruh: Reader Jernih + Speed 0.5×–1.5×, Native Push AlarmManager, Back Gesture Android 17, Persistensi Penuh & Updater Prerelease)
+
+### Pembaca Jernih, Speed Control Real-Time & Anti-Tabrakan Scroll (`ContinuousReader.tsx`, `BacaanHub.tsx`)
+- **Teks Bacaan Jernih Tanpa Highlight Mengganggu**: Menghilangkan kotak sorotan kata (*word-by-word highlight*) yang memecah teks Arab/Latin maupun kartu *overlay* `Subtitle Aktif` yang menutupi layar pembaca, lalu menggantinya dengan bingkai kartu aktif Material You + lencana `Dibaca`/`Dijeda` serta perguliran otomatis sinkron ke kartu ayat/bagian yang sedang dibaca.
+- **Kontrol Kecepatan Bacaan (`0.5×`, `0.75×`, `1×`, `1.25×`, `1.5×`)**: Tersedia langsung pada *Floating Audio Pill* (tombol cepat kecepatan) serta menu `Aa` dan *Settings → Preferensi Bacaan & Audio*, memengaruhi laju `HTMLAudioElement.playbackRate` dan estimasi waktu sinkronisasi secara *real-time*.
+- **Pencegahan Tabrakan `Auto-Follow` vs `Auto-Scroll`**: Menjeda *auto-scroll* otomatis ketika audio sedang memimpin perguliran (`autoFollow`) agar layar pembaca halus tanpa lompatan berebut posisi.
+
+### Native Android Push Notification, AlarmManager Tepat Waktu & Audio Adzan Offline (`NashiraNotificationBridge.java`, `NashiraPrayerAlarmReceiver.java`, `prayerNotificationService.ts`, `usePrayerTracker.ts`)
+- **Push Notifikasi HP Andal & Instan**: Menambahkan *Native Android Bridge* (`NashiraNotificationBridge` + `NashiraPrayerAlarmReceiver`) dengan `AlarmManager` presisi (`canScheduleExactAlarms()` + `WakeLock`), saluran notifikasi Android terpisah per suara Adzan (`nashira_adzan_makkah`, `nashira_adzan_madinah`, `nashira_adzan_mishary`, `nashira_general`), serta permintaan izin `POST_NOTIFICATIONS` otomatis pada Android 13+.
+- **Bundle Audio Adzan Offline `/audio/adzan_*.mp3`**: Mengemas berkas MP3 asli Adzan Makkah, Madinah, dan Mishary ke bundel aplikasi sekaligus `res/raw/` Android sehingga audio Adzan tetap berbunyi meski perangkat luring.
+- **Timer Sholat Presisi >1 Jam**: Memperbaiki `exactTimer` pada `usePrayerTracker` dengan rantai penjadwalan ulang setiap 55 menit agar tidak mengalami *drift* pada OS mobile yang menidurkan timer panjang.
+
+### Navigasi Back Native Android 17 & Kelancaran UI (`MainActivity.java`, `NashiraBackBridge.java`, `App.tsx`, `Android17Controls.tsx`, `NashiraShell.tsx`)
+- **Perbaikan Total Tombol Back Langsung Keluar Apps**: Menambahkan AndroidX `OnBackPressedCallback(true)` di `MainActivity` + `android:enableOnBackInvokedCallback="false"` + hook `window.__nashiraOnNativeBack` sehingga tombol/gestur *Back* menutup modal (*Roadmap*, *Panduan iOS*, *Daftar Isi*, `Aa`, *Notification Center*, *Pengingat Sholat*, *Pemilih Wilayah*, *ApkUpdateModal*), mundur dari sub-layar/tab menuju `Beranda`, dan meminta ketukan ganda 2 detik sebelum keluar aplikasi.
+- **Perbaikan Bug Slider Tumpang-Tindih Saat Scroll**: Menambahkan `isolate z-0` pada `Android17Slider` serta menaikkan header sticky `NashiraShell` & `ContinuousReader` ke `z-30` agar slider tidak menembus bilah atas saat digulir.
+- **Transisi Android 17 Lebih Halus**: Menambahkan animasi masuk halaman `nashira-view-enter`, `overscroll-behavior-y: contain`, serta `touch-action: manipulation` untuk respons sentuh cepat tanpa penundaan *double-tap*.
+
+### Persistensi Data, APK Updater Beta, Kalender & Notification Center (`App.tsx`, `apkUpdateService.ts`, `JadwalView.tsx`, `PetugasView.tsx`, `NotificationCenterModal.tsx`)
+- **Persistensi `localStorage` & Pulihkan Cadangan Lengkap**: Menyimpan permanen daftar Petugas, Jadwal, Riwayat, Antrean Rotasi, Markah, dan Posisi Baca Terakhir, serta melengkapi *Impor JSON Cadangan* untuk memulihkan `rotationQueues`, `lastReadingPosition`, `readingIndices`, dan seluruh preferensi tema/bahasa/bacaan.
+- **Deteksi Update APK `-beta` (`apkUpdateService.ts`)**: Mengambil daftar rilis GitHub (`/releases?per_page=15`) alih-alih `/releases/latest` agar pembaruan versi `-beta` (*prerelease*) terdeteksi otomatis dan dapat langsung diunduh serta dipasang di dalam aplikasi.
+- **Kalender Jadwal Dinamis, Sinkronisasi Form & Zona Waktu Laci Notifikasi**: Kalender `JadwalView` kini otomatis membuka bulan/tahun hari ini dengan filter klik tanggal yang jelas; form Jadwal & Petugas disinkronkan saat berpindah dari `Beranda`; dan jam pada `NotificationCenterModal` diperbarui langsung sesuai zona waktu (`WIB`/`WITA`/`WIT`).
+
 ## [0.0.9-beta] — 2026-12-03 (Push Notifikasi HP Native + Izin Akses, Adzan Tepat Waktu Sinkron, Murottal Qari 128kbps & Pemutaran Berkelanjutan Penuh)
 
 ### Push Notifikasi HP Native, Izin Akses & Pemicu Adzan Tepat Waktu (`prayerNotificationService.ts`, `usePrayerTracker.ts`, `PrayerReminderPanel.tsx`, `NotificationCenterModal.tsx`, `App.tsx`, `release-apk.yml`)

@@ -22,12 +22,16 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+    scroll-behavior: auto;
   }
 
   body {
     margin: 0;
     background-color: var(--nashira-bg);
     color: var(--nashira-text);
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
     transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
@@ -54,14 +58,31 @@
 
 /* Android 17 Tactile Spring Interaction Feel */
 .nashira-tap {
-  transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    background-color 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease;
+  touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
 }
 
 .nashira-tap:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+@keyframes nashiraViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nashira-view-enter {
+  animation: nashiraViewEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes nashiraA17Indeterminate {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -72,9 +72,11 @@ export function JadwalView({
   onOpenManualAssign,
 }: JadwalViewProps) {
   const t = useAppStrings(language);
-  const [year, setYear] = useState(2026);
-  const [month, setMonth] = useState(11); // 0-indexed: 11 = Desember 2026
-  const [selectedDay, setSelectedDay] = useState<number | null>(5);
+  const initialToday = useMemo(() => new Date(), []);
+  const initialTodayISO = `${initialToday.getFullYear()}-${String(initialToday.getMonth() + 1).padStart(2, '0')}-${String(initialToday.getDate()).padStart(2, '0')}`;
+  const [year, setYear] = useState(initialToday.getFullYear());
+  const [month, setMonth] = useState(initialToday.getMonth());
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [historyQuery, setHistoryQuery] = useState('');
 
   // Form state for SCR-013
@@ -84,15 +86,27 @@ export function JadwalView({
       : null;
 
   const [formTitle, setFormTitle] = useState(editingSchedule?.title ?? 'Tahlil Rutin');
-  const [formDate, setFormDate] = useState(editingSchedule?.dateISO ?? '2026-12-19');
+  const [formDate, setFormDate] = useState(editingSchedule?.dateISO ?? initialTodayISO);
   const [formTime, setFormTime] = useState(editingSchedule?.timeLocal ?? '19:30');
   const [formLocation, setFormLocation] = useState(editingSchedule?.location ?? 'RT 17');
   const [formNotes, setFormNotes] = useState(editingSchedule?.notes ?? '');
 
+  useEffect(() => {
+    if (subView.type !== 'form') return;
+    const target = subView.editingId
+      ? schedules.find((s) => s.id === subView.editingId) ?? null
+      : null;
+    setFormTitle(target?.title ?? 'Tahlil Rutin');
+    setFormDate(target?.dateISO ?? initialTodayISO);
+    setFormTime(target?.timeLocal ?? '19:30');
+    setFormLocation(target?.location ?? 'RT 17');
+    setFormNotes(target?.notes ?? '');
+  }, [subView, schedules, initialTodayISO]);
+
   const openForm = (editingId: string | null) => {
     const target = editingId ? schedules.find((s) => s.id === editingId) : null;
     setFormTitle(target?.title ?? 'Tahlil Rutin');
-    setFormDate(target?.dateISO ?? '2026-12-19');
+    setFormDate(target?.dateISO ?? initialTodayISO);
     setFormTime(target?.timeLocal ?? '19:30');
     setFormLocation(target?.location ?? 'RT 17');
     setFormNotes(target?.notes ?? '');
@@ -538,7 +552,14 @@ export function JadwalView({
   }
 
   // SCR-012 — Schedule Calendar & Upcoming Events
-  const upcoming = schedules.filter((s) => s.status === 'scheduled');
+  const upcomingAll = schedules
+    .filter((s) => s.status === 'scheduled')
+    .sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+  const selectedDayISO =
+    selectedDay !== null ? `${monthPrefix}-${String(selectedDay).padStart(2, '0')}` : null;
+  const upcoming = selectedDayISO
+    ? upcomingAll.filter((s) => s.dateISO === selectedDayISO)
+    : upcomingAll;
 
   return (
     <div className="space-y-5">
@@ -620,7 +641,7 @@ export function JadwalView({
                 <button
                   key={day}
                   type="button"
-                  onClick={() => setSelectedDay(day)}
+                  onClick={() => setSelectedDay((prev) => (prev === day ? null : day))}
                   className="min-h-[40px] rounded-full flex flex-col items-center justify-center text-xs font-medium tabular-nums cursor-pointer transition-colors"
                   style={{
                     backgroundColor: isSelected
@@ -641,14 +662,37 @@ export function JadwalView({
             })}
           </div>
 
-          <div className="text-xs tabular-nums pt-2 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>
-            {scheduledInMonth.length} kegiatan terjadwal pada bulan {MONTH_NAMES_ID[month]} {year}.
+          <div className="text-xs tabular-nums pt-2 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>
+            <span>{scheduledInMonth.length} kegiatan terjadwal pada bulan {MONTH_NAMES_ID[month]} {year}.</span>
+            {selectedDay !== null && (
+              <button
+                type="button"
+                onClick={() => setSelectedDay(null)}
+                className="font-semibold underline cursor-pointer shrink-0"
+                style={{ color: 'var(--nashira-primary)' }}
+              >
+                Semua tanggal
+              </button>
+            )}
           </div>
         </section>
 
         {/* Kegiatan Mendatang List */}
         <section className="lg:col-span-6 space-y-3">
-          <h2 className="text-lg font-semibold">{t.jadwal.upcomingSection}</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">{t.jadwal.upcomingSection}</h2>
+            {selectedDayISO && (
+              <span
+                className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                Filter: {formatDateID(selectedDayISO)}
+              </span>
+            )}
+          </div>
           {upcoming.length === 0 ? (
             <EmptyAndErrorState variant="empty-schedule" onAction={() => openForm(null)} />
           ) : (

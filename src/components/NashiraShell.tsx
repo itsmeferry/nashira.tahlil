@@ -145,9 +145,9 @@ export function NashiraShell({
         {/* Sticky Top App Bar - hidden cleanly when reader owns its minimalist header */}
         {!hideTopBar && (
           <header
-            className="sticky top-0 z-20 border-b px-4 md:px-8 h-13 md:h-14 flex items-center justify-between gap-4 backdrop-blur-md"
+            className="sticky top-0 z-30 border-b px-4 md:px-8 h-13 md:h-14 flex items-center justify-between gap-4 backdrop-blur-md"
             style={{
-              backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 92%, transparent)',
+              backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 94%, transparent)',
               borderColor: 'var(--nashira-outline)',
               boxShadow: 'var(--nashira-elevation-1)',
             }}

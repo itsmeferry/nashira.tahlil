@@ -22,7 +22,6 @@ import {
   resolveMurottalTrackQueue,
   resolveValidQariId,
   selectPreferredVoice,
-  splitKaraokeWords,
   stopAllAudioPlayback,
   type QariId,
 } from '../services/recitationPlayer';
@@ -61,89 +60,39 @@ interface ContinuousReaderProps {
 }
 
 type ScrollSpeed = 0.5 | 1 | 1.5 | 2;
-type AudioRate = 0.75 | 1 | 1.25;
+type AudioRate = 0.5 | 0.75 | 1 | 1.25 | 1.5;
+const AUDIO_SPEED_OPTIONS: AudioRate[] = [0.5, 0.75, 1, 1.25, 1.5];
 type AutoScrollPhase = 'off' | 'armed' | 'running' | 'paused-touch';
 
 /**
- * Splits text by whitespace tokens so Arabic connected ligatures inside every word
- * remain 100% intact while animating word-by-word karaoke highlighting.
+ * Renders crystal-clear, full-contrast Arabic or Latin reading text without distracting
+ * per-word boxes so verses remain sharp and readable while synced card-by-card.
  */
-function KaraokeLine({
+function CrispReadingLine({
   text,
-  progress,
-  isPlayingThis,
   isArabic = false,
   isItalic = false,
   fontSizePx,
   baseColor,
 }: {
   text: string;
-  progress: number;
-  isPlayingThis: boolean;
   isArabic?: boolean;
   isItalic?: boolean;
   fontSizePx: number;
   baseColor: string;
 }) {
-  const words = useMemo(() => splitKaraokeWords(text), [text]);
-  const tokens = useMemo(() => text.split(/(\s+)/), [text]);
-
   const className = isArabic
     ? 'font-arabic whitespace-pre-line text-right'
     : `font-medium leading-relaxed whitespace-pre-line ${isItalic ? 'italic' : ''}`;
-
-  if (!isPlayingThis || words.length === 0) {
-    return (
-      <p
-        lang={isArabic ? 'ar' : undefined}
-        dir={isArabic ? 'rtl' : undefined}
-        className={className}
-        style={{ fontSize: `${fontSizePx}px`, color: baseColor }}
-      >
-        {text}
-      </p>
-    );
-  }
-
-  const activeWordFloat = progress * words.length;
-  const activeWordIndex = Math.min(words.length - 1, Math.floor(activeWordFloat));
-  let wordPointer = -1;
 
   return (
     <p
       lang={isArabic ? 'ar' : undefined}
       dir={isArabic ? 'rtl' : undefined}
       className={className}
-      style={{ fontSize: `${fontSizePx}px` }}
+      style={{ fontSize: `${fontSizePx}px`, color: baseColor }}
     >
-      {tokens.map((tok, i) => {
-        if (/^\s+$/.test(tok)) {
-          return <span key={i}>{tok}</span>;
-        }
-        wordPointer += 1;
-        const idx = wordPointer;
-        const isCurrent = idx === activeWordIndex;
-        const isSpoken = idx < activeWordIndex;
-        return (
-          <span
-            key={i}
-            className="transition-colors duration-100 rounded px-0.5"
-            style={{
-              color: isCurrent
-                ? 'var(--nashira-primary)'
-                : isSpoken
-                  ? 'var(--nashira-text)'
-                  : baseColor,
-              backgroundColor: isCurrent
-                ? 'color-mix(in srgb, var(--nashira-primary-container) 78%, transparent)'
-                : 'transparent',
-              opacity: !isSpoken && !isCurrent ? 0.68 : 1,
-            }}
-          >
-            {tok}
-          </span>
-        );
-      })}
+      {text}
     </p>
   );
 }
@@ -170,6 +119,7 @@ export function ContinuousReader({
   const [tapCounts, setTapCounts] = useState<Record<string, number>>({});
   const [tocOpen, setTocOpen] = useState(false);
   const [quickPrefsOpen, setQuickPrefsOpen] = useState(false);
+  const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
 
   // Scroll-Spy category tracking for Daftar Isi highlight
   const [stickyCategory, setStickyCategory] = useState<string>(() =>
@@ -184,7 +134,7 @@ export function ContinuousReader({
   );
   const scrollSpeed = (prefs.scrollSpeed as ScrollSpeed | undefined) ?? 1;
   const scrollAccumRef = useRef(0);
-  const programmaticScrollTsRef = useRef(0);
+  const programmaticScrollUntilRef = useRef(0);
   const resumeTouchTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -192,7 +142,7 @@ export function ContinuousReader({
     scrollAccumRef.current = 0;
   }, [prefs.autoScrollEnabled, categoryKey]);
 
-  // Listen to global Back button handler so open TOC or Aa popup closes before navigating away
+  // Listen to global Back button handler so open TOC, Speed menu, or Aa popup closes before navigating away
   useEffect(() => {
     const onHandleBack = (ev: Event) => {
       if (tocOpen) {
@@ -203,17 +153,25 @@ export function ContinuousReader({
       if (quickPrefsOpen) {
         ev.preventDefault();
         setQuickPrefsOpen(false);
+        return;
+      }
+      if (speedMenuOpen) {
+        ev.preventDefault();
+        setSpeedMenuOpen(false);
       }
     };
     window.addEventListener('nashira-handle-back', onHandleBack);
     return () => window.removeEventListener('nashira-handle-back', onHandleBack);
-  }, [tocOpen, quickPrefsOpen]);
+  }, [tocOpen, quickPrefsOpen, speedMenuOpen]);
 
-  // Live Recitation Audio + Synchronized Subtitle / Karaoke state
+  // Live Recitation Audio + Synchronized Card/Verse Scroll state
   const [playingIdx, setPlayingIdx] = useState<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [karaokeProgress, setKaraokeProgress] = useState(0);
-  const audioRate = (prefs.audioSpeed as AudioRate | undefined) ?? 1;
+  const rawAudioRate = prefs.audioSpeed ?? 1;
+  const audioRate: AudioRate = AUDIO_SPEED_OPTIONS.includes(rawAudioRate as AudioRate)
+    ? (rawAudioRate as AudioRate)
+    : 1;
   const activeQariId = resolveValidQariId(prefs.qariId);
   const activeQari = useMemo(
     () => QARI_OPTIONS.find((q) => q.id === activeQariId) ?? QARI_OPTIONS[0],
@@ -235,10 +193,26 @@ export function ContinuousReader({
   const autoFollowEnabled = prefs.autoFollow !== false;
   const autoFollowRef = useRef(autoFollowEnabled);
   autoFollowRef.current = autoFollowEnabled;
-  const audioRateRef = useRef(audioRate);
+  const audioRateRef = useRef<AudioRate>(audioRate);
   audioRateRef.current = audioRate;
   const activeQariIdRef = useRef<QariId>(activeQariId);
   activeQariIdRef.current = activeQariId;
+
+  // Apply playback speed changes live in real time to any playing HTMLAudioElement
+  const handleChangeAudioRate = useCallback(
+    (nextRate: AudioRate) => {
+      audioRateRef.current = nextRate;
+      onUpdatePrefs({ ...prefs, audioSpeed: nextRate });
+      if (audioRef.current) {
+        try {
+          audioRef.current.playbackRate = nextRate;
+        } catch {
+          // Ignore unsupported playbackRate adjustment
+        }
+      }
+    },
+    [onUpdatePrefs, prefs]
+  );
 
   const safeIdx = Math.min(Math.max(activeIndex, 0), Math.max(0, items.length - 1));
   const current = items[safeIdx];
@@ -284,9 +258,11 @@ export function ContinuousReader({
 
   const scrollVerseIntoView = useCallback(
     (itemId: string, block: ScrollLogicalPosition = 'center') => {
+      programmaticScrollUntilRef.current = performance.now() + 850;
       window.setTimeout(() => {
         const el = document.getElementById(`reading-item-${itemId}`);
         if (el) {
+          programmaticScrollUntilRef.current = performance.now() + 750;
           el.scrollIntoView({ behavior: 'smooth', block });
         }
       }, 45);
@@ -329,7 +305,7 @@ export function ContinuousReader({
             if (playbackSessionRef.current === session) {
               startPlaybackAt(idx + 1, qariOverride);
             }
-          }, 260);
+          }, 240);
         } else {
           stopPlayback();
         }
@@ -337,40 +313,40 @@ export function ContinuousReader({
 
       const startSpeechWithTimerFallback = () => {
         if (playbackSessionRef.current !== session) return;
-        const rate = audioRateRef.current;
         const textToSpeak =
           categoryKey === 'mc'
             ? target.latin || target.translation || target.title
             : target.arabic || target.latin || target.title;
         const lang: 'ar' | 'id' = categoryKey === 'mc' ? 'id' : 'ar';
-        const estimatedMs = estimateTrackDurationMs(
-          {
-            id: target.id,
-            sequence: target.sequence,
-            title: target.title,
-            arabic: target.arabic,
-            latin: target.latin,
-            lang: lang === 'ar' ? 'ar-SA' : 'id-ID',
-          },
-          rate
-        );
+        const baseTrackMeta = {
+          id: target.id,
+          sequence: target.sequence,
+          title: target.title,
+          arabic: target.arabic,
+          latin: target.latin,
+          lang: (lang === 'ar' ? 'ar-SA' : 'id-ID') as 'ar-SA' | 'id-ID',
+        };
 
         let speechDone = false;
-        let accumulatedElapsed = 0;
-        let runStartedAt = performance.now();
+        let accumulatedProgress = 0;
+        let lastTickAt = performance.now();
         let pausedLocal = false;
 
         const startTicking = () => {
           if (timerIntervalRef.current !== null) {
             window.clearInterval(timerIntervalRef.current);
           }
-          runStartedAt = performance.now();
+          lastTickAt = performance.now();
           timerIntervalRef.current = window.setInterval(() => {
             if (playbackSessionRef.current !== session || speechDone || pausedLocal) return;
-            const totalElapsed = accumulatedElapsed + (performance.now() - runStartedAt);
-            const ratio = Math.min(0.99, totalElapsed / estimatedMs);
-            setKaraokeProgress((prev) => Math.max(prev, ratio));
-            if (totalElapsed >= estimatedMs) {
+            const now = performance.now();
+            const dtMs = Math.max(0, now - lastTickAt);
+            lastTickAt = now;
+            // Re-evaluate duration dynamically so live speed changes apply immediately
+            const currentEstimatedMs = estimateTrackDurationMs(baseTrackMeta, audioRateRef.current);
+            accumulatedProgress = Math.min(1, accumulatedProgress + dtMs / currentEstimatedMs);
+            setKaraokeProgress((prev) => Math.max(prev, Math.min(0.99, accumulatedProgress)));
+            if (accumulatedProgress >= 1) {
               speechDone = true;
               finishAndAdvance();
             }
@@ -380,7 +356,6 @@ export function ContinuousReader({
         pauseActionCallbackRef.current = () => {
           if (pausedLocal || speechDone) return;
           pausedLocal = true;
-          accumulatedElapsed += performance.now() - runStartedAt;
           if (timerIntervalRef.current !== null) {
             window.clearInterval(timerIntervalRef.current);
             timerIntervalRef.current = null;
@@ -418,7 +393,7 @@ export function ContinuousReader({
           try {
             const utter = new SpeechSynthesisUtterance(textToSpeak);
             utter.lang = lang === 'ar' ? 'ar-SA' : 'id-ID';
-            utter.rate = rate;
+            utter.rate = audioRateRef.current;
             if (voice) utter.voice = voice;
 
             utter.onboundary = (ev) => {
@@ -595,8 +570,10 @@ export function ContinuousReader({
   }, [items]);
 
   // Arm-on-Enter & Sub-Pixel Smooth Auto-Scroll Engine (works on mobile touch & desktop wheel/scroll)
+  // Respects programmatic smooth scroll from Auto-Follow Audio so they never collide.
+  const audioAutoFollowActive = playingIdx !== null && !isPaused && autoFollowEnabled;
   useEffect(() => {
-    if (autoScrollPhase === 'off') return;
+    if (autoScrollPhase === 'off' || audioAutoFollowActive) return;
 
     const clearResumeTimer = () => {
       if (resumeTouchTimerRef.current !== null) {
@@ -606,7 +583,7 @@ export function ContinuousReader({
     };
 
     const activateOrPauseOnInteraction = (kind: 'scroll' | 'touchstart' | 'touchend' | 'wheel') => {
-      const isProgrammatic = performance.now() - programmaticScrollTsRef.current < 85;
+      const isProgrammatic = performance.now() < programmaticScrollUntilRef.current;
       if (kind === 'scroll' && isProgrammatic) return;
 
       if (autoScrollPhase === 'armed') {
@@ -663,7 +640,7 @@ export function ContinuousReader({
         if (scrollAccumRef.current >= 1) {
           const wholePx = Math.floor(scrollAccumRef.current);
           scrollAccumRef.current -= wholePx;
-          programmaticScrollTsRef.current = performance.now();
+          programmaticScrollUntilRef.current = performance.now() + 90;
           window.scrollBy(0, wholePx);
         }
 
@@ -686,7 +663,7 @@ export function ContinuousReader({
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('wheel', onWheel);
     };
-  }, [autoScrollPhase, scrollSpeed]);
+  }, [autoScrollPhase, scrollSpeed, audioAutoFollowActive]);
 
   // Build grouped TOC entries
   const tocSections = useMemo(() => {
@@ -727,10 +704,11 @@ export function ContinuousReader({
     >
       {/* Clean Minimalist Sticky Reader Header: Back + Title/Subtitle + 3 Icons (Markah, Daftar Isi, Aa) */}
       <header
-        className="sticky top-0 z-20 -mx-4 md:-mx-8 px-4 md:px-8 h-14 border-b flex items-center justify-between gap-2.5 backdrop-blur-md"
+        className="sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 h-14 border-b flex items-center justify-between gap-2.5 backdrop-blur-md"
         style={{
-          backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 93%, transparent)',
+          backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 94%, transparent)',
           borderColor: 'var(--nashira-outline)',
+          boxShadow: 'var(--nashira-elevation-1)',
         }}
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -955,6 +933,38 @@ export function ContinuousReader({
             </div>
           </div>
 
+          {/* Quick Audio Playback Speed Selector */}
+          <div className="pt-2 border-t space-y-2 text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
+            <div className="flex items-center justify-between font-semibold">
+              <span>{t.bacaan.prefsAudioSpeed}</span>
+              <span className="tabular-nums font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                {audioRate}x
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5">
+              {AUDIO_SPEED_OPTIONS.map((spd) => {
+                const selected = audioRate === spd;
+                return (
+                  <button
+                    key={spd}
+                    type="button"
+                    onClick={() => handleChangeAudioRate(spd)}
+                    className="min-h-[34px] rounded-full border text-[11px] font-bold tabular-nums cursor-pointer nashira-tap"
+                    style={{
+                      backgroundColor: selected
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-surface-container)',
+                      borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                      color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                    }}
+                  >
+                    {spd}x
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Quick Qira'ah / Qari Selector */}
           <div className="pt-2 border-t space-y-2 text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
             <div className="font-semibold flex items-center gap-1.5">
@@ -992,10 +1002,11 @@ export function ContinuousReader({
         </div>
       )}
 
-      {/* Clean Alternating Android 17 Rounded Verse Cards */}
+      {/* Clean Alternating Android 17 Rounded Verse Cards (Crisp Text, Synchronized Active Card Highlight) */}
       <div className="space-y-3 pt-1">
         {items.map((item, idx) => {
           const isPlayingThis = playingIdx === idx && !isPaused;
+          const isPausedThis = playingIdx === idx && isPaused;
           const isSelected = safeIdx === idx;
           const itemTaps = tapCounts[item.id] ?? 0;
           const secCategory = getReadingSectionCategory(
@@ -1004,8 +1015,8 @@ export function ContinuousReader({
             item.sectionCategory
           );
 
-          const cardBg = isPlayingThis
-            ? 'color-mix(in srgb, var(--nashira-primary-container) 56%, var(--nashira-surface))'
+          const cardBg = isPlayingThis || isPausedThis
+            ? 'color-mix(in srgb, var(--nashira-primary-container) 48%, var(--nashira-surface))'
             : idx % 2 === 0
               ? 'var(--nashira-surface-container-low)'
               : 'var(--nashira-surface-container)';
@@ -1020,7 +1031,7 @@ export function ContinuousReader({
               className="rounded-3xl border p-5 sm:p-6 space-y-4 scroll-mt-20 transition-all duration-200 cursor-pointer"
               style={{
                 backgroundColor: cardBg,
-                borderColor: isPlayingThis
+                borderColor: isPlayingThis || isPausedThis
                   ? 'var(--nashira-primary)'
                   : isSelected
                     ? 'color-mix(in srgb, var(--nashira-primary) 45%, var(--nashira-outline))'
@@ -1028,24 +1039,38 @@ export function ContinuousReader({
                 boxShadow: isPlayingThis ? 'var(--nashira-elevation-2)' : 'none',
               }}
             >
-              {/* Clean Card Top Row: Optional Title (MC/Tahlil/Doa) + Small Circular Verse Number Badge Top-Right */}
-              <div className="flex items-center justify-between gap-3">
-                <div className="text-xs font-semibold truncate" style={{ color: 'var(--nashira-primary)' }}>
-                  {categoryKey === 'yasin' ? secCategory : item.title}
+              {/* Clean Card Top Row: Section Title + Active Reading Indicator + Verse Badge */}
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="text-xs font-semibold truncate" style={{ color: 'var(--nashira-primary)' }}>
+                    {categoryKey === 'yasin' ? secCategory : item.title}
+                  </div>
+                  {(isPlayingThis || isPausedThis) && (
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0"
+                      style={{
+                        backgroundColor: 'var(--nashira-primary)',
+                        color: 'var(--nashira-on-primary)',
+                      }}
+                    >
+                      <Volume2 className="w-2.5 h-2.5" />
+                      <span>{isPlayingThis ? 'Dibaca' : 'Dijeda'}</span>
+                    </span>
+                  )}
                 </div>
                 <span
                   className="w-7 h-7 rounded-full border text-[11px] font-bold tabular-nums flex items-center justify-center shrink-0"
                   style={{
                     backgroundColor:
-                      isPlayingThis || isSelected
+                      isPlayingThis || isPausedThis || isSelected
                         ? 'var(--nashira-primary)'
                         : 'var(--nashira-surface)',
                     borderColor:
-                      isPlayingThis || isSelected
+                      isPlayingThis || isPausedThis || isSelected
                         ? 'var(--nashira-primary)'
                         : 'var(--nashira-outline)',
                     color:
-                      isPlayingThis || isSelected
+                      isPlayingThis || isPausedThis || isSelected
                         ? 'var(--nashira-on-primary)'
                         : 'var(--nashira-text-muted)',
                   }}
@@ -1054,12 +1079,10 @@ export function ContinuousReader({
                 </span>
               </div>
 
-              {/* Layer 1: Clear Uthmani Arabic Script */}
+              {/* Layer 1: Crisp Uthmani Arabic Script */}
               {prefs.showArabic && item.arabic && (
-                <KaraokeLine
+                <CrispReadingLine
                   text={item.arabic}
-                  progress={isPlayingThis ? karaokeProgress : 0}
-                  isPlayingThis={isPlayingThis}
                   isArabic
                   fontSizePx={arabicPx}
                   baseColor="var(--nashira-text)"
@@ -1076,10 +1099,8 @@ export function ContinuousReader({
                       : 'color-mix(in srgb, var(--nashira-primary) 55%, transparent)',
                   }}
                 >
-                  <KaraokeLine
+                  <CrispReadingLine
                     text={item.latin}
-                    progress={isPlayingThis ? karaokeProgress : 0}
-                    isPlayingThis={isPlayingThis}
                     isItalic={categoryKey !== 'mc'}
                     fontSizePx={
                       categoryKey === 'mc'
@@ -1166,66 +1187,42 @@ export function ContinuousReader({
         })}
       </div>
 
-      {/* Floating Synchronized Subtitle Bar during Auto Baca */}
-      {isPlaying && pillTargetItem && (
-        <div className="fixed bottom-[140px] md:bottom-[76px] left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-xl z-25 pointer-events-none">
+      {/* Compact Android 17 Floating Audio Pill + Quick Speed Popover (Unobstructed Reader) */}
+      <div className="fixed bottom-21 md:bottom-5 left-1/2 -translate-x-1/2 z-25 pointer-events-none flex flex-col items-center gap-2">
+        {speedMenuOpen && (
           <div
-            className="pointer-events-auto rounded-3xl border px-4 py-3 space-y-1.5 backdrop-blur-xl"
+            className="pointer-events-auto inline-flex items-center gap-1 px-2 py-1.5 rounded-full border backdrop-blur-xl nashira-view-enter"
             style={{
               backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
               borderColor: 'var(--nashira-primary)',
               boxShadow: 'var(--nashira-elevation-3)',
             }}
           >
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="font-bold truncate" style={{ color: 'var(--nashira-primary)' }}>
-                Subtitle Aktif · {pillLabel}
-              </span>
-              <span className="truncate opacity-80" style={{ color: 'var(--nashira-text-muted)' }}>
-                {categoryKey === 'yasin' || (categoryKey === 'tahlil' && resolveMurottalTrackQueue(categoryKey, pillTargetItem.sequence, pillTargetItem.id, activeQariId).length > 0)
-                  ? activeQari.name
-                  : 'Panduan Audio Lafaz'}
-              </span>
-            </div>
-
-            {pillTargetItem.arabic && (
-              <KaraokeLine
-                text={pillTargetItem.arabic}
-                progress={karaokeProgress}
-                isPlayingThis
-                isArabic
-                fontSizePx={19}
-                baseColor="var(--nashira-text)"
-              />
-            )}
-
-            {pillTargetItem.latin && (
-              <KaraokeLine
-                text={pillTargetItem.latin}
-                progress={karaokeProgress}
-                isPlayingThis
-                isItalic={categoryKey !== 'mc'}
-                fontSizePx={13}
-                baseColor="var(--nashira-primary)"
-              />
-            )}
-
-            {pillTargetItem.translation && (
-              <p
-                className="text-[11px] leading-snug line-clamp-2"
-                style={{ color: 'var(--nashira-text-muted)' }}
-              >
-                {pillTargetItem.translation}
-              </p>
-            )}
+            {AUDIO_SPEED_OPTIONS.map((spd) => {
+              const active = audioRate === spd;
+              return (
+                <button
+                  key={spd}
+                  type="button"
+                  onClick={() => {
+                    handleChangeAudioRate(spd);
+                    setSpeedMenuOpen(false);
+                  }}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-bold tabular-nums cursor-pointer nashira-tap"
+                  style={{
+                    backgroundColor: active ? 'var(--nashira-primary)' : 'transparent',
+                    color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                  }}
+                >
+                  {spd}x
+                </button>
+              );
+            })}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Compact Android 17 Floating Audio Pill Following Scroll (above Bottom Dock) */}
-      <div className="fixed bottom-21 md:bottom-5 left-1/2 -translate-x-1/2 z-25 pointer-events-none">
         <div
-          className="pointer-events-auto inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full border backdrop-blur-xl"
+          className="pointer-events-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border backdrop-blur-xl"
           style={{
             backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 94%, transparent)',
             borderColor: playingIdx !== null ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
@@ -1280,6 +1277,26 @@ export function ContinuousReader({
             )}
           </div>
 
+          {/* Direct Playback Speed Pill Button (0.5x – 1.5x) */}
+          <button
+            type="button"
+            onClick={() => setSpeedMenuOpen((prev) => !prev)}
+            aria-label={`Kecepatan audio ${audioRate}x`}
+            title="Atur kecepatan bacaan"
+            className="h-8 px-2.5 rounded-full border text-[11px] font-bold tabular-nums cursor-pointer nashira-tap shrink-0"
+            style={{
+              backgroundColor: speedMenuOpen
+                ? 'var(--nashira-primary-container)'
+                : 'var(--nashira-surface-container)',
+              borderColor: speedMenuOpen ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+              color: speedMenuOpen
+                ? 'var(--nashira-on-primary-container)'
+                : 'var(--nashira-text)',
+            }}
+          >
+            {audioRate}x
+          </button>
+
           <button
             type="button"
             disabled={pillTargetIdx >= items.length - 1}
@@ -1308,7 +1325,10 @@ export function ContinuousReader({
           {playingIdx !== null && (
             <button
               type="button"
-              onClick={stopPlayback}
+              onClick={() => {
+                setSpeedMenuOpen(false);
+                stopPlayback();
+              }}
               aria-label="Hentikan audio"
               className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer nashira-tap"
               style={{

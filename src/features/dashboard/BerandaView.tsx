@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Calendar,
   ChevronRight,
@@ -131,6 +131,16 @@ export function BerandaView({
   const t = useAppStrings(language);
   const [regionModalOpen, setRegionModalOpen] = useState(false);
   const [roadmapModal, setRoadmapModal] = useState<RoadmapPreviewModal | null>(null);
+
+  useEffect(() => {
+    if (!roadmapModal) return;
+    const onHandleBack = (ev: Event) => {
+      ev.preventDefault();
+      setRoadmapModal(null);
+    };
+    window.addEventListener('nashira-handle-back', onHandleBack);
+    return () => window.removeEventListener('nashira-handle-back', onHandleBack);
+  }, [roadmapModal]);
   const calendarInfo = getCalendarSummary(language);
   const { regionSelection, schedule, reminderSettings, gpsStatus } = prayerTracker;
 

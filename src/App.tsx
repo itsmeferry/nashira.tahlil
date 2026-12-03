@@ -64,6 +64,35 @@ const READ_NOTIFS_STORAGE_KEY = 'nashira_read_notifications_v1';
 const CLEARED_NOTIFS_STORAGE_KEY = 'nashira_cleared_notifications_v1';
 const ONBOARDING_COMPLETED_KEY = 'nashira_onboarding_completed_v1';
 const READING_PREFS_STORAGE_KEY = 'nashira_reading_prefs_v1';
+const NOTIF_PROMPTED_KEY = 'nashira_notif_prompted_v1';
+const OFFICERS_STORAGE_KEY = 'nashira_officers_v1';
+const SCHEDULES_STORAGE_KEY = 'nashira_schedules_v1';
+const HISTORY_STORAGE_KEY = 'nashira_activity_history_v1';
+const QUEUES_STORAGE_KEY = 'nashira_rotation_queues_v1';
+const BOOKMARKS_STORAGE_KEY = 'nashira_bookmarks_v1';
+const READING_INDICES_STORAGE_KEY = 'nashira_reading_indices_v1';
+const LAST_READING_STORAGE_KEY = 'nashira_last_reading_v1';
+
+function loadJsonStorage<T>(key: string, fallback: T): T {
+  try {
+    if (typeof window === 'undefined') return fallback;
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJsonStorage(key: string, value: unknown): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    }
+  } catch {
+    // Ignore storage quota / restriction
+  }
+}
 
 const BerandaView = lazy(() =>
   import('./features/dashboard/BerandaView').then((m) => ({ default: m.BerandaView }))
@@ -198,14 +227,22 @@ export default function App() {
   const [petugasSubView, setPetugasSubView] = useState<PetugasSubView>({ type: 'roster' });
   const [lainnyaSubView, setLainnyaSubView] = useState<LainnyaSubView>('menu');
 
-  // Application state
-  const [officers, setOfficers] = useState<Officer[]>(PREVIEW_OFFICERS);
-  const [schedules, setSchedules] = useState<TahlilSchedule[]>(PREVIEW_SCHEDULES);
-  const [history, setHistory] = useState<ActivityHistoryRecord[]>(PREVIEW_ACTIVITY_HISTORY);
-  const [queues, setQueues] = useState<Record<OfficerRoleKey, RoleRotationQueue>>(
-    PREVIEW_ROTATION_QUEUES
+  // Application state (hydrated and persisted in localStorage)
+  const [officers, setOfficers] = useState<Officer[]>(() =>
+    loadJsonStorage(OFFICERS_STORAGE_KEY, PREVIEW_OFFICERS)
   );
-  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(PREVIEW_INITIAL_BOOKMARKS);
+  const [schedules, setSchedules] = useState<TahlilSchedule[]>(() =>
+    loadJsonStorage(SCHEDULES_STORAGE_KEY, PREVIEW_SCHEDULES)
+  );
+  const [history, setHistory] = useState<ActivityHistoryRecord[]>(() =>
+    loadJsonStorage(HISTORY_STORAGE_KEY, PREVIEW_ACTIVITY_HISTORY)
+  );
+  const [queues, setQueues] = useState<Record<OfficerRoleKey, RoleRotationQueue>>(() =>
+    loadJsonStorage(QUEUES_STORAGE_KEY, PREVIEW_ROTATION_QUEUES)
+  );
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(() =>
+    loadJsonStorage(BOOKMARKS_STORAGE_KEY, PREVIEW_INITIAL_BOOKMARKS)
+  );
   const [readingPrefs, setReadingPrefs] = useState<ReadingPreferences>(() => {
     try {
       const raw =
@@ -223,25 +260,63 @@ export default function App() {
 
   const handleUpdateReadingPrefs = (next: ReadingPreferences) => {
     setReadingPrefs(next);
-    try {
-      window.localStorage.setItem(READING_PREFS_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage write error
-    }
+    saveJsonStorage(READING_PREFS_STORAGE_KEY, next);
   };
-  const [readingIndices, setReadingIndices] = useState<Record<ContentCategory, number>>({
-    mc: 0,
-    yasin: 0,
-    tahlil: 0,
-    doa: 0,
-  });
-  const [lastReading, setLastReading] = useState<ReadingPosition>({
-    category: 'yasin',
-    contentId: 'yasin_001',
-    sequence: 1,
-    updatedAt: '2026-12-01T18:05:00.000Z',
-  });
+  const [readingIndices, setReadingIndices] = useState<Record<ContentCategory, number>>(() =>
+    loadJsonStorage(READING_INDICES_STORAGE_KEY, {
+      mc: 0,
+      yasin: 0,
+      tahlil: 0,
+      doa: 0,
+    })
+  );
+  const [lastReading, setLastReading] = useState<ReadingPosition>(() =>
+    loadJsonStorage(LAST_READING_STORAGE_KEY, {
+      category: 'yasin',
+      contentId: 'yasin_001',
+      sequence: 1,
+      updatedAt: '2026-12-01T18:05:00.000Z',
+    })
+  );
   const [readerFullscreen, setReaderFullscreen] = useState(false);
+
+  useEffect(() => {
+    saveJsonStorage(OFFICERS_STORAGE_KEY, officers);
+  }, [officers]);
+  useEffect(() => {
+    saveJsonStorage(SCHEDULES_STORAGE_KEY, schedules);
+  }, [schedules]);
+  useEffect(() => {
+    saveJsonStorage(HISTORY_STORAGE_KEY, history);
+  }, [history]);
+  useEffect(() => {
+    saveJsonStorage(QUEUES_STORAGE_KEY, queues);
+  }, [queues]);
+  useEffect(() => {
+    saveJsonStorage(BOOKMARKS_STORAGE_KEY, bookmarks);
+  }, [bookmarks]);
+  useEffect(() => {
+    saveJsonStorage(READING_INDICES_STORAGE_KEY, readingIndices);
+  }, [readingIndices]);
+  useEffect(() => {
+    saveJsonStorage(LAST_READING_STORAGE_KEY, lastReading);
+  }, [lastReading]);
+
+  // Prompt notification permission once for existing users on Android 13+ / Web after onboarding
+  useEffect(() => {
+    if (introState.stage !== null) return;
+    if (prayerTracker.notificationPermission !== 'default') return;
+    try {
+      if (window.localStorage.getItem(NOTIF_PROMPTED_KEY) === '1') return;
+      window.localStorage.setItem(NOTIF_PROMPTED_KEY, '1');
+    } catch {
+      // Ignore storage restriction
+    }
+    const timer = window.setTimeout(() => {
+      void prayerTracker.requestNotificationPermission();
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [introState.stage, prayerTracker]);
 
   // Shalawat State (14+ Built-in + Persisted Custom Items)
   const [customShalawat, setCustomShalawat] = useState<ShalawatItem[]>(() => loadCustomShalawat());
@@ -536,15 +611,41 @@ export default function App() {
       }
       if (Array.isArray(parsed.officers)) setOfficers(parsed.officers as Officer[]);
       if (Array.isArray(parsed.schedules)) setSchedules(parsed.schedules as TahlilSchedule[]);
+      if (parsed.rotationQueues && typeof parsed.rotationQueues === 'object') {
+        setQueues(parsed.rotationQueues as Record<OfficerRoleKey, RoleRotationQueue>);
+      }
       if (Array.isArray(parsed.activityHistory))
         setHistory(parsed.activityHistory as ActivityHistoryRecord[]);
+      if (parsed.lastReadingPosition && typeof parsed.lastReadingPosition === 'object') {
+        const pos = parsed.lastReadingPosition as ReadingPosition;
+        if (pos.category && typeof pos.sequence === 'number') {
+          setLastReading(pos);
+          setReadingIndices((prev) => ({
+            ...prev,
+            [pos.category]: Math.max(0, pos.sequence - 1),
+          }));
+        }
+      }
       if (Array.isArray(parsed.bookmarks)) setBookmarks(parsed.bookmarks as BookmarkItem[]);
       if (Array.isArray(parsed.customShalawat)) {
         const nextCustom = parsed.customShalawat as ShalawatItem[];
         setCustomShalawat(nextCustom);
         saveCustomShalawat(nextCustom);
       }
-      return { ok: true, message: 'Data cadangan berhasil dipulihkan.' };
+      if (parsed.preferences && typeof parsed.preferences === 'object') {
+        const prefs = parsed.preferences as Record<string, unknown>;
+        if (typeof prefs.palette === 'string') setPalette(prefs.palette as typeof palette);
+        if (typeof prefs.themeMode === 'string') setMode(prefs.themeMode as typeof mode);
+        if (typeof prefs.dynamicColor === 'boolean') setDynamicColor(prefs.dynamicColor);
+        if (typeof prefs.language === 'string') handleChangeLanguage(prefs.language as AppLanguageCode);
+        if (prefs.reading && typeof prefs.reading === 'object') {
+          handleUpdateReadingPrefs({
+            ...DEFAULT_READING_PREFS,
+            ...(prefs.reading as Partial<ReadingPreferences>),
+          });
+        }
+      }
+      return { ok: true, message: 'Data cadangan, antrean, & preferensi berhasil dipulihkan.' };
     } catch {
       return { ok: false, message: 'Gagal membaca berkas JSON cadangan.' };
     }
@@ -800,13 +901,18 @@ export default function App() {
     // At root Beranda with no overlays: require 2 presses within 2 seconds before exiting
     const now = Date.now();
     if (now - lastRootBackTsRef.current < 2000) {
-      const capApp = (
+      const nativeBack = (
         window as unknown as {
+          NashiraAndroidBack?: { exitApp?: () => void };
           Capacitor?: { Plugins?: { App?: { exitApp?: () => void } } };
         }
-      ).Capacitor?.Plugins?.App;
-      if (capApp?.exitApp) {
-        capApp.exitApp();
+      );
+      if (nativeBack.NashiraAndroidBack?.exitApp) {
+        nativeBack.NashiraAndroidBack.exitApp();
+        return;
+      }
+      if (nativeBack.Capacitor?.Plugins?.App?.exitApp) {
+        nativeBack.Capacitor.Plugins.App.exitApp();
       }
       return;
     }
@@ -823,6 +929,25 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    const nativeWin = window as unknown as {
+      __nashiraOnNativeBack?: () => void;
+      Capacitor?: {
+        Plugins?: {
+          App?: {
+            addListener?: (
+              ev: string,
+              cb: () => void
+            ) => Promise<{ remove: () => void }> | { remove: () => void };
+          };
+        };
+      };
+    };
+
+    // Expose direct hook invoked by native Android OnBackPressedCallback
+    nativeWin.__nashiraOnNativeBack = () => {
+      handleGlobalBackRef.current();
+    };
 
     // Sentinel history guard so hardware/gesture Back on WebView fires popstate instead of closing app
     try {
@@ -844,20 +969,7 @@ export default function App() {
     window.addEventListener('popstate', onPopState);
 
     let capBackRemove: (() => void) | null = null;
-    const capAppPlugin = (
-      window as unknown as {
-        Capacitor?: {
-          Plugins?: {
-            App?: {
-              addListener?: (
-                ev: string,
-                cb: () => void
-              ) => Promise<{ remove: () => void }> | { remove: () => void };
-            };
-          };
-        };
-      }
-    ).Capacitor?.Plugins?.App;
+    const capAppPlugin = nativeWin.Capacitor?.Plugins?.App;
 
     if (capAppPlugin?.addListener) {
       try {
@@ -877,6 +989,7 @@ export default function App() {
     }
 
     return () => {
+      delete nativeWin.__nashiraOnNativeBack;
       window.removeEventListener('popstate', onPopState);
       if (capBackRemove) capBackRemove();
       if (exitToastTimerRef.current !== null) {
@@ -1061,6 +1174,7 @@ export default function App() {
             </div>
           }
         >
+          <div key={activeTab} className="nashira-view-enter">
           {activeTab === 'beranda' && (
             <BerandaView
               resolvedDark={resolvedDark}
@@ -1197,6 +1311,7 @@ export default function App() {
               }}
             />
           )}
+          </div>
         </Suspense>
       </NashiraShell>
 
@@ -1206,6 +1321,7 @@ export default function App() {
         open={notificationCenterOpen}
         onClose={() => setNotificationCenterOpen(false)}
         language={appLanguage}
+        timezone={prayerTracker.regionSelection.region.timezone}
         items={visibleNotificationFeed}
         readIds={readNotificationIds}
         notificationPermission={prayerTracker.notificationPermission}

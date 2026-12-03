@@ -40,6 +40,32 @@ interface CapacitorLocalNotifPlugin {
   cancel?: (options: { notifications: Array<{ id: number }> }) => Promise<void>;
 }
 
+interface NashiraAndroidNotifierBridge {
+  hasNotificationPermission?: () => boolean;
+  requestNotificationPermission?: () => void;
+  ensureChannels?: () => void;
+  showNow?: (
+    title: string,
+    body: string,
+    channelId: string,
+    prayerKey: string,
+    notifId: number
+  ) => boolean;
+  scheduleAlarmsJson?: (
+    itemsJson: string,
+    channelId: string,
+    vibrate: boolean
+  ) => boolean;
+}
+
+function getNativeNotifier(): NashiraAndroidNotifierBridge | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    NashiraAndroidNotifier?: NashiraAndroidNotifierBridge;
+  };
+  return win.NashiraAndroidNotifier ?? null;
+}
+
 function getCapacitorLocalNotifications(): CapacitorLocalNotifPlugin | null {
   if (typeof window === 'undefined') return null;
   const win = window as unknown as {
@@ -53,7 +79,7 @@ function getCapacitorLocalNotifications(): CapacitorLocalNotifPlugin | null {
 }
 
 export function isNativeNotificationCapable(): boolean {
-  return Boolean(getCapacitorLocalNotifications()?.schedule);
+  return Boolean(getNativeNotifier()?.showNow || getCapacitorLocalNotifications()?.schedule);
 }
 
 function mapCapacitorPermission(raw?: string): BrowserNotificationPermission {
@@ -78,8 +104,19 @@ let channelsInitialized = false;
 
 export async function ensureAndroidNotificationChannels(): Promise<void> {
   if (channelsInitialized) return;
+  const nativeNotifier = getNativeNotifier();
+  if (nativeNotifier?.ensureChannels) {
+    try {
+      nativeNotifier.ensureChannels();
+    } catch {
+      // Ignore native channel init error
+    }
+  }
   const plugin = getCapacitorLocalNotifications();
-  if (!plugin?.createChannel) return;
+  if (!plugin?.createChannel) {
+    if (nativeNotifier?.ensureChannels) channelsInitialized = true;
+    return;
+  }
   channelsInitialized = true;
   try {
     await plugin.createChannel({
@@ -226,6 +263,14 @@ export function unlockAudioPlaybackOnGesture(): void {
 
 export function getNotificationPermissionState(): BrowserNotificationPermission {
   if (typeof window === 'undefined') return 'unsupported';
+  const nativeNotifier = getNativeNotifier();
+  if (nativeNotifier?.hasNotificationPermission) {
+    try {
+      return nativeNotifier.hasNotificationPermission() ? 'granted' : 'default';
+    } catch {
+      return 'default';
+    }
+  }
   if (isNativeNotificationCapable()) {
     return 'default';
   }
@@ -236,6 +281,18 @@ export function getNotificationPermissionState(): BrowserNotificationPermission 
 }
 
 export async function checkUnifiedNotificationPermission(): Promise<BrowserNotificationPermission> {
+  const nativeNotifier = getNativeNotifier();
+  if (nativeNotifier?.hasNotificationPermission) {
+    try {
+      if (nativeNotifier.hasNotificationPermission()) {
+        await ensureAndroidNotificationChannels();
+        return 'granted';
+      }
+    } catch {
+      // Check Capacitor plugin below
+    }
+  }
+
   const plugin = getCapacitorLocalNotifications();
   if (plugin?.checkPermissions) {
     try {
@@ -260,17 +317,43 @@ export function getNotificationPermissionLabel(status: BrowserNotificationPermis
 }
 
 export async function requestPrayerNotificationPermission(): Promise<BrowserNotificationPermission> {
+  const nativeNotifier = getNativeNotifier();
+  if (nativeNotifier?.requestNotificationPermission) {
+    try {
+      nativeNotifier.requestNotificationPermission();
+    } catch {
+      // Ignore bridge prompt exception
+    }
+  }
+
   const plugin = getCapacitorLocalNotifications();
   if (plugin?.requestPermissions) {
     try {
       const res = await plugin.requestPermissions();
-      const mapped = mapCapacitorPermission(res?.display);
+      let mapped = mapCapacitorPermission(res?.display);
+      if (mapped !== 'granted' && nativeNotifier?.hasNotificationPermission?.()) {
+        mapped = 'granted';
+      }
       if (mapped === 'granted') {
         await ensureAndroidNotificationChannels();
       }
       return mapped;
     } catch {
       // Fall through
+    }
+  }
+
+  if (nativeNotifier?.hasNotificationPermission) {
+    await new Promise((r) => setTimeout(r, 450));
+    try {
+      const granted = nativeNotifier.hasNotificationPermission();
+      if (granted) {
+        await ensureAndroidNotificationChannels();
+        return 'granted';
+      }
+      return 'default';
+    } catch {
+      return 'default';
     }
   }
 
@@ -348,10 +431,13 @@ export async function playAdzanSound(
   stopAdzanAudioPreview();
   const sessionId = activeAdzanSessionId;
   const meta = ADZAN_TONE_OPTIONS.find((item) => item.id === tone) ?? ADZAN_TONE_OPTIONS[0];
-  const candidateUrls = [meta.audioUrl, ...(meta.fallbackAudioUrls ?? [])];
   const online = typeof navigator === 'undefined' ? true : navigator.onLine;
+  const candidateUrls = [
+    ...(meta.localAudioUrl ? [meta.localAudioUrl] : []),
+    ...(online ? [meta.audioUrl, ...(meta.fallbackAudioUrls ?? [])] : []),
+  ];
 
-  if (online && typeof Audio !== 'undefined') {
+  if (candidateUrls.length > 0 && typeof Audio !== 'undefined') {
     for (const url of candidateUrls) {
       if (activeAdzanSessionId !== sessionId) {
         return 'mp3';
@@ -407,7 +493,7 @@ export async function playAdzanSound(
           return 'mp3';
         }
       } catch {
-        // Try next mirror URL
+        // Try next URL
       }
     }
   }
@@ -526,7 +612,31 @@ export async function dispatchPrayerNotification(
     }
   }
 
-  // 1. Native Android Capacitor LocalNotifications push into Android system tray
+  // 1. Direct Native Android NotificationManagerCompat push (instantaneous, zero AlarmManager race)
+  const nativeNotifier = getNativeNotifier();
+  const useAdzanChannel = Boolean(payload.adzanEnabled && !isForeground);
+  const targetChannelId = useAdzanChannel ? adzanChannelIdForTone(tone) : 'nashira_general';
+
+  if (nativeNotifier?.showNow) {
+    try {
+      await ensureAndroidNotificationChannels();
+      dynamicLocalNotifSeq = dynamicLocalNotifSeq >= 2999 ? 2100 : dynamicLocalNotifSeq + 1;
+      const posted = nativeNotifier.showNow(
+        payload.title,
+        payload.body,
+        targetChannelId,
+        String(payload.prayerKey ?? 'general'),
+        dynamicLocalNotifSeq
+      );
+      if (posted) {
+        return { delivered: true, channel: 'native-android' };
+      }
+    } catch {
+      // Fall through to Capacitor LocalNotifications
+    }
+  }
+
+  // 2. Capacitor LocalNotifications fallback (+1200ms safe scheduling buffer)
   const localPlugin = getCapacitorLocalNotifications();
   if (localPlugin?.schedule) {
     try {
@@ -534,19 +644,15 @@ export async function dispatchPrayerNotification(
       if (perm === 'granted') {
         await ensureAndroidNotificationChannels();
         dynamicLocalNotifSeq = dynamicLocalNotifSeq >= 2999 ? 2100 : dynamicLocalNotifSeq + 1;
-        // Use general channel when foreground JS is already playing streaming Adzan so two audio tracks don't clash
-        const channelId =
-          payload.adzanEnabled && !isForeground ? adzanChannelIdForTone(tone) : 'nashira_general';
         await localPlugin.schedule({
           notifications: [
             {
               id: dynamicLocalNotifSeq,
               title: payload.title,
               body: payload.body,
-              channelId,
-              sound:
-                payload.adzanEnabled && !isForeground ? adzanRawSoundForTone(tone) : undefined,
-              schedule: { at: new Date(Date.now() + 200), allowWhileIdle: true },
+              channelId: targetChannelId,
+              sound: useAdzanChannel ? adzanRawSoundForTone(tone) : undefined,
+              schedule: { at: new Date(Date.now() + 1200) },
               extra: { tag: payload.tag, prayerKey: payload.prayerKey ?? 'general' },
             },
           ],
@@ -693,48 +799,72 @@ export async function syncRemindersToNativeAndroid(
   items: ScheduledReminderSyncItem[],
   settings: PrayerReminderSettings
 ): Promise<boolean> {
+  const nativeNotifier = getNativeNotifier();
+  const channelId = settings.adzanEnabled
+    ? adzanChannelIdForTone(settings.adzanTone)
+    : 'nashira_general';
+  const nowMs = Date.now();
+  const futureItems = !settings.masterEnabled
+    ? []
+    : items
+        .filter((item) => item.triggerAtMs > nowMs + 1500)
+        .map((item) => ({
+          id: NATIVE_PRAYER_NOTIFICATION_IDS[item.prayerKey],
+          prayerKey: item.prayerKey,
+          title: item.title,
+          body: item.body,
+          triggerAtMs: item.triggerAtMs,
+        }));
+
+  let scheduledNative = false;
+  if (nativeNotifier?.scheduleAlarmsJson) {
+    try {
+      await ensureAndroidNotificationChannels();
+      scheduledNative = nativeNotifier.scheduleAlarmsJson(
+        JSON.stringify(futureItems),
+        channelId,
+        settings.vibrateEnabled
+      );
+    } catch {
+      scheduledNative = false;
+    }
+  }
+
   const plugin = getCapacitorLocalNotifications();
-  if (!plugin?.schedule) return false;
+  if (!plugin?.schedule) return scheduledNative;
   try {
     const perm = await checkUnifiedNotificationPermission();
-    if (perm !== 'granted') return false;
+    if (perm !== 'granted') return scheduledNative;
     await ensureAndroidNotificationChannels();
 
-    // Cancel previously scheduled prayer IDs before re-scheduling fresh exact timestamps
+    // Cancel previously scheduled prayer IDs before re-scheduling fresh timestamps
     if (plugin.cancel) {
       await plugin.cancel({
         notifications: Object.values(NATIVE_PRAYER_NOTIFICATION_IDS).map((id) => ({ id })),
       });
     }
 
-    if (!settings.masterEnabled || items.length === 0) {
+    if (scheduledNative || !settings.masterEnabled || futureItems.length === 0) {
       return true;
     }
 
-    const nowMs = Date.now();
-    const channelId = settings.adzanEnabled
-      ? adzanChannelIdForTone(settings.adzanTone)
-      : 'nashira_general';
     const sound = settings.adzanEnabled ? adzanRawSoundForTone(settings.adzanTone) : undefined;
-
-    const toSchedule = items
-      .filter((item) => item.triggerAtMs > nowMs + 1500)
-      .map((item) => ({
-        id: NATIVE_PRAYER_NOTIFICATION_IDS[item.prayerKey],
-        title: item.title,
-        body: item.body,
-        channelId,
-        sound,
-        schedule: { at: new Date(item.triggerAtMs), allowWhileIdle: true },
-        extra: { tag: item.id, prayerKey: item.prayerKey },
-      }));
+    const toSchedule = futureItems.map((item) => ({
+      id: item.id,
+      title: item.title,
+      body: item.body,
+      channelId,
+      sound,
+      schedule: { at: new Date(item.triggerAtMs), allowWhileIdle: true },
+      extra: { tag: item.prayerKey, prayerKey: item.prayerKey },
+    }));
 
     if (toSchedule.length > 0) {
       await plugin.schedule({ notifications: toSchedule });
     }
     return true;
   } catch {
-    return false;
+    return scheduledNative;
   }
 }
 

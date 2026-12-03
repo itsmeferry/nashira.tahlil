@@ -8,3 +8,5 @@ coverage/
 !.env.example
 public/downloads/
 .playwright-cli/
+.aistudio/
+public/assets/aistudio/

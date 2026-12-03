@@ -1,10 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, Smartphone, WifiOff, X } from 'lucide-react';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 
 export function PWAInstallCard() {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+
+  useEffect(() => {
+    if (!showIOSGuide) return;
+    const onHandleBack = (ev: Event) => {
+      ev.preventDefault();
+      setShowIOSGuide(false);
+    };
+    window.addEventListener('nashira-handle-back', onHandleBack);
+    return () => window.removeEventListener('nashira-handle-back', onHandleBack);
+  }, [showIOSGuide]);
 
   if (isInstalled) {
     return null;

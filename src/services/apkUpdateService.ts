@@ -3,6 +3,26 @@ import { NASHIRA_VERSION } from '../../shared/domain/models';
 export const GITHUB_RELEASES_LATEST_URL =
   'https://api.github.com/repos/itsmeferry/nashira.tahlil/releases/latest';
 
+export const GITHUB_RELEASES_LIST_URL =
+  'https://api.github.com/repos/itsmeferry/nashira.tahlil/releases?per_page=15';
+
+export interface GitHubReleaseAssetPayload {
+  name?: string;
+  browser_download_url?: string;
+  size?: number;
+}
+
+export interface GitHubReleasePayload {
+  tag_name?: string;
+  name?: string;
+  body?: string;
+  draft?: boolean;
+  prerelease?: boolean;
+  published_at?: string;
+  html_url?: string;
+  assets?: GitHubReleaseAssetPayload[];
+}
+
 export const APK_UPDATE_CACHE_KEY = 'nashira_apk_update_check_v1';
 
 export interface ApkReleaseInfo {
@@ -129,6 +149,45 @@ function saveCachedApkCheck(result: ApkCheckResult): void {
   }
 }
 
+export function selectLatestReleaseFromList(
+  releases: GitHubReleasePayload[],
+  fallbackCheckedAt: string = new Date().toISOString()
+): ApkReleaseInfo | null {
+  let best: ApkReleaseInfo | null = null;
+
+  for (const item of releases) {
+    if (!item || item.draft) continue;
+    const tagName = item.tag_name ?? '';
+    const version = normalizeVersionTag(tagName);
+    if (!version) continue;
+
+    const apkAsset = (item.assets ?? []).find((a) =>
+      (a.name ?? '').toLowerCase().endsWith('.apk')
+    );
+    if (!apkAsset?.browser_download_url) continue;
+
+    const candidate: ApkReleaseInfo = {
+      version,
+      tagName,
+      title: item.name || `NASHIRA ${tagName}`,
+      releaseNotes:
+        item.body?.trim() ||
+        'Peningkatan stabilitas, penyempurnaan tema Android 17 Material You, dan pembaruan jadwal.',
+      publishedAt: item.published_at ?? fallbackCheckedAt,
+      htmlUrl: item.html_url ?? 'https://github.com/itsmeferry/nashira.tahlil/releases',
+      apkName: apkAsset.name || `nashira-${version}.apk`,
+      apkDownloadUrl: apkAsset.browser_download_url,
+      apkSizeBytes: apkAsset.size ?? 0,
+    };
+
+    if (!best || compareAppVersions(best.version, candidate.version) === 1) {
+      best = candidate;
+    }
+  }
+
+  return best;
+}
+
 export async function checkForLatestApkRelease(
   installedVersion: string = NASHIRA_VERSION
 ): Promise<ApkCheckResult> {
@@ -146,7 +205,7 @@ export async function checkForLatestApkRelease(
   }
 
   try {
-    const response = await fetch(GITHUB_RELEASES_LATEST_URL, {
+    const response = await fetch(GITHUB_RELEASES_LIST_URL, {
       headers: {
         Accept: 'application/vnd.github+json',
       },
@@ -174,28 +233,13 @@ export async function checkForLatestApkRelease(
       return res;
     }
 
-    const data = (await response.json()) as {
-      tag_name?: string;
-      name?: string;
-      body?: string;
-      published_at?: string;
-      html_url?: string;
-      assets?: Array<{
-        name?: string;
-        browser_download_url?: string;
-        size?: number;
-      }>;
-    };
+    const payload = (await response.json()) as GitHubReleasePayload | GitHubReleasePayload[];
+    const list = Array.isArray(payload) ? payload : [payload];
+    const release = selectLatestReleaseFromList(list, checkedAt);
 
-    const tagName = data.tag_name ?? '';
-    const version = normalizeVersionTag(tagName);
-    const apkAsset = (data.assets ?? []).find((a) =>
-      (a.name ?? '').toLowerCase().endsWith('.apk')
-    );
-
-    if (!version || !apkAsset?.browser_download_url) {
+    if (!release) {
       const res: ApkCheckResult = {
-        status: 'up-to-date',
+        status: 'no-release',
         release: null,
         checkedAt,
       };
@@ -203,21 +247,7 @@ export async function checkForLatestApkRelease(
       return res;
     }
 
-    const release: ApkReleaseInfo = {
-      version,
-      tagName,
-      title: data.name || `NASHIRA ${tagName}`,
-      releaseNotes:
-        data.body?.trim() ||
-        'Peningkatan stabilitas, penyempurnaan tema Android 17 Material You, dan pembaruan jadwal.',
-      publishedAt: data.published_at ?? checkedAt,
-      htmlUrl: data.html_url ?? 'https://github.com/itsmeferry/nashira.tahlil/releases',
-      apkName: apkAsset.name || `nashira-${version}.apk`,
-      apkDownloadUrl: apkAsset.browser_download_url,
-      apkSizeBytes: apkAsset.size ?? 0,
-    };
-
-    const isNewer = compareAppVersions(installedVersion, version) === 1;
+    const isNewer = compareAppVersions(installedVersion, release.version) === 1;
     const res: ApkCheckResult = {
       status: isNewer ? 'update-available' : 'up-to-date',
       release,

@@ -564,13 +564,13 @@ export function BacaanHub({
 
             <div className="space-y-2 text-xs">
               <div className="font-medium">{t.bacaan.prefsAudioSpeed}</div>
-              <div className="flex gap-2">
-                {[0.75, 1, 1.25].map((spd) => (
+              <div className="grid grid-cols-5 gap-1.5">
+                {[0.5, 0.75, 1, 1.25, 1.5].map((spd) => (
                   <button
                     key={spd}
                     type="button"
                     onClick={() => onUpdatePrefs({ ...prefs, audioSpeed: spd })}
-                    className="flex-1 min-h-[40px] rounded-full border font-semibold tabular-nums cursor-pointer nashira-tap"
+                    className="min-h-[40px] rounded-full border font-semibold tabular-nums cursor-pointer nashira-tap"
                     style={{
                       backgroundColor:
                         currentAudioSpeed === spd

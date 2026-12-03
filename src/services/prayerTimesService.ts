@@ -42,6 +42,7 @@ export interface AdzanToneOption {
   id: AdzanToneId;
   label: string;
   muadzin: string;
+  localAudioUrl?: string;
   audioUrl: string;
   fallbackAudioUrls?: string[];
 }
@@ -51,6 +52,7 @@ export const ADZAN_TONE_OPTIONS: AdzanToneOption[] = [
     id: 'makkah',
     label: 'Adzan Makkah',
     muadzin: 'Masjidil Haram · Syekh Ali Mulla',
+    localAudioUrl: '/audio/adzan_makkah.mp3',
     audioUrl: 'https://cdn.jsdelivr.net/gh/abodehq/Athan-MP3@master/Sounds/Athan%20Makkah.mp3',
     fallbackAudioUrls: [
       'https://archive.org/download/Mp3CollectionAdzan/Adzan%20%28Makkah%29.mp3',
@@ -60,6 +62,7 @@ export const ADZAN_TONE_OPTIONS: AdzanToneOption[] = [
     id: 'madinah',
     label: 'Adzan Madinah',
     muadzin: 'Masjid Nabawi Madinah',
+    localAudioUrl: '/audio/adzan_madinah.mp3',
     audioUrl: 'https://archive.org/download/Mp3CollectionAdzan/Adzan%20%28Madina%29.mp3',
     fallbackAudioUrls: [
       'https://archive.org/download/Mp3CollectionAdzan/Adzan%20%28%20Madina%20%29.mp3',
@@ -69,6 +72,7 @@ export const ADZAN_TONE_OPTIONS: AdzanToneOption[] = [
     id: 'mishary',
     label: 'Adzan Mishary',
     muadzin: 'Syekh Mishary Rashid Alafasy',
+    localAudioUrl: '/audio/adzan_mishary.mp3',
     audioUrl:
       'https://cdn.jsdelivr.net/gh/abodehq/Athan-MP3@master/Sounds/Athan%20Mishary%20Alafasi.mp3',
     fallbackAudioUrls: [

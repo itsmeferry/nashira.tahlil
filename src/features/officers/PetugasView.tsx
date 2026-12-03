@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -81,6 +81,17 @@ export function PetugasView({
   );
   const [formActive, setFormActive] = useState(editingOfficer?.isActive ?? true);
   const [formNotes, setFormNotes] = useState(editingOfficer?.notes ?? '');
+
+  useEffect(() => {
+    if (subView.type !== 'form') return;
+    const target = subView.editingId
+      ? officers.find((o) => o.id === subView.editingId) ?? null
+      : null;
+    setFormName(target?.displayName ?? '');
+    setFormRoles(target?.eligibleRoles ?? ['mc']);
+    setFormActive(target?.isActive ?? true);
+    setFormNotes(target?.notes ?? '');
+  }, [subView, officers]);
 
   const openForm = (editingId: string | null) => {
     const target = editingId ? officers.find((o) => o.id === editingId) : null;

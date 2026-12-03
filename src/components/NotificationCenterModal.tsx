@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   BellOff,
   Bookmark,
@@ -22,6 +22,7 @@ import {
   getPrayerAtmosphere,
   resolveCurrentAtmospherePrayer,
 } from '../services/prayerNotificationService';
+import type { IndonesiaTimezone } from '../data/indonesiaRegions';
 import {
   formatTimeInIndonesianZone,
   type ComputedPrayerSchedule,
@@ -64,6 +65,7 @@ interface NotificationCenterModalProps {
   open: boolean;
   onClose: () => void;
   language: AppLanguageCode;
+  timezone?: IndonesiaTimezone;
   items: NotificationFeedItem[];
   readIds: string[];
   notificationPermission?: BrowserNotificationPermission;
@@ -129,15 +131,16 @@ export function buildNotificationFeed(params: {
   });
 
   // 3. Gathering & Officers Notification
+  const tz = regionSelection.region.timezone;
   if (nextSchedule) {
     const assigned = Object.values(nextSchedule.assignments).filter(Boolean).length;
     list.push({
       id: `notif-event-${nextSchedule.id}`,
       category: 'event',
       title: `${nextSchedule.title} (${nextSchedule.dateISO})`,
-      subtitle: `Pukul ${nextSchedule.timeLocal.replace(':', '.')} WIB di ${nextSchedule.location} · ${assigned}/4 petugas siap.`,
+      subtitle: `Pukul ${nextSchedule.timeLocal.replace(':', '.')} ${tz} di ${nextSchedule.location} · ${assigned}/4 petugas siap.`,
       meta: 'Jadwal Tahlil',
-      timestampLabel: `${nextSchedule.timeLocal.replace(':', '.')} WIB`,
+      timestampLabel: `${nextSchedule.timeLocal.replace(':', '.')} ${tz}`,
       actionType: 'event-detail',
       targetId: nextSchedule.id,
     });
@@ -473,6 +476,7 @@ export function NotificationCenterModal({
   open,
   onClose,
   language,
+  timezone = 'WIB',
   items,
   readIds,
   notificationPermission = 'granted',
@@ -484,12 +488,19 @@ export function NotificationCenterModal({
 }: NotificationCenterModalProps) {
   const t = useAppStrings(language);
   const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    if (!open) return;
+    setNow(new Date());
+    const id = window.setInterval(() => setNow(new Date()), 15000);
+    return () => window.clearInterval(id);
+  }, [open]);
 
   if (!open) return null;
 
-  const now = new Date();
   const intlLocale = language === 'EN' ? 'en-US' : language === 'MS' ? 'ms-MY' : 'id-ID';
-  const headerClock = formatTimeInIndonesianZone(now, 'WIB');
+  const headerClock = formatTimeInIndonesianZone(now, timezone);
   const headerDate = new Intl.DateTimeFormat(intlLocale, {
     weekday: 'short',
     day: 'numeric',

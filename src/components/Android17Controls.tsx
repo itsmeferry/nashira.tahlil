@@ -31,7 +31,7 @@ export function Android17Slider({
   const percent = ((clamped - min) / safeSpan) * 100;
 
   return (
-    <div className="relative h-8 flex items-center select-none touch-none">
+    <div className="relative isolate z-0 h-8 flex items-center select-none touch-none">
       {/* Outer Pill Track */}
       <div
         className="relative w-full h-[22px] rounded-full overflow-hidden flex items-center"
@@ -54,10 +54,11 @@ export function Android17Slider({
         {/* Active Primary Fill */}
         <div
           aria-hidden="true"
-          className="relative z-10 h-full rounded-l-full transition-[width] duration-75 ease-out"
+          className="relative z-10 h-full rounded-l-full"
           style={{
             width: `${percent}%`,
             backgroundColor: 'var(--nashira-primary)',
+            transition: dragging ? 'none' : 'width 100ms cubic-bezier(0.2, 0.8, 0.2, 1)',
           }}
         />
       </div>
@@ -65,7 +66,7 @@ export function Android17Slider({
       {/* Circular Bordered Thumb */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 -translate-y-1/2 z-20 rounded-full transition-transform duration-150"
+        className="pointer-events-none absolute top-1/2 -translate-y-1/2 z-20 rounded-full"
         style={{
           width: '26px',
           height: '26px',
@@ -73,7 +74,10 @@ export function Android17Slider({
           backgroundColor: 'var(--nashira-bg)',
           border: '3.5px solid var(--nashira-primary)',
           boxShadow: dragging ? 'var(--nashira-elevation-2)' : 'var(--nashira-elevation-1)',
-          transform: `scale(${dragging ? 1.1 : 1})`,
+          transform: `scale(${dragging ? 1.12 : 1})`,
+          transition: dragging
+            ? 'transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1)'
+            : 'left 100ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1)',
         }}
       />
 

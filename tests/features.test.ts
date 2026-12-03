@@ -14,6 +14,7 @@ import {
   compareAppVersions,
   formatBytesMb,
   formatTransferSpeed,
+  selectLatestReleaseFromList,
 } from '../src/services/apkUpdateService.ts';
 import {
   filterClearedNotifications,
@@ -280,8 +281,8 @@ test('0.0.7-beta features: localized countdown, atmospheric prayer scenes, and r
   assert.equal(visible[0].id, 'notif-3-new');
 });
 
-test('0.0.8-beta & 0.0.9-beta features: Qari matching 128kbps, multi-ayah queues, Adzan channels & version bump', () => {
-  assert.equal(NASHIRA_VERSION, '0.0.9-beta');
+test('0.0.8-beta to 0.0.10-beta features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta APK selector & version bump', () => {
+  assert.equal(NASHIRA_VERSION, '0.0.10-beta');
   assert.equal(QARI_OPTIONS.length, 7);
   assert.equal(resolveValidQariId('ar.minshawi'), 'ar.minshawi');
   assert.equal(resolveValidQariId('invalid-id'), 'ar.alafasy');
@@ -307,18 +308,45 @@ test('0.0.8-beta & 0.0.9-beta features: Qari matching 128kbps, multi-ayah queues
   const qariFolders = new Set(QARI_OPTIONS.map((q) => q.everyAyahFolder));
   assert.equal(qariFolders.size, QARI_OPTIONS.length);
 
-  // Verify native Android Adzan notification channels and raw sound names
+  // Verify native Android Adzan notification channels, local MP3 assets, and raw sound names
   assert.equal(adzanChannelIdForTone('makkah'), 'nashira_adzan_makkah');
   assert.equal(adzanChannelIdForTone('madinah'), 'nashira_adzan_madinah');
   assert.equal(adzanChannelIdForTone('mishary'), 'nashira_adzan_mishary');
   assert.equal(adzanRawSoundForTone('mishary'), 'adzan_mishary.mp3');
 
-  // Every Adzan tone option must carry a distinct primary URL plus fallback mirrors
+  // Every Adzan tone option must carry a distinct primary URL, localAudioUrl, and fallback mirrors
   const seenPrimary = new Set<string>();
   for (const tone of ADZAN_TONE_OPTIONS) {
     assert.ok(tone.audioUrl.startsWith('https://'));
+    assert.ok(tone.localAudioUrl?.startsWith('/audio/adzan_'));
     assert.ok(!seenPrimary.has(tone.audioUrl), `Duplicate primary Adzan URL on ${tone.id}`);
     seenPrimary.add(tone.audioUrl);
     assert.ok((tone.fallbackAudioUrls?.length ?? 0) >= 1, `Missing fallback URLs on ${tone.id}`);
   }
+
+  // Verify prerelease -beta GitHub releases with APK assets are selected properly
+  assert.equal(compareAppVersions('0.0.9-beta', 'v0.0.10-beta'), 1);
+  const picked = selectLatestReleaseFromList([
+    {
+      tag_name: 'v0.0.9-beta',
+      prerelease: true,
+      draft: false,
+      assets: [{ name: 'nashira-0.0.9-beta.apk', browser_download_url: 'https://example.com/009.apk', size: 100 }],
+    },
+    {
+      tag_name: 'v0.0.10-beta',
+      prerelease: true,
+      draft: false,
+      assets: [{ name: 'nashira-0.0.10-beta.apk', browser_download_url: 'https://example.com/010.apk', size: 200 }],
+    },
+    {
+      tag_name: 'v0.0.11-beta',
+      prerelease: true,
+      draft: true,
+      assets: [{ name: 'nashira-0.0.11-beta.apk', browser_download_url: 'https://example.com/011.apk', size: 300 }],
+    },
+  ]);
+  assert.ok(picked);
+  assert.equal(picked.tagName, 'v0.0.10-beta');
+  assert.equal(picked.apkDownloadUrl, 'https://example.com/010.apk');
 });
