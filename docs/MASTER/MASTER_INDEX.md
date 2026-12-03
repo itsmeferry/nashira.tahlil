@@ -15,6 +15,14 @@
 3. [Owner Decision Register](../GOVERNANCE/OWNER_DECISION_REGISTER.md) — authoritative record of Owner decisions.
 4. [Documentation Policy](../GOVERNANCE/DOCUMENTATION_POLICY.md) — rules for maintaining this knowledge base.
 
+## Phase records
+
+- [Phase Register](../PHASES/PHASE_REGISTER.md)
+- [Phase 00 Foundation Record](../PHASES/PHASE_00_FOUNDATION_RECORD.md)
+- [Phase 01 UX Foundation Record](../PHASES/PHASE_01_UX_FOUNDATION_RECORD.md)
+- [Phase 02B Technical Foundation Record](../PHASES/PHASE_02B_TECHNICAL_FOUNDATION_RECORD.md)
+- Phase 02A detailed record: [Repository & Build Governance](../PHASE_02A_REPOSITORY_GOVERNANCE.md)
+
 ## Existing source documents retained
 
 | Existing document | Purpose | Current treatment |
@@ -48,6 +56,8 @@
 | UX-09 | [Account & Settings](../UX_UI/UX_09_ACCOUNT_SETTINGS.md) | Approved baseline |
 | UX-10 | [Notification Center](../UX_UI/UX_10_NOTIFICATION_CENTER.md) | Approved baseline |
 | UX-11 | [Global UI States](../UX_UI/UX_11_GLOBAL_UI_STATES.md) | Approved baseline |
+
+[Consolidated UX baseline](../UX_UI/FINAL_UI_UX_SPECIFICATION.md)
 
 ## Governance and engineering records
 
