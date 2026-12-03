@@ -183,3 +183,6 @@ The original `docs/MASTER_BUILD.md`, `docs/PRODUCT_CONCEPT.md`, `docs/DECISIONS.
 - [ADR-02B-001](../adr/ADR-02B-001-hybrid-workspace-model.md)
 - [ADR-02B-002](../adr/ADR-02B-002-identity-auth-community-approval.md)
 - [Phase 02B contract specifications](../phase-02b/contracts/API_CONTRACT.md)
+- [Synchronization Protocol](../phase-02b/contracts/SYNC_PROTOCOL.md)
+- [Data Ownership Classification](../phase-02b/contracts/DATA_OWNERSHIP_CLASSIFICATION.md)
+- [Documentation Reconciliation Audit](../PHASE_02B_DOCUMENTATION_RECONCILIATION_AUDIT.md)
