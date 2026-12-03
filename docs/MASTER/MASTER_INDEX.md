@@ -23,6 +23,7 @@
 - [Phase 02B Technical Foundation Record](../PHASES/PHASE_02B_TECHNICAL_FOUNDATION_RECORD.md)
 - [Phase 02B Sync & API Contract Baseline](../PHASES/PHASE_02B_SYNC_AND_API_CONTRACT_BASELINE.md)
 - [Phase 02B Workspace Governance](../PHASES/PHASE_02B_WORKSPACE_GOVERNANCE.md)
+- [Phase 02B Documentation Reconciliation Audit](../PHASE_02B_DOCUMENTATION_RECONCILIATION_AUDIT.md)
 - Phase 02A detailed record: [Repository & Build Governance](../PHASE_02A_REPOSITORY_GOVERNANCE.md)
 
 ## Existing source documents retained
@@ -60,6 +61,17 @@
 | UX-11 | [Global UI States](../UX_UI/UX_11_GLOBAL_UI_STATES.md) | Approved baseline |
 
 [Consolidated UX baseline](../UX_UI/FINAL_UI_UX_SPECIFICATION.md)
+
+## Phase 02B contract specifications
+
+- [API Contract](../phase-02b/contracts/API_CONTRACT.md)
+- [Domain Model Catalogue](../phase-02b/contracts/DOMAIN_MODEL_CATALOG.md)
+- [Domain Event Catalogue](../phase-02b/contracts/DOMAIN_EVENT_CATALOG.md)
+- [Cross-Platform Data Contract](../phase-02b/contracts/CROSS_PLATFORM_DATA_CONTRACT.md)
+- [Error Code Registry](../phase-02b/contracts/ERROR_CODE_REGISTRY.md)
+- [Versioning Policy](../phase-02b/contracts/VERSIONING_POLICY.md)
+- [Validation Rules](../phase-02b/contracts/VALIDATION_RULES.md)
+- [Contract Test Strategy](../phase-02b/contracts/CONTRACT_TEST_STRATEGY.md)
 
 ## Governance and engineering records
 
