@@ -40,7 +40,7 @@ The notices do not rewrite or remove the historical contents. A complete line-by
 ## 4. Decision integrity checks
 
 - Approved decisions remain scoped to the exact decision text and do not grant implementation authority.
-- C1 is Owner-approved (Option A): candidate initial Owner must explicitly accept the nomination before assignment becomes effective and activation can proceed. C2 is Owner-approved (Option B): Owner, Admin and Moderator may invite members. C3–C7 remain proposals.
+- C1 is Owner-approved (Option A): candidate initial Owner must explicitly accept the nomination before assignment becomes effective and activation can proceed. C2 is Owner-approved (Option B): Owner, Admin and Moderator may invite members. C3 is now Owner-approved (Option A): ordinary member invitations expire after 7 calendar days if not accepted; this does not set the initial Owner nomination acceptance deadline. C4–C7 remain proposals.
 - D1–D7 detailed data/privacy proposals remain unapproved, except principles separately confirmed by the high-level Hybrid ADR or UX baselines.
 - Production provider, physical schema, exact retention periods, full role matrix and detailed identity lifecycle remain open.
 - UX approval is not equivalent to final visual audit completion.
@@ -82,7 +82,7 @@ On 2026-12-04, the Owner approved Phase 02B.4-C1, Option A. The candidate initia
 
 On 2026-12-04, the Owner approved Phase 02B.4-C2, Option B. Community Owner, Community Admin and Moderator may invite members. This decision does not grant broader member-management or role-assignment authority. Member and Read-only roles do not receive invitation authority from this decision. Invitation expiry and other lifecycle controls remain open.
 
-## 10. Final status
+## 10. Owner decision update — C3\n\nOn 2026-12-04, the Owner approved Phase 02B.4-C3, Option A. Standard Community Workspace member invitations expire after 7 calendar days if not accepted; the invitation status becomes `Expired`, and an authorized inviter may issue a new invitation. This does not determine the acceptance deadline for an initial Owner nomination under C1.\n\n## 11. Final status
 
 **Documentation reconciliation initial pass: COMPLETE.**  
 **Full Phase 02B documentation package: IN PROGRESS.**  
