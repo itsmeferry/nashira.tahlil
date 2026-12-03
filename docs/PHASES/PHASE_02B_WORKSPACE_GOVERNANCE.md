@@ -80,12 +80,21 @@ Invitation, membership activation and role assignment are separate state transit
 - This approval concerns invitation authority only; it does not grant broader member-management, role-assignment or workspace-administration permissions.
 - Invitation expiry, revocation, resend limits and other lifecycle controls remain separate decisions.
 
-### Owner decision C3 — APPROVED (Option A)\n\n- A standard Community Workspace member invitation is valid for 7 calendar days from issuance.\n- If it is not accepted within that period, its status changes to `Expired`.\n- An authorized inviter may issue a new invitation; this is a new invitation rather than an extension of the expired one.\n- This rule applies to ordinary member invitations only. It does not set the acceptance deadline for an initial Owner nomination under C1.\n- Revocation, resend throttling and notification behavior remain separate design details unless decided elsewhere.\n\n### Remaining Owner decisions C4–C7 — NOT APPROVED
+### Owner decision C3 — APPROVED (Option A)
+
+- A standard Community Workspace member invitation is valid for 7 calendar days from issuance.
+- If it is not accepted within that period, its status changes to `Expired`.
+- An authorized inviter may issue a new invitation; this is a new invitation rather than an extension of the expired one.
+- This rule applies to ordinary member invitations only. It does not set the acceptance deadline for an initial Owner nomination under C1.
+- Revocation, resend throttling and notification behavior remain separate design details unless decided elsewhere.
+
+### Owner decision C4 — APPROVED (Option A)\n\n- A normal Community Owner transfer requires explicit consent from both the current Owner and the nominated successor.\n- The current Owner initiates or authorizes the proposed transfer; the nominated successor must affirmatively accept.\n- The transfer does not become effective until both consents are recorded.\n- If either party declines, the proposed transfer is cancelled and the current Owner remains in role.\n- This normal transfer rule does not define emergency recovery for an inactive or inaccessible Owner; that is a separate C5 decision.\n- Platform personnel do not receive automatic content access or Owner privileges through this consent workflow.\n\n### Remaining Owner decisions C5–C7 — NOT APPROVED
 
 | ID | Proposal | Status |
 |---|---|---|
 | C1 | Candidate initial Owner must explicitly accept nomination before assignment becomes effective and Workspace activation can proceed | APPROVED — Option A |
-| C2 | Owner, Admin and Moderator may invite members | APPROVED — Option B |\n| C3 | Standard member invitation expires after 7 calendar days if not accepted | APPROVED — Option A |
+| C2 | Owner, Admin and Moderator may invite members | APPROVED — Option B |
+| C3 | Standard member invitation expires after 7 calendar days if not accepted | APPROVED — Option A |\n| C4 | Normal Owner transfer requires explicit consent from current Owner and nominated successor | APPROVED — Option A |
 | C3 | Invitation expiry after 7 days | PROPOSED |
 | C4 | Normal Owner transfer requires consent of current Owner and candidate | PROPOSED |
 | C5 | Inactive Owner recovery through Platform Super Admin review; no automatic takeover | PROPOSED |
@@ -164,4 +173,4 @@ Advanced threat modeling, security monitoring dashboards, compliance workflows, 
 
 ## 8. Approval boundary
 
-This record distinguishes approved constraints from proposals. C4–C7 and D1–D7 must not be treated as approved in full. C1 is approved under Option A, C2 under Option B and C3 under Option A as recorded above. No provisioning, database/schema creation, OAuth setup, application implementation, production migration or merge to main is authorized.
+This record distinguishes approved constraints from proposals. C5–C7 and D1–D7 must not be treated as approved in full. C1 is approved under Option A, C2 under Option B, C3 under Option A and C4 under Option A as recorded above. No provisioning, database/schema creation, OAuth setup, application implementation, production migration or merge to main is authorized.
