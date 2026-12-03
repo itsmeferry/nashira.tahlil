@@ -170,7 +170,7 @@ A phase is not complete merely because its individual decisions are approved. Co
 
 ## 11. Legacy-document reconciliation
 
-The original `docs/MASTER_BUILD.md`, `docs/PRODUCT_CONCEPT.md`, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/UI_UX_GUIDELINES.md` and `docs/PHASE_01_CHECKLIST.md` remain preserved. Several contain earlier product/platform assumptions. Their historical context must remain intact; current normative statements are consolidated here and in the relevant approved UX/ADR/phase records. A later reconciliation pass should add explicit superseded notices and cross-links after a line-by-line comparison.
+The original `docs/MASTER_BUILD.md`, `docs/PRODUCT_CONCEPT.md`, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/UI_UX_GUIDELINES.md` and `docs/PHASE_01_CHECKLIST.md` remain preserved. Several contain earlier product/platform assumptions. Their historical context must remain intact; current normative statements are consolidated here and in the relevant approved UX/ADR/phase records. Historical notices and cross-links have now been added to the principal legacy product, architecture, decision, roadmap, UX and checklist documents on the documentation consolidation branch. The initial reconciliation audit is recorded in [Phase 02B Documentation Reconciliation Audit](../PHASE_02B_DOCUMENTATION_RECONCILIATION_AUDIT.md). A full line-by-line semantic review of every legacy paragraph remains open; this initial pass does not claim that all legacy content has been exhaustively reconciled.
 
 ## 12. Related records
 
@@ -182,3 +182,4 @@ The original `docs/MASTER_BUILD.md`, `docs/PRODUCT_CONCEPT.md`, `docs/DECISIONS.
 - [Phase 02B audit](../PHASE_02B_TECHNICAL_FOUNDATION_AUDIT.md)
 - [ADR-02B-001](../adr/ADR-02B-001-hybrid-workspace-model.md)
 - [ADR-02B-002](../adr/ADR-02B-002-identity-auth-community-approval.md)
+- [Phase 02B contract specifications](../phase-02b/contracts/API_CONTRACT.md)
