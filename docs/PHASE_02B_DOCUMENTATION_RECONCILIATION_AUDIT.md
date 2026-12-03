@@ -40,7 +40,7 @@ The notices do not rewrite or remove the historical contents. A complete line-by
 ## 4. Decision integrity checks
 
 - Approved decisions remain scoped to the exact decision text and do not grant implementation authority.
-- C1 is now Owner-approved (Option A): candidate initial Owner must explicitly accept the nomination before assignment becomes effective and activation can proceed. C2–C7 remain proposals, except the explicitly approved UX-08 invitation UI authority for Owner/Admin.
+- C1 is Owner-approved (Option A): candidate initial Owner must explicitly accept the nomination before assignment becomes effective and activation can proceed. C2 is Owner-approved (Option B): Owner, Admin and Moderator may invite members. C3–C7 remain proposals.
 - D1–D7 detailed data/privacy proposals remain unapproved, except principles separately confirmed by the high-level Hybrid ADR or UX baselines.
 - Production provider, physical schema, exact retention periods, full role matrix and detailed identity lifecycle remain open.
 - UX approval is not equivalent to final visual audit completion.
@@ -74,7 +74,15 @@ The notices do not rewrite or remove the historical contents. A complete line-by
 - Re-run full Markdown link validation and documentation-only diff check before PR review.
 - Obtain explicit Owner review and separate approval for any merge.
 
-## 8. Owner decision update — C1\n\nOn 2026-12-04, the Owner approved Phase 02B.4-C1, Option A. The candidate initial Community Owner must explicitly accept the nomination before the assignment becomes effective and the Workspace can proceed to activation. Decline returns the request to Owner reassignment. No expiry duration was decided. The Owner Decision Register and Workspace Governance record reflect this decision.\n\n## 9. Final status
+## 8. Owner decision update — C1
+
+On 2026-12-04, the Owner approved Phase 02B.4-C1, Option A. The candidate initial Community Owner must explicitly accept the nomination before the assignment becomes effective and the Workspace can proceed to activation. Decline returns the request to Owner reassignment. No expiry duration was decided. The Owner Decision Register and Workspace Governance record reflect this decision.
+
+## 9. Owner decision update — C2
+
+On 2026-12-04, the Owner approved Phase 02B.4-C2, Option B. Community Owner, Community Admin and Moderator may invite members. This decision does not grant broader member-management or role-assignment authority. Member and Read-only roles do not receive invitation authority from this decision. Invitation expiry and other lifecycle controls remain open.
+
+## 10. Final status
 
 **Documentation reconciliation initial pass: COMPLETE.**  
 **Full Phase 02B documentation package: IN PROGRESS.**  
