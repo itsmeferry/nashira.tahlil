@@ -44,7 +44,8 @@
 | NASHIRA-02B-022 | TypeScript/Kotlin field, nullability and validation parity | APPROVED | F6 |
 | NASHIRA-02B-023 | API prefix /api/v1/; schema/event versions separate | APPROVED | F7 |
 | NASHIRA-02B-024 | Contract tests required before platform integration | APPROVED | F8 |
-| NASHIRA-02B-025 | Candidate initial Community Owner must explicitly accept the nomination before the Owner assignment becomes effective and the Workspace can proceed to activation | APPROVED | Phase 02B.4-C1, Option A; refusal returns the request to Owner reassignment; expiry duration remains undecided |\n| NASHIRA-02B-026 | Community Owner, Community Admin and Moderator may invite members | APPROVED | Phase 02B.4-C2, Option B; invitation expiry and other lifecycle controls remain separate decisions |
+| NASHIRA-02B-025 | Candidate initial Community Owner must explicitly accept the nomination before the Owner assignment becomes effective and the Workspace can proceed to activation | APPROVED | Phase 02B.4-C1, Option A; refusal returns the request to Owner reassignment; expiry duration remains undecided |
+| NASHIRA-02B-026 | Community Owner, Community Admin and Moderator may invite members | APPROVED | Phase 02B.4-C2, Option B; invitation expiry and other lifecycle controls remain separate decisions |
 
 ## UX Owner decisions
 
