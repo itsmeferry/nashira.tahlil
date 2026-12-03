@@ -18,7 +18,7 @@ Community Workspace supports community/RT coordination: members, officers, event
 | Schedule | Calendar + event list |
 | Assignment | Manual assignment with member recommendations |
 | Rotation | Assisted rotation: system recommends; Admin confirms |
-| Invitation authority | Owner and Admin |
+| Invitation authority | Owner, Admin and Moderator |
 
 ## 3. Information architecture
 
@@ -51,7 +51,7 @@ All demo values must be labelled as preview data. No fabricated member, schedule
 
 Use a searchable member list with status tabs. Membership states include Invited, Pending, Active, Suspended, Removed, Declined and Expired.
 
-Invitation, membership activation and role assignment are separate operations. Owner/Admin may invite members. Moderator has no default invitation permission. Member removal/suspension and role changes require explicit permission and audit records.
+Invitation, membership activation and role assignment are separate operations. Owner/Admin may invite members. Moderator may invite members, as approved in Phase 02B.4-C2 Option B. Member and Read-only roles do not receive invitation authority from this decision. Member removal/suspension and role changes require explicit permission and audit records.
 
 ## 6. Officers
 
