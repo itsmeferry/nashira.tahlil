@@ -22,6 +22,10 @@
 >
 > *(Deskripsi singkat: Teman ibadah dalam satu aplikasi. Menemani setiap langkah, memudahkan setiap amalan.)*
 
+## Dokumentasi Produk & Engineering
+
+Dokumentasi resmi NASHIRA v2.0, Master Builder, riwayat phase, keputusan Owner, ADR, dan spesifikasi UX tersedia di [Master Documentation Index](docs/MASTER/MASTER_INDEX.md). Untuk melanjutkan pekerjaan, baca juga [AI Handover](docs/MASTER/AI_HANDOVER.md) dan [Owner Decision Register](docs/GOVERNANCE/OWNER_DECISION_REGISTER.md).
+
 <p align="center">
   <img src="public/nashira-icon-preview.png" alt="Paket Ikon Peluncur Resmi NASHIRA" width="680" />
 </p>

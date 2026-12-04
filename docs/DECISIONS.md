@@ -1,3 +1,5 @@
+<!-- Historical decision log notice (2026-12-03): Retain all original DEC and OPEN records as historical decision history. Current Owner-approved decisions and superseding status are consolidated in GOVERNANCE/OWNER_DECISION_REGISTER.md and the current ADRs. Do not delete or reinterpret old records without traceability. -->
+
 # Log Keputusan Proyek NASHIRA (`DECISIONS.md`)
 
 Seluruh keputusan arsitektur, produk, dan desain dicatat secara transparan. Keputusan yang belum dijawab oleh Pemilik tetap berstatus `PENDING` sesuai §13 `MASTER_BUILD.md` dan tidak diasumsikan sepihak.

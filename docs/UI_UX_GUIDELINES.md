@@ -1,3 +1,5 @@
+<!-- Historical UI/UX notice (2026-12-03): Preserve this original guide. Current approved navigation and UX decisions are specified in UX_UI/UX_01_NAVIGATION.md through UX_11_GLOBAL_UI_STATES.md and UX_UI/FINAL_UI_UX_SPECIFICATION.md. NASHIRA Design System remains the visual authority. -->
+
 # Panduan UI/UX NASHIRA
 
 ## 1. Bahasa, Identitas & Nada Antarmuka

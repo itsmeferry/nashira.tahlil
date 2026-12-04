@@ -1,3 +1,5 @@
+> **Historical document notice (2026-12-03):** This file is preserved as the original Master Build specification and historical source. Some product, platform, account, cloud, phase and UX assumptions in this document have been superseded by the current NASHIRA v2.0 consolidation. For current normative direction, read [Master Builder v2.0](MASTER/MASTER_BUILDER.md), [Master Index](MASTER/MASTER_INDEX.md), and [Owner Decision Register](GOVERNANCE/OWNER_DECISION_REGISTER.md). This notice does not erase the historical content below.
+
 # NASHIRA — Master Build Specification
 **Product Blueprint · UI/UX · Architecture · Roadmap · Governance**
 

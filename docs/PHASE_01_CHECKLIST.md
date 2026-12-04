@@ -1,3 +1,5 @@
+<!-- Historical Phase 01 checklist notice (2026-12-03): Preserve the original 26-screen checklist and its recorded historical statuses. It is not a substitute for the current approved UX-01–UX-11 specifications or final visual audit. See PHASES/PHASE_01_UX_FOUNDATION_RECORD.md and UX_UI/FINAL_UI_UX_SPECIFICATION.md. -->
+
 # Daftar Periksa Persiapan UI/UX Phase 01 (26 Layar)
 
 Dokumen ini menjadi panduan implementasi untuk **Phase 01 (`01.00`–`01.09`)** dan **Phase 02** berdasarkan inventaris layar `SCR-001` hingga `SCR-026` pada `MASTER_BUILD.md` §4 serta papan konsep `public/assets/aistudio/nashira_concept_board_1316d1ac.png`.

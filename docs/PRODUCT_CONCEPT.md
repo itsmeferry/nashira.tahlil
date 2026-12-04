@@ -1,3 +1,5 @@
+<!-- Historical source notice (2026-12-03): Preserve this original product concept. Earlier single-device/no-mandatory-account assumptions are superseded where they conflict with the current NASHIRA v2.0 Master Builder and Owner Decision Register. See MASTER/MASTER_BUILDER.md and GOVERNANCE/OWNER_DECISION_REGISTER.md. -->
+
 # Konsep Produk NASHIRA
 
 > **Tagline Resmi**: *Your Tahlil Companion*
