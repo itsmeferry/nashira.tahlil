@@ -36,7 +36,7 @@ export default defineConfig(() => {
           description:
             'Teman digital untuk menemani perjalanan ibadah sehari-hari—mulai dari Al-Qur’an 30 juz, jadwal sholat Kemenag RI, maulid, doa & wirid, tahlil, hingga kalender Hijriah dalam satu aplikasi.',
           theme_color: '#176B55',
-          background_color: '#176B55',
+          background_color: '#FFFFFF',
           display: 'standalone',
           start_url: '/',
           scope: '/',

@@ -130,7 +130,7 @@ test('Populated reading datasets contain complete MC (10), Surah Yasin (83), Tah
 
 test('Domain model contract covers all four official officer roles and BackupArchive fields', () => {
   assert.equal(NASHIRA_APP_ID, 'id.nashira.tahlil.fsw');
-  assert.equal(NASHIRA_VERSION, '0.1.1-alpha');
+  assert.equal(NASHIRA_VERSION, '0.1.2-alpha');
 
   const roleKeys = Object.keys(OFFICER_ROLE_METADATA);
   assert.deepEqual(roleKeys, ['mc', 'yasin', 'tahlil', 'doa']);

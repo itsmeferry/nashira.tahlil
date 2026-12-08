@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AppWindow,
   AlertTriangle,
   Bell,
   BookMarked,
@@ -34,6 +35,7 @@ import { Android17ProgressBar } from '../../components/Android17Controls';
 import { EmptyAndErrorState } from '../../components/EmptyAndErrorState';
 import { PrayerCountdownTicker } from '../../components/PrayerCountdownTicker';
 import { PrayerReminderModal } from '../../components/PrayerReminderPanel';
+import { PrayerWidgetModal } from '../../components/PrayerWidgetModal';
 import { RegionPickerModal } from '../../components/RegionPickerModal';
 import { ALL_APPROVED_MENUS, SemuaMenuModal } from '../../components/SemuaMenuModal';
 import type { PrimaryNavId } from '../../components/shell/navigationConfig';
@@ -51,10 +53,20 @@ import {
 import { gregorianToHijri } from '../islamic/KalenderHijriahView';
 import {
   createDefaultRegionSelection,
-  getZoneCalendarParts,
   type PrayerKey,
   type RegionSelection,
 } from '../../services/prayerTimesService';
+import {
+  buildWidgetStatePayload,
+  loadPrayerWidgetPrefs,
+  resolveRealtimeAtmosphere,
+  savePrayerWidgetPrefs,
+  syncPrayerWidgetToNativeAndroid,
+  type PrayerWidgetPreferences,
+  type PrayerWidgetThemeStyle,
+  type SkyAtmospherePhase,
+  type SkyPeriod,
+} from '../../services/prayerWidgetService';
 import {
   formatShortTimestamp,
   readActualDashboardSnapshot,
@@ -69,159 +81,230 @@ const UNSELECTED_REGION_PICKER_FALLBACK: RegionSelection = {
   },
 };
 
-type SkyPeriod = 'pagi' | 'siang' | 'sore' | 'malam';
-
-function resolveSkyPeriod(hour: number, minute: number): SkyPeriod {
-  const totalMinutes = hour * 60 + minute;
-  if (totalMinutes >= 270 && totalMinutes < 660) return 'pagi'; // 04:30 - 10:59
-  if (totalMinutes >= 660 && totalMinutes < 900) return 'siang'; // 11:00 - 14:59
-  if (totalMinutes >= 900 && totalMinutes < 1095) return 'sore'; // 15:00 - 18:14
-  return 'malam'; // 18:15 - 04:29
-}
-
 function getSkyPeriodBackdrop(
-  period: SkyPeriod,
+  phase: SkyAtmospherePhase,
+  themeStyle: PrayerWidgetThemeStyle,
   resolvedDark: boolean
 ): string {
+  if (themeStyle === 'dark-elegant') {
+    return 'linear-gradient(158deg, #0C172B 0%, #162643 56%, #1D3156 100%)';
+  }
+  if (themeStyle === 'material-you') {
+    return resolvedDark
+      ? 'linear-gradient(158deg, color-mix(in srgb, var(--nashira-primary-container) 78%, #0E1728) 0%, color-mix(in srgb, var(--nashira-secondary-container) 70%, #14223B) 100%)'
+      : 'linear-gradient(158deg, var(--nashira-primary) 0%, color-mix(in srgb, var(--nashira-primary) 72%, var(--nashira-secondary)) 100%)';
+  }
+
   if (resolvedDark) {
-    switch (period) {
-      case 'pagi':
-        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 56%, #1D3550) 0%, color-mix(in srgb, var(--nashira-secondary-container) 50%, #3E4D63) 56%, color-mix(in srgb, var(--nashira-primary-container) 42%, #7C5230) 100%)';
-      case 'siang':
-        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 62%, #0F3558) 0%, color-mix(in srgb, var(--nashira-secondary-container) 54%, #1A4E74) 55%, color-mix(in srgb, var(--nashira-primary-container) 48%, #225C82) 100%)';
-      case 'sore':
-        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 54%, #24385B) 0%, color-mix(in srgb, var(--nashira-secondary-container) 48%, #523254) 56%, color-mix(in srgb, var(--nashira-primary-container) 42%, #8A4B32) 100%)';
-      case 'malam':
-        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 64%, #0B152B) 0%, color-mix(in srgb, var(--nashira-secondary-container) 52%, #132242) 58%, color-mix(in srgb, var(--nashira-primary-container) 44%, #1A2B4C) 100%)';
+    switch (phase) {
+      case 'subuh-fajar':
+        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 48%, #152544) 0%, color-mix(in srgb, var(--nashira-secondary-container) 42%, #2D355C) 54%, color-mix(in srgb, var(--nashira-primary-container) 36%, #614358) 100%)';
+      case 'pagi-cerah':
+        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 54%, #153D5E) 0%, color-mix(in srgb, var(--nashira-secondary-container) 46%, #235870) 56%, color-mix(in srgb, var(--nashira-primary-container) 38%, #635339) 100%)';
+      case 'siang-terik':
+        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 58%, #0F3961) 0%, color-mix(in srgb, var(--nashira-secondary-container) 50%, #18517C) 56%, color-mix(in srgb, var(--nashira-primary-container) 44%, #1C6487) 100%)';
+      case 'sore-ashar':
+        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 48%, #1C3559) 0%, color-mix(in srgb, var(--nashira-secondary-container) 42%, #473A63) 56%, color-mix(in srgb, var(--nashira-primary-container) 36%, #7D4D38) 100%)';
+      case 'senja-maghrib':
+        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 44%, #21244B) 0%, color-mix(in srgb, var(--nashira-secondary-container) 40%, #582F52) 56%, color-mix(in srgb, var(--nashira-primary-container) 36%, #944432) 100%)';
+      case 'malam-berbintang':
+      default:
+        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 58%, #0A1429) 0%, color-mix(in srgb, var(--nashira-secondary-container) 48%, #122140) 58%, color-mix(in srgb, var(--nashira-primary-container) 42%, #192C52) 100%)';
     }
   }
 
-  switch (period) {
-    case 'pagi':
-      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 72%, #246894) 0%, color-mix(in srgb, var(--nashira-primary) 58%, #47879C) 52%, color-mix(in srgb, var(--nashira-secondary) 54%, #D78B45) 100%)';
-    case 'siang':
-      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 76%, #1368A8) 0%, color-mix(in srgb, var(--nashira-primary) 64%, #1C84C6) 54%, color-mix(in srgb, var(--nashira-secondary) 66%, #2885BA) 100%)';
-    case 'sore':
-      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 68%, #24456E) 0%, color-mix(in srgb, var(--nashira-primary) 58%, #6B3E62) 54%, color-mix(in srgb, var(--nashira-secondary) 56%, #C76A3F) 100%)';
-    case 'malam':
-      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 70%, #0E1B36) 0%, color-mix(in srgb, var(--nashira-primary) 60%, #172B52) 58%, color-mix(in srgb, var(--nashira-secondary) 54%, #1E2E54) 100%)';
+  switch (phase) {
+    case 'subuh-fajar':
+      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 64%, #1E3D6B) 0%, color-mix(in srgb, var(--nashira-primary) 52%, #4B5382) 54%, color-mix(in srgb, var(--nashira-secondary) 46%, #B46A63) 100%)';
+    case 'pagi-cerah':
+      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 68%, #176A96) 0%, color-mix(in srgb, var(--nashira-primary) 54%, #2B8AA1) 54%, color-mix(in srgb, var(--nashira-secondary) 48%, #C98242) 100%)';
+    case 'siang-terik':
+      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 72%, #0F67A8) 0%, color-mix(in srgb, var(--nashira-primary) 58%, #1882C2) 56%, color-mix(in srgb, var(--nashira-secondary) 56%, #2088B0) 100%)';
+    case 'sore-ashar':
+      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 62%, #234770) 0%, color-mix(in srgb, var(--nashira-primary) 52%, #59446E) 56%, color-mix(in srgb, var(--nashira-secondary) 48%, #BD6B3E) 100%)';
+    case 'senja-maghrib':
+      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 56%, #282B59) 0%, color-mix(in srgb, var(--nashira-primary) 48%, #73345C) 55%, color-mix(in srgb, var(--nashira-secondary) 48%, #CC5835) 100%)';
+    case 'malam-berbintang':
+    default:
+      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 64%, #0D1936) 0%, color-mix(in srgb, var(--nashira-primary) 54%, #16294F) 58%, color-mix(in srgb, var(--nashira-secondary) 48%, #1C2E57) 100%)';
   }
 }
 
-function renderDynamicCelestialCorner(period: SkyPeriod) {
-  switch (period) {
-    case 'pagi':
-      return (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 72 72"
-          className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 drop-shadow-sm"
-        >
+function getSkyPhaseDisplayLabel(phase: SkyAtmospherePhase, language: AppLanguageCode): string {
+  const isEn = language === 'EN';
+  switch (phase) {
+    case 'subuh-fajar':
+      return isEn ? 'Dawn · Fajr' : 'Fajar Subuh';
+    case 'pagi-cerah':
+      return isEn ? 'Morning Sun' : 'Pagi Cerah';
+    case 'siang-terik':
+      return isEn ? 'Midday Sky' : 'Siang Terang';
+    case 'sore-ashar':
+      return isEn ? 'Golden Afternoon' : 'Sore Ashar';
+    case 'senja-maghrib':
+      return isEn ? 'Sunset Dusk' : 'Senja Maghrib';
+    case 'malam-berbintang':
+    default:
+      return isEn ? 'Starry Night' : 'Malam Tenang';
+  }
+}
+
+function renderDynamicCelestialCorner(
+  period: SkyPeriod,
+  phase: SkyAtmospherePhase,
+  resolvedDark: boolean,
+  language: AppLanguageCode
+) {
+  const label = getSkyPhaseDisplayLabel(phase, language);
+
+  const badgeGradient =
+    period === 'pagi'
+      ? resolvedDark
+        ? 'linear-gradient(145deg, rgba(30,78,121,0.58) 0%, rgba(217,119,6,0.34) 100%)'
+        : 'linear-gradient(145deg, rgba(224,242,254,0.95) 0%, rgba(254,243,199,0.95) 100%)'
+      : period === 'siang'
+        ? resolvedDark
+          ? 'linear-gradient(145deg, rgba(14,116,144,0.52) 0%, rgba(37,99,235,0.38) 100%)'
+          : 'linear-gradient(145deg, rgba(224,242,254,0.95) 0%, rgba(186,230,253,0.9) 100%)'
+        : period === 'sore'
+          ? resolvedDark
+            ? 'linear-gradient(145deg, rgba(91,33,182,0.42) 0%, rgba(234,88,12,0.42) 100%)'
+            : 'linear-gradient(145deg, rgba(254,243,199,0.96) 0%, rgba(254,215,170,0.94) 100%)'
+          : resolvedDark
+            ? 'linear-gradient(145deg, rgba(15,23,42,0.86) 0%, rgba(30,58,138,0.58) 100%)'
+            : 'linear-gradient(145deg, rgba(226,232,240,0.92) 0%, rgba(199,210,254,0.9) 100%)';
+
+  const borderGlow =
+    period === 'sore'
+      ? 'color-mix(in srgb, #FB923C 42%, var(--nashira-outline))'
+      : period === 'malam'
+        ? 'color-mix(in srgb, #93C5FD 38%, var(--nashira-outline))'
+        : 'color-mix(in srgb, var(--nashira-primary) 34%, var(--nashira-outline))';
+
+  return (
+    <div
+      title={label}
+      aria-label={label}
+      className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-[20px] border flex items-center justify-center shrink-0 overflow-hidden shadow-xs"
+      style={{
+        background: badgeGradient,
+        borderColor: borderGlow,
+      }}
+    >
+      {period === 'pagi' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14">
           <defs>
-            <radialGradient id="nashiraSkySunPagi" cx="42%" cy="38%" r="60%">
-              <stop offset="0%" stopColor="#FFF7CC" />
+            <linearGradient id="celSunPagi" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FFFBEB" />
               <stop offset="55%" stopColor="#FCD34D" />
               <stop offset="100%" stopColor="#F59E0B" />
-            </radialGradient>
+            </linearGradient>
+            <linearGradient id="celCloudPagi" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#E2E8F0" />
+            </linearGradient>
           </defs>
-          <circle cx="38" cy="34" r="22" fill="#FDE68A" fillOpacity="0.2" />
-          <circle cx="38" cy="34" r="14" fill="url(#nashiraSkySunPagi)" />
+          <circle cx="38" cy="26" r="11" fill="url(#celSunPagi)" />
+          <g stroke="#FBBF24" strokeWidth="2" strokeLinecap="round" opacity="0.85">
+            <line x1="38" y1="9" x2="38" y2="12" />
+            <line x1="51" y1="14" x2="48.5" y2="16.5" />
+            <line x1="55" y1="26" x2="52" y2="26" />
+            <line x1="25" y1="14" x2="27.5" y2="16.5" />
+          </g>
           <path
-            d="M16 47 C19 41 27 40 31 44 C36 41 44 43 45 48 L15 48 Z"
-            fill="#E2E8F0"
-            fillOpacity="0.92"
-          />
-          <path
-            d="M34 52 C37 47 45 46 49 49 C53 47 59 49 60 53 L33 53 Z"
-            fill="#F8FAFC"
-            fillOpacity="0.88"
+            d="M14 45 C14 39.5 18.5 35.5 24 36 C26.2 31.8 31.8 30.8 35.5 34 C38 32.8 42.5 34.2 43.2 38 C46.8 38.4 49 41.2 49 45 C49 48 46.5 50 43.5 50 L19.5 50 C16.2 50 14 47.8 14 45 Z"
+            fill="url(#celCloudPagi)"
           />
         </svg>
-      );
-    case 'siang':
-      return (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 72 72"
-          className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 drop-shadow-sm"
-        >
+      )}
+
+      {period === 'siang' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14">
           <defs>
-            <radialGradient id="nashiraSkySunSiang" cx="40%" cy="35%" r="65%">
+            <radialGradient id="celSunSiang" cx="38%" cy="34%" r="65%">
               <stop offset="0%" stopColor="#FFFBEB" />
-              <stop offset="60%" stopColor="#FDE047" />
+              <stop offset="55%" stopColor="#FDE047" />
               <stop offset="100%" stopColor="#F59E0B" />
             </radialGradient>
           </defs>
-          <circle cx="36" cy="36" r="24" fill="#FDE047" fillOpacity="0.22" />
-          <g stroke="#FDE047" strokeWidth="2.4" strokeLinecap="round" strokeOpacity="0.85">
-            <line x1="36" y1="8" x2="36" y2="14" />
-            <line x1="36" y1="58" x2="36" y2="64" />
-            <line x1="8" y1="36" x2="14" y2="36" />
-            <line x1="58" y1="36" x2="64" y2="36" />
-            <line x1="16" y1="16" x2="20" y2="20" />
-            <line x1="52" y1="52" x2="56" y2="56" />
-            <line x1="16" y1="56" x2="20" y2="52" />
-            <line x1="52" y1="20" x2="56" y2="16" />
+          <g stroke="#FACC15" strokeWidth="2.4" strokeLinecap="round">
+            <line x1="32" y1="10" x2="32" y2="14.5" />
+            <line x1="32" y1="49.5" x2="32" y2="54" />
+            <line x1="10" y1="32" x2="14.5" y2="32" />
+            <line x1="49.5" y1="32" x2="54" y2="32" />
+            <line x1="16.5" y1="16.5" x2="19.8" y2="19.8" />
+            <line x1="44.2" y1="44.2" x2="47.5" y2="47.5" />
+            <line x1="16.5" y1="47.5" x2="19.8" y2="44.2" />
+            <line x1="44.2" y1="19.8" x2="47.5" y2="16.5" />
           </g>
-          <circle cx="36" cy="36" r="14.5" fill="url(#nashiraSkySunSiang)" />
+          <circle cx="32" cy="32" r="12.5" fill="url(#celSunSiang)" />
+          <path
+            d="M27 48.5 C27 45 30 42.5 33.8 43 C35.5 40.5 39.5 40.2 41.8 42.4 C44.5 42.6 46.5 44.6 46.5 47.4 C46.5 49.4 44.8 51 42.5 51 L30.2 51 C28.2 51 27 49.9 27 48.5 Z"
+            fill="#FFFFFF"
+            fillOpacity="0.92"
+          />
         </svg>
-      );
-    case 'sore':
-      return (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 72 72"
-          className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 drop-shadow-sm"
-        >
+      )}
+
+      {period === 'sore' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14">
           <defs>
-            <radialGradient id="nashiraSkySunSore" cx="40%" cy="38%" r="62%">
-              <stop offset="0%" stopColor="#FFEDD5" />
-              <stop offset="55%" stopColor="#FB923C" />
+            <linearGradient id="celSunSore" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FDE68A" />
+              <stop offset="52%" stopColor="#FB923C" />
               <stop offset="100%" stopColor="#EA580C" />
-            </radialGradient>
-          </defs>
-          <circle cx="35" cy="36" r="23" fill="#FB923C" fillOpacity="0.22" />
-          <circle cx="35" cy="36" r="14.5" fill="url(#nashiraSkySunSore)" />
-          <path
-            d="M47 16 L48.5 19.5 L52 21 L48.5 22.5 L47 26 L45.5 22.5 L42 21 L45.5 19.5 Z"
-            fill="#FDE68A"
-          />
-          <path
-            d="M17 48 C21 42 30 42 35 46 C40 43 49 45 51 50 L16 50 Z"
-            fill="#FED7AA"
-            fillOpacity="0.72"
-          />
-        </svg>
-      );
-    case 'malam':
-    default:
-      return (
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 72 72"
-          className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 drop-shadow-sm"
-        >
-          <defs>
-            <linearGradient id="nashiraSkyMoonMalam" x1="18" y1="14" x2="54" y2="58" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#F8FAFC" />
-              <stop offset="55%" stopColor="#CBD5E1" />
-              <stop offset="100%" stopColor="#64748B" />
+            </linearGradient>
+            <linearGradient id="celCloudSore" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FFF7ED" />
+              <stop offset="100%" stopColor="#FDBA74" />
             </linearGradient>
           </defs>
-          <circle cx="36" cy="36" r="24" fill="#93C5FD" fillOpacity="0.16" />
           <path
-            d="M43 16 C31 16 21 25.5 21 37.5 C21 49.5 31 59 43 59 C47.5 59 51.5 57.5 55 55 C45 54 38 46.5 38 37 C38 27.5 45 20.5 54 19 C50.8 17 47 16 43 16 Z"
-            fill="url(#nashiraSkyMoonMalam)"
+            d="M46 13 L47.4 16.4 L50.8 17.8 L47.4 19.2 L46 22.6 L44.6 19.2 L41.2 17.8 L44.6 16.4 Z"
+            fill={resolvedDark ? '#FDE68A' : '#EA580C'}
+            fillOpacity="0.9"
           />
+          <circle cx="30" cy="34" r="12" fill="url(#celSunSore)" />
           <path
-            d="M48 25 L50 30 L55 31.5 L51 35 L52.5 40 L48 37.2 L43.5 40 L45 35 L41 31.5 L46 30 Z"
-            fill="#E2E8F0"
+            d="M13 46 C13 41.2 17.2 37.8 22 38.2 C24.4 34.4 29.8 33.8 33.2 36.8 C36.2 35.8 40.4 37.2 41.2 40.4 C44.5 40.8 47 43.2 47 46.2 C47 48.8 44.8 50.5 42 50.5 L18 50.5 C15 50.5 13 48.6 13 46 Z"
+            fill="url(#celCloudSore)"
           />
-          <circle cx="22" cy="19" r="1.4" fill="#E2E8F0" fillOpacity="0.8" />
-          <circle cx="56" cy="46" r="1.2" fill="#FDE68A" fillOpacity="0.75" />
+          <line
+            x1="15"
+            y1="54"
+            x2="49"
+            y2="54"
+            stroke={resolvedDark ? '#FDBA74' : '#C2410C'}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeOpacity="0.45"
+          />
         </svg>
-      );
-  }
+      )}
+
+      {period === 'malam' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14">
+          <defs>
+            <linearGradient id="celMoonMalam" x1="16" y1="14" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FEF9C3" />
+              <stop offset="55%" stopColor="#FDE047" />
+              <stop offset="100%" stopColor="#F59E0B" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M37.5 14 C26.2 14 17 22.8 17 34 C17 45.2 26.2 54 37.5 54 C42 54 46.2 52.4 49.5 49.6 C40.2 49.2 33 41.8 33 32.5 C33 24.4 38.5 17.6 46 15.2 C43.4 14.4 40.5 14 37.5 14 Z"
+            fill="url(#celMoonMalam)"
+          />
+          <path
+            d="M45 21 L46.6 25 L50.6 26.4 L47 29.2 L48.2 33.2 L45 30.8 L41.8 33.2 L43 29.2 L39.4 26.4 L43.4 25 Z"
+            fill={resolvedDark ? '#FEF3C7' : '#D97706'}
+          />
+          <circle cx="19" cy="18" r="1.5" fill={resolvedDark ? '#E2E8F0' : '#475569'} fillOpacity="0.8" />
+          <circle cx="51" cy="41" r="1.3" fill={resolvedDark ? '#FDE68A' : '#D97706'} fillOpacity="0.8" />
+        </svg>
+      )}
+    </div>
+  );
 }
 
 function formatHijriDateReliable(date: Date): string {
@@ -309,6 +392,8 @@ export function BerandaView({
   const [storageState, setStorageState] = useState(() => readActualDashboardSnapshot());
   const [regionModalOpen, setRegionModalOpen] = useState(false);
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
+  const [widgetModalOpen, setWidgetModalOpen] = useState(false);
+  const [widgetPrefs, setWidgetPrefs] = useState<PrayerWidgetPreferences>(loadPrayerWidgetPrefs);
   const [allMenusOpen, setAllMenusOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [menuConfig, setMenuConfig] = useState<MenuUtamaConfig>(loadMenuUtamaConfig);
@@ -411,9 +496,12 @@ export function BerandaView({
   const activeSnapshot = storageState.snapshot;
 
   const calendarBoxes = getCompactCalendarBoxes(language, nowClock);
-  const zoneParts = getZoneCalendarParts(nowClock, regionSelection.region.timezone);
-  const skyPeriod = resolveSkyPeriod(zoneParts.hour, zoneParts.minute);
-  const skyBackdrop = getSkyPeriodBackdrop(skyPeriod, resolvedDark);
+  const { skyPeriod, skyPhase } = resolveRealtimeAtmosphere(
+    hasConfiguredLocation ? schedule : null,
+    regionSelection.region.timezone,
+    nowClock
+  );
+  const skyBackdrop = getSkyPeriodBackdrop(skyPhase, widgetPrefs.themeStyle, resolvedDark);
   const hasStorageError = storageState.storageError || regionStorageError;
   const isLocationDenied =
     locationPermission === 'denied' ||
@@ -426,6 +514,52 @@ export function BerandaView({
     maghrib: t.beranda.prayerMaghrib,
     isya: t.beranda.prayerIsya,
   };
+
+  useEffect(() => {
+    const syncWidgetEvent = (ev: Event) => {
+      const custom = ev as CustomEvent<PrayerWidgetPreferences>;
+      if (custom.detail) setWidgetPrefs(custom.detail);
+      else setWidgetPrefs(loadPrayerWidgetPrefs());
+    };
+    const openWidgetEvent = () => setWidgetModalOpen(true);
+    window.addEventListener('nashira-widget-prefs-sync', syncWidgetEvent);
+    window.addEventListener('nashira-open-widget-modal', openWidgetEvent);
+    return () => {
+      window.removeEventListener('nashira-widget-prefs-sync', syncWidgetEvent);
+      window.removeEventListener('nashira-open-widget-modal', openWidgetEvent);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hasConfiguredLocation) return;
+    const payload = buildWidgetStatePayload({
+      schedule,
+      regionSelection,
+      prefs: widgetPrefs,
+      nowDate: nowClock,
+      language,
+      localizedPrayerNames: {
+        subuh: t.beranda.prayerSubuh,
+        dzuhur: t.beranda.prayerDzuhur,
+        ashar: t.beranda.prayerAshar,
+        maghrib: t.beranda.prayerMaghrib,
+        isya: t.beranda.prayerIsya,
+      },
+    });
+    syncPrayerWidgetToNativeAndroid(payload);
+  }, [
+    hasConfiguredLocation,
+    language,
+    nowClock,
+    regionSelection,
+    schedule,
+    t.beranda.prayerAshar,
+    t.beranda.prayerDzuhur,
+    t.beranda.prayerIsya,
+    t.beranda.prayerMaghrib,
+    t.beranda.prayerSubuh,
+    widgetPrefs,
+  ]);
 
   const handleSelectRegion = (region: IndonesiaRegion) => {
     prayerTracker.selectManualRegion(region);
@@ -803,22 +937,24 @@ export function BerandaView({
           </p>
         </div>
 
-        <div className="pt-0.5 shrink-0" title={`Suasana ${skyPeriod}`}>
-          {renderDynamicCelestialCorner(skyPeriod)}
+        <div className="pt-0.5 shrink-0">
+          {renderDynamicCelestialCorner(skyPeriod, skyPhase, resolvedDark, language)}
         </div>
       </section>
 
       {/* ===================================================================== */}
-      {/* 1. PRAYER SCHEDULE — Dynamic Time-of-Day Sky & Mosque Backdrop Card   */}
+      {/* 1. PRAYER SCHEDULE — Dynamic Real-Time Sky & Mosque Skyline + Widget  */}
       {/* ===================================================================== */}
       <section
         aria-labelledby="home-section-prayer-schedule"
         data-home-section="prayer-schedule"
         data-sky-period={skyPeriod}
+        data-sky-phase={skyPhase}
+        data-widget-size={widgetPrefs.homeSize}
         className="relative overflow-hidden rounded-[28px] p-5 sm:p-6 text-white space-y-4 border transition-colors duration-500"
         style={{
           background: skyBackdrop,
-          borderColor: 'color-mix(in srgb, var(--nashira-primary) 42%, rgba(255,255,255,0.18))',
+          borderColor: 'color-mix(in srgb, var(--nashira-primary) 42%, rgba(255,255,255,0.22))',
           boxShadow: 'var(--nashira-elevation-2)',
         }}
       >
@@ -826,7 +962,7 @@ export function BerandaView({
           Jadwal Salat
         </h2>
 
-        {/* Dynamic Atmospheric Sky & Bottom Mosque Silhouette Scene matching current time-of-day */}
+        {/* Refined Bottom-Anchored Architectural Mosque Horizon (unobstructed upper text zone) */}
         <svg
           aria-hidden="true"
           viewBox="0 0 420 260"
@@ -834,23 +970,40 @@ export function BerandaView({
           className="pointer-events-none select-none absolute inset-0 w-full h-full"
         >
           <defs>
-            <linearGradient id={`nashiraCardMosqueRim-${skyPeriod}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <linearGradient id={`nashiraSkylineFill-${skyPhase}`} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop
+                offset="0%"
+                stopColor={
+                  skyPeriod === 'pagi'
+                    ? '#FEF3C7'
+                    : skyPeriod === 'siang'
+                      ? '#E0F2FE'
+                      : skyPeriod === 'sore'
+                        ? '#FED7AA'
+                        : '#C7D2FE'
+                }
+                stopOpacity={skyPeriod === 'siang' ? '0.18' : '0.24'}
+              />
+              <stop offset="48%" stopColor="#0F172A" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#090D16" stopOpacity="0.46" />
+            </linearGradient>
+            <linearGradient id={`nashiraSkyGlow-${skyPhase}`} x1="0%" y1="0%" x2="0%" y2="100%">
               <stop
                 offset="0%"
                 stopColor={
                   skyPeriod === 'pagi'
                     ? '#FDE68A'
                     : skyPeriod === 'siang'
-                      ? '#BAE6FD'
+                      ? '#7DD3FC'
                       : skyPeriod === 'sore'
-                        ? '#FDBA74'
-                        : '#FDE68A'
+                        ? '#FB923C'
+                        : '#818CF8'
                 }
-                stopOpacity={skyPeriod === 'siang' ? '0.28' : '0.36'}
+                stopOpacity={skyPeriod === 'sore' ? '0.28' : '0.18'}
               />
-              <stop offset="100%" stopColor="#090D16" stopOpacity="0.46" />
+              <stop offset="100%" stopColor="#000000" stopOpacity="0" />
             </linearGradient>
-            <radialGradient id={`nashiraCardSkyAura-${skyPeriod}`} cx="78%" cy="18%" r="55%">
+            <radialGradient id={`nashiraCelestialAura-${skyPhase}`} cx="84%" cy="18%" r="45%">
               <stop
                 offset="0%"
                 stopColor={
@@ -859,93 +1012,99 @@ export function BerandaView({
                     : skyPeriod === 'siang'
                       ? '#E0F2FE'
                       : skyPeriod === 'sore'
-                        ? '#FB923C'
-                        : '#93C5FD'
+                        ? '#FDBA74'
+                        : '#A5B4FC'
                 }
-                stopOpacity="0.22"
+                stopOpacity="0.24"
               />
               <stop offset="100%" stopColor="#000000" stopOpacity="0" />
             </radialGradient>
           </defs>
 
-          <rect x="0" y="0" width="420" height="260" fill={`url(#nashiraCardSkyAura-${skyPeriod})`} />
+          <rect x="0" y="0" width="420" height="260" fill={`url(#nashiraCelestialAura-${skyPhase})`} />
 
-          {/* Sky ambience per period: dawn mist / midday rays / sunset horizon / night stars */}
+          {/* Upper-Corner Atmospheric Accent */}
           {skyPeriod === 'pagi' && (
-            <g opacity="0.26">
-              <path d="M235 66 C250 54 275 54 287 62 C300 58 318 63 320 71 L232 71 Z" fill="#FFFBEB" />
-              <path d="M35 162 Q145 142 260 158 T420 152 L420 185 L0 185 Z" fill="#FDE68A" fillOpacity="0.18" />
+            <g opacity="0.32">
+              <path d="M275 56 C290 44 316 44 328 53 C342 49 360 55 362 63 L272 63 Z" fill="#FFFBEB" />
+              <path d="M0 198 Q125 182 260 194 T420 188 L420 215 L0 215 Z" fill="#FDE68A" fillOpacity="0.2" />
             </g>
           )}
           {skyPeriod === 'siang' && (
-            <g opacity="0.24">
-              <circle cx="348" cy="46" r="24" fill="#FFFBEB" fillOpacity="0.32" />
-              <path d="M250 76 C264 62 292 60 306 70 C320 66 340 72 344 82 L246 82 Z" fill="#FFFFFF" fillOpacity="0.45" />
-              <path d="M72 60 C82 50 100 50 110 56 C120 53 132 58 134 65 L70 65 Z" fill="#FFFFFF" fillOpacity="0.3" />
+            <g opacity="0.26">
+              <path d="M268 62 C284 48 314 46 329 56 C344 52 365 59 368 68 L264 68 Z" fill="#FFFFFF" fillOpacity="0.48" />
+              <path d="M46 52 C56 42 74 42 84 49 C94 46 106 51 108 58 L44 58 Z" fill="#FFFFFF" fillOpacity="0.32" />
             </g>
           )}
           {skyPeriod === 'sore' && (
-            <g opacity="0.32">
-              <ellipse cx="210" cy="182" rx="195" ry="52" fill="#FB923C" fillOpacity="0.22" />
-              <path d="M244 62 C260 50 288 50 302 58 C316 55 334 60 338 69 L240 69 Z" fill="#FED7AA" fillOpacity="0.35" />
+            <g opacity="0.38">
+              <ellipse cx="210" cy="204" rx="205" ry="44" fill={`url(#nashiraSkyGlow-${skyPhase})`} />
+              <path d="M286 54 C300 43 324 43 336 51 C348 48 364 53 367 60 L283 60 Z" fill="#FED7AA" fillOpacity="0.35" />
             </g>
           )}
           {skyPeriod === 'malam' && (
-            <g opacity="0.55">
-              <circle cx="62" cy="34" r="1.4" fill="#FFFFFF" />
-              <circle cx="128" cy="52" r="1.1" fill="#E2E8F0" />
-              <circle cx="195" cy="26" r="1.6" fill="#FDE68A" />
-              <circle cx="272" cy="44" r="1.3" fill="#FFFFFF" />
-              <circle cx="332" cy="28" r="1.8" fill="#FDE68A" />
-              <circle cx="378" cy="64" r="1.2" fill="#E2E8F0" />
-              <circle cx="90" cy="96" r="1.1" fill="#FFFFFF" />
+            <g opacity="0.65">
+              <circle cx="52" cy="32" r="1.3" fill="#FFFFFF" />
+              <circle cx="118" cy="48" r="1" fill="#E2E8F0" />
+              <circle cx="242" cy="28" r="1.4" fill="#FDE68A" />
+              <circle cx="318" cy="40" r="1.2" fill="#FFFFFF" />
+              <circle cx="372" cy="26" r="1.6" fill="#FDE68A" />
+              <circle cx="394" cy="56" r="1.1" fill="#CBD5E1" />
+              <path
+                d="M366 36 A8 8 0 1 0 374 48 A6 6 0 1 1 366 36 Z"
+                fill="#FDE68A"
+                fillOpacity="0.55"
+              />
             </g>
           )}
 
-          {/* Bottom-Anchored Layered Mosque Silhouette matching Gambar 1 */}
-          <g fill={`url(#nashiraCardMosqueRim-${skyPeriod})`}>
-            {/* Far Left Minaret */}
-            <rect x="20" y="138" width="14" height="122" rx="2" />
-            <path d="M17 138 L27 110 L37 138 Z" />
-            <circle cx="27" cy="106" r="2.6" fill="#FDE68A" fillOpacity="0.72" />
+          {/* Crisp Architectural Mosque Horizon strictly in Bottom Band (y=170..260) */}
+          <g fill={`url(#nashiraSkylineFill-${skyPhase})`}>
+            {/* Far Left Tiered Minaret */}
+            <rect x="24" y="176" width="11" height="84" rx="1.5" />
+            <rect x="21" y="191" width="17" height="3.5" rx="1.5" />
+            <path d="M23 176 L29.5 157 L36 176 Z" />
+            <circle cx="29.5" cy="153.5" r="1.8" fill="#FDE68A" fillOpacity="0.55" />
 
-            {/* Left Side Dome */}
-            <path d="M46 196 C46 164, 96 164, 96 196 L96 260 L46 260 Z" />
-            <rect x="70" y="152" width="2" height="16" fill="#FDE68A" fillOpacity="0.55" />
+            {/* Left Arched Colonnade & Side Dome */}
+            <path d="M46 218 C46 196, 86 196, 86 218 L86 260 L46 260 Z" />
+            <rect x="65.2" y="191" width="1.6" height="8" fill="#FDE68A" fillOpacity="0.45" />
+            <rect x="92" y="218" width="44" height="42" />
 
-            {/* Center Grand Mosque Dome + Minarets */}
-            <rect x="128" y="164" width="11" height="96" rx="2" />
-            <path d="M126 164 L133.5 144 L141 164 Z" />
-            <path d="M148 198 C148 142, 272 142, 272 198 L272 260 L148 260 Z" />
-            <rect x="208.5" y="130" width="3" height="22" fill="#FDE68A" fillOpacity="0.65" />
-            <path
-              d="M210 113 A7.5 7.5 0 1 0 217.5 124 A5.5 5.5 0 1 1 210 113 Z"
-              fill="#FDE68A"
-              fillOpacity="0.72"
-            />
-            <rect x="281" y="164" width="11" height="96" rx="2" />
-            <path d="M279 164 L286.5 144 L294 164 Z" />
+            {/* Central Grand Dome Complex (clean low-profile horizon y>=174) */}
+            <rect x="140" y="186" width="9" height="74" rx="1.5" />
+            <path d="M138.5 186 L144.5 170 L150.5 186 Z" />
+            <path d="M158 214 C158 174, 262 174, 262 214 L262 260 L158 260 Z" />
+            <rect x="209" y="168" width="2" height="12" fill="#FDE68A" fillOpacity="0.55" />
+            <circle cx="210" cy="165.5" r="2.1" fill="#FDE68A" fillOpacity="0.6" />
+            <rect x="271" y="186" width="9" height="74" rx="1.5" />
+            <path d="M269.5 186 L275.5 170 L281.5 186 Z" />
 
-            {/* Right Side Dome + Far Right Minaret */}
-            <path d="M314 196 C314 164, 364 164, 364 196 L364 260 L314 260 Z" />
-            <rect x="338" y="152" width="2" height="16" fill="#FDE68A" fillOpacity="0.55" />
-            <rect x="382" y="132" width="14" height="128" rx="2" />
-            <path d="M379 132 L389 102 L399 132 Z" />
-            <circle cx="389" cy="98" r="2.6" fill="#FDE68A" fillOpacity="0.72" />
+            {/* Right Arched Colonnade & Side Dome */}
+            <rect x="284" y="218" width="44" height="42" />
+            <path d="M334 218 C334 196, 374 196, 374 218 L374 260 L334 260 Z" />
+            <rect x="353.2" y="191" width="1.6" height="8" fill="#FDE68A" fillOpacity="0.45" />
+
+            {/* Far Right Tiered Minaret */}
+            <rect x="385" y="176" width="11" height="84" rx="1.5" />
+            <rect x="382" y="191" width="17" height="3.5" rx="1.5" />
+            <path d="M384 176 L390.5 157 L397 176 Z" />
+            <circle cx="390.5" cy="153.5" r="1.8" fill="#FDE68A" fillOpacity="0.55" />
           </g>
 
-          {/* Subtle golden horizon glow & lit arch windows in sore/malam */}
+          {/* Subtle Arched Windows Glow on Dusk/Night Horizon */}
           {(skyPeriod === 'sore' || skyPeriod === 'malam') && (
-            <g fill="#FDE68A" fillOpacity={skyPeriod === 'malam' ? '0.22' : '0.16'}>
-              <path d="M188 225 C188 212, 202 212, 202 225 L202 242 L188 242 Z" />
-              <path d="M218 225 C218 212, 232 212, 232 225 L232 242 L218 242 Z" />
+            <g fill="#FDE68A" fillOpacity={skyPeriod === 'malam' ? '0.24' : '0.16'}>
+              <path d="M188 232 C188 223, 198 223, 198 232 L198 244 L188 244 Z" />
+              <path d="M205 230 C205 220, 215 220, 215 230 L215 244 L205 244 Z" />
+              <path d="M222 232 C222 223, 232 223, 232 232 L232 244 L222 244 Z" />
             </g>
           )}
         </svg>
 
         {hasConfiguredLocation ? (
           <div className="relative z-10 space-y-4">
-            {/* Location Pill + Compact Action Buttons */}
+            {/* Location Pill + Compact Action Buttons including Widget (3 Ukuran) */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
@@ -956,9 +1115,7 @@ export function BerandaView({
                   borderColor: 'rgba(255,255,255,0.18)',
                 }}
               >
-                <MapPin
-                  className="w-3.5 h-3.5 shrink-0 text-white/95"
-                />
+                <MapPin className="w-3.5 h-3.5 shrink-0 text-white/95" />
                 <span className="truncate font-semibold">
                   {regionSelection.region.name} · {regionSelection.region.timezone}
                 </span>
@@ -978,9 +1135,7 @@ export function BerandaView({
                     borderColor: 'rgba(255,255,255,0.16)',
                   }}
                 >
-                  <LocateFixed
-                    className="w-3.5 h-3.5 text-white/95"
-                  />
+                  <LocateFixed className="w-3.5 h-3.5 text-white/95" />
                   <span>{gpsStatus.state === 'locating' ? t.beranda.locatingBtn : t.beranda.gpsBtn}</span>
                 </button>
                 <button
@@ -1004,10 +1159,21 @@ export function BerandaView({
                     borderColor: 'rgba(255,255,255,0.16)',
                   }}
                 >
-                  <Bell
-                    className="w-3.5 h-3.5 text-white/95"
-                  />
+                  <Bell className="w-3.5 h-3.5 text-white/95" />
                   <span>{t.beranda.adzanBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWidgetModalOpen(true)}
+                  aria-label={language === 'EN' ? 'Configure Prayer Widgets' : 'Atur Widget Sholat'}
+                  className="nashira-tap min-h-[36px] px-2.5 py-1 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 text-white cursor-pointer hover:bg-white/20"
+                  style={{
+                    backgroundColor: 'rgba(255,255,255,0.16)',
+                    borderColor: 'rgba(255,255,255,0.24)',
+                  }}
+                >
+                  <AppWindow className="w-3.5 h-3.5 text-white/95" />
+                  <span>Widget</span>
                 </button>
                 <button
                   type="button"
@@ -1038,7 +1204,7 @@ export function BerandaView({
               </div>
             )}
 
-            {/* Live Clean Local Clock + Qibla Shortcut + Amber Countdown Pill */}
+            {/* Live Clean Local Clock + Qibla Shortcut + Countdown Pill */}
             <PrayerCountdownTicker
               variant="clean-hero"
               nextPrayerLabel={localizedPrayerNames[schedule.nextPrayerKey]}
@@ -1064,77 +1230,81 @@ export function BerandaView({
               onOpenReminder={() => setReminderModalOpen(true)}
             />
 
-            {/* Two Side-by-Side Translucent Date Cards: Masehi & Hijriyah (Image 2 Style) */}
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-              <div
-                className="rounded-2xl border px-3.5 py-2.5"
-                style={{
-                  backgroundColor: 'rgba(255,255,255,0.09)',
-                  borderColor: 'rgba(255,255,255,0.14)',
-                }}
-              >
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-white/75">
-                  <Calendar className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t.beranda.masehiLabel}</span>
-                </div>
-                <div className="text-xs sm:text-sm font-bold text-white mt-0.5 truncate capitalize">
-                  {calendarBoxes.masehiShort}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onNavigateRoute('ibadah', 'Kalender Hijriah')}
-                className="rounded-2xl border px-3.5 py-2.5 text-left cursor-pointer hover:bg-white/15 transition-colors"
-                style={{
-                  backgroundColor: 'rgba(255,255,255,0.09)',
-                  borderColor: 'rgba(255,255,255,0.14)',
-                }}
-              >
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-white/75">
-                  <Moon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t.beranda.hijriLabel}</span>
-                </div>
-                <div className="text-xs sm:text-sm font-bold text-white mt-0.5 truncate">
-                  {calendarBoxes.hijriShort}
-                </div>
-              </button>
-            </div>
-
-            {/* Clean Compact 5-Waktu Prayer Bar */}
-            <div className="grid grid-cols-5 gap-1.5 text-center pt-0.5">
-              {schedule.slots.map((slot) => (
-                <button
-                  key={slot.key}
-                  type="button"
-                  onClick={() => onNavigateRoute('ibadah')}
-                  className="nashira-tap rounded-2xl border py-2 px-1 min-w-0 transition-colors cursor-pointer"
+            {/* Two Side-by-Side Translucent Date Cards: Shown in 4x2 Large Widget Size */}
+            {widgetPrefs.homeSize === 'large' && (
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <div
+                  className="rounded-2xl border px-3.5 py-2.5"
                   style={{
-                    backgroundColor: slot.isNext
-                      ? 'rgba(255,255,255,0.96)'
-                      : 'rgba(255,255,255,0.08)',
-                    borderColor: slot.isNext
-                      ? '#FFFFFF'
-                      : 'rgba(255,255,255,0.14)',
-                    color: slot.isNext
-                      ? resolvedDark
-                        ? 'var(--nashira-primary-container)'
-                        : 'var(--nashira-primary)'
-                      : '#FFFFFF',
+                    backgroundColor: 'rgba(255,255,255,0.1)',
+                    borderColor: 'rgba(255,255,255,0.16)',
                   }}
                 >
-                  <div
-                    className="text-[10px] sm:text-xs font-medium truncate"
-                    style={{ opacity: slot.isNext ? 0.85 : 0.75 }}
-                  >
-                    {localizedPrayerNames[slot.key]}
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-white/75">
+                    <Calendar className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t.beranda.masehiLabel}</span>
                   </div>
-                  <div className="text-[11px] sm:text-sm font-bold tabular-nums mt-0.5">
-                    {slot.timeFormatted}
+                  <div className="text-xs sm:text-sm font-bold text-white mt-0.5 truncate capitalize">
+                    {calendarBoxes.masehiShort}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigateRoute('ibadah', 'Kalender Hijriah')}
+                  className="rounded-2xl border px-3.5 py-2.5 text-left cursor-pointer hover:bg-white/15 transition-colors"
+                  style={{
+                    backgroundColor: 'rgba(255,255,255,0.1)',
+                    borderColor: 'rgba(255,255,255,0.16)',
+                  }}
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-white/75">
+                    <Moon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t.beranda.hijriLabel}</span>
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-white mt-0.5 truncate">
+                    {calendarBoxes.hijriShort}
                   </div>
                 </button>
-              ))}
-            </div>
+              </div>
+            )}
+
+            {/* Clean Compact 5-Waktu Prayer Bar: Shown in Medium (4x1) and Large (4x2) Widget Sizes */}
+            {widgetPrefs.homeSize !== 'compact' && (
+              <div className="grid grid-cols-5 gap-1.5 text-center pt-0.5">
+                {schedule.slots.map((slot) => (
+                  <button
+                    key={slot.key}
+                    type="button"
+                    onClick={() => onNavigateRoute('ibadah')}
+                    className="nashira-tap rounded-2xl border py-2 px-1 min-w-0 transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: slot.isNext
+                        ? 'rgba(255,255,255,0.96)'
+                        : 'rgba(255,255,255,0.1)',
+                      borderColor: slot.isNext
+                        ? '#FFFFFF'
+                        : 'rgba(255,255,255,0.16)',
+                      color: slot.isNext
+                        ? resolvedDark
+                          ? 'var(--nashira-primary-container)'
+                          : 'var(--nashira-primary)'
+                        : '#FFFFFF',
+                    }}
+                  >
+                    <div
+                      className="text-[10px] sm:text-xs font-medium truncate"
+                      style={{ opacity: slot.isNext ? 0.85 : 0.8 }}
+                    >
+                      {localizedPrayerNames[slot.key]}
+                    </div>
+                    <div className="text-[11px] sm:text-sm font-bold tabular-nums mt-0.5">
+                      {slot.timeFormatted}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           /* Authentic Unconfigured Setup State inside Clean Green Card (NO fake Jakarta fallback!) */
@@ -1997,6 +2167,22 @@ export function BerandaView({
         onClose={() => setAllMenusOpen(false)}
         onSelectMenu={onNavigateRoute}
         language={language}
+      />
+
+      {/* Multi-Size Home & Android Screen Prayer Reminder Widget Manager */}
+      <PrayerWidgetModal
+        open={widgetModalOpen}
+        onClose={() => setWidgetModalOpen(false)}
+        language={language}
+        resolvedDark={resolvedDark}
+        schedule={schedule}
+        regionSelection={regionSelection}
+        prefs={widgetPrefs}
+        onUpdatePrefs={(next) => {
+          setWidgetPrefs(next);
+          savePrayerWidgetPrefs(next);
+        }}
+        localizedPrayerNames={localizedPrayerNames}
       />
     </div>
   );

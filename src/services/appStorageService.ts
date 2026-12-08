@@ -82,6 +82,7 @@ export const ALL_PERSISTED_KEYS: readonly string[] = [
   'nashira.tahlil.activeVersion.v1',
   'nashira.tahlil.versionProgress.v1',
   'nashira.beranda.menuUtamaConfig.v1',
+  'nashira.prayer.widgetPrefs.v1',
 ];
 
 export const MENU_UTAMA_CONFIG_KEY = 'nashira.beranda.menuUtamaConfig.v1';

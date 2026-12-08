@@ -2,6 +2,21 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.1.2-alpha] — 2026-12-08 (Ikon Peluncur Latar Putih Bersih, Auto-Hide Banner PWA Saat Terpasang, Latar Masjid & Ikon Langit Real-Time, Widget Pengingat Sholat 3 Ukuran + Native Android AppWidget & Pembaruan README per Tab)
+
+### Tampilan Peluncur, PWA & Suasana Beranda Real-Time
+- **Ikon Peluncur Resmi Latar Putih Bersih (`docs/android-launcher-pack/`, `public/`, `vite.config.ts`)**: Memperbarui latar belakang ikon adaptif Android (`ic_launcher_background` `#FFFFFF`), ikon `mipmap-*` (Play Store 512 px, `ic_launcher`, `ic_launcher_round`), serta manifest PWA (`background_color: #FFFFFF`) agar logo pita-N tampil bersih dengan latar putih sesuai master resmi saat dipasang di layar utama HP.
+- **Auto-Hide Banner Pemasangan PWA (`src/hooks/usePWAInstall.ts`, `src/components/PWAInstallBanner.tsx`)**: Menyempurnakan deteksi aplikasi terpasang untuk mencakup WebView APK Android (`wv` & jembatan native `NashiraAndroidWidget`/`NashiraAndroidBack`/`NashiraAndroidNotifier`/`NashiraAndroidUpdater`) serta PWA *standalone* sehingga kartu *"Pasang Aplikasi NASHIRA (PWA)"* otomatis hilang ketika sudah terpasang dan tetap tampil saat dibuka melalui browser web.
+- **Ikon Langit Material You & Siluet Masjid Real-Time Tak Menghalangi Teks (`src/features/dashboard/BerandaView.tsx`)**: Mengganti ikon langit pojok kanan atas yang sebelumnya redup dengan lencana kaca Material You bertahap (*Pagi, Siang, Sore, Malam*) yang sinkron dengan batas waktu sholat daerah aktif, serta mendesain ulang lanskap siluet masjid ke pita cakrawala bawah agar teks hitung mundur (*“menuju Maghrib”*) selalu jelas terbaca.
+
+### Widget Pengingat Sholat Multi-Ukuran (Beranda & Layar Utama Android)
+- **Mesin Suasana Waktu & Konfigurasi Widget (`src/services/prayerWidgetService.ts`, `src/components/PrayerWidgetModal.tsx`)**: Menghadirkan pengelola **Widget Pengingat Sholat** dalam **3 ukuran** (**Ringkas `2×1`**, **Sedang `4×1`**, **Lengkap `4×2`**) dengan **3 gaya tema** (*Suasana Waktu*, *Material You*, *Gelap Elegan*), pratinjau langsung, pemilih cepat dari tombol **`Widget`** di Beranda, **`Semua Menu`**, maupun **`Akun → Settings`**.
+- **Widget Layar Utama Native Android (`AppWidgetProvider` di `.github/workflows/release-apk.yml`)**: Menambahkan `NashiraPrayerWidgetCompactProvider` (`2×1`), `NashiraPrayerWidgetMediumProvider` (`4×1`), `NashiraPrayerWidgetLargeProvider` (`4×2`), `NashiraWidgetHelper`, dan jembatan JS `NashiraAndroidWidget` dengan dukungan `requestPinAppWidget` langsung ke layar utama HP Android serta sinkronisasi jadwal sholat & suasana waktu otomatis.
+
+### Dokumentasi, Kualitas & Pengujian (`README.md`, `CHANGELOG.md`, `tests/v010Features.test.ts`, `.github/workflows/`)
+- **Struktur Baru `README.md` per Tab + Galeri `v0.1.2-alpha`**: Menata ulang dokumentasi utama menjadi rincian jelas per tab navigasi (**`Beranda`**, **`Bacaan`**, **`Ibadah`**, **`Komunitas`**, **`Akun`**) beserta sorotan fitur unggulan dan seluruh tangkapan layar terbaru `412×915`.
+- **Pengujian Otomatis & Alur CI/CD**: Menambahkan unit test resolusi fase langit real-time & payload widget (`tests/v010Features.test.ts`), memverifikasi 48/48 test cases, serta melengkapi konfigurasi pengecekan PR & keamanan repositori (`.github/workflows/npm-quality.yml`, `secret-scan.yml`).
+
 ## [0.1.1-alpha] — 2026-12-08 (Ikon Peluncur Dinamis Mengikuti Tema, Header Beranda & Kartu Sholat Atmosferik, Menu Utama Wiggle + Drag 4 Arah + Popup Blur, Audio Qari Global, Notif Wirid Pagi/Sore + Pra-Sholat 10 Menit & Perbaikan Tahlil Kustom)
 
 ### Tampilan Beranda, Ikon Dinamis & Menu Utama Interaktif

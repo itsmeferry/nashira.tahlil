@@ -867,6 +867,12 @@ export default function App() {
       } else if (nextNav === 'komunitas') {
         setKomunitasSection('jadwal');
         setJadwalSubView({ type: 'calendar' });
+      } else if (nextNav === 'beranda' && contextLabel === 'Widget Sholat') {
+        if (typeof window !== 'undefined') {
+          window.setTimeout(() => {
+            window.dispatchEvent(new CustomEvent('nashira-open-widget-modal'));
+          }, 60);
+        }
       }
       navigateTo(nextNav, true);
     },

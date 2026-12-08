@@ -281,8 +281,8 @@ test('0.0.7-beta features: localized countdown, atmospheric prayer scenes, and r
   assert.equal(visible[0].id, 'notif-3-new');
 });
 
-test('0.0.8-beta to 0.1.1-alpha features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta/alpha APK selector & version bump', () => {
-  assert.equal(NASHIRA_VERSION, '0.1.1-alpha');
+test('0.0.8-beta to 0.1.2-alpha features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta/alpha APK selector & version bump', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.2-alpha');
   assert.equal(QARI_OPTIONS.length, 12);
   assert.equal(resolveValidQariId('ar.minshawi'), 'ar.minshawi');
   assert.equal(resolveValidQariId('ar.hudhaify'), 'ar.hudhaify');

@@ -448,6 +448,10 @@ const ID_MENU_ITEMS: Record<string, { label: string; subtitle: string }> = {
     label: 'Tasbih Digital',
     subtitle: 'Penghitung dzikir target 33x, 99x, 100x & getar',
   },
+  'widget-sholat': {
+    label: 'Widget Pengingat Shalat',
+    subtitle: 'Atur widget ukuran 2×1, 4×1 & 4×2 untuk Beranda dan Layar Utama HP',
+  },
   komunitas: {
     label: 'Komunitas & Majelis',
     subtitle: 'Jadwal tahlil warga & rotasi otomatis 4 peran petugas',
@@ -1168,6 +1172,7 @@ const EN_STRINGS: AppStrings = mergeStrings({
       jadwal: { label: 'Prayer Times & Adhan', subtitle: 'Kemenag RI 123 cities/GPS & Adhan alerts' },
       kiblat: { label: 'Qibla Compass', subtitle: 'Accurate Qibla direction from active location' },
       tasbih: { label: 'Digital Tasbih', subtitle: 'Dhikr counter with 33x, 99x, 100x targets' },
+      'widget-sholat': { label: 'Prayer Reminder Widgets', subtitle: 'Configure 2×1, 4×1 & 4×2 widgets for Home & Android screen' },
       komunitas: { label: 'Community & Majelis', subtitle: 'Group tahlil calendar & fair 4-role rotation' },
     },
   },

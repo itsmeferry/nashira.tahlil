@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BellRing,
   BookOpen,
@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Globe,
   Info,
+  LayoutGrid,
   MapPin,
   Moon,
   Palette,
@@ -27,6 +28,7 @@ import { Android17ProgressBar } from '../../components/Android17Controls';
 import { NashiraBrandMark } from '../../components/NashiraBrandMark';
 import { PWAInstallCard } from '../../components/PWAInstallBanner';
 import { PrayerReminderPanel } from '../../components/PrayerReminderPanel';
+import { PrayerWidgetModal } from '../../components/PrayerWidgetModal';
 import { RegionPickerModal } from '../../components/RegionPickerModal';
 import { useAppStrings } from '../../data/i18n';
 import {
@@ -51,6 +53,11 @@ import {
   type BackupImportPolicy,
   type ParsedBackupPreview,
 } from '../../services/appStorageService';
+import {
+  loadPrayerWidgetPrefs,
+  savePrayerWidgetPrefs,
+  type PrayerWidgetPreferences,
+} from '../../services/prayerWidgetService';
 
 export type LainnyaSubView =
   | 'menu'
@@ -135,7 +142,19 @@ export function LainnyaView({
   const [pendingBackupPreview, setPendingBackupPreview] = useState<ParsedBackupPreview | null>(null);
   const [importPolicy, setImportPolicy] = useState<BackupImportPolicy>('merge');
   const [regionPickerOpen, setRegionPickerOpen] = useState(false);
+  const [widgetModalOpen, setWidgetModalOpen] = useState(false);
+  const [widgetPrefs, setWidgetPrefs] = useState<PrayerWidgetPreferences>(loadPrayerWidgetPrefs);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const syncHandler = (ev: Event) => {
+      const custom = ev as CustomEvent<PrayerWidgetPreferences>;
+      if (custom.detail) setWidgetPrefs(custom.detail);
+      else setWidgetPrefs(loadPrayerWidgetPrefs());
+    };
+    window.addEventListener('nashira-widget-prefs-sync', syncHandler);
+    return () => window.removeEventListener('nashira-widget-prefs-sync', syncHandler);
+  }, []);
 
   const activePaletteMeta = PALETTE_LIST.find((p) => p.id === palette) ?? PALETTE_LIST[0];
   const activeLanguageMeta = getLanguageOption(language);
@@ -958,11 +977,11 @@ export function LainnyaView({
                 <ul className="space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--nashira-text)' }}>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Tata letak Beranda dinamis, Menu Utama drag-and-drop, dan katalog Doa terpadu.</span>
+                    <span>Widget Pengingat Sholat 3 ukuran (2×1, 4×1, 4×2) untuk Beranda &amp; Layar Utama HP Android, disertai latar masjid &amp; ikon langit real-time.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Pengingat Wirid Pagi/Sore &amp; notifikasi 10 menit sebelum sholat, plus murottal Qari global tanpa suara AI robotik.</span>
+                    <span>Ikon peluncur resmi latar putih bersih (#FFFFFF) serta penyembunyian otomatis banner pasang PWA saat aplikasi terpasang.</span>
                   </li>
                 </ul>
                 <p className="text-[11px] pt-1 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>
@@ -1038,6 +1057,22 @@ export function LainnyaView({
       iconFg: 'var(--nashira-on-primary-container)',
       icon: BellRing,
       action: () => onChangeSubView('prayer-notifications'),
+    },
+    {
+      title: language === 'EN' ? 'Home Screen & Prayer Widgets' : 'Widget Pengingat Sholat',
+      subtitle: `${prayerTracker.regionSelection.region.name} · ${
+        widgetPrefs.homeSize === 'compact'
+          ? '2×1 Ringkas'
+          : widgetPrefs.homeSize === 'medium'
+            ? '4×1 Sedang'
+            : '4×2 Lengkap'
+      }`,
+      badge: widgetPrefs.homeSize === 'compact' ? '2×1' : widgetPrefs.homeSize === 'medium' ? '4×1' : '4×2',
+      badgeHighlight: true,
+      iconBg: 'var(--nashira-secondary-container)',
+      iconFg: 'var(--nashira-on-secondary-container)',
+      icon: LayoutGrid,
+      action: () => setWidgetModalOpen(true),
     },
     {
       title: t.settings.rowThemeTitle,
@@ -1207,6 +1242,27 @@ export function LainnyaView({
           );
         })}
       </div>
+
+      <PrayerWidgetModal
+        open={widgetModalOpen}
+        onClose={() => setWidgetModalOpen(false)}
+        language={language}
+        resolvedDark={resolvedDark}
+        schedule={prayerTracker.schedule}
+        regionSelection={prayerTracker.regionSelection}
+        prefs={widgetPrefs}
+        onUpdatePrefs={(next) => {
+          setWidgetPrefs(next);
+          savePrayerWidgetPrefs(next);
+        }}
+        localizedPrayerNames={{
+          subuh: t.beranda.prayerSubuh,
+          dzuhur: t.beranda.prayerDzuhur,
+          ashar: t.beranda.prayerAshar,
+          maghrib: t.beranda.prayerMaghrib,
+          isya: t.beranda.prayerIsya,
+        }}
+      />
     </div>
   );
 }

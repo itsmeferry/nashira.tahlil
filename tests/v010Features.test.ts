@@ -48,11 +48,16 @@ import {
   loadSavedRegionSelection,
 } from '../src/services/prayerTimesService.ts';
 import { compareAppVersions } from '../src/services/apkUpdateService.ts';
+import {
+  DEFAULT_PRAYER_WIDGET_PREFS,
+  buildWidgetStatePayload,
+  resolveRealtimeAtmosphere,
+} from '../src/services/prayerWidgetService.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.1.1-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.1.1-alpha');
-  assert.equal(compareAppVersions('0.1.0-alpha', 'v0.1.1-alpha'), 1);
+test('v0.1.2-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.2-alpha');
+  assert.equal(compareAppVersions('0.1.1-alpha', 'v0.1.2-alpha'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -299,8 +304,8 @@ test('Global Qari sync, 9-tile Home grid, 21 Semua Menu catalog & extended Tahli
   assert.equal(qCustomYasin.length, 4);
   assert.ok(qCustomYasin[0].primaryUrl.includes('MaherAlMuaiqly128kbps/036001.mp3'));
 
-  // Home grid shows 9 primary daily items while Semua Menu modal hosts all 21 menus
-  assert.equal(ALL_APPROVED_MENUS.length, 21);
+  // Home grid shows 9 primary daily items while Semua Menu modal hosts all 22 menus
+  assert.equal(ALL_APPROVED_MENUS.length, 22);
   const berandaSrc = fs.readFileSync(
     path.join(process.cwd(), 'src/features/dashboard/BerandaView.tsx'),
     'utf8'
@@ -349,5 +354,49 @@ test('v0.1.1-alpha Wirid Pagi/Sore rollover, -10m pre-prayer reminder & Quranic 
   assert.equal(doaHusary.length, 2);
   assert.ok(doaHusary[0].primaryUrl.includes('Husary_128kbps/003008.mp3'));
   assert.ok(doaHusary[1].primaryUrl.includes('Husary_128kbps/002201.mp3'));
+});
+
+test('v0.1.2-alpha realtime sky atmosphere boundaries & multi-size Prayer Widget payload', () => {
+  const regionSel = createDefaultRegionSelection();
+  // 04:45 WIB (04:45 WIB = 21:45 UTC previous day) -> Subuh / Fajar -> skyPeriod pagi
+  const dawnDate = new Date('2026-12-07T21:45:00.000Z');
+  const dawnSchedule = calculateKemenagPrayerSchedule(
+    { latitude: regionSel.region.latitude, longitude: regionSel.region.longitude },
+    regionSel.region.timezone,
+    dawnDate
+  );
+  const dawnSky = resolveRealtimeAtmosphere(dawnSchedule, regionSel.region.timezone, dawnDate);
+  assert.equal(dawnSky.skyPeriod, 'pagi');
+  assert.equal(dawnSky.skyPhase, 'subuh-fajar');
+
+  // 12:30 WIB (05:30 UTC) -> Siang Terik
+  const noonDate = new Date('2026-12-08T05:30:00.000Z');
+  const noonSky = resolveRealtimeAtmosphere(dawnSchedule, regionSel.region.timezone, noonDate);
+  assert.equal(noonSky.skyPeriod, 'siang');
+  assert.equal(noonSky.skyPhase, 'siang-terik');
+
+  // 17:50 WIB (10:50 UTC) -> Senja Maghrib
+  const duskDate = new Date('2026-12-08T10:50:00.000Z');
+  const duskSky = resolveRealtimeAtmosphere(dawnSchedule, regionSel.region.timezone, duskDate);
+  assert.equal(duskSky.skyPeriod, 'sore');
+  assert.equal(duskSky.skyPhase, 'senja-maghrib');
+
+  // 21:00 WIB (14:00 UTC) -> Malam Berbintang
+  const nightDate = new Date('2026-12-08T14:00:00.000Z');
+  const nightSky = resolveRealtimeAtmosphere(dawnSchedule, regionSel.region.timezone, nightDate);
+  assert.equal(nightSky.skyPeriod, 'malam');
+  assert.equal(nightSky.skyPhase, 'malam-berbintang');
+
+  const payload = buildWidgetStatePayload({
+    schedule: dawnSchedule,
+    regionSelection: regionSel,
+    prefs: DEFAULT_PRAYER_WIDGET_PREFS,
+    nowDate: nightDate,
+    language: 'ID',
+  });
+  assert.equal(payload.slots.length, 5);
+  assert.equal(payload.skyPeriod, 'malam');
+  assert.ok(payload.cityName.includes('Jakarta Pusat'));
+  assert.ok(payload.hijriDate.endsWith('H'));
 });
 
