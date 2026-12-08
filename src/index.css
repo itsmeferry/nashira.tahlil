@@ -16,7 +16,7 @@
 
 @layer base {
   html {
-    font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+    font-family: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
     background-color: var(--nashira-bg);
     color: var(--nashira-text);
     -webkit-font-smoothing: antialiased;
@@ -34,19 +34,24 @@
     -webkit-overflow-scrolling: touch;
     transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--nashira-primary);
+    outline-offset: 2px;
+  }
 }
 
 .font-latin {
-  font-family: 'Plus Jakarta Sans', 'Outfit', system-ui, -apple-system, sans-serif;
+  font-family: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 .font-display-clock {
-  font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Roboto', system-ui, -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
 .font-arabic {
-  font-family: 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', serif;
+  font-family: 'Noto Naskh Arabic', 'Amiri', 'Scheherazade New', serif;
   direction: rtl;
   unicode-bidi: isolate;
   line-height: 2.1;
@@ -56,7 +61,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Android 17 Tactile Spring Interaction Feel */
+/* Material 3 Tactile Interaction Feel */
 .nashira-tap {
   touch-action: manipulation;
   transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -73,16 +78,14 @@
 @keyframes nashiraViewEnter {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .nashira-view-enter {
-  animation: nashiraViewEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: nashiraViewEnter 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes nashiraA17Indeterminate {
@@ -102,4 +105,183 @@
 
 .nashira-a17-indeterminate {
   animation: nashiraA17Indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Nashira 3D N-Ribbon Camera Emerge Splash Styles */
+.nashira-splash-glow {
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--nashira-splash-glow, rgba(110, 231, 183, 0.35)) 0%,
+    transparent 72%
+  );
+  opacity: 0;
+  transform: scale(0.6);
+  animation: nashiraGlowPulse 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+  pointer-events: none;
+}
+
+.nashira-splash-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+  perspective-origin: 50% 45%;
+  z-index: 2;
+}
+
+.nashira-ribbon-camera-wrapper {
+  width: 148px;
+  height: 148px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+  will-change: transform, opacity, filter;
+  animation: nashiraEmergeFromCamera 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.nashira-ribbon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.22));
+}
+
+.nashira-divider {
+  width: 0;
+  height: 2.5px;
+  border-radius: 999px;
+  margin: 10px auto 9px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--nashira-splash-divider, currentColor),
+    transparent
+  );
+  opacity: 0.72;
+  animation: nashiraDividerExpand 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.75s forwards;
+}
+
+.nashira-title-reveal {
+  opacity: 0;
+  transform: translateY(16px) scale(0.96);
+  animation: nashiraTextReveal 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+}
+
+.nashira-tagline-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: nashiraTaglineReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.85s forwards;
+}
+
+@keyframes nashiraEmergeFromCamera {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 560px) scale(2.85) rotateX(22deg) rotateY(-14deg) rotateZ(-8deg);
+    filter: blur(12px);
+  }
+  25% {
+    opacity: 1;
+    filter: blur(5px);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(0, 3px, -18px) scale(0.96) rotateX(-2deg) rotateY(2deg) rotateZ(1deg);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+    filter: blur(0px);
+  }
+}
+
+@keyframes nashiraGlowPulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    opacity: 0.65;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0.48;
+    transform: scale(1);
+  }
+}
+
+@keyframes nashiraTextReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+    letter-spacing: 0.04em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    letter-spacing: -0.025em;
+  }
+}
+
+@keyframes nashiraDividerExpand {
+  0% {
+    width: 0;
+    opacity: 0;
+  }
+  100% {
+    width: 64px;
+    opacity: 0.72;
+  }
+}
+
+@keyframes nashiraTaglineReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nashiraMenuWiggle {
+  0%, 100% {
+    transform: rotate(-1.35deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(1.35deg) translate3d(0, -1px, 0);
+  }
+}
+
+.nashira-menu-wiggle {
+  animation: nashiraMenuWiggle 0.34s ease-in-out infinite;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nashira-tap,
+  .nashira-view-enter,
+  .nashira-a17-indeterminate,
+  .nashira-menu-wiggle,
+  .nashira-ribbon-camera-wrapper,
+  .nashira-splash-glow,
+  .nashira-divider,
+  .nashira-title-reveal,
+  .nashira-tagline-reveal,
+  body {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

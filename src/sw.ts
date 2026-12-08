@@ -12,6 +12,7 @@ declare const self: ServiceWorkerGlobalScope & {
 interface ScheduledReminderItem {
   id: string;
   prayerKey: string;
+  routeTarget?: string;
   title: string;
   body: string;
   image?: string;
@@ -68,14 +69,19 @@ async function showPrayerSystemNotification(payload: {
   body: string;
   tag: string;
   prayerKey?: string;
+  routeTarget?: string;
   image?: string;
   vibrate?: boolean;
   sound?: boolean;
 }) {
   const fallbackScene =
     payload.prayerKey && ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'].includes(payload.prayerKey)
-      ? `/notif-scenes/${payload.prayerKey}.svg`
-      : undefined;
+      ? `/notif-scenes/${payload.prayerKey}.png`
+      : payload.prayerKey === 'wirid-pagi'
+        ? '/notif-scenes/subuh.png'
+        : payload.prayerKey === 'wirid-sore'
+          ? '/notif-scenes/ashar.png'
+          : undefined;
   const image = payload.image ?? fallbackScene;
 
   const options: NotificationOptions & {
@@ -84,14 +90,15 @@ async function showPrayerSystemNotification(payload: {
     image?: string;
   } = {
     body: payload.body,
-    icon: '/nashira-icon-transparent.png',
+    icon: '/pwa-192x192.png',
     badge: '/nashira-icon-monochrome.png',
     tag: payload.tag,
     renotify: true,
     silent: payload.sound === false,
     data: {
-      url: '/',
+      url: payload.routeTarget ? `/?open=${payload.routeTarget}` : '/',
       prayerKey: payload.prayerKey ?? 'prayer',
+      routeTarget: payload.routeTarget ?? 'ibadah',
     },
   };
   if (image) {
@@ -119,6 +126,7 @@ self.addEventListener('message', (event) => {
           body: string;
           tag: string;
           prayerKey?: string;
+          routeTarget?: string;
           image?: string;
           vibrate?: boolean;
           sound?: boolean;
@@ -150,6 +158,7 @@ self.addEventListener('message', (event) => {
             body: item.body,
             tag: item.id,
             prayerKey: item.prayerKey,
+            routeTarget: item.routeTarget,
             image: item.image,
             sound: item.sound,
             vibrate: item.vibrate,
@@ -163,8 +172,8 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl =
-    (event.notification.data as { url?: string } | undefined)?.url ?? '/';
+  const notifData = (event.notification.data as { url?: string; routeTarget?: string; prayerKey?: string } | undefined) ?? {};
+  const targetUrl = notifData.url ?? '/';
 
   event.waitUntil(
     self.clients
@@ -172,6 +181,11 @@ self.addEventListener('notificationclick', (event) => {
       .then((clientList) => {
         for (const client of clientList) {
           if ('focus' in client) {
+            client.postMessage({
+              type: 'NASHIRA_NOTIFICATION_CLICK',
+              routeTarget: notifData.routeTarget,
+              prayerKey: notifData.prayerKey,
+            });
             return client.focus();
           }
         }

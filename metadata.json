@@ -1,6 +1,6 @@
 {
   "name": "NASHIRA",
-  "description": "Your Tahlil Companion — Teman digital untuk menemani perjalanan ibadah sehari-hari—mulai dari tahlil, Yasin, shalawat, doa, hingga pengingat sholat dan beragam fitur islami dalam satu aplikasi.",
+  "description": "Your Islamic Companion — Pendamping ibadah Islami harian: Al-Qur'an 30 juz, jadwal sholat & kompas kiblat, dzikir, doa, tasbih digital, Yasin, tahlil, dan mode komunitas opsional.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

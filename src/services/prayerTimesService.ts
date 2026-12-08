@@ -89,6 +89,8 @@ export interface PrayerReminderSettings {
   adzanTone: AdzanToneId;
   soundEnabled: boolean;
   vibrateEnabled: boolean;
+  prePrayer10mEnabled?: boolean;
+  wiridReminderEnabled?: boolean;
 }
 
 export interface PrayerSlot {
@@ -119,6 +121,7 @@ export interface ComputedPrayerSchedule {
 }
 
 export const REGION_STORAGE_KEY = 'nashira_prayer_region_v1';
+export const REGION_RESET_KEY = 'nashira_prayer_region_reset_v1';
 export const REMINDER_STORAGE_KEY = 'nashira_prayer_reminders_v2';
 
 export const DEFAULT_REMINDER_SETTINGS: PrayerReminderSettings = {
@@ -135,6 +138,8 @@ export const DEFAULT_REMINDER_SETTINGS: PrayerReminderSettings = {
   adzanTone: 'makkah',
   soundEnabled: false,
   vibrateEnabled: false,
+  prePrayer10mEnabled: true,
+  wiridReminderEnabled: true,
 };
 
 export function createDefaultRegionSelection(): RegionSelection {
@@ -149,38 +154,73 @@ export function createDefaultRegionSelection(): RegionSelection {
   };
 }
 
-export function loadSavedRegionSelection(): RegionSelection {
-  if (typeof window === 'undefined') return createDefaultRegionSelection();
+export function parseExplicitSavedRegionSelection(raw: string | null): {
+  selection: RegionSelection | null;
+  malformed: boolean;
+} {
+  if (raw === null || raw.trim() === '') {
+    return { selection: null, malformed: false };
+  }
   try {
-    const raw = window.localStorage.getItem(REGION_STORAGE_KEY);
-    if (!raw) return createDefaultRegionSelection();
     const parsed = JSON.parse(raw) as Partial<RegionSelection>;
     if (
       parsed &&
       parsed.region &&
       typeof parsed.region.id === 'string' &&
+      parsed.region.id.trim().length > 0 &&
       typeof parsed.region.name === 'string' &&
+      parsed.region.name.trim().length > 0 &&
       parsed.coordinates &&
       typeof parsed.coordinates.latitude === 'number' &&
-      typeof parsed.coordinates.longitude === 'number'
+      Number.isFinite(parsed.coordinates.latitude) &&
+      typeof parsed.coordinates.longitude === 'number' &&
+      Number.isFinite(parsed.coordinates.longitude)
     ) {
       const matched =
         parsed.mode === 'gps'
           ? parsed.region
           : INDONESIA_REGIONS.find((r) => r.id === parsed.region?.id) ?? parsed.region;
       return {
-        mode: parsed.mode === 'gps' ? 'gps' : 'manual',
-        region: matched,
-        coordinates: parsed.coordinates,
-        distanceKm: parsed.distanceKm,
-        gpsMatchedOutsideIndonesia: parsed.gpsMatchedOutsideIndonesia,
-        updatedAt: parsed.updatedAt ?? new Date().toISOString(),
+        selection: {
+          mode: parsed.mode === 'gps' ? 'gps' : 'manual',
+          region: matched,
+          coordinates: parsed.coordinates,
+          distanceKm: typeof parsed.distanceKm === 'number' ? parsed.distanceKm : undefined,
+          gpsMatchedOutsideIndonesia: Boolean(parsed.gpsMatchedOutsideIndonesia),
+          updatedAt:
+            typeof parsed.updatedAt === 'string' && !Number.isNaN(Date.parse(parsed.updatedAt))
+              ? parsed.updatedAt
+              : new Date().toISOString(),
+        },
+        malformed: false,
       };
     }
+    return { selection: null, malformed: true };
+  } catch {
+    return { selection: null, malformed: true };
+  }
+}
+
+export function loadSavedRegionSelection(): RegionSelection {
+  if (typeof window === 'undefined') return createDefaultRegionSelection();
+  try {
+    const raw = window.localStorage.getItem(REGION_STORAGE_KEY);
+    const { selection } = parseExplicitSavedRegionSelection(raw);
+    return selection ?? createDefaultRegionSelection();
   } catch {
     // Ignore invalid storage payload
   }
   return createDefaultRegionSelection();
+}
+
+export function clearSavedRegionSelection(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(REGION_STORAGE_KEY);
+    window.localStorage.setItem(REGION_RESET_KEY, '1');
+  } catch {
+    // Ignore storage restriction
+  }
 }
 
 export async function reverseGeocodeIndonesianLocation(
@@ -241,6 +281,7 @@ export async function reverseGeocodeIndonesianLocation(
 export function saveRegionSelection(selection: RegionSelection): void {
   if (typeof window === 'undefined') return;
   try {
+    window.localStorage.removeItem(REGION_RESET_KEY);
     window.localStorage.setItem(REGION_STORAGE_KEY, JSON.stringify(selection));
   } catch {
     // Ignore storage restriction
@@ -270,6 +311,8 @@ export function loadSavedReminderSettings(): PrayerReminderSettings {
       adzanTone: validTone,
       soundEnabled: parsed.soundEnabled ?? false,
       vibrateEnabled: parsed.vibrateEnabled ?? false,
+      prePrayer10mEnabled: parsed.prePrayer10mEnabled ?? true,
+      wiridReminderEnabled: parsed.wiridReminderEnabled ?? true,
     };
   } catch {
     return DEFAULT_REMINDER_SETTINGS;

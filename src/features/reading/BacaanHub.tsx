@@ -3,9 +3,11 @@ import {
   Bookmark,
   BookOpen,
   ChevronRight,
+  FileText,
   Layers,
   Mic,
   Play,
+  Search,
   SlidersHorizontal,
   Sparkles,
   Square,
@@ -34,9 +36,29 @@ import {
   type QariId,
 } from '../../services/recitationPlayer';
 import { ShalawatView } from './ShalawatView';
+import { QuranView } from './QuranView';
+import { DzikirDoaView } from './DzikirDoaView';
+import { AsmaulHusnaView } from './AsmaulHusnaView';
+import { MaulidView } from './MaulidView';
+import { CariAyatView } from './CariAyatView';
+import { TahlilView } from './TahlilView';
+import { KhutbahView } from './KhutbahView';
 
 export type ReadingSubView =
   | { type: 'role-select' }
+  | { type: 'quran'; surahNumber?: number | null; ayahNumber?: number | null; juzNumber?: number | null }
+  | { type: 'cari-ayat' }
+  | { type: 'maulid'; bookId?: string | null }
+  | {
+      type: 'dzikir-doa';
+      tab?: 'setelah-sholat' | 'pagi-petang' | 'doa-harian' | 'wirid';
+      pagiPetangMode?: 'pagi' | 'petang' | null;
+      categoryId?: string | null;
+      itemId?: string | null;
+    }
+  | { type: 'asmaul-husna' }
+  | { type: 'tahlil'; initialVersion?: 'ringkas' | 'lengkap' | 'kustom' }
+  | { type: 'khutbah'; category?: 'jumat' | 'idul-fitri' | 'idul-adha'; khutbahId?: string | null }
   | { type: 'reader'; category: ContentCategory }
   | { type: 'shalawat'; selectedId: string | null }
   | { type: 'preferences' }
@@ -69,6 +91,10 @@ interface BacaanHubProps {
   onDeleteCustomShalawat: (id: string) => void;
   fullscreen: boolean;
   onToggleFullscreen: (next: boolean) => void;
+  isDarkTheme?: boolean;
+  onToggleDarkTheme?: () => void;
+  onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
+  onContinuousReaderActiveChange?: (active: boolean) => void;
 }
 
 export function BacaanHub({
@@ -87,15 +113,32 @@ export function BacaanHub({
   onDeleteCustomShalawat,
   fullscreen,
   onToggleFullscreen,
+  isDarkTheme,
+  onToggleDarkTheme,
+  onRegisterBackHandler,
+  onContinuousReaderActiveChange,
 }: BacaanHubProps) {
   const t = useAppStrings(language);
   const [previewingQariId, setPreviewingQariId] = useState<QariId | null>(null);
+  const [maulidReaderActive, setMaulidReaderActive] = useState(false);
+  const [tahlilReaderActive, setTahlilReaderActive] = useState(false);
+
+  useEffect(() => {
+    const active =
+      subView.type === 'reader' ||
+      (subView.type === 'shalawat' && subView.selectedId !== null) ||
+      (subView.type === 'maulid' && maulidReaderActive) ||
+      (subView.type === 'tahlil' && tahlilReaderActive);
+    onContinuousReaderActiveChange?.(active);
+    return () => onContinuousReaderActiveChange?.(false);
+  }, [maulidReaderActive, onContinuousReaderActiveChange, subView, tahlilReaderActive]);
 
   useEffect(() => {
     return () => {
+      onRegisterBackHandler?.(null);
       stopQariPreview();
     };
-  }, [subView.type]);
+  }, [onRegisterBackHandler, subView.type]);
 
   const readerCategory = subView.type === 'reader' ? subView.category : 'yasin';
   const readableItems: ReadableSectionItem[] = useMemo(() => {
@@ -173,14 +216,212 @@ export function BacaanHub({
           </div>
         </div>
 
+        {/* Core Islamic Companion Library Banner Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <button
+            type="button"
+            onClick={() => onChangeSubView({ type: 'quran', surahNumber: null })}
+            className="nashira-tap rounded-3xl border p-4 sm:p-5 text-left flex items-center justify-between gap-3 cursor-pointer"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 50%, var(--nashira-surface))',
+              borderColor: 'var(--nashira-primary)',
+              boxShadow: 'var(--nashira-elevation-1)',
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                dir="rtl"
+                lang="ar"
+                className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 font-arabic text-base font-bold"
+                style={{
+                  backgroundColor: 'var(--nashira-primary)',
+                  borderColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary)',
+                }}
+              >
+                قرآن
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-sm sm:text-base truncate">{t.bacaan.quranBannerTitle}</div>
+                <p className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.bacaan.quranBannerDesc}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeSubView({ type: 'dzikir-doa', tab: 'setelah-sholat' })}
+            className="nashira-tap rounded-3xl border p-4 sm:p-5 text-left flex items-center justify-between gap-3 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--nashira-surface)',
+              borderColor: 'var(--nashira-outline)',
+              boxShadow: 'var(--nashira-elevation-1)',
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                dir="rtl"
+                lang="ar"
+                className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 font-arabic text-base font-bold"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  borderColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                ذِكْر
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-sm sm:text-base truncate">{t.bacaan.wiridDoaBannerTitle}</div>
+                <p className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.bacaan.wiridDoaBannerDesc}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-text-muted)' }} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeSubView({ type: 'asmaul-husna' })}
+            className="nashira-tap rounded-3xl border p-4 sm:p-5 text-left flex items-center justify-between gap-3 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--nashira-surface)',
+              borderColor: 'var(--nashira-outline)',
+              boxShadow: 'var(--nashira-elevation-1)',
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                dir="rtl"
+                lang="ar"
+                className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 font-arabic text-base font-bold"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  borderColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                حسنى
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-sm sm:text-base truncate">{t.bacaan.husnaBannerTitle}</div>
+                <p className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.bacaan.husnaBannerDesc}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-text-muted)' }} />
+          </button>
+        </div>
+
+        {/* Maulid, Cari Ayat & Khutbah Quick Library */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <button
+            type="button"
+            onClick={() => onChangeSubView({ type: 'maulid', bookId: null })}
+            className="nashira-tap rounded-3xl border p-4 sm:p-5 text-left flex items-center justify-between gap-3 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--nashira-surface)',
+              borderColor: 'var(--nashira-outline)',
+              boxShadow: 'var(--nashira-elevation-1)',
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  borderColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-sm sm:text-base truncate">{t.bacaan.maulidBannerTitle}</div>
+                <p className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.bacaan.maulidBannerDesc}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-text-muted)' }} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeSubView({ type: 'cari-ayat' })}
+            className="nashira-tap rounded-3xl border p-4 sm:p-5 text-left flex items-center justify-between gap-3 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--nashira-surface)',
+              borderColor: 'var(--nashira-outline)',
+              boxShadow: 'var(--nashira-elevation-1)',
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  borderColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                <Search className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-sm sm:text-base truncate">{t.bacaan.cariAyatBannerTitle}</div>
+                <p className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.bacaan.cariAyatBannerDesc}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-text-muted)' }} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeSubView({ type: 'khutbah', category: 'jumat' })}
+            className="nashira-tap rounded-3xl border p-4 sm:p-5 text-left flex items-center justify-between gap-3 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--nashira-surface)',
+              borderColor: 'var(--nashira-outline)',
+              boxShadow: 'var(--nashira-elevation-1)',
+            }}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  borderColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                <FileText className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-sm sm:text-base truncate">{t.bacaan.khutbahBannerTitle}</div>
+                <p className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.bacaan.khutbahBannerDesc}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-text-muted)' }} />
+          </button>
+        </div>
+
         {/* Highlight Banner for Shalawat Masyhur (14+ + Custom & Audio) */}
         <button
           type="button"
           onClick={() => onChangeSubView({ type: 'shalawat', selectedId: null })}
           className="w-full rounded-3xl border p-5 flex items-center justify-between gap-4 text-left cursor-pointer transition-transform active:scale-[0.99]"
           style={{
-            backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 45%, var(--nashira-surface))',
-            borderColor: 'var(--nashira-primary)',
+            backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 32%, var(--nashira-surface))',
+            borderColor: 'var(--nashira-outline)',
             boxShadow: 'var(--nashira-elevation-1)',
           }}
         >
@@ -225,7 +466,11 @@ export function BacaanHub({
               <button
                 key={roleKey}
                 type="button"
-                onClick={() => onChangeSubView({ type: 'reader', category: roleKey })}
+                onClick={() =>
+                  roleKey === 'tahlil'
+                    ? onChangeSubView({ type: 'tahlil' })
+                    : onChangeSubView({ type: 'reader', category: roleKey })
+                }
                 className="rounded-2xl border p-5 flex items-center justify-between gap-4 text-left cursor-pointer transition-transform active:scale-[0.99]"
                 style={{
                   backgroundColor: 'var(--nashira-surface)',
@@ -244,12 +489,16 @@ export function BacaanHub({
                     <Icon className="w-6 h-6" />
                   </div>
                   <div className="space-y-1 min-w-0">
-                    <div className="font-semibold text-base">{roleLabels[roleKey]}</div>
+                    <div className="font-semibold text-base">
+                      {roleKey === 'tahlil' ? t.bacaan.tahlilCardTitle : roleLabels[roleKey]}
+                    </div>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
-                      {meta.description}
+                      {roleKey === 'tahlil' ? t.bacaan.tahlilCardDesc : meta.description}
                     </p>
                     <p className="text-xs font-medium tabular-nums" style={{ color: 'var(--nashira-primary)' }}>
-                      {t.bacaan.savedPosition(currentPos, total)}
+                      {roleKey === 'tahlil'
+                        ? t.bacaan.tahlilCardMeta
+                        : t.bacaan.savedPosition(currentPos, total)}
                     </p>
                   </div>
                 </div>
@@ -260,6 +509,118 @@ export function BacaanHub({
         </div>
       </div>
     );
+  }
+
+  if (subView.type === 'quran') {
+    return (
+      <QuranView
+        prefs={prefs}
+        onUpdatePrefs={onUpdatePrefs}
+        isDarkTheme={isDarkTheme}
+        onToggleDarkTheme={onToggleDarkTheme}
+        bookmarks={bookmarks}
+        onToggleBookmark={(payload) => onToggleGenericBookmark(payload)}
+        initialSurahNumber={subView.surahNumber ?? null}
+        initialAyahNumber={subView.ayahNumber ?? null}
+        initialJuzNumber={subView.juzNumber ?? null}
+        onOpenCariAyat={() => onChangeSubView({ type: 'cari-ayat' })}
+        onBack={() => onChangeSubView({ type: 'role-select' })}
+        onRegisterBackHandler={onRegisterBackHandler}
+      />
+    );
+  }
+
+  if (subView.type === 'cari-ayat') {
+    return (
+      <CariAyatView
+        onOpenQuranAyah={(surahNumber, ayahNumber) =>
+          onChangeSubView({ type: 'quran', surahNumber, ayahNumber: ayahNumber ?? null })
+        }
+        onOpenJuz={(juzNumber) =>
+          onChangeSubView({ type: 'quran', surahNumber: null, juzNumber })
+        }
+        onOpenMaulidBook={(bookId) => onChangeSubView({ type: 'maulid', bookId })}
+        onOpenDzikirTab={() => onChangeSubView({ type: 'dzikir-doa', tab: 'doa-harian' })}
+        onBack={() => onChangeSubView({ type: 'role-select' })}
+      />
+    );
+  }
+
+  if (subView.type === 'maulid') {
+    return (
+      <MaulidView
+        language={language}
+        prefs={prefs}
+        onUpdatePrefs={onUpdatePrefs}
+        bookmarks={bookmarks}
+        onToggleBookmark={(payload) => onToggleGenericBookmark(payload)}
+        onOpenPreferences={() => onChangeSubView({ type: 'preferences' })}
+        fullscreen={fullscreen}
+        onToggleFullscreen={onToggleFullscreen}
+        initialBookId={subView.bookId ?? null}
+        onBack={() => onChangeSubView({ type: 'role-select' })}
+        onOpenShalawat={() => onChangeSubView({ type: 'shalawat', selectedId: null })}
+        onRegisterBackHandler={onRegisterBackHandler}
+        onReaderHeaderActiveChange={setMaulidReaderActive}
+      />
+    );
+  }
+
+  if (subView.type === 'dzikir-doa') {
+    return (
+      <DzikirDoaView
+        prefs={prefs}
+        initialTab={subView.tab ?? 'setelah-sholat'}
+        initialPagiPetangMode={subView.pagiPetangMode ?? null}
+        initialCategoryId={subView.categoryId ?? null}
+        initialItemId={subView.itemId ?? null}
+        bookmarks={bookmarks}
+        onToggleBookmark={onToggleGenericBookmark}
+        onOpenQuranSurah={(surahNo) => onChangeSubView({ type: 'quran', surahNumber: surahNo })}
+        onOpenShalawatItem={(shalawatId) =>
+          onChangeSubView({ type: 'shalawat', selectedId: shalawatId })
+        }
+        onBack={() => onChangeSubView({ type: 'role-select' })}
+        onRegisterBackHandler={onRegisterBackHandler}
+      />
+    );
+  }
+
+  if (subView.type === 'tahlil') {
+    return (
+      <TahlilView
+        initialVersion={subView.initialVersion}
+        prefs={prefs}
+        onUpdatePrefs={onUpdatePrefs}
+        bookmarks={bookmarks}
+        onToggleGenericBookmark={(payload) => onToggleGenericBookmark(payload)}
+        onOpenPreferences={() => onChangeSubView({ type: 'preferences' })}
+        fullscreen={fullscreen}
+        onToggleFullscreen={onToggleFullscreen}
+        language={language}
+        onBack={() => onChangeSubView({ type: 'role-select' })}
+        onRegisterBackHandler={onRegisterBackHandler}
+        onReaderHeaderActiveChange={setTahlilReaderActive}
+      />
+    );
+  }
+
+  if (subView.type === 'khutbah') {
+    return (
+      <KhutbahView
+        prefs={prefs}
+        initialCategory={subView.category ?? 'jumat'}
+        initialKhutbahId={subView.khutbahId ?? null}
+        bookmarks={bookmarks}
+        onToggleBookmark={(payload) => onToggleGenericBookmark(payload)}
+        onBack={() => onChangeSubView({ type: 'role-select' })}
+        onRegisterBackHandler={onRegisterBackHandler}
+      />
+    );
+  }
+
+  if (subView.type === 'asmaul-husna') {
+    return <AsmaulHusnaView onBack={() => onChangeSubView({ type: 'role-select' })} />;
   }
 
   // Shalawat Library & Reader View
@@ -503,7 +864,7 @@ export function BacaanHub({
 
             {/* Selectable Qira'ah / Qari Options with Live Voice Preview */}
             <div className="space-y-2 text-xs">
-              <div className="font-medium">Pilihan Qira’ah / Qari Murottal</div>
+              <div className="font-medium">{t.bacaan.qariHeading}</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {QARI_OPTIONS.map((qari) => {
                   const selected = currentQariId === qari.id;
@@ -688,14 +1049,50 @@ export function BacaanHub({
                 <button
                   type="button"
                   onClick={() => {
+                    if (bmk.contentId.startsWith('quran_')) {
+                      const parts = bmk.contentId.split('_');
+                      const surahNo = parseInt(parts[1] ?? '1', 10);
+                      onChangeSubView({
+                        type: 'quran',
+                        surahNumber: Number.isFinite(surahNo) ? surahNo : 1,
+                      });
+                      return;
+                    }
                     if (bmk.contentId.startsWith('shl_')) {
-                      const parentShalawat = shalawatList.find((s) =>
-                        s.verses.some((v) => v.id === bmk.contentId)
+                      const parentShalawat = shalawatList.find(
+                        (s) => s.id === bmk.contentId || s.verses.some((v) => v.id === bmk.contentId)
                       );
                       if (parentShalawat) {
                         onChangeSubView({ type: 'shalawat', selectedId: parentShalawat.id });
                         return;
                       }
+                    }
+                    if (bmk.contentId.startsWith('maulid_') || bmk.contentId.startsWith('qasidah_')) {
+                      const bookMatch = bmk.contentId.startsWith('qasidah_')
+                        ? 'qasidah_li_khamsatun'
+                        : bmk.contentId.split('_').slice(0, 2).join('_');
+                      onChangeSubView({ type: 'maulid', bookId: bookMatch });
+                      return;
+                    }
+                    if (bmk.contentId.startsWith('khutbah_')) {
+                      onChangeSubView({ type: 'khutbah', khutbahId: bmk.contentId });
+                      return;
+                    }
+                    if (bmk.contentId.startsWith('doa_nu_')) {
+                      onChangeSubView({ type: 'dzikir-doa', tab: 'doa-harian', itemId: bmk.contentId });
+                      return;
+                    }
+                    if (bmk.contentId.startsWith('wrd_')) {
+                      onChangeSubView({ type: 'dzikir-doa', tab: 'wirid', itemId: bmk.contentId });
+                      return;
+                    }
+                    if (
+                      bmk.contentId.startsWith('tl_') ||
+                      bmk.contentId.startsWith('tr_') ||
+                      bmk.contentId.startsWith('tahlil_')
+                    ) {
+                      onChangeSubView({ type: 'tahlil' });
+                      return;
                     }
                     const listForBmk = PREVIEW_READING_CONTENT[bmk.category];
                     const idx = listForBmk.findIndex((rec) => rec.id === bmk.contentId);

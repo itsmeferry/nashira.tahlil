@@ -657,4 +657,8 @@ Do not invent answers. Record these as pending and ask the Owner at the appropri
 7. Keep Android Native specification and schemas aligned.
 8. Stop at each phase gate for audit and Owner sign-off.
 
-**Current authorized focus:** Phase 00 foundation and preparation for Phase 01 UI/UX. Do not start Phase 02 or business-logic implementation without approval.
+**Current reconciled status (2026-12-04 — Web PWA `0.0.10-beta`):**
+- Global navigation has been superseded per Owner-approved **TASK-01 v2** (`Beranda`, `Bacaan`, `Ibadah`, `Komunitas` containing `Workspace Selector`/`Jadwal`/`Petugas`, and `Akun` containing `Settings`), with `BerandaView` aligned to **TASK-02 (`UX-04`/`UX-11`)**.
+- Theme system expanded from 4 baseline palettes to 9 Material You palettes; interface languages expanded to 12 languages (`ID`, `EN`, `MS`, plus 9 Indonesian regional languages).
+- Remaining items requiring external Owner confirmation or native build environment before `1.0.0`: `OPEN-002` (formal religious content reviewer), `OPEN-003` (final RT 17 customary tahlil order), `OPEN-010` (final `LICENSE`), and native Android Kotlin/Capacitor verification outside this Web sandbox.
+

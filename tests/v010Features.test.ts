@@ -1,0 +1,353 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { NASHIRA_VERSION } from '../shared/domain/models.ts';
+import { DOA_NU_CATEGORIES, DOA_NU_ITEMS } from '../src/data/doaNuData.ts';
+import { WIRID_NU_CATEGORIES, WIRID_NU_ENTRIES } from '../src/data/wiridNuData.ts';
+import { BUILTIN_SHALAWAT_LIST } from '../src/data/shalawatData.ts';
+import { DZIKIR_ENTRIES } from '../src/data/dzikirData.ts';
+import {
+  MAULID_KITABS,
+  QASIDAH_COLLECTION,
+  TOTAL_MAULID_SECTIONS,
+} from '../src/data/maulidData.ts';
+import {
+  TAHLIL_LENGKAP_RECORDS,
+  TAHLIL_LIBRARY_CATALOG,
+  TAHLIL_RINGKAS_RECORDS,
+  buildBlocksFromPreset,
+} from '../src/data/tahlilVersions.ts';
+import { KHUTBAH_COLLECTION, KHUTBAH_RUKUN_CHECKLIST } from '../src/data/khutbahData.ts';
+import { TUTORIAL_ARTICLES, TUTORIAL_CATEGORIES } from '../src/data/tutorialIbadahData.ts';
+import { calculateZakatResult, formatRupiah } from '../src/features/islamic/ZakatView.tsx';
+import {
+  WARIS_MANDATORY_DISCLAIMER,
+  calculateSyafiiWaris,
+} from '../src/features/islamic/WarisView.tsx';
+import {
+  getMomentsForDate,
+  getPasaranJawa,
+  gregorianToHijri,
+  hijriToGregorian,
+} from '../src/features/islamic/KalenderHijriahView.tsx';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  QARI_OPTIONS,
+  buildMurottalTrackForSurahAyah,
+  resolveMurottalTrackQueue,
+  surahAyahToGlobalAyah,
+} from '../src/services/recitationPlayer.ts';
+import {
+  PRAYER_ATMOSPHERE,
+  buildUpcomingReminderItems,
+} from '../src/services/prayerNotificationService.ts';
+import {
+  DEFAULT_REMINDER_SETTINGS,
+  calculateKemenagPrayerSchedule,
+  createDefaultRegionSelection,
+  loadSavedRegionSelection,
+} from '../src/services/prayerTimesService.ts';
+import { compareAppVersions } from '../src/services/apkUpdateService.ts';
+import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
+
+test('v0.1.1-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.1-alpha');
+  assert.equal(compareAppVersions('0.1.0-alpha', 'v0.1.1-alpha'), 1);
+
+  const defRegion = createDefaultRegionSelection();
+  assert.equal(defRegion.mode, 'manual');
+  assert.match(defRegion.region.name, /Jakarta Pusat/i);
+
+  const loaded = loadSavedRegionSelection();
+  assert.match(loaded.region.name, /Jakarta Pusat/i);
+
+  for (const key of ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'] as const) {
+    assert.equal(PRAYER_ATMOSPHERE[key].sceneUrl, `/notif-scenes/${key}.png`);
+  }
+});
+
+test('Wirid & Doa corpora: 180 Doa (16 categories), 88 Wirid (8 categories), 35 Shalawat, and clean references', () => {
+  assert.equal(DOA_NU_CATEGORIES.length, 16);
+  assert.equal(DOA_NU_ITEMS.length, 180);
+
+  const doaCountByCategory = DOA_NU_CATEGORIES.reduce((sum, cat) => sum + cat.targetCount, 0);
+  assert.equal(doaCountByCategory, 180);
+
+  for (const cat of DOA_NU_CATEGORIES) {
+    const items = DOA_NU_ITEMS.filter((item) => item.categoryId === cat.id);
+    assert.equal(items.length, cat.targetCount, `Mismatch doa count in ${cat.id}`);
+  }
+
+  assert.equal(WIRID_NU_CATEGORIES.length, 8);
+  assert.equal(WIRID_NU_ENTRIES.length, 88);
+
+  for (const cat of WIRID_NU_CATEGORIES) {
+    const entries = WIRID_NU_ENTRIES.filter((entry) => entry.categoryId === cat.id);
+    assert.equal(entries.length, cat.targetCount, `Mismatch wirid count in ${cat.id}`);
+  }
+
+  assert.equal(BUILTIN_SHALAWAT_LIST.length, 35);
+
+  for (const d of DZIKIR_ENTRIES) {
+    assert.equal(d.sourceRef.includes('(review_required)'), false);
+  }
+});
+
+test('Maulid (7 kitabs / 137 sections), Qari (12), Tahlil 3 versions & Khutbah collections are complete', () => {
+  assert.equal(MAULID_KITABS.length, 7);
+  const sectionSum = MAULID_KITABS.reduce((sum, kitab) => sum + kitab.sections.length, 0);
+  assert.equal(sectionSum, 137);
+  assert.equal(TOTAL_MAULID_SECTIONS, 137);
+  assert.ok(QASIDAH_COLLECTION.some((q) => q.id === 'qasidah_li_khamsatun'));
+
+  assert.equal(QARI_OPTIONS.length, 12);
+
+  assert.equal(TAHLIL_RINGKAS_RECORDS.length, 7);
+  assert.equal(TAHLIL_LENGKAP_RECORDS.length, 16);
+  assert.ok(TAHLIL_LENGKAP_RECORDS.some((r) => r.id === 'tahlil_lengkap_ya_allah_biha'));
+  assert.ok(TAHLIL_LIBRARY_CATALOG.length >= 16);
+  assert.equal(buildBlocksFromPreset('ringkas').length, 7);
+  assert.equal(buildBlocksFromPreset('lengkap').length, 16);
+
+  assert.ok(KHUTBAH_COLLECTION.some((k) => k.category === 'jumat'));
+  assert.ok(KHUTBAH_COLLECTION.some((k) => k.category === 'idul-fitri'));
+  assert.ok(KHUTBAH_COLLECTION.some((k) => k.category === 'idul-adha'));
+  assert.ok(KHUTBAH_RUKUN_CHECKLIST.length >= 5);
+
+  assert.equal(TUTORIAL_CATEGORIES.length, 5);
+  assert.ok(TUTORIAL_ARTICLES.length >= 5);
+  // Scope verification: no full Haji & Umrah guide category
+  assert.equal(TUTORIAL_CATEGORIES.some((c) => /haji|umrah/i.test(c.label)), false);
+});
+
+test('Kalkulator Zakat (8 types) & Waris Syafi-i Faraid calculator compute accurate Indonesian Islamic rules', () => {
+  const goldPerGram = 1_500_000;
+  // 1. Perdagangan: 150 jt - 10 jt = 140 jt >= 85*1.5jt (127.5 jt) -> 2.5% = 3.5 jt
+  const perdagangan = calculateZakatResult({
+    tab: 'perdagangan',
+    goldPricePerGram: goldPerGram,
+    modalUsaha: 120_000_000,
+    keuntungan: 30_000_000,
+    piutangLancar: 0,
+    hutangJatuhTempo: 10_000_000,
+  });
+  assert.equal(perdagangan.wajib, true);
+  assert.equal(perdagangan.zakatRupiah, 3_500_000);
+
+  // 2. Pertanian irigasi hujan (10%) vs buatan (5%)
+  const pertanianHujan = calculateZakatResult({
+    tab: 'pertanian',
+    goldPricePerGram: goldPerGram,
+    hasilPanenKg: 1000,
+    hargaHasilPerKg: 12000,
+    jenisIrigasi: 'hujan',
+  });
+  assert.equal(pertanianHujan.wajib, true);
+  assert.equal(pertanianHujan.zakatRupiah, 1_200_000);
+
+  const pertanianBuatan = calculateZakatResult({
+    tab: 'pertanian',
+    goldPricePerGram: goldPerGram,
+    hasilPanenKg: 1000,
+    hargaHasilPerKg: 12000,
+    jenisIrigasi: 'buatan',
+  });
+  assert.equal(pertanianBuatan.zakatRupiah, 600_000);
+
+  // 3. Emas 100g >= 85g -> 2.5g * 1.5jt = 3.75jt
+  const emas = calculateZakatResult({
+    tab: 'emas-perak',
+    goldPricePerGram: goldPerGram,
+    beratEmasGram: 100,
+  });
+  assert.equal(emas.wajib, true);
+  assert.equal(emas.zakatRupiah, 3_750_000);
+
+  // 4. Peternakan 40 kambing -> 1 kambing (3jt)
+  const ternak = calculateZakatResult({
+    tab: 'peternakan',
+    goldPricePerGram: goldPerGram,
+    jumlahKambing: 40,
+    hargaPerEkorKambing: 3_000_000,
+  });
+  assert.equal(ternak.wajib, true);
+  assert.equal(ternak.zakatRupiah, 3_000_000);
+
+  // 5-8: Tambak, Perusahaan, Profesi, Properti
+  assert.equal(
+    calculateZakatResult({
+      tab: 'tambak',
+      goldPricePerGram: goldPerGram,
+      nilaiPanenTambak: 200_000_000,
+      biayaOperasionalTambak: 20_000_000,
+    }).zakatRupiah,
+    4_500_000
+  );
+  assert.equal(
+    calculateZakatResult({
+      tab: 'perusahaan',
+      goldPricePerGram: goldPerGram,
+      asetLancar: 300_000_000,
+      kewajibanJangkaPendek: 50_000_000,
+    }).zakatRupiah,
+    6_250_000
+  );
+  assert.equal(
+    calculateZakatResult({
+      tab: 'profesi',
+      goldPricePerGram: goldPerGram,
+      gajiBulanan: 15_000_000,
+      penghasilanLain: 0,
+      pengeluaranPokok: 0,
+      periodeProfesi: 'bulanan',
+    }).zakatRupiah,
+    375_000
+  );
+  assert.equal(
+    calculateZakatResult({
+      tab: 'properti',
+      goldPricePerGram: goldPerGram,
+      pendapatanSewaTahun: 150_000_000,
+      biayaPerawatanProperti: 10_000_000,
+    }).zakatRupiah,
+    3_500_000
+  );
+  assert.match(formatRupiah(1_500_000), /1\.500\.000/);
+
+  // Waris Syafi'i Faraid: Istri (1/8) + Ibu (1/6) + 1 Anak Laki + 1 Anak Perempuan (Ashabah 2:1)
+  // Kakek blocked by Ayah test
+  assert.ok(WARIS_MANDATORY_DISCLAIMER.includes('konsultasikan ke ulama/ahli faraid'));
+  const waris = calculateSyafiiWaris({
+    totalHarta: 240_000_000,
+    hutang: 0,
+    wasiat: 0,
+    suami: false,
+    istriCount: 1,
+    anakLaki: 1,
+    anakPerempuan: 1,
+    ayah: true,
+    ibu: true,
+    kakek: true,
+    nenek: false,
+    saudaraLaki: 1,
+    saudaraPerempuan: 0,
+  });
+  assert.equal(waris.tirkahBersih, 240_000_000);
+  const kakekRow = waris.shares.find((s) => s.heirLabel.includes('Kakek'));
+  assert.equal(kakekRow?.status, 'mahjub');
+  const sdrRow = waris.shares.find((s) => s.heirLabel.includes('Saudara'));
+  assert.equal(sdrRow?.status, 'mahjub');
+  const totalDistributed = waris.shares.reduce((sum, s) => sum + s.totalAmountIdr, 0);
+  assert.ok(Math.abs(totalDistributed - 240_000_000) <= 10);
+});
+
+test('Kalender Hijriah converter, Pasaran Jawa & NU/Islamic moments resolve cleanly', () => {
+  // 1970-01-01 is Kamis Wage
+  assert.equal(getPasaranJawa(new Date(1970, 0, 1)), 'Wage');
+  const hijriToday = gregorianToHijri(new Date(2026, 2, 20));
+  assert.ok(hijriToday.year >= 1447);
+  const convertedBack = hijriToGregorian(1447, 9, 1);
+  assert.equal(gregorianToHijri(convertedBack).month, 9);
+  const moments = getMomentsForDate(new Date(2026, 9, 22), {
+    year: 1448,
+    month: 5,
+    day: 11,
+    monthName: 'Jumadil Awal',
+  });
+  assert.ok(moments.some((m) => m.title.includes('Hari Santri Nasional')));
+});
+
+test('Global Qari sync, 9-tile Home grid, 21 Semua Menu catalog & extended Tahlil tracks', () => {
+  // Exact global ayah check for QS 33:56 (Al-Ahzab: 56) & Ayat Kursi (QS 2:255)
+  assert.equal(surahAyahToGlobalAyah(2, 255), 262);
+  assert.equal(surahAyahToGlobalAyah(33, 56), 3589);
+  assert.equal(surahAyahToGlobalAyah(36, 1), 3706);
+
+  // Every Qari must produce distinct primary tracks & never leak default Alafasy URLs into another Qari fallback
+  for (const qari of QARI_OPTIONS) {
+    const track = buildMurottalTrackForSurahAyah(qari.id, 36, 1);
+    assert.ok(track.primaryUrl.includes(qari.everyAyahFolder), `Primary missing folder for ${qari.id}`);
+    assert.ok(track.fallbackUrl.length > 10);
+    if (qari.id !== 'ar.alafasy') {
+      assert.equal(
+        track.fallbackUrl.includes('ar.alafasy') || track.fallbackUrl.includes('Alafasy'),
+        false,
+        `Fallback leaked Alafasy into ${qari.id}`
+      );
+    }
+  }
+
+  // Extended Tahlil Ringkas, Lengkap & Kustom Quranic queues resolve to the selected Qari
+  const qHusary = resolveMurottalTrackQueue('tahlil', 3, 'tahlil_ringkas_003', 'ar.husary');
+  assert.equal(qHusary.length, 1);
+  assert.ok(qHusary[0].primaryUrl.includes('Husary_128kbps/002255.mp3'));
+
+  const qRingkasClose = resolveMurottalTrackQueue('tahlil', 7, 'tahlil_ringkas_007', 'ar.minshawi');
+  assert.equal(qRingkasClose.length, 8);
+  assert.ok(qRingkasClose[0].primaryUrl.includes('Minshawy_Murattal_128kbps/002201.mp3'));
+
+  const qAhzab = resolveMurottalTrackQueue('tahlil', 5, 'tahlil_lengkap_ahzab56', 'ar.abdulbasit');
+  assert.equal(qAhzab.length, 1);
+  assert.ok(qAhzab[0].primaryUrl.includes('Abdul_Basit_Murattal_192kbps/033056.mp3'));
+
+  const qCustomYasin = resolveMurottalTrackQueue(
+    'tahlil',
+    1,
+    'tahlil_custom_tpl1_cat_surat_yasin_pembuka_blk1',
+    'ar.mahermuaiqly'
+  );
+  assert.equal(qCustomYasin.length, 4);
+  assert.ok(qCustomYasin[0].primaryUrl.includes('MaherAlMuaiqly128kbps/036001.mp3'));
+
+  // Home grid shows 9 primary daily items while Semua Menu modal hosts all 21 menus
+  assert.equal(ALL_APPROVED_MENUS.length, 21);
+  const berandaSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/dashboard/BerandaView.tsx'),
+    'utf8'
+  );
+  const tileBlockMatch = berandaSrc.match(/const menuUtamaTiles[\s\S]*?\] as const;/);
+  assert.ok(tileBlockMatch, 'menuUtamaTiles array missing in BerandaView');
+  const tileCount = (tileBlockMatch![0].match(/key:\s*'/g) ?? []).length;
+  assert.equal(tileCount, 9);
+});
+
+test('v0.1.1-alpha Wirid Pagi/Sore rollover, -10m pre-prayer reminder & Quranic Doa Qari sync', () => {
+  const regionSel = createDefaultRegionSelection();
+  // 20:00 WIB -> past 06:00 and 16:45 on same day; both must roll forward +24h
+  const nowEveningWib = new Date('2026-12-07T13:00:00.000Z');
+  const schedule = calculateKemenagPrayerSchedule(
+    { latitude: regionSel.region.latitude, longitude: regionSel.region.longitude },
+    regionSel.region.timezone,
+    nowEveningWib
+  );
+  const items = buildUpcomingReminderItems(
+    schedule,
+    regionSel,
+    {
+      ...DEFAULT_REMINDER_SETTINGS,
+      leadMinutes: 10,
+      prePrayer10mEnabled: true,
+      wiridReminderEnabled: true,
+    },
+    nowEveningWib
+  );
+
+  const wiridPagi = items.find((i) => i.prayerKey === 'wirid-pagi');
+  const wiridSore = items.find((i) => i.prayerKey === 'wirid-sore');
+  assert.ok(wiridPagi && wiridPagi.triggerAtMs > nowEveningWib.getTime());
+  assert.ok(wiridSore && wiridSore.triggerAtMs > nowEveningWib.getTime());
+  assert.equal(wiridPagi.routeTarget, 'wirid-pagi');
+  assert.equal(wiridSore.routeTarget, 'wirid-petang');
+
+  // -10m pre-prayer reminder must still be emitted distinctly even when leadMinutes === 10
+  const prePrayerItems = items.filter((i) => i.kind === 'pre-prayer');
+  assert.equal(prePrayerItems.length, 5);
+  assert.ok(prePrayerItems.some((p) => p.title.includes('Pengingat 10 Menit Sebelum')));
+
+  // Quranic Doa (doa_006 = QS 3:8 + QS 2:201) resolves with selected Qari
+  const doaHusary = resolveMurottalTrackQueue('doa', 6, 'doa_006', 'ar.husary');
+  assert.equal(doaHusary.length, 2);
+  assert.ok(doaHusary[0].primaryUrl.includes('Husary_128kbps/003008.mp3'));
+  assert.ok(doaHusary[1].primaryUrl.includes('Husary_128kbps/002201.mp3'));
+});
+

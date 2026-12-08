@@ -88,6 +88,16 @@ export function useNashiraTheme() {
       themeMeta.setAttribute('content', activeScheme.primary);
     }
 
+    const modeKey = resolvedDark ? 'dark' : 'light';
+    const dynamicIconHref = `/assets/dynamic/${palette}/${modeKey}/icon-${palette}-${modeKey}.png`;
+    document.querySelectorAll('link[rel="icon"][type="image/png"]').forEach((linkEl) => {
+      linkEl.setAttribute('href', dynamicIconHref);
+    });
+    const appleTouchIcon = document.querySelector('link[rel="apple-touch-icon"]');
+    if (appleTouchIcon) {
+      appleTouchIcon.setAttribute('href', dynamicIconHref);
+    }
+
     try {
       window.localStorage.setItem(STORAGE_PALETTE_KEY, palette);
       window.localStorage.setItem(STORAGE_MODE_KEY, mode);

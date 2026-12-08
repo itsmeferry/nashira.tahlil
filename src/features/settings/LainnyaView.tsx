@@ -24,6 +24,7 @@ import {
   type ThemePaletteId,
 } from '../../../shared/domain/models';
 import { Android17ProgressBar } from '../../components/Android17Controls';
+import { NashiraBrandMark } from '../../components/NashiraBrandMark';
 import { PWAInstallCard } from '../../components/PWAInstallBanner';
 import { PrayerReminderPanel } from '../../components/PrayerReminderPanel';
 import { RegionPickerModal } from '../../components/RegionPickerModal';
@@ -45,6 +46,11 @@ import {
   formatTransferSpeed,
   triggerApkInstall,
 } from '../../services/apkUpdateService';
+import {
+  parseAndValidateBackupArchive,
+  type BackupImportPolicy,
+  type ParsedBackupPreview,
+} from '../../services/appStorageService';
 
 export type LainnyaSubView =
   | 'menu'
@@ -74,8 +80,12 @@ interface LainnyaViewProps {
   prayerTracker: PrayerTrackerState;
   apkUpdater: ApkUpdaterState;
   onOpenReadingPreferences: () => void;
+  onReplayOnboarding?: () => void;
   onExportBackupJson: () => void;
-  onImportBackupJson: (rawJson: string) => { ok: boolean; message: string };
+  onImportBackupJson: (
+    rawJson: string,
+    policy: BackupImportPolicy
+  ) => { ok: boolean; message: string };
   backupSummary: {
     officersCount: number;
     schedulesCount: number;
@@ -114,12 +124,16 @@ export function LainnyaView({
   prayerTracker,
   apkUpdater,
   onOpenReadingPreferences,
+  onReplayOnboarding: _onReplayOnboarding,
   onExportBackupJson,
   onImportBackupJson,
   backupSummary,
 }: LainnyaViewProps) {
   const t = useAppStrings(language);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const [pendingBackupRaw, setPendingBackupRaw] = useState<string | null>(null);
+  const [pendingBackupPreview, setPendingBackupPreview] = useState<ParsedBackupPreview | null>(null);
+  const [importPolicy, setImportPolicy] = useState<BackupImportPolicy>('merge');
   const [regionPickerOpen, setRegionPickerOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -133,7 +147,7 @@ export function LainnyaView({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{t.settings.rowPrayerTitle}</h1>
           <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            Atur wilayah jadwal sholat (GPS/manual), sakelar pengingat 5 waktu, dan suara adzan otomatis.
+            {t.settings.prayerDesc}
           </p>
         </div>
 
@@ -160,8 +174,8 @@ export function LainnyaView({
                 {prayerTracker.regionSelection.region.name} ({prayerTracker.regionSelection.region.timezone})
               </div>
               <div className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-                {prayerTracker.regionSelection.region.province} · Mode{' '}
-                {prayerTracker.regionSelection.mode === 'gps' ? 'GPS Otomatis' : 'Manual'}
+                {prayerTracker.regionSelection.region.province} ·{' '}
+                {prayerTracker.regionSelection.mode === 'gps' ? t.beranda.prayerModeGps : t.beranda.prayerModeManual}
               </div>
             </div>
           </div>
@@ -174,11 +188,12 @@ export function LainnyaView({
               borderColor: 'var(--nashira-outline)',
             }}
           >
-            Ubah Wilayah / GPS
+            {t.settings.changeRegionBtn}
           </button>
         </div>
 
         <PrayerReminderPanel
+          language={language}
           regionSelection={prayerTracker.regionSelection}
           schedule={prayerTracker.schedule}
           settings={prayerTracker.reminderSettings}
@@ -564,8 +579,17 @@ export function LainnyaView({
                 if (!file) return;
                 const reader = new FileReader();
                 reader.onload = () => {
-                  const res = onImportBackupJson(String(reader.result ?? ''));
-                  setBackupNotice(res.message);
+                  const raw = String(reader.result ?? '');
+                  const parsed = parseAndValidateBackupArchive(raw);
+                  if (!parsed.ok) {
+                    setPendingBackupRaw(null);
+                    setPendingBackupPreview(null);
+                    setBackupNotice(parsed.error);
+                    return;
+                  }
+                  setPendingBackupRaw(raw);
+                  setPendingBackupPreview(parsed.preview);
+                  setBackupNotice(null);
                 };
                 reader.readAsText(file);
                 e.target.value = '';
@@ -583,6 +607,109 @@ export function LainnyaView({
               {t.settings.importJsonBtn}
             </button>
           </div>
+
+          {pendingBackupPreview && pendingBackupRaw && (
+            <div
+              className="rounded-2xl border p-4 sm:p-5 space-y-4"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-primary)',
+              }}
+            >
+              <div className="space-y-1">
+                <div className="text-sm font-bold">Konfirmasi Pemulihan Data</div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Berkas tervalidasi (Schema v{pendingBackupPreview.schemaVersion} · Dibuat{' '}
+                  {formatCheckedAt(pendingBackupPreview.exportedAt)}):{' '}
+                  <strong>{pendingBackupPreview.officersCount}</strong> petugas,{' '}
+                  <strong>{pendingBackupPreview.schedulesCount}</strong> jadwal,{' '}
+                  <strong>{pendingBackupPreview.historyCount}</strong> riwayat,{' '}
+                  <strong>{pendingBackupPreview.bookmarksCount}</strong> markah.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setImportPolicy('merge')}
+                  aria-pressed={importPolicy === 'merge'}
+                  className="min-h-[48px] p-3 rounded-xl border text-left space-y-0.5 cursor-pointer"
+                  style={{
+                    backgroundColor:
+                      importPolicy === 'merge'
+                        ? 'var(--nashira-primary-container)'
+                        : 'var(--nashira-surface)',
+                    borderColor:
+                      importPolicy === 'merge' ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                    color:
+                      importPolicy === 'merge'
+                        ? 'var(--nashira-on-primary-container)'
+                        : 'var(--nashira-text)',
+                  }}
+                >
+                  <div className="font-bold">Gabungkan (Merge)</div>
+                  <div className="opacity-80">Simpan data sekarang dan tambahkan catatan baru dari cadangan.</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setImportPolicy('replace')}
+                  aria-pressed={importPolicy === 'replace'}
+                  className="min-h-[48px] p-3 rounded-xl border text-left space-y-0.5 cursor-pointer"
+                  style={{
+                    backgroundColor:
+                      importPolicy === 'replace'
+                        ? 'var(--nashira-primary-container)'
+                        : 'var(--nashira-surface)',
+                    borderColor:
+                      importPolicy === 'replace' ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                    color:
+                      importPolicy === 'replace'
+                        ? 'var(--nashira-on-primary-container)'
+                        : 'var(--nashira-text)',
+                  }}
+                >
+                  <div className="font-bold">Timpa Semua (Replace)</div>
+                  <div className="opacity-80">Ganti seluruh data saat ini dengan isi berkas cadangan.</div>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingBackupRaw(null);
+                    setPendingBackupPreview(null);
+                  }}
+                  className="min-h-[44px] px-4 rounded-xl border text-xs font-medium cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface)',
+                    borderColor: 'var(--nashira-outline)',
+                  }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = onImportBackupJson(pendingBackupRaw, importPolicy);
+                    setBackupNotice(res.message);
+                    if (res.ok) {
+                      setPendingBackupRaw(null);
+                      setPendingBackupPreview(null);
+                    }
+                  }}
+                  className="min-h-[44px] px-5 rounded-xl text-xs font-semibold cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  Konfirmasi Pulihkan
+                </button>
+              </div>
+            </div>
+          )}
 
           {backupNotice && (
             <p className="text-xs font-medium" style={{ color: 'var(--nashira-primary)' }}>
@@ -610,12 +737,9 @@ export function LainnyaView({
             boxShadow: 'var(--nashira-elevation-1)',
           }}
         >
-          <img
-            src="/nashira-icon-transparent.png"
-            alt="Logo Resmi NASHIRA"
-            className="w-24 h-24 mx-auto object-contain scale-110 drop-shadow-md"
-            referrerPolicy="no-referrer"
-          />
+          <div className="flex justify-center">
+            <NashiraBrandMark size={88} className="drop-shadow-md" />
+          </div>
           <div className="space-y-1.5">
             <h1 className="text-2xl font-bold tracking-tight">NASHIRA</h1>
             <p className="text-sm font-semibold" style={{ color: 'var(--nashira-primary)' }}>
@@ -677,15 +801,32 @@ export function LainnyaView({
           <div
             className="rounded-3xl border p-5 space-y-4 text-left"
             style={{
-              backgroundColor: 'var(--nashira-surface-container-low)',
+              backgroundColor: 'var(--nashira-surface-container)',
               borderColor: isUpdateAvailable ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+              boxShadow: 'var(--nashira-elevation-1)',
             }}
           >
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0 space-y-0.5">
-                <div className="text-sm font-bold truncate">{t.apkUpdate.rowTitle}</div>
-                <div className="text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {t.apkUpdate.lastCheckedPrefix}: {formatCheckedAt(checkResult.checkedAt)}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div
+                  className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary-container)',
+                    color: 'var(--nashira-on-primary-container)',
+                  }}
+                >
+                  <Download className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-sm font-bold leading-snug" style={{ color: 'var(--nashira-text)' }}>
+                    {t.apkUpdate.rowTitle}
+                  </div>
+                  <div className="text-xs font-medium tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
+                    Versi terpasang: <span style={{ color: 'var(--nashira-text)' }}>v{NASHIRA_VERSION}</span>
+                  </div>
+                  <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {t.apkUpdate.lastCheckedPrefix}: {formatCheckedAt(checkResult.checkedAt)}
+                  </div>
                 </div>
               </div>
 
@@ -716,11 +857,11 @@ export function LainnyaView({
                   <span className="font-bold" style={{ color: 'var(--nashira-primary)' }}>
                     {release.title} (v{release.version})
                   </span>
-                  <span className="tabular-nums font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
+                  <span className="tabular-nums font-semibold" style={{ color: 'var(--nashira-text)' }}>
                     {release.apkSizeBytes > 0 ? formatBytesMb(release.apkSizeBytes) : 'APK Android'}
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: 'var(--nashira-text-muted)' }}>
+                <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: 'var(--nashira-text)' }}>
                   {release.releaseNotes}
                 </p>
 
@@ -749,7 +890,7 @@ export function LainnyaView({
                 )}
 
                 {downloadProgress.phase === 'error' && (
-                  <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
+                  <p className="text-xs font-medium" style={{ color: 'var(--nashira-text)' }}>
                     {downloadProgress.errorMessage}
                   </p>
                 )}
@@ -804,10 +945,31 @@ export function LainnyaView({
                 </div>
               </div>
             ) : (
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
-                {checkResult.errorMessage ||
-                  `Repositori resmi: itsmeferry/nashira.tahlil · Terpasang NASHIRA v${NASHIRA_VERSION}.`}
-              </p>
+              <div
+                className="rounded-2xl border p-3.5 space-y-2"
+                style={{
+                  backgroundColor: 'var(--nashira-surface)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                <div className="text-xs font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                  Ringkasan Pembaruan Terbaru (v{NASHIRA_VERSION})
+                </div>
+                <ul className="space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--nashira-text)' }}>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
+                    <span>Tata letak Beranda dinamis, Menu Utama drag-and-drop, dan katalog Doa terpadu.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
+                    <span>Pengingat Wirid Pagi/Sore &amp; notifikasi 10 menit sebelum sholat, plus murottal Qari global tanpa suara AI robotik.</span>
+                  </li>
+                </ul>
+                <p className="text-[11px] pt-1 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>
+                  {checkResult.errorMessage ||
+                    `Repositori resmi: itsmeferry/nashira.tahlil · Terpasang NASHIRA v${NASHIRA_VERSION}.`}
+                </p>
+              </div>
             )}
 
             <button
@@ -866,9 +1028,11 @@ export function LainnyaView({
     {
       title: t.settings.rowPrayerTitle,
       subtitle: `${prayerTracker.regionSelection.region.name} (${prayerTracker.regionSelection.region.timezone}) · ${
-        prayerTracker.reminderSettings.adzanEnabled ? 'Suara Adzan ON' : 'Senyap'
+        prayerTracker.reminderSettings.adzanEnabled ? t.settings.adzanOnLabel : t.settings.adzanOffLabel
       }`,
-      badge: prayerTracker.reminderSettings.masterEnabled ? 'Aktif' : 'Jeda',
+      badge: prayerTracker.reminderSettings.masterEnabled
+        ? t.settings.activeStatusLabel
+        : t.settings.pausedStatusLabel,
       badgeHighlight: prayerTracker.reminderSettings.masterEnabled,
       iconBg: 'var(--nashira-primary-container)',
       iconFg: 'var(--nashira-on-primary-container)',
@@ -884,7 +1048,7 @@ export function LainnyaView({
             ? t.settings.themeDark
             : t.settings.themeLight
       }`,
-      badge: '9 Palet',
+      badge: t.settings.palettesCountLabel,
       badgeHighlight: false,
       iconBg: 'var(--nashira-secondary-container)',
       iconFg: 'var(--nashira-on-secondary-container)',
@@ -901,7 +1065,7 @@ export function LainnyaView({
     },
     {
       title: t.settings.rowLanguageTitle,
-      subtitle: `${activeLanguageMeta.name} · 12 Bahasa Aktif`,
+      subtitle: `${activeLanguageMeta.name} · ${t.settings.langsCountLabel}`,
       badge: activeLanguageMeta.code,
       badgeHighlight: false,
       iconBg: 'var(--nashira-secondary-container)',
@@ -949,12 +1113,7 @@ export function LainnyaView({
         }}
       >
         <div className="flex items-center gap-3.5 min-w-0">
-          <img
-            src="/nashira-icon-transparent.png"
-            alt="Logo NASHIRA"
-            className="w-12 h-12 object-contain shrink-0 drop-shadow-sm"
-            referrerPolicy="no-referrer"
-          />
+          <NashiraBrandMark size={48} className="drop-shadow-sm" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-bold text-lg tracking-tight">NASHIRA</span>

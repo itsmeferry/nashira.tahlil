@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -13,13 +14,14 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { NASHIRA_VERSION } from '../../shared/domain/models';
+import { NASHIRA_VERSION, type ThemePaletteId } from '../../shared/domain/models';
 import {
   PRIMARY_LANGUAGES,
   getLanguageOption,
   getOnboardingLocaleStrings,
   type AppLanguageCode,
 } from '../data/languages';
+import { getPaletteScheme } from '../design-system/tokens';
 import { Android17ProgressBar } from './Android17Controls';
 
 export type IntroStage = 0 | 1 | 2 | 3; // 0 = SCR-001 Splash, 1..3 = SCR-002..004 Onboarding
@@ -27,6 +29,8 @@ export type IntroStage = 0 | 1 | 2 | 3; // 0 = SCR-001 Splash, 1..3 = SCR-002..0
 interface SplashAndOnboardingModalProps {
   initialStage?: IntroStage;
   autoAdvanceSplash?: boolean;
+  palette?: ThemePaletteId;
+  resolvedDark?: boolean;
   language: AppLanguageCode;
   onChangeLanguage: (code: AppLanguageCode) => void;
   onComplete: () => void;
@@ -35,6 +39,8 @@ interface SplashAndOnboardingModalProps {
 export function SplashAndOnboardingModal({
   initialStage = 0,
   autoAdvanceSplash = false,
+  palette = 'nashira-green',
+  resolvedDark = false,
   language,
   onChangeLanguage,
   onComplete,
@@ -53,11 +59,47 @@ export function SplashAndOnboardingModal({
     return () => window.clearTimeout(timer);
   }, [autoActive, stage, onComplete]);
 
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        if (langMenuOpen) {
+          setLangMenuOpen(false);
+        } else if (stage > 0) {
+          setStage((stage - 1) as IntroStage);
+        } else {
+          setAutoActive(false);
+          onComplete();
+        }
+      }
+    };
+    const onHandleBack = (ev: Event) => {
+      ev.preventDefault();
+      if (langMenuOpen) {
+        setLangMenuOpen(false);
+      } else if (stage > 0) {
+        setStage((stage - 1) as IntroStage);
+      } else {
+        setAutoActive(false);
+        onComplete();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('nashira-handle-back', onHandleBack);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('nashira-handle-back', onHandleBack);
+    };
+  }, [langMenuOpen, stage, onComplete]);
+
   const isSplash = stage === 0;
   const copy = getOnboardingLocaleStrings(language);
   const activeLangMeta = getLanguageOption(
     language === 'EN' || language === 'MS' ? language : 'ID'
   );
+  const scheme = getPaletteScheme(palette);
+  const modeKey: 'light' | 'dark' = resolvedDark ? 'dark' : 'light';
+  const modeTokens = scheme[modeKey];
+  const dynamicIconSrc = `/assets/dynamic/${palette}/${modeKey}/ic_launcher_foreground.png`;
 
   return (
     <div
@@ -66,29 +108,27 @@ export function SplashAndOnboardingModal({
       aria-label="Layar Pembuka dan Pengenalan NASHIRA"
       className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto"
       style={{
-        background: isSplash
-          ? 'linear-gradient(168deg, #0D4B3B 0%, #176B55 48%, #0A2820 100%)'
-          : 'var(--nashira-bg)',
-        color: isSplash ? '#FFFFFF' : 'var(--nashira-text)',
+        backgroundColor: isSplash ? modeTokens.bg : 'var(--nashira-bg)',
+        color: isSplash ? modeTokens.text : 'var(--nashira-text)',
       }}
     >
-      {/* Decorative Mosque Skyline Silhouette & Ambient Glow on Splash */}
+      {/* Ambient Theme-Reactive Glow & Subtle Bottom Skyline on Splash */}
       {isSplash && (
         <>
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
-              background:
-                'radial-gradient(circle at 50% 34%, rgba(167, 243, 208, 0.22) 0%, rgba(23, 107, 85, 0) 58%)',
+              background: `radial-gradient(circle at 50% 38%, ${modeTokens.primaryContainer} 0%, transparent 62%)`,
+              opacity: resolvedDark ? 0.45 : 0.72,
             }}
           />
           <svg
             aria-hidden="true"
             viewBox="0 0 1440 260"
             preserveAspectRatio="none"
-            className="pointer-events-none absolute bottom-0 inset-x-0 w-full h-44 sm:h-56 opacity-[0.14]"
-            fill="#FFFFFF"
+            className="pointer-events-none absolute bottom-0 inset-x-0 w-full h-40 sm:h-52 opacity-[0.07]"
+            fill={modeTokens.primary}
           >
             <path d="M0 260V215H95V175C95 162 108 152 120 152C132 152 145 162 145 175V215H240V165L255 120L270 165V215H380V182C398 148 428 124 468 118C475 102 482 90 482 90C482 90 489 102 496 118C536 124 566 148 584 182V215H650V145L662 92L674 145V215H760V172C785 126 832 95 892 88C902 64 912 46 912 46C912 46 922 64 932 88C992 95 1039 126 1064 172V215H1145V138L1158 84L1171 138V215H1275V178C1285 158 1304 146 1324 146C1344 146 1363 158 1373 178V215H1440V260H0Z" />
           </svg>
@@ -98,7 +138,10 @@ export function SplashAndOnboardingModal({
       {/* Top Bar: 3 Primary Language Switcher (ID / EN / MS) on Onboarding + Skip */}
       <div className="relative z-20 flex items-center justify-between px-5 pt-5 gap-3">
         {isSplash ? (
-          <span className="text-xs font-medium opacity-80 tabular-nums">
+          <span
+            className="text-xs font-semibold tabular-nums"
+            style={{ color: modeTokens.primary }}
+          >
             {copy.splashTagline}
           </span>
         ) : (
@@ -108,7 +151,7 @@ export function SplashAndOnboardingModal({
               onClick={() => setLangMenuOpen((prev) => !prev)}
               aria-expanded={langMenuOpen}
               aria-label="Pilih bahasa utama pengenalan"
-              className="min-h-[40px] px-3.5 py-1.5 rounded-full border text-xs font-medium flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-3.5 py-1.5 rounded-full border text-xs font-medium flex items-center gap-2 cursor-pointer"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
                 borderColor: 'var(--nashira-outline)',
@@ -144,7 +187,7 @@ export function SplashAndOnboardingModal({
                         onChangeLanguage(opt.code);
                         setLangMenuOpen(false);
                       }}
-                      className="w-full min-h-[40px] px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs font-medium cursor-pointer"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-xs font-medium cursor-pointer"
                       style={{
                         backgroundColor: selected
                           ? 'var(--nashira-primary-container)'
@@ -173,12 +216,13 @@ export function SplashAndOnboardingModal({
             setAutoActive(false);
             onComplete();
           }}
-          className="min-h-[40px] px-3.5 rounded-xl text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[44px] px-3.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 cursor-pointer"
           style={{
             backgroundColor: isSplash
-              ? 'rgba(255,255,255,0.14)'
+              ? modeTokens.surfaceContainer
               : 'var(--nashira-surface-container)',
-            color: isSplash ? '#FFFFFF' : 'var(--nashira-text)',
+            borderColor: isSplash ? modeTokens.outline : 'var(--nashira-outline)',
+            color: isSplash ? modeTokens.text : 'var(--nashira-text)',
           }}
         >
           <span>{copy.skip}</span>
@@ -188,36 +232,64 @@ export function SplashAndOnboardingModal({
 
       {/* Center Content */}
       <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-8 text-center max-w-lg mx-auto w-full">
-        {/* SCR-001 — Official Splash Screen */}
+        {/* SCR-001 — Official 3D N-Ribbon Camera Emerge Splash Screen */}
         {isSplash && (
-          <div className="space-y-5 w-full flex flex-col items-center">
+          <div
+            className="space-y-4 w-full flex flex-col items-center nashira-splash-stage"
+            style={
+              {
+                '--nashira-splash-glow': modeTokens.primaryContainer,
+                '--nashira-splash-divider': modeTokens.primary,
+              } as CSSProperties
+            }
+          >
             <div className="relative flex items-center justify-center">
-              <div
-                aria-hidden="true"
-                className="absolute w-40 h-40 rounded-full blur-2xl opacity-45"
-                style={{ backgroundColor: '#6AD6B4' }}
-              />
-              <img
-                src="/nashira-icon-transparent.png"
-                alt="Logo Resmi NASHIRA"
-                className="relative w-36 h-36 sm:w-40 sm:h-40 object-contain scale-115 drop-shadow-[0_12px_28px_rgba(0,0,0,0.35)]"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white">
-                NASHIRA
-              </h1>
-              <p className="text-base sm:text-lg font-medium text-emerald-100">
-                {copy.splashTagline}
-              </p>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-white/12 text-emerald-50 tabular-nums">
-                <span>Versi {NASHIRA_VERSION}</span>
+              <div className="nashira-splash-glow" aria-hidden="true" />
+              <div className="nashira-ribbon-camera-wrapper">
+                <img
+                  src={dynamicIconSrc}
+                  onError={(ev) => {
+                    ev.currentTarget.src = '/nashira-icon-transparent.png';
+                  }}
+                  alt="Logo Resmi N-Ribbon NASHIRA"
+                  className="nashira-ribbon-img"
+                  draggable={false}
+                />
               </div>
             </div>
 
-            <p className="text-sm text-emerald-50/90 max-w-sm leading-relaxed">
+            <div className="space-y-1.5">
+              <h1
+                className="text-4xl sm:text-5xl font-extrabold tracking-tight nashira-title-reveal"
+                style={{ color: modeTokens.primary }}
+              >
+                NASHIRA
+              </h1>
+              <div className="nashira-divider" />
+              <p
+                className="text-xs sm:text-sm font-semibold uppercase tracking-[0.14em] nashira-tagline-reveal"
+                style={{ color: modeTokens.textMuted }}
+              >
+                {copy.splashTagline}
+              </p>
+              <div className="pt-1">
+                <span
+                  className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border tabular-nums"
+                  style={{
+                    backgroundColor: modeTokens.primaryContainer,
+                    borderColor: modeTokens.outline,
+                    color: modeTokens.onPrimaryContainer,
+                  }}
+                >
+                  Versi {NASHIRA_VERSION}
+                </span>
+              </div>
+            </div>
+
+            <p
+              className="text-sm max-w-sm leading-relaxed"
+              style={{ color: modeTokens.textMuted }}
+            >
               {copy.splashShortDesc}
             </p>
 
@@ -226,11 +298,11 @@ export function SplashAndOnboardingModal({
                 <Android17ProgressBar
                   indeterminate
                   height="md"
-                  trackBg="rgba(255,255,255,0.22)"
-                  fillBg="#6EE7B7"
+                  trackBg={modeTokens.surfaceContainerHigh}
+                  fillBg={modeTokens.primary}
                   showEndDot={false}
                 />
-                <p className="text-[11px] text-emerald-100/80">
+                <p className="text-[11px]" style={{ color: modeTokens.textMuted }}>
                   {copy.splashLoading}
                 </p>
               </div>
@@ -242,10 +314,12 @@ export function SplashAndOnboardingModal({
         {stage === 1 && (
           <div className="space-y-5 w-full">
             <img
-              src="/nashira-icon-transparent.png"
+              src={dynamicIconSrc}
+              onError={(ev) => {
+                ev.currentTarget.src = '/nashira-icon-transparent.png';
+              }}
               alt="NASHIRA"
-              className="w-28 h-28 mx-auto object-contain scale-120 drop-shadow-md"
-              referrerPolicy="no-referrer"
+              className="w-28 h-28 mx-auto object-contain drop-shadow-md"
             />
             <div className="space-y-2">
               <p
@@ -294,23 +368,23 @@ export function SplashAndOnboardingModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
                 {
-                  title: 'Tahlil & Bacaan',
-                  desc: 'Yasin, Tahlil, Doa & MC tersedia; Shalawat, Maulid, Ratib di peta pengembangan.',
+                  title: 'Al-Qur’an & Bacaan Islami',
+                  desc: 'Al-Qur’an 30 juz, Yasin, Tahlil, Doa harian, Dzikir pagi-petang, & Asmaul Husna.',
                   icon: BookOpen,
                 },
                 {
-                  title: 'Ibadah Harian',
-                  desc: 'Jadwal kegiatan aktif; pengingat waktu sholat & ibadah harian pada fase lanjut.',
+                  title: 'Sholat, Kiblat & Tasbih',
+                  desc: 'Jadwal sholat Kemenag RI, suara Adzan, kompas arah kiblat, dan tasbih digital.',
                   icon: CalendarClock,
                 },
                 {
-                  title: 'Ruang Ilmu',
-                  desc: 'Panduan amaliyah, rujukan islami, dan sumber ilmu tervalidasi (arah produk).',
+                  title: 'Mode Komunitas Opsional',
+                  desc: 'Ruang majelis, jadwal kegiatan bersama, penugasan 4 peran, dan rotasi petugas adil.',
                   icon: Compass,
                 },
                 {
-                  title: 'Personal & Tools',
-                  desc: 'Markah ayat & fasal, riwayat bacaan, ukuran huruf, dan 4 tema Material You.',
+                  title: 'Personal & Cache Luring',
+                  desc: 'Markah ayat, 12 bahasa, 9 palet Material You, IndexedDB cache, dan cadangan JSON.',
                   icon: Bookmark,
                 },
               ].map((item) => {
@@ -424,8 +498,8 @@ export function SplashAndOnboardingModal({
                 width: stage === dot ? '24px' : '8px',
                 backgroundColor: isSplash
                   ? stage === dot
-                    ? '#FFFFFF'
-                    : 'rgba(255,255,255,0.4)'
+                    ? modeTokens.primary
+                    : modeTokens.outline
                   : stage === dot
                     ? 'var(--nashira-primary)'
                     : 'var(--nashira-outline)',
@@ -445,9 +519,9 @@ export function SplashAndOnboardingModal({
                 }}
                 className="min-h-[48px] px-4 rounded-2xl text-sm font-medium border cursor-pointer whitespace-nowrap"
                 style={{
-                  backgroundColor: 'rgba(255,255,255,0.12)',
-                  borderColor: 'rgba(255,255,255,0.28)',
-                  color: '#FFFFFF',
+                  backgroundColor: modeTokens.surfaceContainer,
+                  borderColor: modeTokens.outline,
+                  color: modeTokens.text,
                 }}
               >
                 {copy.viewIntro}
@@ -460,8 +534,8 @@ export function SplashAndOnboardingModal({
                 }}
                 className="flex-1 min-h-[48px] px-5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  color: '#104C3D',
+                  backgroundColor: modeTokens.primary,
+                  color: modeTokens.onPrimary,
                 }}
               >
                 <span>{copy.enterHome}</span>

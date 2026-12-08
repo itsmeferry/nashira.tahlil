@@ -9,6 +9,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Trash2,
   UserCheck,
 } from 'lucide-react';
 import {
@@ -20,6 +21,7 @@ import {
 import { EmptyAndErrorState } from '../../components/EmptyAndErrorState';
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
+import { loadCustomTahlilTemplates } from '../../data/tahlilVersions';
 
 export type JadwalSubView =
   | { type: 'calendar' }
@@ -45,6 +47,7 @@ function formatDateID(dateISO: string): string {
 
 interface JadwalViewProps {
   language: AppLanguageCode;
+  activeWorkspaceName?: string | null;
   subView: JadwalSubView;
   onChangeSubView: (view: JadwalSubView) => void;
   schedules: TahlilSchedule[];
@@ -56,19 +59,23 @@ interface JadwalViewProps {
     timeLocal: string;
     location: string;
     notes: string;
+    tahlilVersionLabel?: string;
   }) => void;
   onUpdateScheduleStatus: (scheduleId: string, status: 'completed' | 'cancelled') => void;
+  onDeleteSchedule: (scheduleId: string) => void;
   onOpenManualAssign: (scheduleId: string) => void;
 }
 
 export function JadwalView({
   language,
+  activeWorkspaceName,
   subView,
   onChangeSubView,
   schedules,
   history,
   onSaveSchedule,
   onUpdateScheduleStatus,
+  onDeleteSchedule,
   onOpenManualAssign,
 }: JadwalViewProps) {
   const t = useAppStrings(language);
@@ -78,6 +85,7 @@ export function JadwalView({
   const [month, setMonth] = useState(initialToday.getMonth());
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [historyQuery, setHistoryQuery] = useState('');
+  const [confirmDeleteScheduleId, setConfirmDeleteScheduleId] = useState<string | null>(null);
 
   // Form state for SCR-013
   const editingSchedule =
@@ -88,10 +96,19 @@ export function JadwalView({
   const [formTitle, setFormTitle] = useState(editingSchedule?.title ?? 'Tahlil Rutin');
   const [formDate, setFormDate] = useState(editingSchedule?.dateISO ?? initialTodayISO);
   const [formTime, setFormTime] = useState(editingSchedule?.timeLocal ?? '19:30');
-  const [formLocation, setFormLocation] = useState(editingSchedule?.location ?? 'RT 17');
+  const [formLocation, setFormLocation] = useState(editingSchedule?.location ?? '');
   const [formNotes, setFormNotes] = useState(editingSchedule?.notes ?? '');
+  const [formTahlilVersion, setFormTahlilVersion] = useState(
+    editingSchedule?.tahlilVersionLabel ?? 'Tahlil Ringkas'
+  );
+
+  const tahlilVersionOptions = useMemo(() => {
+    const customs = loadCustomTahlilTemplates().map((tpl) => `Kustom: ${tpl.name}`);
+    return ['Tahlil Ringkas', 'Tahlil Lengkap', ...customs];
+  }, []);
 
   useEffect(() => {
+    setConfirmDeleteScheduleId(null);
     if (subView.type !== 'form') return;
     const target = subView.editingId
       ? schedules.find((s) => s.id === subView.editingId) ?? null
@@ -99,8 +116,9 @@ export function JadwalView({
     setFormTitle(target?.title ?? 'Tahlil Rutin');
     setFormDate(target?.dateISO ?? initialTodayISO);
     setFormTime(target?.timeLocal ?? '19:30');
-    setFormLocation(target?.location ?? 'RT 17');
+    setFormLocation(target?.location ?? '');
     setFormNotes(target?.notes ?? '');
+    setFormTahlilVersion(target?.tahlilVersionLabel ?? 'Tahlil Ringkas');
   }, [subView, schedules, initialTodayISO]);
 
   const openForm = (editingId: string | null) => {
@@ -108,8 +126,9 @@ export function JadwalView({
     setFormTitle(target?.title ?? 'Tahlil Rutin');
     setFormDate(target?.dateISO ?? initialTodayISO);
     setFormTime(target?.timeLocal ?? '19:30');
-    setFormLocation(target?.location ?? 'RT 17');
+    setFormLocation(target?.location ?? '');
     setFormNotes(target?.notes ?? '');
+    setFormTahlilVersion(target?.tahlilVersionLabel ?? 'Tahlil Ringkas');
     onChangeSubView({ type: 'form', editingId });
   };
 
@@ -139,7 +158,9 @@ export function JadwalView({
             {editingSchedule ? t.jadwal.editEventTitle : t.jadwal.addEventTitle}
           </h1>
           <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            Lengkapi rincian pertemuan untuk jadwal RT 17 (data pratinjau lokal).
+            {activeWorkspaceName
+              ? `Lengkapi rincian pertemuan untuk ${activeWorkspaceName}.`
+              : 'Lengkapi rincian pertemuan jadwal tahlil di perangkat Anda.'}
           </p>
         </div>
 
@@ -151,8 +172,9 @@ export function JadwalView({
               title: formTitle.trim() || 'Tahlil Rutin',
               dateISO: formDate,
               timeLocal: formTime,
-              location: formLocation.trim() || 'RT 17',
+              location: formLocation.trim() || activeWorkspaceName || 'Rumah Warga',
               notes: formNotes.trim(),
+              tahlilVersionLabel: formTahlilVersion,
             });
             onChangeSubView({ type: 'calendar' });
           }}
@@ -216,12 +238,33 @@ export function JadwalView({
               required
               value={formLocation}
               onChange={(e) => setFormLocation(e.target.value)}
+              placeholder="Contoh: Musholla Al-Ikhlas / Kediaman Bapak Ahmad"
               className="w-full min-h-[44px] px-3.5 rounded-xl border text-sm"
               style={{
                 backgroundColor: 'var(--nashira-surface-container)',
                 borderColor: 'var(--nashira-outline)',
               }}
             />
+          </label>
+
+          <label className="block space-y-1.5 text-sm">
+            <span className="font-medium">Versi Bacaan Tahlil</span>
+            <select
+              value={formTahlilVersion}
+              onChange={(e) => setFormTahlilVersion(e.target.value)}
+              className="w-full min-h-[44px] px-3.5 rounded-xl border text-sm"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-outline)',
+                color: 'var(--nashira-text)',
+              }}
+            >
+              {tahlilVersionOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
           </label>
 
           <label className="block space-y-1.5 text-sm">
@@ -321,6 +364,12 @@ export function JadwalView({
             </div>
           </div>
 
+          {schedule.tahlilVersionLabel && (
+            <div className="text-xs font-semibold pt-2 border-t flex items-center gap-2" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-primary)' }}>
+              <span>Versi Bacaan: {schedule.tahlilVersionLabel}</span>
+            </div>
+          )}
+
           {schedule.notes && (
             <p className="text-sm pt-2 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>
               {schedule.notes}
@@ -379,35 +428,92 @@ export function JadwalView({
           </div>
 
           {schedule.status === 'scheduled' && (
-            <div className="flex flex-wrap justify-end gap-2 pt-3 border-t" style={{ borderColor: 'var(--nashira-outline)' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  onUpdateScheduleStatus(schedule.id, 'cancelled');
-                  onChangeSubView({ type: 'history' });
-                }}
-                className="min-h-[44px] px-4 py-2 rounded-xl border text-xs font-medium cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  borderColor: 'var(--nashira-outline)',
-                }}
-              >
-                Batalkan Acara
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onUpdateScheduleStatus(schedule.id, 'completed');
-                  onChangeSubView({ type: 'history' });
-                }}
-                className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--nashira-primary-container)',
-                  color: 'var(--nashira-on-primary-container)',
-                }}
-              >
-                Tandai Selesai (Arsipkan)
-              </button>
+            <div className="space-y-3 pt-3 border-t" style={{ borderColor: 'var(--nashira-outline)' }}>
+              {confirmDeleteScheduleId === schedule.id && (
+                <div
+                  className="rounded-2xl border p-4 space-y-3 text-xs"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface-container)',
+                    borderColor: 'var(--nashira-primary)',
+                  }}
+                >
+                  <p className="font-medium">
+                    Hapus jadwal <strong>{schedule.title}</strong> secara permanen tanpa mengarsipkan ke riwayat?
+                  </p>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteScheduleId(null)}
+                      className="min-h-[40px] px-3.5 rounded-xl border font-medium cursor-pointer"
+                      style={{ borderColor: 'var(--nashira-outline)' }}
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onDeleteSchedule(schedule.id);
+                        setConfirmDeleteScheduleId(null);
+                        onChangeSubView({ type: 'calendar' });
+                      }}
+                      className="min-h-[40px] px-4 rounded-xl font-semibold cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--nashira-primary)',
+                        color: 'var(--nashira-on-primary)',
+                      }}
+                    >
+                      Ya, Hapus Jadwal
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteScheduleId(schedule.id)}
+                  className="min-h-[44px] px-4 py-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface-container)',
+                    borderColor: 'var(--nashira-outline)',
+                    color: 'var(--nashira-text-muted)',
+                  }}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Hapus Jadwal</span>
+                </button>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateScheduleStatus(schedule.id, 'cancelled');
+                      onChangeSubView({ type: 'history' });
+                    }}
+                    className="min-h-[44px] px-4 py-2 rounded-xl border text-xs font-medium cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--nashira-surface-container)',
+                      borderColor: 'var(--nashira-outline)',
+                    }}
+                  >
+                    Batalkan Acara
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateScheduleStatus(schedule.id, 'completed');
+                      onChangeSubView({ type: 'history' });
+                    }}
+                    className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary-container)',
+                      color: 'var(--nashira-on-primary-container)',
+                    }}
+                  >
+                    Tandai Selesai (Arsipkan)
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>

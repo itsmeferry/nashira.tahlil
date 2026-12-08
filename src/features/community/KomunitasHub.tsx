@@ -1,0 +1,369 @@
+import { useState } from 'react';
+import {
+  BookOpen,
+  Calendar,
+  Check,
+  Plus,
+  Sparkles,
+  Users,
+  X,
+} from 'lucide-react';
+import type {
+  ActivityHistoryRecord,
+  Officer,
+  OfficerRoleKey,
+  RoleRotationQueue,
+  TahlilSchedule,
+} from '../../../shared/domain/models';
+import { useAppStrings } from '../../data/i18n';
+import type { AppLanguageCode } from '../../data/languages';
+import type { CommunityWorkspaceStore } from '../../services/appStorageService';
+import { JadwalView, type JadwalSubView } from '../schedule/JadwalView';
+import { PetugasView, type PetugasSubView } from '../officers/PetugasView';
+
+export type KomunitasSection = 'jadwal' | 'petugas';
+
+interface KomunitasHubProps {
+  language: AppLanguageCode;
+  activeSection: KomunitasSection;
+  onChangeSection: (section: KomunitasSection) => void;
+  workspaceStore: CommunityWorkspaceStore;
+  onSelectWorkspace: (workspaceId: string) => void;
+  onCreateWorkspace: (name: string, description: string) => void;
+  onLoadSampleWorkspace: () => void;
+  jadwalSubView: JadwalSubView;
+  onChangeJadwalSubView: (view: JadwalSubView) => void;
+  petugasSubView: PetugasSubView;
+  onChangePetugasSubView: (view: PetugasSubView) => void;
+  schedules: TahlilSchedule[];
+  history: ActivityHistoryRecord[];
+  officers: Officer[];
+  queues: Record<OfficerRoleKey, RoleRotationQueue>;
+  onSaveSchedule: (data: {
+    id?: string;
+    title: string;
+    dateISO: string;
+    timeLocal: string;
+    location: string;
+    notes: string;
+    tahlilVersionLabel?: string;
+  }) => void;
+  onUpdateScheduleStatus: (scheduleId: string, status: 'completed' | 'cancelled') => void;
+  onDeleteSchedule: (scheduleId: string) => void;
+  onOpenManualAssign: (scheduleId: string) => void;
+  onSaveOfficer: (data: {
+    id?: string;
+    displayName: string;
+    eligibleRoles: OfficerRoleKey[];
+    isActive: boolean;
+    notes: string;
+  }) => { ok: boolean; error?: string };
+  onDeleteOfficer: (officerId: string) => void;
+  onToggleOfficerActive: (officerId: string) => void;
+  onReorderQueue: (role: OfficerRoleKey, orderedIds: string[]) => void;
+  onToggleSkipOfficer: (role: OfficerRoleKey, officerId: string) => void;
+  onAdvanceRotationPreview: (role: OfficerRoleKey) => void;
+  onAssignOfficer: (
+    scheduleId: string,
+    role: OfficerRoleKey,
+    officerId: string,
+    overrideReason: string | null
+  ) => { ok: boolean; error?: string };
+  onOpenOfficerGuides: () => void;
+}
+
+export function KomunitasHub({
+  language,
+  activeSection,
+  onChangeSection,
+  workspaceStore,
+  onSelectWorkspace,
+  onCreateWorkspace,
+  onLoadSampleWorkspace,
+  jadwalSubView,
+  onChangeJadwalSubView,
+  petugasSubView,
+  onChangePetugasSubView,
+  schedules,
+  history,
+  officers,
+  queues,
+  onSaveSchedule,
+  onUpdateScheduleStatus,
+  onDeleteSchedule,
+  onOpenManualAssign,
+  onSaveOfficer,
+  onDeleteOfficer,
+  onToggleOfficerActive,
+  onReorderQueue,
+  onToggleSkipOfficer,
+  onAdvanceRotationPreview,
+  onAssignOfficer,
+  onOpenOfficerGuides,
+}: KomunitasHubProps) {
+  const t = useAppStrings(language);
+  const [creatingWorkspace, setCreatingWorkspace] = useState(false);
+  const [newWsName, setNewWsName] = useState('');
+  const [newWsDesc, setNewWsDesc] = useState('');
+
+  const activeWorkspace =
+    workspaceStore.workspaces.find((w) => w.id === workspaceStore.activeWorkspaceId) ??
+    workspaceStore.workspaces[0] ??
+    null;
+
+  return (
+    <div className="space-y-5">
+      {/* Workspace Selector Card — Strictly scoped inside Komunitas */}
+      <section
+        aria-label="Workspace Selector Komunitas"
+        data-komunitas-workspace-selector="true"
+        className="rounded-3xl border p-5 space-y-4"
+        style={{
+          backgroundColor: 'var(--nashira-surface)',
+          borderColor: 'var(--nashira-outline)',
+          boxShadow: 'var(--nashira-elevation-1)',
+        }}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="text-xs font-semibold" style={{ color: 'var(--nashira-primary)' }}>
+              {t.komunitas.workspaceEyebrow}
+            </div>
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight truncate">
+              {activeWorkspace ? activeWorkspace.name : t.komunitas.noWorkspaceTitle}
+            </h2>
+            <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+              {activeWorkspace
+                ? activeWorkspace.description ||
+                  t.komunitas.activeWorkersAndSchedules(
+                    officers.filter((o) => o.isActive).length,
+                    schedules.filter((s) => s.status === 'scheduled').length
+                  )
+                : t.komunitas.noWorkspaceDesc}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {workspaceStore.workspaces.length === 0 && (
+              <button
+                type="button"
+                onClick={onLoadSampleWorkspace}
+                className="nashira-tap min-h-[42px] px-4 py-2 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  borderColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.komunitas.loadSampleBtn}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setCreatingWorkspace((prev) => !prev)}
+              className="nashira-tap min-h-[42px] px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary)',
+              }}
+            >
+              {creatingWorkspace ? (
+                <>
+                  <X className="w-3.5 h-3.5" />
+                  <span>{t.komunitas.closeBtn}</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{t.komunitas.createWorkspaceBtn}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Workspace Switcher Chips */}
+        {workspaceStore.workspaces.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {workspaceStore.workspaces.map((ws) => {
+              const selected = activeWorkspace?.id === ws.id;
+              return (
+                <button
+                  key={ws.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onSelectWorkspace(ws.id)}
+                  className="nashira-tap min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: selected
+                      ? 'var(--nashira-primary-container)'
+                      : 'var(--nashira-surface-container)',
+                    borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                    color: selected
+                      ? 'var(--nashira-on-primary-container)'
+                      : 'var(--nashira-text)',
+                  }}
+                >
+                  {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  <span className="truncate max-w-[220px]">{ws.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Inline Create Workspace Form */}
+        {creatingWorkspace && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const cleanName = newWsName.trim();
+              if (!cleanName) return;
+              onCreateWorkspace(cleanName, newWsDesc.trim());
+              setNewWsName('');
+              setNewWsDesc('');
+              setCreatingWorkspace(false);
+            }}
+            className="rounded-2xl border p-4 space-y-3"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container)',
+              borderColor: 'var(--nashira-outline)',
+            }}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block space-y-1 text-xs">
+                <span className="font-semibold">{t.komunitas.workspaceNameLabel}</span>
+                <input
+                  type="text"
+                  required
+                  value={newWsName}
+                  onChange={(e) => setNewWsName(e.target.value)}
+                  placeholder="Contoh: Majelis Yasin & Tahlil RW 05"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border text-sm"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface)',
+                    borderColor: 'var(--nashira-outline)',
+                  }}
+                />
+              </label>
+              <label className="block space-y-1 text-xs">
+                <span className="font-semibold">{t.komunitas.workspaceDescLabel}</span>
+                <input
+                  type="text"
+                  value={newWsDesc}
+                  onChange={(e) => setNewWsDesc(e.target.value)}
+                  placeholder="Contoh: Rutin Malam Jumat"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border text-sm"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface)',
+                    borderColor: 'var(--nashira-outline)',
+                  }}
+                />
+              </label>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="nashira-tap min-h-[40px] px-5 py-1.5 rounded-full text-xs font-semibold cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary)',
+                }}
+              >
+                {t.komunitas.saveWorkspaceBtn}
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
+
+      {/* Contextual Feature Switcher inside Komunitas: Jadwal Tahlil + Petugas & Rotasi + Panduan 4 Peran */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="inline-grid grid-cols-2 rounded-full p-1 border gap-1"
+          style={{
+            backgroundColor: 'var(--nashira-surface-container)',
+            borderColor: 'var(--nashira-outline)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => onChangeSection('jadwal')}
+            className="nashira-tap min-h-[36px] px-3.5 py-1 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+            style={{
+              backgroundColor:
+                activeSection === 'jadwal' ? 'var(--nashira-primary)' : 'transparent',
+              color:
+                activeSection === 'jadwal' ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+            }}
+          >
+            <Calendar className="w-3.5 h-3.5 shrink-0" />
+            <span>{t.komunitas.jadwalTahlilTab}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeSection('petugas')}
+            className="nashira-tap min-h-[36px] px-3.5 py-1 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+            style={{
+              backgroundColor:
+                activeSection === 'petugas' ? 'var(--nashira-primary)' : 'transparent',
+              color:
+                activeSection === 'petugas' ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+            }}
+          >
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            <span>{t.komunitas.petugasRotasiTab}</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenOfficerGuides}
+          className="nashira-tap min-h-[40px] px-4 py-1.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+            color: 'var(--nashira-text)',
+          }}
+        >
+          <BookOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+          <span>{t.komunitas.roleGuidesBtn}</span>
+        </button>
+      </div>
+
+      {/* Preserved Legacy JadwalView & PetugasView */}
+      {activeSection === 'jadwal' ? (
+        <JadwalView
+          language={language}
+          activeWorkspaceName={activeWorkspace?.name ?? null}
+          subView={jadwalSubView}
+          onChangeSubView={onChangeJadwalSubView}
+          schedules={schedules}
+          history={history}
+          onSaveSchedule={onSaveSchedule}
+          onUpdateScheduleStatus={onUpdateScheduleStatus}
+          onDeleteSchedule={onDeleteSchedule}
+          onOpenManualAssign={onOpenManualAssign}
+        />
+      ) : (
+        <PetugasView
+          language={language}
+          subView={petugasSubView}
+          onChangeSubView={onChangePetugasSubView}
+          officers={officers}
+          schedules={schedules}
+          queues={queues}
+          onSaveOfficer={onSaveOfficer}
+          onDeleteOfficer={onDeleteOfficer}
+          onToggleOfficerActive={onToggleOfficerActive}
+          onReorderQueue={onReorderQueue}
+          onToggleSkipOfficer={onToggleSkipOfficer}
+          onAdvanceRotationPreview={onAdvanceRotationPreview}
+          onAssignOfficer={onAssignOfficer}
+        />
+      )}
+    </div>
+  );
+}

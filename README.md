@@ -1,152 +1,109 @@
-# NASHIRA — Your Tahlil Companion
+# NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.1.1-alpha" width="112" />
 </p>
 
 <p align="center">
-  <strong>Teman Ibadah Harian &amp; Pendamping Majelis Tahlil Warga dalam Satu Aplikasi Android 17 Material You</strong>
+  <strong>Pendamping Ibadah Harian, Al-Qur’an, Wirid &amp; Doa, Tahlil 3 Versi, serta Majelis Warga dalam Satu Aplikasi Android 17 Material You</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.0.10--beta-0E7C66?style=for-the-badge" alt="Version 0.0.10-beta" />
+  <img src="https://img.shields.io/badge/Version-0.1.1--alpha-0E7C66?style=for-the-badge" alt="Version 0.1.1-alpha" />
   <img src="https://img.shields.io/badge/App%20ID-id.nashira.tahlil.fsw-1B6B52?style=for-the-badge" alt="App ID" />
   <img src="https://img.shields.io/badge/Design-Android%2017%20Material%20You-4A635D?style=for-the-badge" alt="Design" />
   <img src="https://img.shields.io/badge/PWA-Offline%20First-2E6B5C?style=for-the-badge" alt="PWA" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-6B5B95?style=for-the-badge" alt="Languages" />
 </p>
 
-> **Your Tahlil Companion**
+> **Your Islamic Companion**
 >
-> *Teman digital untuk menemani perjalanan ibadah sehari-hari—mulai dari tahlil, Yasin, shalawat, doa, hingga pengingat sholat dan beragam fitur islami dalam satu aplikasi.*
->
-> *(Deskripsi singkat: Teman ibadah dalam satu aplikasi. Menemani setiap langkah, memudahkan setiap amalan.)*
+> *Pendamping digital ibadah harian Muslim Indonesia yang lengkap namun tetap ringkas dan fokus—menghadirkan Al-Qur’an 30 Juz & Tafsir, 7 Kitab Maulid & Qasidah, Wirid (88) & Doa (180+), Tahlil 3 Versi (Ringkas, Lengkap & Kustom), Khutbah, Kalkulator Zakat & Waris Syafi’i, Kalender Hijriah Nusantara, serta Jadwal Sholat Kemenag RI.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Paket Ikon Peluncur Resmi NASHIRA" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Paket Ikon Peluncur & Splash N-Ribbon NASHIRA v0.1.1-alpha" width="680" />
 </p>
 
 ---
 
-## Galeri Layar, Menu & Fitur Utama (`v0.0.7-beta`)
+## Pembaruan Utama v0.1.1-alpha (UI/UX, Ikon Peluncur Dinamis, Audio Qari Global & Pengingat Pagi/Sore)
 
-Seluruh tangkapan layar di bawah diambil langsung dari aplikasi **NASHIRA v0.0.7-beta** pada tampilan ponsel Android 17:
-
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/00-splash.png" alt="Splash Screen NASHIRA" width="230" /><br />
-      <strong>1. Splash &amp; Onboarding</strong><br />
-      <sub>Layar pembuka gradien zamrud, logo transparan resmi, tagline &amp; pengenalan 12 bahasa.</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/01-beranda.png" alt="Beranda & Jadwal Sholat Kemenag RI" width="230" /><br />
-      <strong>2. Beranda &amp; Jam Ekspresif</strong><br />
-      <sub>Kalender Masehi·Jawa·Hijriyah, jadwal sholat Kemenag RI berbasis GPS/manual, jam ekspresif Android 17 &amp; hitung mundur bebas kedipan.</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/02-notification-center.png" alt="Pusat Notifikasi Android 17" width="230" /><br />
-      <strong>3. Laci Notifikasi Atmosferik</strong><br />
-      <sub>Kartu pengingat sholat bergambar suasana langit &amp; masjid real-time, expand/collapse, serta tombol <em>Pengaturan notifikasi</em> &amp; <em>Hapus</em> permanen.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/03-reader-yasin.png" alt="Pembaca Surah Yasin Bersih" width="230" /><br />
-      <strong>4. Pembaca Bersih &amp; Audio Pill</strong><br />
-      <sub>Header minimalis (Markah, Daftar Isi, <code>Aa</code>), kartu ayat selang-seling, Arab Utsmani, Latin miring beraksen vertikal, serta <em>Floating Compact Audio Pill</em>.</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/04-bacaan-hub.png" alt="Menu Bacaan & Panduan 4 Peran" width="230" /><br />
-      <strong>5. Hub Bacaan 4 Peran</strong><br />
-      <sub>Akses cepat Pembawa Acara MC (10 tahap), Surah Yasin (83 ayat), Tahlil (12 susunan + dzikir counter), Doa Arwah (7 bagian) &amp; Markah.</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/10-shalawat.png" alt="Kumpulan Shalawat Masyhur" width="230" /><br />
-      <strong>6. Kumpulan Shalawat (14+)</strong><br />
-      <sub>Lencana nomor <em>squircle</em>, cuplikan kaligrafi Arab, pencarian instan, filter kategori, pemutar audio, serta modal <code>+ Tambah</code> &amp; <code>Impor</code>.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/05-jadwal.png" alt="Kalender Jadwal & Riwayat Tahlil" width="230" /><br />
-      <strong>7. Kalender Jadwal &amp; Riwayat</strong><br />
-      <sub>Kalender pertemuan bulanan, agenda mendatang, riwayat acara selesai/batal, dan detail kesiapan 4 petugas warga.</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/06-petugas.png" alt="Daftar Petugas & Rotasi Adil" width="230" /><br />
-      <strong>8. Petugas &amp; Rotasi 4 Antrean</strong><br />
-      <sub>Manajemen daftar petugas aktif/nonaktif, antrean giliran per peran (MC, Yasin, Tahlil, Doa), dan penugasan manual.</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/11-prefs-autoscroll.png" alt="Preferensi Bacaan & Auto-Scroll" width="230" /><br />
-      <strong>9. Preferensi &amp; Auto-Scroll</strong><br />
-      <sub>Pengaturan independen ukuran huruf Arab/Latin/Terjemahan, kecepatan murottal, dan sakelar <em>Auto-Scroll Bacaan</em> (<code>0.5x–2x</code>).</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/07-settings.png" alt="Settings Android 17 Material You" width="230" /><br />
-      <strong>10. Settings Material You</strong><br />
-      <sub>Kartu identitas atas dengan tombol cepat Terang/Gelap dan 6 menu terstruktur yang bersih dan responsif.</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/09-theme-palettes.png" alt="9 Palet Tema Android 17" width="230" /><br />
-      <strong>11. 9 Palet Tema &amp; Mode Tampilan</strong><br />
-      <sub>Segmented pill Terang/Gelap/Sistem serta 9 palet Material You lengkap dengan pratinjau kartu UI mini.</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/08-about-updater.png" alt="Tentang NASHIRA & Update APK" width="230" /><br />
-      <strong>12. Tentang &amp; Auto-Update APK</strong><br />
-      <sub>Identitas aplikasi, tautan portofolio pemilik, daftar fitur utama, serta pemeriksa &amp; pengunduh rilis APK GitHub dengan bilah progres nyata.</sub>
-    </td>
-  </tr>
-</table>
+- **Header Sapaan Terbuka & Kartu Sholat Dinamis (`BerandaView.tsx`)**: Menghadirkan tajuk sapaan `Assalamu'alaikum,` bergaya terbuka tanpa kotak besar, lencana tagline resmi `"Your Islamic Companion"`, ikon langit pojok kanan atas yang berubah otomatis (*Pagi, Siang, Sore, Malam*), serta latar kartu waktu sholat dinamis lengkap dengan siluet masjid dan kalender Hijriah akurat (`gregorianToHijri`).
+- **Logo & Ikon Peluncur Dinamis Mengikuti Tema (`NashiraBrandMark.tsx`, `public/assets/dynamic/`)**: Menampilkan ikon peluncur resmi NASHIRA yang otomatis berubah warna menyesuaikan 9 palet Material You beserta mode Terang/Gelap yang dipilih pengguna, dan turut dikemas untuk build APK + *precache* PWA.
+- **Menu Utama Custom Interaktif (Wiggle + Drag 4 Arah + Popup Blur) (`BerandaView.tsx`, `src/index.css`)**: Mode **`Atur`** kini menampilkan animasi *wiggle* lembut pada kartu menu, kartu *drag-follow* mengambang yang bebas dipindah ke atas, bawah, kiri, maupun kanan, tombol hapus cepat `×`, serta popup modal **`Menu Tersedia`** dengan latar belakang *blur* saat mengetuk **`+ Tambah Menu`**.
+- **Pengaturan Tentang Ringkas (`LainnyaView.tsx`)**: Merapikan layar *Tentang NASHIRA* dengan menghapus tombol pratinjau pengenalan aplikasi yang berulang serta menjaga tampilan kartu pembaruan APK tetap kontras.
+- **Katalog Doa Terpadu (`DzikirDoaView.tsx`)**: Menggabungkan katalog Doa daring terkurasi langsung ke dalam alur menu doa utama (tanpa tombol terpisah).
+- **Audio Capsule Ringkas, Sorotan Ayat Sinkron Kecepatan & Bebas Suara AI Robotik (`ContinuousReader.tsx`, `QuranView.tsx`, `recitationPlayer.ts`)**: Menghapus kotak subtitle mengambang yang menghalangi teks, menaikkan posisi bilah audio di atas dock bawah, menyinkronkan sorotan kata di dalam kartu pada kecepatan `0.5×–1.5×`, serta menghapus `speechSynthesis` AI robotik.
+- **Pengingat Wirid Pagi/Sore & Pra-Sholat 10 Menit (`prayerNotificationService.ts`, `sw.ts`, `App.tsx`, `release-apk.yml`)**: Menjadwalkan notifikasi rutin Wirid Pagi (`06:00`) dan Wirid Sore (`16:45`) yang langsung membuka halaman Dzikir & Doa sesuai waktunya, serta pengingat terpisah **10 menit sebelum sholat** di aplikasi & HP.
+- **Tahlil Kustom Interaktif & Tambahan Doa (`TahlilView.tsx`, `tahlilVersions.ts`, `ApkUpdateModal.tsx`)**: Menambahkan doa *Ya Allah Biha Ya Allah Biha, Ya Allah Bihusnil-Khatimah* pada bacaan Tahlil, serta memperbaiki *drag-and-drop* urutan bacaan dan input angka **Hitungan** manual pada Tahlil Kustom.
 
 ---
 
-## Ringkasan Fitur Lengkap
+## Galeri Tampilan Aplikasi (`v0.1.1-alpha`)
 
-- **Beranda Terpadu & Anti-Kedip (`PrayerCountdownTicker`)**:
-  - Timer hitung mundur sholat per detik diisolasi ke komponen daun tersendiri sehingga antarmuka **bebas kedipan (*zero flicker*)**, dilengkapi tipografi jam ekspresif `Outfit`, satuan hitung mundur yang mengikuti **12 bahasa** secara penuh (contoh `7 h 17 m 16 s left` / `7 j 17 m 16 d lagi`), strip kalender **Masehi · Pasaran Jawa · Hijriyah**, dan akses cepat **Lanjutkan membaca**.
-- **Jadwal Sholat Kemenag RI Akurat GPS & Notifikasi Atmosferik**:
-  - Perhitungan astronomis luring (*Fajr 20°, Isha 18°, Syafi'i, ihtiyati +2 mnt*) menggunakan koordinat GPS tepat HP (*Capacitor Geolocation* + reverse geocoding kecamatan/kota Indonesia) serta basis data **120+ kota/kabupaten (`WIB/WITA/WIT`)**.
-  - Pengingat 5 waktu (**Tepat Waktu**, **5 Mnt**, **10 Mnt Sebelum**), **Suara Adzan otomatis autentik (Default ON)** sesuai pilihan *Adzan Makkah*, *Adzan Madinah*, dan *Adzan Mishary*, serta kartu notifikasi yang bisa **digeser (*swipe* kiri/kanan)** untuk dihapus 1 per 1.
-- **Pembaca Bersih Modern, Auto-Scroll & Auto Baca + Qira'ah (`ContinuousReader`)**:
-  - Header bersih hanya menampilkan tombol kembali (`←`), judul + subjudul singkat, dan 3 tombol ringkas (**Markah**, **Daftar Isi**, **`Aa`**), tanpa bar kontrol menumpuk.
-  - **Auto-Scroll Bacaan**: Diatur dari Settings (`0.5x–2x`), otomatis mulai menggulir ke bawah pada sentuhan gulir pertama pembaca (*MC, Yasin, Tahlil, Doa, Shalawat*) dan jeda lembut saat disentuh.
-  - **Auto Baca dengan Pilihan 7 Qira’ah / Qari & Subtitle Sinkron**: Mendukung pilihan 7 Qari (*Mishary Alafasy, Al-Husary, Al-Husary Mujawwad, Al-Minshawi, Maher Al-Muaiqly, Al-Hudhaify, Ahmed Al-Ajmy*) untuk Surah Yasin (83 ayat) & bacaan Al-Qur'an Tahlil, lengkap dengan **Floating Synchronized Subtitle Bar** Arab, Latin, dan terjemahan.
-  - **Navigasi Back Android & Onboarding 1×**: Onboarding hanya tampil saat pemasangan perdana (`localStorage`), dan tombol *Back* menutup modal/sub-halaman secara bertahap sebelum keluar dengan konfirmasi 2 ketukan.
-- **Korpus Lengkap, Slider Android 17 & Update APK Langsung di Aplikasi**:
-  - **Pembawa Acara / MC (`10 tahap`)**, **Surah Yasin (`83 ayat utuh`)**, **Tahlil (`12 susunan`)**, **Doa Arwah (`7 rangkaian`)**, dan **14+ Shalawat Masyhur** yang bisa ditambah kustom maupun diimpor.
-  - Pengaturan huruf menggunakan **Android 17 Expressive Slider**, dan pembaruan APK otomatis mengunduh serta memicu pemasangan langsung di dalam aplikasi Android (`FileProvider` native bridge).
+| Beranda (Terang) | Beranda (Tema Gelap Dinamis) | Atur Menu (Wiggle & Drag) | Popup Menu Tersedia |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/01-beranda.png" alt="Beranda Terang v0.1.1-alpha" width="190" /> | <img src="docs/screenshots/11-beranda-dark-theme.png" alt="Beranda Tema Gelap Samudra Blue" width="190" /> | <img src="docs/screenshots/12-menu-utama-edit.png" alt="Mode Atur Menu Utama Wiggle" width="190" /> | <img src="docs/screenshots/03-menu-utama-popup.png" alt="Popup Menu Tersedia Blur" width="190" /> |
+
+| Pusat Notifikasi | Hub Bacaan | Pembaca Surah Yasin | Tahlil Kustom |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/02-notification-center.png" alt="Pusat Notifikasi" width="190" /> | <img src="docs/screenshots/04-bacaan-hub.png" alt="Hub Bacaan" width="190" /> | <img src="docs/screenshots/05-reader-yasin.png" alt="Pembaca Yasin" width="190" /> | <img src="docs/screenshots/06-tahlil-custom.png" alt="Tahlil Kustom" width="190" /> |
+
+| Hub Ibadah | Pengaturan Akun | 9 Palet Tema Material You | Tentang & Updater APK |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/07-ibadah-hub.png" alt="Hub Ibadah" width="190" /> | <img src="docs/screenshots/08-akun-settings.png" alt="Pengaturan Akun" width="190" /> | <img src="docs/screenshots/10-theme-palettes.png" alt="9 Palet Tema" width="190" /> | <img src="docs/screenshots/09-about-updater.png" alt="Tentang NASHIRA" width="190" /> |
 
 ---
 
-## 9 Palet Tema Android 17 Material You
+## Fitur Utama v0.1.0-alpha (Baseline Produksi)
 
-Semua palet mendukung mode **Terang**, **Gelap**, dan **Ikuti Sistem** dengan rasio kontras aksesibilitas WCAG AA ($\ge 4.5:1$):
+### 1. Paket Ikon Peluncur & Splash Screen N-Ribbon 3D
+- **Ikon Peluncur Resmi (`N-Ribbon`)**: Menggunakan paket aset `nashira-assets` (*adaptive icon foreground/background/monochrome*, mipmap `mdpi`–`xxxhdpi`, Play Store 512px, serta ikon transparan di dalam aplikasi).
+- **Splash Screen Kamera 3D**: Animasi *3D camera-emerge* dengan logo N-ribbon, judul **NASHIRA**, dan tagline **Your Islamic Companion**.
 
-| # | ID Palet | Nama Tampilan | Karakter Warna |
-| --- | --- | --- | --- |
-| 1 | `nashira-green` | **Nashira Green (Default)** | Hijau zamrud utama NASHIRA dengan sentuhan hangat klasik |
-| 2 | `mint-lavender` | **Mint & Lavender** | Kesegaran hijau mint berpadu aksen lavender lembut Android 17 |
-| 3 | `samudra-blue` | **Samudra Blue** | Biru samudra sejuk dan bersih dengan sorotan cyan lembut |
-| 4 | `lavender-violet` | **Lavender Violet** | Ungu lavender lembut bergaya Material You pastel modern |
-| 5 | `lime-citrus` | **Lime Citrus** | Hijau limau segar dengan aksen emas lembut yang cerah |
-| 6 | `krem-hangat` | **Krem Hangat** | Nuansa kertas mushaf krem hangat yang nyaman untuk bacaan lama |
-| 7 | `terracotta-coral` | **Terracotta Coral** | Coral terakota hangat yang bersahabat dengan aksen krem lembut |
-| 8 | `rose-quartz` | **Rose Quartz** | Merah muda mawar lembut bernuansa elegan dan menenangkan |
-| 9 | `slate-monochrome` | **Slate Monochrome** | Abu-abu slate netral minimalis dengan kontras fokus maksimal |
+### 2. Perbaikan Bug Kritis & Sinkronisasi Sistem
+- **Navigasi Tombol/Gestur Back Anti-Keluar Mendadak (`App.tsx`, `MainActivity.java`)**: Tumpukan Back LIFO menangani modal/drawer terlebih dahulu, mundur dari sub-halaman pembaca/menu ke parent tab, lalu ke **Beranda**, dan menampilkan konfirmasi *“Tekan kembali sekali lagi untuk keluar”* pada root Beranda.
+- **Kesamaan Visual Notifikasi Adzan (`BigPictureStyle` & `notif-scenes/*.png`)**: Kartu pengingat di dalam aplikasi, Pusat Notifikasi, Web Push/PWA, dan notifikasi native Android kini menampilkan gambar suasana langit & masjid yang sama persis (`subuh.png`, `dzuhur.png`, `ashar.png`, `maghrib.png`, `isya.png`).
+- **Sinkronisasi Wilayah Bawaan (`Jakarta Pusat`)**: `Beranda`, `Ibadah > Jadwal`, dan `Akun > Pengingat` seragam menampilkan **Jakarta Pusat (Manual)** saat awal pemasangan, dan dapat diubah kapan saja via GPS atau pemilih 120+ kota/kabupaten Indonesia.
+- **Rilis Produksi Penuh**: Menghapus seluruh penanda dan mode pratinjau demo dari pengalaman utama pengguna.
+
+### 3. Fitur Baru Islami Terintegrasi (`Bacaan` & `Ibadah`)
+- **Al-Qur’an 30 Juz Lengkap + Tafsir + Cari Ayat (`QuranView.tsx`, `CariAyatView.tsx`)**:
+  - Daftar **Surah (114)**, **Juz (30)**, **Urutan Turun**, dan **Surat Pilihan** (*Yasin, Al-Waqi'ah, Al-Mulk, Al-Kahfi, Ar-Rahman, Al-Insyirah*).
+  - **Mode Terjemahan & Tafsir** (Indonesia `equran.id`, Tafsir Tahlili/Wajiz Kemenag, dan dukungan Inggris `quran.com`).
+  - **12 Qari Murottal**: 7 qari bawaan + **5 qari tambahan** (*Hani ar-Rifa'i, Sa'ud asy-Syuraim, Abdullah al-Juhani, Ali Jaber, Muammar ZA*) dengan pemutaran berkelanjutan & kontrol kecepatan.
+  - **Cari Ayat Al-Qur’an**: Pencarian kata kunci terjemahan maupun nomor surah/ayat (`2:255`) beserta chip cepat.
+- **Maulid & Qasidah (`MaulidView.tsx`, `maulidData.ts`)**:
+  - **7 Kitab Maulid (137 bacaan)** (*Maulid Diba', Maulid Barzanji, Qasidah Burdah, Simthud Duror, Adhiyaul Lami', Syarafil Anam, Maulid al-Azab*) lengkap dengan pemilih Fasal cepat, serta **Qasidah Li Khamsatun Uthfii Biha**.
+- **Wirid & Doa Diperluas (`DzikirDoaView.tsx`, `doaNuData.ts`, `wiridNuData.ts`, `shalawatData.ts`)**:
+  - **180 Doa** terstruktur dalam **16 kategori** (termasuk filter kebutuhan harian, pembaca dengan pager `1/N`, *Sumber & Keterangan*, serta `Do'a Selamat`, `Do'a Sapu Jagad`, dan `Doa Husnul Khatimah`).
+  - **88 Wirid** dalam **8 kategori** (*Wirdul Latif, 35 Shalawat, Asmaul Husna, Istighotsah, Ratib al-Haddad & al-Attas, Hizib Nashr & Bahr, Dalailul Khairat, Manaqib*), serta kartu Al-Waqi'ah dan Li Khamsatun.
+  - **35 Shalawat Masyhur** bawaan (`shl_01`–`shl_35`) dengan fitur tambah/impor kustom.
+- **Tahlil 3 Versi + Multi-Template Kustom (`TahlilView.tsx`, `tahlilVersions.ts`)**:
+  - **Ringkas (7 bacaan)**, **Lengkap (15 bacaan dengan Tasbih/Tahmid/Takbir terpisah)**, dan **Kustom (Multi-Template)**.
+  - Pembangun **Susunan Saya** mendukung *drag-and-drop*, ubah urutan (`↑`/`↓`), pengatur jumlah ulangan (`3×`/`33×`/`100×`), modal **Tambah Bacaan Sendiri**, pencadangan **JSON Lokal**, serta pemilihan **Versi Bacaan Tahlil** saat membuat **Jadwal Tahlil** di Komunitas.
+- **Naskah Khutbah (`KhutbahView.tsx`, `khutbahData.ts`)**:
+  - Naskah khutbah *Jumat*, *Idul Fitri*, dan *Idul Adha* lengkap dengan tab **Khutbah 1 / Khutbah 2** dan **Checklist Rukun Khutbah**.
+- **Tutorial Ibadah (`TutorialIbadahView.tsx`, `tutorialIbadahData.ts`)**:
+  - Panduan praktis *Bersuci*, *Shalat*, *Puasa*, *Tata Cara Kematian*, dan *Ringkasan Zakat* lengkap dengan checklist langkah & tautan langsung ke Doa serta Kalkulator Zakat.
+- **Kalkulator Zakat (8 Jenis) & Zakat/Sedekah (`ZakatView.tsx`)**:
+  - Kalkulator interaktif untuk *Perdagangan, Pertanian (10%/5%), Emas & Perak (harga emas dapat diedit), Peternakan, Tambak, Perusahaan, Profesi, Properti*, riwayat lokal, dan panduan **8 Asnaf Mustahik**.
+- **Kalkulator Waris Syafi'i (`WarisView.tsx`)**:
+  - Kalkulator Faraid Mazhab Syafi'i (*Ashabul Furudh, Hajb/penghalang, Ashabah 2:1, 'Awl, Radd*) dilengkapi penjelasan logika per ahli waris dan disclaimer konsultasi ahli faraid.
+- **Ramadhan (`RamadhanView.tsx`) & Kalender Hijriah Lengkap (`KalenderHijriahView.tsx`)**:
+  - Hitung mundur **1 Ramadhan & 1 Syawal**, jadwal imsakiyah sesuai kota aktif, niat/doa Ramadhan, konverter **Masehi ↔ Hijriah**, **Pasaran Jawa** (*Legi, Pahing, Pon, Wage, Kliwon*), penanda puasa sunnah (*Senin-Kamis, Ayyamul Bidh, Tasu'a, Asyura, Arafah*), momen hari besar Islam/NU/Nasional, dan catatan tanggal lokal.
+
+### Batasan Cakupan yang Sengaja Tidak Disertakan (`v0.1.0-alpha`)
+Untuk menjaga aplikasi tetap fokus dan terkurasi secara lokal tanpa ketergantungan konten luar yang tidak terverifikasi, fitur berikut **sengaja tidak ditambahkan**:
+- `NUpedia` (Kamus istilah), menu terpisah `Video`, `Topik/Artikel`, `Kalam`, panduan lengkap `Haji & Umrah`, panduan `Ziarah`, dan panduan `Qurban`, maupun fitur *login/cloud sync*, iklan, atau pembayaran daring/QRIS.
 
 ---
 
-## 12 Bahasa Antarmuka Aktif (*Real-Time*)
+## Arsitektur 5 Navigasi Global & 9 Palet Material You
 
-Perubahan bahasa langsung diterapkan ke seluruh navigasi, Beranda, hitung mundur waktu sholat, Jadwal, Bacaan, Shalawat, Petugas, Pusat Notifikasi, dan Settings (*teks Arab & terjemahan kitab/Al-Qur'an tetap terjaga*):
-
-- **Utama & Internasional**: `ID` Indonesia · `EN` English · `MS` Bahasa Melayu
-- **Bahasa Daerah Nusantara**: `JV` Basa Jawa · `SU` Basa Sunda · `MA` Basa Madura · `MI` Baso Minangkabau · `BJ` Bahasa Banjar · `BA` Basa Bali · `BT` Hata Batak · `SA` Basa Sasak · `BU` Basa Ugi (Bugis)
+- **Navigasi Adaptif**: `Beranda`, `Bacaan`, `Ibadah`, `Komunitas` (*Jadwal Tahlil & Regu Petugas + Workspace Selector*), dan `Akun` (*Tema, Preferensi Bacaan, Bahasa, Cadangan JSON, Pengingat & Tentang NASHIRA*).
+- **9 Palet Tema Terang/Gelap/Sistem**: `nashira-green`, `mint-lavender`, `samudra-blue`, `lavender-violet`, `lime-citrus`, `krem-hangat`, `terracotta-coral`, `rose-quartz`, dan `slate-monochrome`.
+- **12 Bahasa Antarmuka Aktif**: `ID`, `EN`, `MS`, `JV`, `SU`, `MA`, `MI`, `BJ`, `BA`, `BT`, `SA`, `BU`.
 
 ---
 
@@ -154,48 +111,44 @@ Perubahan bahasa langsung diterapkan ke seluruh navigasi, Beranda, hitung mundur
 
 | Atribut | Keterangan |
 | --- | --- |
-| Nama Aplikasi | **NASHIRA** (`Your Tahlil Companion`) |
+| Aplikasi | **NASHIRA** (`Your Islamic Companion`) |
 | Application ID | `id.nashira.tahlil.fsw` |
-| Versi Saat Ini | `0.0.8-beta` |
+| Versi Saat Ini | `0.1.1-alpha` |
 | Pemilik | `itsmefsw` ([Profil Portofolio](https://itsmefsw-portfolio.ai.studio/)) |
 | Repositori | https://github.com/itsmeferry/nashira.tahlil |
 
 ```text
 ├── .github/workflows/release-apk.yml   # Otomasi build Web PWA + Capacitor APK & GitHub Release
-├── docs/                               # Spesifikasi induk, arsitektur, launcher icons & screenshots/
-├── public/                             # Ikon resmi, adegan notifikasi sholat (notif-scenes/), manifest PWA
+├── docs/                               # Spesifikasi arsitektur, ikon peluncur & tangkapan layar
+├── public/                             # Paket ikon N-Ribbon, notif-scenes/*.png, audio adzan & manifest PWA
 ├── shared/                             # Kontrak domain, JSON Schema & design tokens (9 palet)
 ├── src/
-│   ├── components/                     # Floating Pill Dock, ContinuousReader, PrayerCountdownTicker, NotificationCenter, ApkUpdateModal
-│   ├── data/                           # Korpus MC (10), Yasin (83), Tahlil (12), Doa (7), Shalawat (14+), 12 bahasa & 120+ kota RI
+│   ├── components/                     # Adaptive Shell, ContinuousReader, NotificationCenter, SplashModal
+│   ├── data/                           # Korpus Yasin, Tahlil (3 versi), Maulid (7 kitab), 180 Doa, 88 Wirid, 35 Shalawat, Khutbah, Tutorial
 │   ├── design-system/                  # Mesin tema Material You & generator variabel CSS
-│   ├── features/                       # Beranda, BacaanHub, ShalawatView, JadwalView, PetugasView, Settings/LainnyaView
+│   ├── features/                       # reading/ (Quran, Maulid, DzikirDoa, Tahlil, Khutbah), islamic/ (Zakat, Waris, Ramadhan, Kalender, Tutorial), worship/, community/, settings/
 │   ├── hooks/                          # usePrayerTracker, useApkUpdater
-│   └── services/                       # prayerTimesService, prayerNotificationService, recitationPlayer, apkUpdateService
+│   └── services/                       # prayerTimesService, prayerNotificationService, recitationPlayer, apkUpdateService, appStorageService
 └── tests/                              # Suite pengujian otomatis (node:test via tsx)
 ```
 
 ---
 
-## Menjalankan Secara Lokal, Termux & Build APK
-
-### 1. Pengembangan Lokal (PC / Termux Android)
+## Menjalankan Secara Lokal & Rilis APK
 
 ```bash
 npm install
-npm test          # Menjalankan seluruh 22 pengujian otomatis
+npm test          # Menjalankan seluruh suite pengujian otomatis (node:test via tsx)
 npm run lint      # Pemeriksaan tipe TypeScript (tsc --noEmit)
 npm run dev       # Menjalankan server pengembangan Vite di port 3000
 npm run build     # Membangun bundel produksi PWA ke folder dist/
 ```
 
-### 2. Rilis Otomatis APK via GitHub Actions
-
-Alur `.github/workflows/release-apk.yml` memvalidasi kode, membungkus hasil build `dist/` dengan Capacitor Android (`id.nashira.tahlil.fsw`), lalu mengunggah berkas `.apk` secara otomatis setiap kali tag versi dikirim:
+Untuk membangun dan merilis APK otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
 
 ```bash
-git tag v0.0.8-beta
-git push origin v0.0.8-beta
+git add .
+git commit -m "chore(release): prepare NASHIRA v0.1.1-alpha"
+git tag v0.1.1-alpha
+git push origin main --tags
 ```
-
-Setelah rilis tersedia di GitHub Releases, pengguna dapat memeriksa, mengunduh dengan bilah progres nyata (`0–100%`), dan memasang pembaruan langsung melalui **Settings → Tentang NASHIRA** atau popup otomatis di Beranda.

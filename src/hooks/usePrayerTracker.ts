@@ -18,10 +18,14 @@ import {
   type BrowserNotificationPermission,
 } from '../services/prayerNotificationService';
 import {
+  REGION_RESET_KEY,
+  REGION_STORAGE_KEY,
   calculateKemenagPrayerSchedule,
+  clearSavedRegionSelection,
+  createDefaultRegionSelection,
   getZoneCalendarParts,
-  loadSavedRegionSelection,
   loadSavedReminderSettings,
+  parseExplicitSavedRegionSelection,
   reverseGeocodeIndonesianLocation,
   saveRegionSelection,
   saveReminderSettings,
@@ -30,15 +34,53 @@ import {
   type RegionSelection,
 } from '../services/prayerTimesService';
 
+export type LocationPermissionState = 'granted' | 'prompt' | 'denied' | 'unknown';
+
 export type GpsDetectionStatus =
   | { state: 'idle' }
   | { state: 'locating' }
   | { state: 'success'; message: string }
   | { state: 'error'; reason: 'denied' | 'offline' | 'unsupported' | 'timeout' | 'unavailable'; message: string };
 
+function readInitialExplicitRegion(): {
+  configured: boolean;
+  selection: RegionSelection;
+  malformed: boolean;
+} {
+  if (typeof window === 'undefined') {
+    return { configured: true, selection: createDefaultRegionSelection(), malformed: false };
+  }
+  try {
+    const raw = window.localStorage.getItem(REGION_STORAGE_KEY);
+    const parsed = parseExplicitSavedRegionSelection(raw);
+    if (parsed.selection) {
+      return {
+        configured: true,
+        selection: parsed.selection,
+        malformed: false,
+      };
+    }
+    const explicitlyReset = window.localStorage.getItem(REGION_RESET_KEY) === '1';
+    return {
+      configured: !explicitlyReset,
+      selection: createDefaultRegionSelection(),
+      malformed: parsed.malformed,
+    };
+  } catch {
+    return { configured: true, selection: createDefaultRegionSelection(), malformed: true };
+  }
+}
+
 export function usePrayerTracker() {
-  const [regionSelection, setRegionSelection] = useState<RegionSelection>(() =>
-    loadSavedRegionSelection()
+  const [initialRegion] = useState(readInitialExplicitRegion);
+  const [hasConfiguredLocation, setHasConfiguredLocation] = useState<boolean>(
+    initialRegion.configured
+  );
+  const [regionStorageError, setRegionStorageError] = useState<boolean>(
+    initialRegion.malformed
+  );
+  const [regionSelection, setRegionSelection] = useState<RegionSelection>(
+    initialRegion.selection
   );
   const [reminderSettings, setReminderSettings] = useState<PrayerReminderSettings>(() =>
     loadSavedReminderSettings()
@@ -47,6 +89,11 @@ export function usePrayerTracker() {
   // — NEVER every second, eliminating per-second full-app re-renders & flicker.
   const [scheduleAnchor, setScheduleAnchor] = useState<Date>(() => new Date());
   const [gpsStatus, setGpsStatus] = useState<GpsDetectionStatus>({ state: 'idle' });
+  const [locationPermission, setLocationPermission] =
+    useState<LocationPermissionState>('unknown');
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine !== false : true
+  );
   const [notificationPermission, setNotificationPermission] =
     useState<BrowserNotificationPermission>(() => getNotificationPermissionState());
   const [adzanPreviewing, setAdzanPreviewing] = useState(false);
@@ -70,10 +117,51 @@ export function usePrayerTracker() {
     refreshPerm();
     document.addEventListener('visibilitychange', refreshPerm);
 
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+
+    let geoPermissionStatus: PermissionStatus | null = null;
+    const syncGeoPermission = async () => {
+      try {
+        if (navigator.permissions?.query) {
+          geoPermissionStatus = await navigator.permissions.query({
+            name: 'geolocation' as PermissionName,
+          });
+          setLocationPermission(geoPermissionStatus.state as LocationPermissionState);
+          geoPermissionStatus.onchange = () => {
+            if (geoPermissionStatus) {
+              setLocationPermission(geoPermissionStatus.state as LocationPermissionState);
+            }
+          };
+        }
+      } catch {
+        setLocationPermission('unknown');
+      }
+    };
+    void syncGeoPermission();
+
+    const handleSyncBroadcast = () => {
+      const next = readInitialExplicitRegion();
+      setHasConfiguredLocation(next.configured);
+      setRegionStorageError(next.malformed);
+      setRegionSelection(next.selection);
+      setReminderSettings(loadSavedReminderSettings());
+      setScheduleAnchor(new Date());
+    };
+    window.addEventListener('nashira-prayer-state-sync', handleSyncBroadcast);
+
     return () => {
       window.removeEventListener('pointerdown', onGesture);
       window.removeEventListener('touchstart', onGesture);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('nashira-prayer-state-sync', handleSyncBroadcast);
       document.removeEventListener('visibilitychange', refreshPerm);
+      if (geoPermissionStatus) {
+        geoPermissionStatus.onchange = null;
+      }
     };
   }, []);
 
@@ -134,9 +222,10 @@ export function usePrayerTracker() {
   );
 
   useEffect(() => {
+    if (!hasConfiguredLocation) return;
     void syncRemindersToServiceWorker(upcomingItems);
     void syncRemindersToNativeAndroid(upcomingItems, reminderSettings);
-  }, [upcomingItems, reminderSettings, notificationPermission, zoneDateStamp]);
+  }, [hasConfiguredLocation, upcomingItems, reminderSettings, notificationPermission, zoneDateStamp]);
 
   const upcomingItemsRef = useRef(upcomingItems);
   upcomingItemsRef.current = upcomingItems;
@@ -146,6 +235,7 @@ export function usePrayerTracker() {
   // Exact-millisecond chained trigger timer + 10s background check so Adzan & push notification
   // fire simultaneously at the exact second prayer time begins (even if >1h away at mount).
   useEffect(() => {
+    if (!hasConfiguredLocation) return;
     let exactTimer: number | null = null;
     let disposed = false;
 
@@ -198,7 +288,27 @@ export function usePrayerTracker() {
       window.clearInterval(checker);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [upcomingItems, zoneDateStamp]);
+  }, [hasConfiguredLocation, upcomingItems, zoneDateStamp]);
+
+  const reloadRegionFromStorage = useCallback(() => {
+    const next = readInitialExplicitRegion();
+    setHasConfiguredLocation(next.configured);
+    setRegionStorageError(next.malformed);
+    setRegionSelection(next.selection);
+    setScheduleAnchor(new Date());
+  }, []);
+
+  const resetConfiguredLocation = useCallback(() => {
+    clearSavedRegionSelection();
+    setHasConfiguredLocation(false);
+    setRegionStorageError(false);
+    setRegionSelection(createDefaultRegionSelection());
+    setGpsStatus({ state: 'idle' });
+    setScheduleAnchor(new Date());
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('nashira-prayer-state-sync'));
+    }
+  }, []);
 
   const selectManualRegion = useCallback((region: IndonesiaRegion) => {
     const next: RegionSelection = {
@@ -211,9 +321,14 @@ export function usePrayerTracker() {
       updatedAt: new Date().toISOString(),
     };
     setRegionSelection(next);
+    setHasConfiguredLocation(true);
+    setRegionStorageError(false);
     saveRegionSelection(next);
     setScheduleAnchor(new Date());
     setGpsStatus({ state: 'idle' });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('nashira-prayer-state-sync'));
+    }
   }, []);
 
   const detectGpsLocation = useCallback(async () => {
@@ -241,8 +356,14 @@ export function usePrayerTracker() {
         updatedAt: new Date().toISOString(),
       };
       setRegionSelection(next);
+      setHasConfiguredLocation(true);
+      setRegionStorageError(false);
+      setLocationPermission('granted');
       saveRegionSelection(next);
       setScheduleAnchor(new Date());
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('nashira-prayer-state-sync'));
+      }
       setGpsStatus({
         state: 'success',
         message: matched.isWithinIndonesia
@@ -274,6 +395,7 @@ export function usePrayerTracker() {
     const handleGpsError = (code?: number, rawMsg?: string) => {
       const offlineNow = typeof navigator !== 'undefined' && !navigator.onLine;
       if (code === 1 || /denied|permission/i.test(rawMsg ?? '')) {
+        setLocationPermission('denied');
         setGpsStatus({
           state: 'error',
           reason: 'denied',
@@ -379,6 +501,9 @@ export function usePrayerTracker() {
     (next: PrayerReminderSettings) => {
       setReminderSettings(next);
       saveReminderSettings(next);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('nashira-prayer-state-sync'));
+      }
       if (next.masterEnabled && notificationPermission !== 'granted') {
         void requestNotificationPermission();
       }
@@ -434,6 +559,10 @@ export function usePrayerTracker() {
   ]);
 
   return {
+    hasConfiguredLocation,
+    regionStorageError,
+    locationPermission,
+    isOnline,
     regionSelection,
     reminderSettings,
     schedule,
@@ -441,6 +570,8 @@ export function usePrayerTracker() {
     notificationPermission,
     adzanPreviewing,
     selectManualRegion,
+    resetConfiguredLocation,
+    reloadRegionFromStorage,
     detectGpsLocation,
     updateReminderSettings,
     requestNotificationPermission,

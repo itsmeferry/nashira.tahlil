@@ -233,7 +233,7 @@ test('0.0.7-beta features: localized countdown, atmospheric prayer scenes, and r
 
   for (const key of ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'] as const) {
     const info = PRAYER_ATMOSPHERE[key];
-    assert.equal(info.sceneUrl, `/notif-scenes/${key}.svg`);
+    assert.equal(info.sceneUrl, `/notif-scenes/${key}.png`);
     assert.ok(info.headline.length > 10);
     assert.ok(info.reflection.length > 15);
   }
@@ -281,10 +281,11 @@ test('0.0.7-beta features: localized countdown, atmospheric prayer scenes, and r
   assert.equal(visible[0].id, 'notif-3-new');
 });
 
-test('0.0.8-beta to 0.0.10-beta features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta APK selector & version bump', () => {
-  assert.equal(NASHIRA_VERSION, '0.0.10-beta');
-  assert.equal(QARI_OPTIONS.length, 7);
+test('0.0.8-beta to 0.1.1-alpha features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta/alpha APK selector & version bump', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.1-alpha');
+  assert.equal(QARI_OPTIONS.length, 12);
   assert.equal(resolveValidQariId('ar.minshawi'), 'ar.minshawi');
+  assert.equal(resolveValidQariId('ar.hudhaify'), 'ar.hudhaify');
   assert.equal(resolveValidQariId('invalid-id'), 'ar.alafasy');
 
   // Verify Tahlil & Yasin resolve cleanly with distinct EveryAyah 128kbps primary + Islamic Network fallback per Qari
