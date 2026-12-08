@@ -339,7 +339,7 @@ export const DOA_RECORDS: ContentRecord[] = [
     repeatCount: 1,
     audio: null,
     notes:
-      'Doa keselamatan bagi Shohibul Bait dan seluruh jamaah warga agar senantiasa diberi kesehatan, keberkahan rezeki, dan husnul khatimah.',
+      "Doa keselamatan (Do'a Selamat) bagi Shohibul Bait dan seluruh jamaah warga agar senantiasa diberi kesehatan, keberkahan rezeki, dan husnul khatimah. Naskah lengkap juga tersedia pada menu Bacaan > Wirid & Doa.",
     source: DOA_SOURCE,
     validation: DOA_VALIDATION,
     status: 'review_required',
@@ -360,7 +360,7 @@ export const DOA_RECORDS: ContentRecord[] = [
     repeatCount: 1,
     audio: null,
     notes:
-      'Doa sapu jagat (QS. Ali Imran ayat 8 dan QS. Al-Baqarah ayat 201) yang diaminkan secara serempak oleh seluruh jamaah.',
+      "Doa sapu jagat (QS. Ali Imran ayat 8 dan QS. Al-Baqarah ayat 201) yang diaminkan secara serempak oleh seluruh jamaah. Tersedia juga sebagai Do'a Sapu Jagad di menu Bacaan > Wirid & Doa.",
     source: DOA_SOURCE,
     validation: DOA_VALIDATION,
     status: 'review_required',

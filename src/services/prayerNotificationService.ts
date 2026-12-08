@@ -171,7 +171,7 @@ export interface PrayerAtmosphereInfo {
 export const PRAYER_ATMOSPHERE: Record<PrayerKey, PrayerAtmosphereInfo> = {
   subuh: {
     prayerKey: 'subuh',
-    sceneUrl: '/notif-scenes/subuh.svg',
+    sceneUrl: '/notif-scenes/subuh.png',
     headline: 'Subuh tenang membuka keberkahan hari',
     reflection: 'Dua rakaat fajar lebih baik dari dunia dan seisinya. Mari awali pagi dengan shalat Subuh.',
     skyBadge: 'Fajar Dini Hari',
@@ -179,7 +179,7 @@ export const PRAYER_ATMOSPHERE: Record<PrayerKey, PrayerAtmosphereInfo> = {
   },
   dzuhur: {
     prayerKey: 'dzuhur',
-    sceneUrl: '/notif-scenes/dzuhur.svg',
+    sceneUrl: '/notif-scenes/dzuhur.png',
     headline: 'Dzuhur meneduhkan di tengah aktivitas',
     reflection: 'Sejenak berhenti dari kesibukan dunia, tenangkan hati dan raih keberkahan di waktu Dzuhur.',
     skyBadge: 'Siang Cerah',
@@ -187,7 +187,7 @@ export const PRAYER_ATMOSPHERE: Record<PrayerKey, PrayerAtmosphereInfo> = {
   },
   ashar: {
     prayerKey: 'ashar',
-    sceneUrl: '/notif-scenes/ashar.svg',
+    sceneUrl: '/notif-scenes/ashar.png',
     headline: 'Ashar menjaga langkah hingga petang',
     reflection: 'Langit keemasan mengingatkan waktu terus berjalan. Sempatkan shalat Ashar tepat waktu.',
     skyBadge: 'Senja Keemasan',
@@ -195,7 +195,7 @@ export const PRAYER_ATMOSPHERE: Record<PrayerKey, PrayerAtmosphereInfo> = {
   },
   maghrib: {
     prayerKey: 'maghrib',
-    sceneUrl: '/notif-scenes/maghrib.svg',
+    sceneUrl: '/notif-scenes/maghrib.png',
     headline: 'Maghrib tiba saat senja memeluk langit',
     reflection: 'Matahari telah terbenam, sambut pergantian malam dengan shalat Maghrib berjamaah.',
     skyBadge: 'Senja Merah',
@@ -203,7 +203,7 @@ export const PRAYER_ATMOSPHERE: Record<PrayerKey, PrayerAtmosphereInfo> = {
   },
   isya: {
     prayerKey: 'isya',
-    sceneUrl: '/notif-scenes/isya.svg',
+    sceneUrl: '/notif-scenes/isya.png',
     headline: 'Isya berjamaah, pahala separuh malam',
     reflection: 'Hati yang lelah seharian akan kembali segar dengan shalat Isya.',
     skyBadge: 'Malam Berbintang',
@@ -541,11 +541,22 @@ function playGentleChime(): void {
   }
 }
 
+export type ReminderPrayerOrRoutineKey =
+  | PrayerKey
+  | 'wirid-pagi'
+  | 'wirid-sore'
+  | 'test'
+  | 'apk-update'
+  | 'event';
+
+export type NotificationRouteTarget = 'ibadah' | 'wirid-pagi' | 'wirid-petang';
+
 export interface PrayerNotificationPayload {
   title: string;
   body: string;
   tag: string;
-  prayerKey?: PrayerKey | 'test' | 'apk-update' | 'event';
+  prayerKey?: ReminderPrayerOrRoutineKey;
+  routeTarget?: NotificationRouteTarget;
   image?: string;
   adzanEnabled?: boolean;
   adzanTone?: AdzanToneId;
@@ -557,7 +568,8 @@ export interface PrayerNotificationPayload {
 export interface InAppPrayerBannerDetail {
   title: string;
   body: string;
-  prayerKey?: PrayerKey | 'test' | 'apk-update' | 'event';
+  prayerKey?: ReminderPrayerOrRoutineKey;
+  routeTarget?: NotificationRouteTarget;
   adzanPlaying: boolean;
   toneLabel?: string;
 }
@@ -599,6 +611,7 @@ export async function dispatchPrayerNotification(
       title: payload.title,
       body: payload.body,
       prayerKey: payload.prayerKey,
+      routeTarget: payload.routeTarget,
       adzanPlaying: Boolean(payload.adzanEnabled),
       toneLabel: payload.adzanEnabled ? `${toneMeta.label} (${toneMeta.muadzin})` : undefined,
     });
@@ -697,7 +710,11 @@ export async function dispatchPrayerNotification(
           badge: '/nashira-icon-monochrome.png',
           tag: payload.tag,
           silent: !(payload.adzanEnabled || payload.sound),
-          data: { url: '/', prayerKey: payload.prayerKey },
+          data: {
+            url: payload.routeTarget ? `/?open=${payload.routeTarget}` : '/',
+            prayerKey: payload.prayerKey,
+            routeTarget: payload.routeTarget,
+          },
         };
         if (sceneImage) {
           swOptions.image = sceneImage;
@@ -723,6 +740,13 @@ export async function dispatchPrayerNotification(
     const notif = new Notification(payload.title, webOptions);
     notif.onclick = () => {
       window.focus();
+      if (payload.routeTarget && typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('nashira-notification-route', {
+            detail: { routeTarget: payload.routeTarget, prayerKey: payload.prayerKey },
+          })
+        );
+      }
       notif.close();
     };
     return { delivered: true, channel: 'web-notification' };
@@ -733,13 +757,27 @@ export async function dispatchPrayerNotification(
 
 export interface ScheduledReminderSyncItem {
   id: string;
-  prayerKey: PrayerKey;
+  prayerKey: PrayerKey | 'wirid-pagi' | 'wirid-sore';
+  kind?: 'prayer' | 'pre-prayer' | 'wirid';
+  routeTarget?: NotificationRouteTarget;
   title: string;
   body: string;
   image: string;
   triggerAtMs: number;
   sound: boolean;
   vibrate: boolean;
+}
+
+function getZoneTimestampMs(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  timezone: RegionSelection['region']['timezone']
+): number {
+  const offsetHours = timezone === 'WITA' ? 8 : timezone === 'WIT' ? 9 : 7;
+  return Date.UTC(year, month - 1, day, hour - offsetHours, minute, 0, 0);
 }
 
 export function buildUpcomingReminderItems(
@@ -775,6 +813,8 @@ export function buildUpcomingReminderItems(
     items.push({
       id: `${dateStamp}:${slot.key}:${settings.leadMinutes}`,
       prayerKey: slot.key,
+      kind: 'prayer',
+      routeTarget: 'ibadah',
       title,
       body,
       image: atmosphere.sceneUrl,
@@ -782,18 +822,94 @@ export function buildUpcomingReminderItems(
       sound: settings.adzanEnabled || settings.soundEnabled,
       vibrate: settings.vibrateEnabled,
     });
+
+    if (settings.prePrayer10mEnabled !== false) {
+      items.push({
+        id: `${dateStamp}:${slot.key}:pre10m`,
+        prayerKey: slot.key,
+        kind: 'pre-prayer',
+        routeTarget: 'ibadah',
+        title: `Pengingat 10 Menit Sebelum ${PRAYER_LABELS[slot.key]} (${slot.timeFormatted})`,
+        body: `Persiapkan wudhu dan tenangkan hati menuju sholat · ${regionLabel}.`,
+        image: atmosphere.sceneUrl,
+        triggerAtMs: slot.timestampMs - 10 * 60 * 1000,
+        sound: settings.soundEnabled,
+        vibrate: settings.vibrateEnabled,
+      });
+    }
+  }
+
+  if (settings.wiridReminderEnabled !== false) {
+    const pagiTriggerBase = getZoneTimestampMs(
+      parts.year,
+      parts.month,
+      parts.day,
+      6,
+      0,
+      regionSelection.region.timezone
+    );
+    const pagiTriggerMs =
+      pagiTriggerBase <= nowDate.getTime() + 1500
+        ? pagiTriggerBase + 24 * 60 * 60 * 1000
+        : pagiTriggerBase;
+
+    const soreTriggerBase = getZoneTimestampMs(
+      parts.year,
+      parts.month,
+      parts.day,
+      16,
+      45,
+      regionSelection.region.timezone
+    );
+    const soreTriggerMs =
+      soreTriggerBase <= nowDate.getTime() + 1500
+        ? soreTriggerBase + 24 * 60 * 60 * 1000
+        : soreTriggerBase;
+
+    items.push({
+      id: `${dateStamp}:wirid-pagi`,
+      prayerKey: 'wirid-pagi',
+      kind: 'wirid',
+      routeTarget: 'wirid-pagi',
+      title: 'Waktunya Wirid & Doa Pagi Hari',
+      body: 'Ketuk untuk membuka bacaan Dzikir & Doa Pagi sesuai sunnah.',
+      image: '/notif-scenes/subuh.png',
+      triggerAtMs: pagiTriggerMs,
+      sound: settings.soundEnabled,
+      vibrate: settings.vibrateEnabled,
+    });
+
+    items.push({
+      id: `${dateStamp}:wirid-sore`,
+      prayerKey: 'wirid-sore',
+      kind: 'wirid',
+      routeTarget: 'wirid-petang',
+      title: 'Waktunya Wirid & Doa Sore Hari',
+      body: 'Ketuk untuk membuka bacaan Dzikir & Doa Petang sebelum Maghrib.',
+      image: '/notif-scenes/ashar.png',
+      triggerAtMs: soreTriggerMs,
+      sound: settings.soundEnabled,
+      vibrate: settings.vibrateEnabled,
+    });
   }
 
   return items;
 }
 
-const NATIVE_PRAYER_NOTIFICATION_IDS: Record<PrayerKey, number> = {
+const NATIVE_PRAYER_NOTIFICATION_IDS: Record<PrayerKey | 'wirid-pagi' | 'wirid-sore', number> = {
   subuh: 1001,
   dzuhur: 1002,
   ashar: 1003,
   maghrib: 1004,
   isya: 1005,
+  'wirid-pagi': 1006,
+  'wirid-sore': 1007,
 };
+
+function getNativeSyncId(item: ScheduledReminderSyncItem): number {
+  const base = NATIVE_PRAYER_NOTIFICATION_IDS[item.prayerKey] ?? 1099;
+  return item.kind === 'pre-prayer' ? base + 10 : base;
+}
 
 export async function syncRemindersToNativeAndroid(
   items: ScheduledReminderSyncItem[],
@@ -809,8 +925,9 @@ export async function syncRemindersToNativeAndroid(
     : items
         .filter((item) => item.triggerAtMs > nowMs + 1500)
         .map((item) => ({
-          id: NATIVE_PRAYER_NOTIFICATION_IDS[item.prayerKey],
+          id: getNativeSyncId(item),
           prayerKey: item.prayerKey,
+          routeTarget: item.routeTarget ?? 'ibadah',
           title: item.title,
           body: item.body,
           triggerAtMs: item.triggerAtMs,
@@ -840,7 +957,14 @@ export async function syncRemindersToNativeAndroid(
     // Cancel previously scheduled prayer IDs before re-scheduling fresh timestamps
     if (plugin.cancel) {
       await plugin.cancel({
-        notifications: Object.values(NATIVE_PRAYER_NOTIFICATION_IDS).map((id) => ({ id })),
+        notifications: [
+          ...Object.values(NATIVE_PRAYER_NOTIFICATION_IDS),
+          1011,
+          1012,
+          1013,
+          1014,
+          1015,
+        ].map((id) => ({ id })),
       });
     }
 
@@ -848,16 +972,25 @@ export async function syncRemindersToNativeAndroid(
       return true;
     }
 
-    const sound = settings.adzanEnabled ? adzanRawSoundForTone(settings.adzanTone) : undefined;
-    const toSchedule = futureItems.map((item) => ({
-      id: item.id,
-      title: item.title,
-      body: item.body,
-      channelId,
-      sound,
-      schedule: { at: new Date(item.triggerAtMs), allowWhileIdle: true },
-      extra: { tag: item.prayerKey, prayerKey: item.prayerKey },
-    }));
+    const toSchedule = futureItems.map((item) => {
+      const isMainPrayer = item.id >= 1001 && item.id <= 1005;
+      const itemChannel = isMainPrayer && settings.adzanEnabled ? channelId : 'nashira_general';
+      const itemSound =
+        isMainPrayer && settings.adzanEnabled ? adzanRawSoundForTone(settings.adzanTone) : undefined;
+      return {
+        id: item.id,
+        title: item.title,
+        body: item.body,
+        channelId: itemChannel,
+        sound: itemSound,
+        schedule: { at: new Date(item.triggerAtMs), allowWhileIdle: true },
+        extra: {
+          tag: item.prayerKey,
+          prayerKey: item.prayerKey,
+          routeTarget: item.routeTarget,
+        },
+      };
+    });
 
     if (toSchedule.length > 0) {
       await plugin.schedule({ notifications: toSchedule });
@@ -932,15 +1065,18 @@ export async function checkAndFireDuePrayerReminders(
     const delta = nowMs - item.triggerAtMs;
     if (delta >= 0 && delta <= 120_000) {
       markReminderDispatched(item.id);
+      const isMainPrayer = (item.kind ?? 'prayer') === 'prayer';
       await dispatchPrayerNotification({
         title: item.title,
         body: item.body,
         tag: item.id,
         prayerKey: item.prayerKey,
-        adzanEnabled: settings.adzanEnabled,
+        routeTarget: item.routeTarget,
+        image: item.image,
+        adzanEnabled: isMainPrayer && settings.adzanEnabled,
         adzanTone: settings.adzanTone,
-        sound: settings.soundEnabled,
-        vibrate: settings.vibrateEnabled,
+        sound: item.sound,
+        vibrate: item.vibrate,
         emitInAppBanner: true,
       });
     }

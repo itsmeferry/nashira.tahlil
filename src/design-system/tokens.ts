@@ -88,3 +88,31 @@ export const SPACING_SCALE_PX = tokensJson.spacingPx;
 export const RADIUS_SCALE_PX = tokensJson.radiusPx;
 export const ELEVATION_TOKENS = tokensJson.elevation;
 export const BREAKPOINTS_PX = tokensJson.breakpointsPx;
+
+export interface ResolvedPaletteSchemeMode extends PaletteColorScheme {
+  bg: string;
+  text: string;
+  textMuted: string;
+}
+
+export function getPaletteScheme(paletteId: ThemePaletteId): {
+  light: ResolvedPaletteSchemeMode;
+  dark: ResolvedPaletteSchemeMode;
+} {
+  const def = NASHIRA_PALETTES[paletteId] ?? NASHIRA_PALETTES['nashira-green'];
+  return {
+    light: {
+      ...def.light,
+      bg: def.light.background,
+      text: def.light.onSurface,
+      textMuted: def.light.onSurfaceMuted,
+    },
+    dark: {
+      ...def.dark,
+      bg: def.dark.background,
+      text: def.dark.onSurface,
+      textMuted: def.dark.onSurfaceMuted,
+    },
+  };
+}
+

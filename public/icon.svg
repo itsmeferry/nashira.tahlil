@@ -1,27 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Logo NASHIRA">
-  <defs>
-    <linearGradient id="nashiraIconGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#9BE13E" />
-      <stop offset="48%" stop-color="#0FA968" />
-      <stop offset="100%" stop-color="#056455" />
-    </linearGradient>
-    <linearGradient id="nashiraLeafGrad" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0%" stop-color="#0D9658" />
-      <stop offset="55%" stop-color="#7FD83B" />
-      <stop offset="100%" stop-color="#D7F266" />
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="124" fill="url(#nashiraIconGrad)" />
-  <!-- Subtle tonal arc shadow -->
-  <path d="M512 280 C430 330 340 360 220 420 L220 512 L388 512 C457 512 512 457 512 388 Z" fill="#03493E" fill-opacity="0.32" />
-  <!-- Mosque dome & crescent silhouette (center) -->
-  <g fill="#FFFFFF" fill-opacity="0.96">
-    <path d="M262 126 A28 28 0 1 0 288 164 A22 22 0 1 1 262 126 Z" />
-    <path d="M263 176 C267 176 270 183 272 190 C316 208 352 246 352 292 L202 360 C176 340 164 316 164 294 C164 250 202 212 254 190 C256 183 259 176 263 176 Z" />
-  </g>
-  <!-- Flowing white crescent ribbon (left) -->
-  <path d="M244 74 C180 154 148 214 148 272 C148 336 180 390 224 434 C142 396 86 332 86 254 C86 176 154 128 244 74 Z" fill="#F4FBF6" />
-  <!-- Bright lime-emerald leaf (bottom right) -->
-  <path d="M226 436 C236 336 334 296 414 222 C432 316 376 416 226 436 Z" fill="url(#nashiraLeafGrad)" />
-  <path d="M236 426 C288 370 346 322 392 262 C354 312 302 358 248 410 Z" fill="#065F46" fill-opacity="0.35" />
+  <rect width="512" height="512" rx="124" fill="#176B55" />
+  <!-- Clean flat Ribbon N (without crescent dot) -->
+  <path
+    d="M124 140C124 115.699 143.699 96 168 96C186.2 96 200.4 106.2 209.6 123.4L212 378C212 399.539 194.539 417 173 417H163C141.461 417 124 399.539 124 378V140Z"
+    fill="#FFFFFF"
+  />
+  <path
+    d="M300 134C300 112.461 317.461 95 339 95H349C370.539 95 388 112.461 388 134V372C388 396.301 368.301 416 344 416C325.8 416 311.6 405.8 302.4 388.6L300 134Z"
+    fill="#FFFFFF"
+  />
+  <path
+    d="M141 121.2C152.6 100.8 180.6 95.2 199.6 109.8L369.2 344.2C385.2 363.2 382.2 392.4 361.8 407C342.8 420.2 316.4 415.8 301.8 397.6L136.6 168C126.4 154.8 129.2 134.4 141 121.2Z"
+    fill="#FFFFFF"
+  />
 </svg>

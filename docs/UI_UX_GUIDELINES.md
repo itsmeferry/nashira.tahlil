@@ -2,8 +2,8 @@
 
 ## 1. Bahasa, Identitas & Nada Antarmuka
 - Identitas merek resmi menggunakan tagline **`Your Tahlil Companion`** dan deskripsi utama Bahasa Indonesia yang ramah, sopan, dan menenangkan.
-- Saat **Onboarding**, pengguna dapat memilih **3 Bahasa Utama (`ID` Indonesia, `EN` English, `MS` Bahasa Melayu)**, sedangkan di menu **Settings → Bahasa** tersedia pilihan lengkap (`ID`, `EN`, `MS`, serta 9 bahasa daerah Nusantara).
-- Gunakan label navigasi yang langsung dipahami: *Beranda*, *Jadwal*, *Bacaan*, *Petugas*, *Settings*, *Sebelumnya*, *Selanjutnya*.
+- Saat **Onboarding**, pengguna dapat memilih **3 Bahasa Utama (`ID` Indonesia, `EN` English, `MS` Bahasa Melayu)**, sedangkan di menu **Akun (Settings) → Bahasa** tersedia pilihan lengkap (`ID`, `EN`, `MS`, serta 9 bahasa daerah Nusantara).
+- Gunakan label navigasi yang langsung dipahami: *Beranda*, *Bacaan*, *Ibadah*, *Komunitas*, *Akun*, *Sebelumnya*, *Selanjutnya*.
 
 ## 2. Hierarki Lapisan Bacaan (Wajib)
 Setiap item bacaan pada layar `Pembaca Yasin`, `Pembaca Tahlil`, dan `Pembaca Doa` menampilkan tiga lapisan berurutan secara visual:
@@ -13,15 +13,16 @@ Setiap item bacaan pada layar `Pembaca Yasin`, `Pembaca Tahlil`, dan `Pembaca Do
 
 Pengguna dapat mengatur ukuran huruf Arab, Latin, dan terjemahan secara independen di layar **Preferensi Bacaan** (`SCR-011`).
 
-## 3. Arsitektur Navigasi Responsif
+## 3. Arsitektur Navigasi Responsif (Global App Shell v2)
 - **5 Tujuan Utama**:
-  1. `Beranda` — Ringkasan jadwal terdekat, akses cepat 4 peran, lanjut membaca.
-  2. `Jadwal` — Kalender bulanan/mingguan, detail acara, riwayat kegiatan.
-  3. `Bacaan` — Pemilih peran serta pembaca MC, Yasin, Tahlil, Doa, dan Markah.
-  4. `Petugas` — Daftar petugas, form petugas, rotasi per peran, penugasan manual.
-  5. `Settings` — Tema, bahasa, pengaturan umum, preferensi bacaan, cadangan/pulihkan, tentang aplikasi.
-- **Ponsel (`< 768px`)**: Menggunakan *Bottom Navigation Bar* 5 tab dengan target sentuh minimal `44×44px` dan tinggi total bilah tetap yang ringkas.
-- **Tablet & Desktop (`>= 768px`)**: Menggunakan *Material 3 Navigation Rail* di sisi kiri dengan konten utama terstruktur dalam grid multi-kolom (atau kolom baca terpusat `65ch–75ch`).
+  1. `Beranda` — Dashboard UX-04 (`Continue Reading -> Quick Access -> Prayer Schedule -> My Community -> Recent Activity`).
+  2. `Bacaan` — Pemilih peran serta pembaca MC, Yasin, Tahlil, Doa, Shalawat 14+, dan Markah.
+  3. `Ibadah` — Jadwal sholat Kemenag RI real-time & Pengingat Adzan.
+  4. `Komunitas` — **Workspace Selector**, kalender/detail `Jadwal Tahlil`, `Riwayat`, serta `Petugas & Rotasi`.
+  5. `Akun` — Pengingat Sholat, tema 9 palet, 12 bahasa, preferensi bacaan, cadangan/pulihkan 2 langkah, tentang aplikasi.
+- **Ponsel (`< 600px`)**: Menggunakan *Floating Rounded Capsule Bottom Navigation Bar* 5 tab dengan target sentuh minimal `44×44px` dan *safe-area* bawah.
+- **Tablet & Foldable (`>= 600px`, termasuk tablet layar lebar >= `1024px`)**: Menggunakan *Material 3 Rounded Navigation Rail* di sisi kiri serta dukungan postur dual-pane / tabletop pada perangkat lipat.
+- **Desktop Web (`>= 1024px` non-tablet/non-foldable)**: Menggunakan *Persistent Rounded Navigation Sidebar* di sisi kiri.
 
 ## 4. Ergonomi Mode Baca
 - Menyediakan tombol navigasi *Sebelumnya* dan *Selanjutnya* di area jempol bawah.

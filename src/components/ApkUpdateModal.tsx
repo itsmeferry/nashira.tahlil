@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { CheckCircle2, Download, ExternalLink, RefreshCw, Sparkles, X } from 'lucide-react';
 import { NASHIRA_VERSION } from '../../shared/domain/models';
 import {
@@ -30,6 +31,23 @@ export function ApkUpdateModal({
   onStartDownload,
   onCancelDownload,
 }: ApkUpdateModalProps) {
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return;
+    const onBack = (ev: Event) => {
+      ev.preventDefault();
+      onClose();
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('nashira-handle-back', onBack);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('nashira-handle-back', onBack);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const release = checkResult.release;
@@ -96,21 +114,21 @@ export function ApkUpdateModal({
           {isUpdateAvailable && release ? (
             <>
               <div
-                className="rounded-2xl border p-4 space-y-2"
+                className="rounded-2xl border p-4 space-y-2.5"
                 style={{
                   backgroundColor: 'var(--nashira-surface-container)',
-                  borderColor: 'var(--nashira-outline)',
+                  borderColor: 'var(--nashira-primary)',
                 }}
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold" style={{ color: 'var(--nashira-primary)' }}>
-                    {release.title}
+                    {release.title} (v{release.version})
                   </span>
-                  <span className="tabular-nums font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
+                  <span className="tabular-nums font-semibold" style={{ color: 'var(--nashira-text)' }}>
                     {release.apkSizeBytes > 0 ? formatBytesMb(release.apkSizeBytes) : 'APK Android'}
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: 'var(--nashira-text-muted)' }}>
+                <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: 'var(--nashira-text)' }}>
                   {release.releaseNotes}
                 </p>
               </div>

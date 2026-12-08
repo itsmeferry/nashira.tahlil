@@ -1,17 +1,17 @@
 # Konsep Produk NASHIRA
 
-> **Tagline Resmi**: *Your Tahlil Companion*
+> **Tagline Resmi**: *Your Islamic Companion*
 >
-> **Deskripsi Utama**: *Teman digital untuk menemani perjalanan ibadah sehari-hari—mulai dari tahlil, Yasin, shalawat, doa, hingga pengingat sholat dan beragam fitur islami dalam satu aplikasi.*
+> **Deskripsi Utama**: *Teman ibadah Islami dalam satu aplikasi—membaca Al-Qur’an, menjaga jadwal sholat, arah kiblat, dzikir harian, tasbih, hingga panduan tahlil komunitas secara rapi dan menenangkan.*
 >
-> **Deskripsi Singkat**: *Teman ibadah dalam satu aplikasi. Menemani setiap langkah, memudahkan setiap amalan.*
+> **Deskripsi Singkat**: *Teman ibadah harian Anda. Al-Qur’an, sholat, dzikir, doa, dan pendamping tahlil dalam satu aplikasi.*
 
-## 1. Visi & Posisi Produk (Islamic Companion)
-NASHIRA adalah aplikasi **Pendamping Ibadah Islami** (*Islamic Companion Application*) dengan fondasi panduan berbasis peran petugas untuk kegiatan tahlil rutin (awalnya dirancang untuk warga **RT 17** dan fleksibel untuk masyarakat luas). Ruang lingkup arah produk NASHIRA terbagi atas empat pilar utama *(catatan: item pengingat sholat, shalawat/maulid/ratib, dan Ruang Ilmu merupakan arah pengembangan produk, belum diaktifkan sebagai fitur penuh pada Phase 01)*:
-- **A. Tahlil & Bacaan**: Surat Yasin, Tahlil, Shalawat, Maulid, Ratib, dan Doa.
-- **B. Ibadah Harian**: Pengingat waktu sholat, jadwal sholat, dan pengingat amalan harian.
-- **C. Ruang Ilmu**: Sumber ilmu Islami, panduan amaliyah, dan referensi keislaman terverifikasi.
-- **D. Personal & Tools**: Markah bacaan, penanda ayat & fasal, riwayat bacaan, serta preferensi pribadi (ukuran huruf, 4 tema Material You, dan bahasa).
+## 1. Visi & Posisi Produk (Core Islamic Companion + Optional Community Mode)
+NASHIRA diposisikan sebagai aplikasi **Core Islamic Companion** (`Your Islamic Companion`) dengan **Mode Komunitas Opsional** (*Workspace Tahlil Majelis* di bawah tab `Komunitas`) serta arsitektur **Online-First + Cache Terversi (`IndexedDB`)**. Ruang lingkup pilar produk NASHIRA:
+- **A. Ibadah Harian Inti**: Jadwal sholat Kemenag RI berbasis GPS/manual (120+ kota/kabupaten `WIB`/`WITA`/`WIT`), pengingat Adzan, **Kompas Kiblat** trigonometri sferis, dan **Tasbih Digital**.
+- **B. Bacaan & Khazanah Utama**: **Al-Qur’an 30 Juz (114 Surah)** (*online-first* via `eQuran.id` / `AlQuran Cloud` dengan cache per surah & audio per ayat), **Dzikir Setelah Sholat / Pagi & Petang**, **108 Doa Harian** (`MyQuran API`), dan **99 Asmaul Husna**.
+- **C. Tahlil & Shalawat**: Pembawa Acara MC (10 tahap), Surat Yasin (83 ayat), Tahlil (12 susunan), Doa Arwah (7 bagian), dan Shalawat Masyhur (14+).
+- **D. Personalisasi & Komunitas Opsional**: Posisi lanjut baca terpadu (Qur'an & Tahlil), markah, preferensi pembaca & 7 Qari, 9 tema Material You, 12 bahasa, cadangan JSON tervalidasi, serta ruang majelis opsional untuk jadwal & rotasi petugas.
 
 ## 2. Pengguna & Empat Peran Petugas Resmi
 

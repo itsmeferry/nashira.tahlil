@@ -7,7 +7,12 @@ export type QariId =
   | 'ar.minshawi'
   | 'ar.mahermuaiqly'
   | 'ar.hudhaify'
-  | 'ar.ahmedajamy';
+  | 'ar.ahmedajamy'
+  | 'ar.abdulbasit'
+  | 'ar.minshawimujawwad'
+  | 'ar.azizalili'
+  | 'ar.ghamadi'
+  | 'ar.shuraym';
 
 export interface QariOption {
   id: QariId;
@@ -15,9 +20,17 @@ export interface QariOption {
   style: string;
   origin: string;
   everyAyahFolder: string;
+  everyAyahMirrorFolder?: string;
+  cdnBitrate?: 64 | 128;
+  cdnSlug?: string;
+  speechPitch?: number;
+  speechRateBias?: number;
+  isNuWeb?: boolean;
+  isNuWebDefault?: boolean;
 }
 
 export const DEFAULT_QARI_ID: QariId = 'ar.alafasy';
+export const NU_WEB_DEFAULT_QARI_ID: QariId = 'ar.husary';
 
 export const QARI_OPTIONS: QariOption[] = [
   {
@@ -26,13 +39,26 @@ export const QARI_OPTIONS: QariOption[] = [
     style: 'Murattal Populer & Jernih',
     origin: 'Kuwait',
     everyAyahFolder: 'Alafasy_128kbps',
+    everyAyahMirrorFolder: 'Alafasy_64kbps',
+    cdnBitrate: 128,
+    cdnSlug: 'ar.alafasy',
+    speechPitch: 1.0,
+    speechRateBias: 1.0,
+    isNuWeb: true,
   },
   {
     id: 'ar.husary',
     name: 'Syekh Mahmoud Khalil Al-Husary',
-    style: 'Murattal Klasik / Tartil Tajwid',
+    style: 'Murattal Klasik / Tartil Tajwid (Rekomendasi NU)',
     origin: 'Mesir',
     everyAyahFolder: 'Husary_128kbps',
+    everyAyahMirrorFolder: 'Husary_64kbps',
+    cdnBitrate: 128,
+    cdnSlug: 'ar.husary',
+    speechPitch: 0.94,
+    speechRateBias: 0.94,
+    isNuWeb: true,
+    isNuWebDefault: true,
   },
   {
     id: 'ar.husarymujawwad',
@@ -40,6 +66,10 @@ export const QARI_OPTIONS: QariOption[] = [
     style: 'Qira’ah Berirama Lambat & Mendalam',
     origin: 'Mesir',
     everyAyahFolder: 'Husary_128kbps_Mujawwad',
+    cdnBitrate: 128,
+    cdnSlug: 'ar.husarymujawwad',
+    speechPitch: 0.9,
+    speechRateBias: 0.88,
   },
   {
     id: 'ar.minshawi',
@@ -47,6 +77,10 @@ export const QARI_OPTIONS: QariOption[] = [
     style: 'Qira’ah Klasik Penuh Penghayatan',
     origin: 'Mesir',
     everyAyahFolder: 'Minshawy_Murattal_128kbps',
+    cdnBitrate: 128,
+    cdnSlug: 'ar.minshawi',
+    speechPitch: 0.96,
+    speechRateBias: 0.96,
   },
   {
     id: 'ar.mahermuaiqly',
@@ -54,13 +88,24 @@ export const QARI_OPTIONS: QariOption[] = [
     style: 'Imam Masjidil Haram Makkah',
     origin: 'Arab Saudi',
     everyAyahFolder: 'MaherAlMuaiqly128kbps',
+    everyAyahMirrorFolder: 'Maher_AlMuaiqly_64kbps',
+    cdnBitrate: 128,
+    cdnSlug: 'ar.mahermuaiqly',
+    speechPitch: 1.02,
+    speechRateBias: 1.02,
   },
   {
     id: 'ar.hudhaify',
-    name: 'Syekh Ali Al-Hudhaify',
+    name: 'Syekh Ali bin Abdurrahman Al-Hudzaifi',
     style: 'Imam Masjid Nabawi Madinah',
     origin: 'Arab Saudi',
     everyAyahFolder: 'Hudhaify_128kbps',
+    everyAyahMirrorFolder: 'Hudhaify_64kbps',
+    cdnBitrate: 128,
+    cdnSlug: 'ar.hudhaify',
+    speechPitch: 0.95,
+    speechRateBias: 0.95,
+    isNuWeb: true,
   },
   {
     id: 'ar.ahmedajamy',
@@ -68,6 +113,72 @@ export const QARI_OPTIONS: QariOption[] = [
     style: 'Murattal Haromain Merdu',
     origin: 'Arab Saudi',
     everyAyahFolder: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net',
+    everyAyahMirrorFolder: 'Ahmed_ibn_Ali_al-Ajamy_64kbps_QuranExplorer.Com',
+    cdnBitrate: 128,
+    cdnSlug: 'ar.ahmedajamy',
+    speechPitch: 1.04,
+    speechRateBias: 1.0,
+  },
+  {
+    id: 'ar.abdulbasit',
+    name: 'Syekh Abdul Basit Abdush Shamad',
+    style: 'Murattal Klasik Mesir',
+    origin: 'Mesir',
+    everyAyahFolder: 'Abdul_Basit_Murattal_192kbps',
+    everyAyahMirrorFolder: 'Abdul_Basit_Murattal_64kbps',
+    cdnBitrate: 64,
+    cdnSlug: 'ar.abdulbasitmurattal',
+    speechPitch: 0.93,
+    speechRateBias: 0.95,
+    isNuWeb: true,
+  },
+  {
+    id: 'ar.minshawimujawwad',
+    name: 'Syekh Al-Minshawi (Mujawwad)',
+    style: 'Mujawwad Klasik Penuh Tajwid',
+    origin: 'Mesir',
+    everyAyahFolder: 'Minshawy_Mujawwad_192kbps',
+    everyAyahMirrorFolder: 'Minshawy_Mujawwad_64kbps',
+    cdnBitrate: 64,
+    cdnSlug: 'ar.minshawimujawwad',
+    speechPitch: 0.91,
+    speechRateBias: 0.89,
+    isNuWeb: true,
+  },
+  {
+    id: 'ar.azizalili',
+    name: 'Syekh Aziz Alili',
+    style: 'Qira’ah Balkan / NU Online Web',
+    origin: 'Bosnia',
+    everyAyahFolder: 'Aziz_Alili_128kbps',
+    everyAyahMirrorFolder: 'Aziz_Alili_128kbps',
+    speechPitch: 0.98,
+    speechRateBias: 0.98,
+    isNuWeb: true,
+  },
+  {
+    id: 'ar.ghamadi',
+    name: 'Syekh Saad Al-Ghamidi',
+    style: 'Murattal Halus & Tenang',
+    origin: 'Arab Saudi',
+    everyAyahFolder: 'Ghamadi_40kbps',
+    everyAyahMirrorFolder: 'Ghamadi_40kbps',
+    speechPitch: 1.01,
+    speechRateBias: 1.01,
+    isNuWeb: true,
+  },
+  {
+    id: 'ar.shuraym',
+    name: 'Syekh Saud Asy-Syuraim',
+    style: 'Imam Masjidil Haram Makkah',
+    origin: 'Arab Saudi',
+    everyAyahFolder: 'Saood_ash-Shuraym_128kbps',
+    everyAyahMirrorFolder: 'Saood_ash-Shuraym_64kbps',
+    cdnBitrate: 64,
+    cdnSlug: 'ar.saoodshuraym',
+    speechPitch: 0.99,
+    speechRateBias: 1.04,
+    isNuWeb: true,
   },
 ];
 
@@ -98,54 +209,92 @@ export interface MurottalAudioTrack {
   fallbackUrl: string;
 }
 
-function buildCdnIslamicAyahUrl(qariId: QariId, globalAyahNumber: number): string {
-  return `https://cdn.islamic.network/quran/audio/128/${qariId}/${globalAyahNumber}.mp3`;
+/**
+ * Exact standard Madinah Mushaf ayah counts for all 114 Surahs (total 6236 ayahs).
+ */
+const SURAH_AYAH_COUNTS_114 = [
+  7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112,
+  78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59,
+  37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52,
+  52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21,
+  11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6,
+] as const;
+
+export function surahAyahToGlobalAyah(surah: number, ayah: number): number | null {
+  if (surah < 1 || surah > 114) return null;
+  const maxAyah = SURAH_AYAH_COUNTS_114[surah - 1];
+  if (ayah < 1 || ayah > maxAyah) return null;
+  let offset = 0;
+  for (let i = 0; i < surah - 1; i++) {
+    offset += SURAH_AYAH_COUNTS_114[i];
+  }
+  return offset + ayah;
 }
 
-function buildEveryAyahUrl(qariId: QariId, surah: number, ayah: number): string {
-  const folder = getQariOption(qariId).everyAyahFolder;
+export function globalAyahToSurahAyah(globalAyah: number): { surah: number; ayah: number } | null {
+  if (globalAyah < 1 || globalAyah > 6236) return null;
+  let rem = globalAyah;
+  for (let i = 0; i < SURAH_AYAH_COUNTS_114.length; i++) {
+    const count = SURAH_AYAH_COUNTS_114[i];
+    if (rem <= count) {
+      return { surah: i + 1, ayah: rem };
+    }
+    rem -= count;
+  }
+  return null;
+}
+
+function buildEveryAyahUrlFromFolder(folder: string, surah: number, ayah: number): string {
   const sss = String(surah).padStart(3, '0');
   const aaa = String(ayah).padStart(3, '0');
   return `https://everyayah.com/data/${folder}/${sss}${aaa}.mp3`;
 }
 
+function buildCdnIslamicAyahUrl(qariId: QariId, globalAyahNumber: number): string | null {
+  const qari = getQariOption(qariId);
+  if (!qari.cdnSlug) return null;
+  const bitrate = qari.cdnBitrate ?? 128;
+  return `https://cdn.islamic.network/quran/audio/${bitrate}/${qari.cdnSlug}/${globalAyahNumber}.mp3`;
+}
+
+function buildEveryAyahUrl(qariId: QariId, surah: number, ayah: number): string {
+  return buildEveryAyahUrlFromFolder(getQariOption(qariId).everyAyahFolder, surah, ayah);
+}
+
 /**
- * Maps global Quran ayah numbers used in Yasin & Tahlil to (surah, ayahInSurah)
- * so every Qari has true 128kbps EveryAyah primary + Islamic Network fallback.
+ * Builds an exact Qari-matched primary + mirror MurottalAudioTrack for any (surah, ayah).
+ * Guarantees fallback stays on the same Qari (never silently switches to a different reciter).
  */
-function globalAyahToSurahAyah(globalAyah: number): { surah: number; ayah: number } | null {
-  if (globalAyah >= 1 && globalAyah <= 7) {
-    return { surah: 1, ayah: globalAyah };
+export function buildMurottalTrackForSurahAyah(
+  qariId: QariId | string | undefined | null,
+  surah: number,
+  ayah: number
+): MurottalAudioTrack {
+  const safeQari = resolveValidQariId(qariId);
+  const qariOpt = getQariOption(safeQari);
+  const primaryUrl = buildEveryAyahUrl(safeQari, surah, ayah);
+  const globalAyah = surahAyahToGlobalAyah(surah, ayah);
+  const cdnUrl = globalAyah ? buildCdnIslamicAyahUrl(safeQari, globalAyah) : null;
+  if (cdnUrl) {
+    return { primaryUrl, fallbackUrl: cdnUrl };
   }
-  if (globalAyah >= 8 && globalAyah <= 293) {
-    return { surah: 2, ayah: globalAyah - 7 };
-  }
-  if (globalAyah >= 3706 && globalAyah <= 3788) {
-    return { surah: 36, ayah: globalAyah - 3705 };
-  }
-  if (globalAyah >= 6222 && globalAyah <= 6225) {
-    return { surah: 112, ayah: globalAyah - 6221 };
-  }
-  if (globalAyah >= 6226 && globalAyah <= 6230) {
-    return { surah: 113, ayah: globalAyah - 6225 };
-  }
-  if (globalAyah >= 6231 && globalAyah <= 6236) {
-    return { surah: 114, ayah: globalAyah - 6230 };
-  }
-  return null;
+  const mirrorUrl = qariOpt.everyAyahMirrorFolder
+    ? buildEveryAyahUrlFromFolder(qariOpt.everyAyahMirrorFolder, surah, ayah)
+    : primaryUrl;
+  return {
+    primaryUrl,
+    fallbackUrl: mirrorUrl,
+  };
 }
 
 function buildTrackForGlobalAyah(qariId: QariId, globalAyahNumber: number): MurottalAudioTrack {
   const mapped = globalAyahToSurahAyah(globalAyahNumber);
   const cdnUrl = buildCdnIslamicAyahUrl(qariId, globalAyahNumber);
   if (!mapped) {
-    return { primaryUrl: cdnUrl, fallbackUrl: cdnUrl };
+    const safeCdn = cdnUrl ?? '';
+    return { primaryUrl: safeCdn, fallbackUrl: safeCdn };
   }
-  const everyAyahUrl = buildEveryAyahUrl(qariId, mapped.surah, mapped.ayah);
-  return {
-    primaryUrl: everyAyahUrl,
-    fallbackUrl: cdnUrl,
-  };
+  return buildMurottalTrackForSurahAyah(qariId, mapped.surah, mapped.ayah);
 }
 
 /**
@@ -162,8 +311,8 @@ export function resolveMurottalAudioUrl(
 }
 
 /**
- * Computes ordered multi-ayah murottal track pairs (EveryAyah primary + Islamic Network fallback)
- * for Yasin & Quranic Tahlil sections using the exact Qari selected by the user.
+ * Computes ordered multi-ayah murottal track pairs (EveryAyah primary + Qari-matched mirror)
+ * for Yasin & Quranic Tahlil sections (Ringkas, Lengkap, & Kustom) using the user's chosen Qari.
  */
 export function resolveMurottalTrackQueue(
   category: 'mc' | 'yasin' | 'tahlil' | 'doa' | 'shalawat',
@@ -178,19 +327,63 @@ export function resolveMurottalTrackQueue(
   }
 
   if (category === 'tahlil') {
-    if (recordId === 'tahlil_001' || recordId === 'tahlil_012') {
+    const id = recordId || '';
+    if (id.includes('tahlil_ringkas_003')) {
+      // Ayat Kursi (QS. Al-Baqarah: 255 -> global 262)
+      return [buildTrackForGlobalAyah(safeQari, 262)];
+    }
+    if (id.includes('tahlil_ringkas_007')) {
+      // Doa Sapu Jagad (QS. Al-Baqarah: 201 -> global 208) + Al-Fatihah (1..7)
+      return [208, 1, 2, 3, 4, 5, 6, 7].map((n) => buildTrackForGlobalAyah(safeQari, n));
+    }
+    if (id.includes('tahlil_lengkap_ahzab56')) {
+      // QS. Al-Ahzab: 56 -> global 3589
+      return [buildTrackForGlobalAyah(safeQari, 3589)];
+    }
+    if (id.includes('tahlil_001') || id.includes('tahlil_012')) {
       return [1, 2, 3, 4, 5, 6, 7].map((n) => buildTrackForGlobalAyah(safeQari, n));
     }
-    if (recordId === 'tahlil_002') {
+    if (id.includes('tahlil_002')) {
       const ayahs: number[] = [];
       for (let n = 6222; n <= 6236; n++) ayahs.push(n);
       return ayahs.map((n) => buildTrackForGlobalAyah(safeQari, n));
     }
-    if (recordId === 'tahlil_003' || recordId === 'tahlil_003_kursi') {
+    if (id.includes('tahlil_003_kursi') || id.includes('tahlil_003')) {
       return [8, 9, 10, 11, 12, 170, 262].map((n) => buildTrackForGlobalAyah(safeQari, n));
     }
-    if (recordId === 'tahlil_004') {
+    if (id.includes('tahlil_004')) {
       return [291, 292, 293].map((n) => buildTrackForGlobalAyah(safeQari, n));
+    }
+    if (id.includes('cat_surat_yasin_pembuka')) {
+      return [3706, 3707, 3708, 3709].map((n) => buildTrackForGlobalAyah(safeQari, n));
+    }
+    if (id.includes('cat_surat_waqiah')) {
+      return [1, 2, 3]
+        .map((a) => surahAyahToGlobalAyah(56, a))
+        .filter((n): n is number => n !== null)
+        .map((n) => buildTrackForGlobalAyah(safeQari, n));
+    }
+    if (id.includes('cat_surat_mulk')) {
+      const n = surahAyahToGlobalAyah(67, 1);
+      return n ? [buildTrackForGlobalAyah(safeQari, n)] : [];
+    }
+    if (id.includes('cat_surat_insyirah')) {
+      return [1, 2]
+        .map((a) => surahAyahToGlobalAyah(94, a))
+        .filter((n): n is number => n !== null)
+        .map((n) => buildTrackForGlobalAyah(safeQari, n));
+    }
+    if (id.includes('cat_doa_sapu_jagad')) {
+      return [buildTrackForGlobalAyah(safeQari, 208)];
+    }
+  }
+
+  if (category === 'doa') {
+    const id = recordId || '';
+    if (id.includes('doa_006')) {
+      return [surahAyahToGlobalAyah(3, 8), 208]
+        .filter((n): n is number => n !== null)
+        .map((n) => buildTrackForGlobalAyah(safeQari, n));
     }
   }
 
@@ -365,16 +558,31 @@ export function stopAllAudioPlayback(audioEl: HTMLAudioElement | null): void {
   }
 }
 
-export function selectPreferredVoice(langPrefix: 'ar' | 'id'): SpeechSynthesisVoice | null {
+export function getQariSpeechProfile(qariId?: string | null): { pitch: number; rateBias: number } {
+  const opt = getQariOption(qariId);
+  return {
+    pitch: opt.speechPitch ?? 1.0,
+    rateBias: opt.speechRateBias ?? 1.0,
+  };
+}
+
+export function selectPreferredVoice(
+  langPrefix: 'ar' | 'id',
+  qariId?: string | null
+): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
   try {
     const voices = window.speechSynthesis.getVoices();
     if (!voices || voices.length === 0) return null;
-    return (
-      voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ??
-      voices.find((v) => v.lang.toLowerCase().includes(langPrefix)) ??
-      null
-    );
+    const matched = voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix));
+    if (matched.length > 0) {
+      if (qariId) {
+        const qIdx = QARI_OPTIONS.findIndex((q) => q.id === resolveValidQariId(qariId));
+        return matched[(qIdx >= 0 ? qIdx : 0) % matched.length];
+      }
+      return matched[0];
+    }
+    return voices.find((v) => v.lang.toLowerCase().includes(langPrefix)) ?? null;
   } catch {
     return null;
   }

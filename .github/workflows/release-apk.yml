@@ -64,6 +64,7 @@ jobs:
           npx cap add android
           npx cap sync android
           if [ -d "docs/android-launcher-pack/res" ]; then
+            rm -rf android/app/src/main/res/mipmap-*
             cp -rf docs/android-launcher-pack/res/* android/app/src/main/res/
           fi
 
@@ -72,7 +73,15 @@ jobs:
           cp -f dist/audio/adzan_makkah.mp3 android/app/src/main/res/raw/adzan_makkah.mp3
           cp -f dist/audio/adzan_madinah.mp3 android/app/src/main/res/raw/adzan_madinah.mp3
           cp -f dist/audio/adzan_mishary.mp3 android/app/src/main/res/raw/adzan_mishary.mp3
-          ls -lh android/app/src/main/res/raw/ dist/audio/
+
+          # Copy atmospheric prayer notification PNG banners for NotificationCompat.BigPictureStyle parity
+          mkdir -p android/app/src/main/res/drawable
+          for pkey in subuh dzuhur ashar maghrib isya; do
+            if [ -f "public/notif-scenes/${pkey}.png" ]; then
+              cp -f "public/notif-scenes/${pkey}.png" "android/app/src/main/res/drawable/notif_scene_${pkey}.png"
+            fi
+          done
+          ls -lh android/app/src/main/res/raw/ android/app/src/main/res/drawable/notif_scene_*.png dist/audio/
 
           python3 - << 'PYEOF'
           from pathlib import Path
@@ -116,6 +125,44 @@ jobs:
                   'android:enabled="true" android:exported="false" />\n'
               )
               manifest = manifest.replace("</application>", receiver_decl + "    </application>", 1)
+
+          if "NashiraPrayerWidgetCompactProvider" not in manifest:
+              widget_receivers = (
+                  '        <receiver\n'
+                  '            android:name=".NashiraPrayerWidgetCompactProvider"\n'
+                  '            android:label="NASHIRA Jadwal Sholat (2x1)"\n'
+                  '            android:exported="false">\n'
+                  '            <intent-filter>\n'
+                  '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
+                  '            </intent-filter>\n'
+                  '            <meta-data\n'
+                  '                android:name="android.appwidget.provider"\n'
+                  '                android:resource="@xml/widget_prayer_compact_info" />\n'
+                  '        </receiver>\n'
+                  '        <receiver\n'
+                  '            android:name=".NashiraPrayerWidgetMediumProvider"\n'
+                  '            android:label="NASHIRA Jadwal Sholat (4x1)"\n'
+                  '            android:exported="false">\n'
+                  '            <intent-filter>\n'
+                  '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
+                  '            </intent-filter>\n'
+                  '            <meta-data\n'
+                  '                android:name="android.appwidget.provider"\n'
+                  '                android:resource="@xml/widget_prayer_medium_info" />\n'
+                  '        </receiver>\n'
+                  '        <receiver\n'
+                  '            android:name=".NashiraPrayerWidgetLargeProvider"\n'
+                  '            android:label="NASHIRA Jadwal Sholat Lengkap (4x2)"\n'
+                  '            android:exported="false">\n'
+                  '            <intent-filter>\n'
+                  '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n'
+                  '            </intent-filter>\n'
+                  '            <meta-data\n'
+                  '                android:name="android.appwidget.provider"\n'
+                  '                android:resource="@xml/widget_prayer_large_info" />\n'
+                  '        </receiver>\n'
+              )
+              manifest = manifest.replace("</application>", widget_receivers + "    </application>", 1)
 
           manifest_path.write_text(manifest, encoding="utf-8")
 
@@ -327,13 +374,17 @@ jobs:
               String title = intent.getStringExtra("title");
               String body = intent.getStringExtra("body");
               String channelId = intent.getStringExtra("channelId");
+              String prayerKey = intent.getStringExtra("prayerKey");
+              String routeTarget = intent.getStringExtra("routeTarget");
               int notifId = intent.getIntExtra("notifId", 1001);
               if (title == null || title.isEmpty()) title = "Pengingat Sholat NASHIRA";
               if (body == null) body = "";
               if (channelId == null || channelId.isEmpty()) channelId = "nashira_general";
+              if (prayerKey == null || prayerKey.isEmpty()) prayerKey = "subuh";
+              if (routeTarget == null || routeTarget.isEmpty()) routeTarget = "ibadah";
 
               NashiraNotificationBridge.ensureAllChannels(context);
-              NashiraNotificationBridge.postNotification(context, title, body, channelId, notifId);
+              NashiraNotificationBridge.postNotification(context, title, body, channelId, prayerKey, notifId, routeTarget);
             }
           }
           """
@@ -351,6 +402,9 @@ jobs:
           import android.content.Context;
           import android.content.Intent;
           import android.content.pm.PackageManager;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
+          import android.graphics.Color;
           import android.media.AudioAttributes;
           import android.net.Uri;
           import android.os.Build;
@@ -415,7 +469,23 @@ jobs:
               nm.createNotificationChannel(ch);
             }
 
-            public static boolean postNotification(Context context, String title, String body, String channelId, int notifId) {
+            private static String resolveSceneDrawableName(String prayerKey) {
+              if (prayerKey == null) return null;
+              String clean = prayerKey.trim().toLowerCase();
+              if ("subuh".equals(clean) || "dzuhur".equals(clean) || "ashar".equals(clean)
+                  || "maghrib".equals(clean) || "isya".equals(clean)) {
+                return "notif_scene_" + clean;
+              }
+              if ("wirid-pagi".equals(clean)) {
+                return "notif_scene_subuh";
+              }
+              if ("wirid-sore".equals(clean)) {
+                return "notif_scene_ashar";
+              }
+              return null;
+            }
+
+            public static boolean postNotification(Context context, String title, String body, String channelId, String prayerKey, int notifId, String routeTarget) {
               try {
                 if (Build.VERSION.SDK_INT >= 33
                     && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
@@ -424,21 +494,58 @@ jobs:
                 }
                 Intent openApp = new Intent(context, MainActivity.class);
                 openApp.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                if (routeTarget != null && !routeTarget.isEmpty()) {
+                  openApp.putExtra("routeTarget", routeTarget);
+                }
                 int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
                 PendingIntent contentIntent = PendingIntent.getActivity(context, notifId, openApp, piFlags);
 
                 int iconRes = context.getResources().getIdentifier("ic_launcher", "mipmap", context.getPackageName());
                 if (iconRes == 0) iconRes = android.R.drawable.ic_lock_idle_alarm;
 
+                Bitmap appIconBitmap = null;
+                if (iconRes != 0) {
+                  try {
+                    appIconBitmap = BitmapFactory.decodeResource(context.getResources(), iconRes);
+                  } catch (Throwable ignored) {}
+                }
+
                 NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
                     .setSmallIcon(iconRes)
+                    .setColor(Color.parseColor("#176B55"))
                     .setContentTitle(title)
                     .setContentText(body)
-                    .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
                     .setPriority(NotificationCompat.PRIORITY_MAX)
                     .setCategory(NotificationCompat.CATEGORY_ALARM)
                     .setAutoCancel(true)
                     .setContentIntent(contentIntent);
+
+                if (appIconBitmap != null) {
+                  builder.setLargeIcon(appIconBitmap);
+                }
+
+                String sceneName = resolveSceneDrawableName(prayerKey);
+                Bitmap sceneBitmap = null;
+                if (sceneName != null) {
+                  int sceneResId = context.getResources().getIdentifier(sceneName, "drawable", context.getPackageName());
+                  if (sceneResId != 0) {
+                    try {
+                      sceneBitmap = BitmapFactory.decodeResource(context.getResources(), sceneResId);
+                    } catch (Throwable ignored) {}
+                  }
+                }
+
+                if (sceneBitmap != null) {
+                  builder.setStyle(
+                      new NotificationCompat.BigPictureStyle()
+                          .bigPicture(sceneBitmap)
+                          .bigLargeIcon(appIconBitmap)
+                          .setBigContentTitle(title)
+                          .setSummaryText(body)
+                  );
+                } else {
+                  builder.setStyle(new NotificationCompat.BigTextStyle().bigText(body));
+                }
 
                 NotificationManagerCompat.from(context).notify(notifId, builder.build());
                 return true;
@@ -478,12 +585,17 @@ jobs:
             @JavascriptInterface
             public boolean showNow(String title, String body, String channelId, String prayerKey, int notifId) {
               ensureAllChannels(activity);
+              String target = "ibadah";
+              if ("wirid-pagi".equals(prayerKey)) target = "wirid-pagi";
+              else if ("wirid-sore".equals(prayerKey)) target = "wirid-petang";
               return postNotification(
                   activity,
                   title != null ? title : "NASHIRA",
                   body != null ? body : "",
                   (channelId != null && !channelId.isEmpty()) ? channelId : "nashira_general",
-                  notifId > 0 ? notifId : 2101
+                  prayerKey,
+                  notifId > 0 ? notifId : 2101,
+                  target
               );
             }
 
@@ -494,7 +606,7 @@ jobs:
                 AlarmManager am = (AlarmManager) activity.getSystemService(Context.ALARM_SERVICE);
                 if (am == null) return false;
 
-                int[] knownIds = new int[]{1001, 1002, 1003, 1004, 1005};
+                int[] knownIds = new int[]{1001, 1002, 1003, 1004, 1005, 1006, 1007, 1011, 1012, 1013, 1014, 1015};
                 int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
                 for (int id : knownIds) {
                   Intent cancelIntent = new Intent(activity, NashiraPrayerAlarmReceiver.class);
@@ -510,11 +622,14 @@ jobs:
                   long triggerAt = obj.optLong("triggerAtMs", 0L);
                   if (triggerAt <= System.currentTimeMillis() + 1000L) continue;
 
+                  String itemChannel = (id >= 1001 && id <= 1005) ? channelId : "nashira_general";
                   Intent alarmIntent = new Intent(activity, NashiraPrayerAlarmReceiver.class);
                   alarmIntent.putExtra("notifId", id);
+                  alarmIntent.putExtra("prayerKey", obj.optString("prayerKey", "subuh"));
+                  alarmIntent.putExtra("routeTarget", obj.optString("routeTarget", "ibadah"));
                   alarmIntent.putExtra("title", obj.optString("title", "Pengingat Sholat"));
                   alarmIntent.putExtra("body", obj.optString("body", ""));
-                  alarmIntent.putExtra("channelId", channelId);
+                  alarmIntent.putExtra("channelId", itemChannel);
                   PendingIntent pi = PendingIntent.getBroadcast(activity, id, alarmIntent, piFlags);
 
                   boolean canExact = true;
@@ -560,12 +675,26 @@ jobs:
           main_act = pkg_dir / "MainActivity.java"
           main_java = r"""package id.nashira.tahlil.fsw;
 
+          import android.content.Intent;
           import android.os.Bundle;
           import android.webkit.WebView;
           import androidx.activity.OnBackPressedCallback;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
+            private void dispatchNotificationRoute(Intent intent) {
+              if (intent == null) return;
+              final String target = intent.getStringExtra("routeTarget");
+              if (target == null || target.isEmpty()) return;
+              WebView webView = (this.bridge != null) ? this.bridge.getWebView() : null;
+              if (webView == null) return;
+              final String safeTarget = target.replace("'", "");
+              webView.postDelayed(() -> webView.evaluateJavascript(
+                  "window.dispatchEvent(new CustomEvent('nashira-notification-route',{detail:{routeTarget:'" + safeTarget + "'}}));",
+                  null
+              ), 350);
+            }
+
             @Override
             public void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
@@ -585,7 +714,13 @@ jobs:
                     new NashiraBackBridge(this),
                     "NashiraAndroidBack"
                 );
+                webView.addJavascriptInterface(
+                    new NashiraWidgetBridge(this),
+                    "NashiraAndroidWidget"
+                );
               }
+
+              dispatchNotificationRoute(getIntent());
 
               getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                 @Override
@@ -602,14 +737,686 @@ jobs:
                 }
               });
             }
+
+            @Override
+            protected void onNewIntent(Intent intent) {
+              super.onNewIntent(intent);
+              setIntent(intent);
+              dispatchNotificationRoute(intent);
+            }
           }
           """
           main_act.write_text(main_java, encoding="utf-8")
+
+          # 6. Write Native Android Home Screen Prayer Reminder Widgets (2x1 Compact, 4x1 Medium, 4x2 Large)
+          drawable_dir = Path("android/app/src/main/res/drawable")
+          layout_dir = Path("android/app/src/main/res/layout")
+          xml_dir = Path("android/app/src/main/res/xml")
+          drawable_dir.mkdir(parents=True, exist_ok=True)
+          layout_dir.mkdir(parents=True, exist_ok=True)
+          xml_dir.mkdir(parents=True, exist_ok=True)
+
+          widget_drawables = {
+              "widget_bg_pagi.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="22dp" />
+              <gradient android:angle="315" android:startColor="#1E4E79" android:centerColor="#2C748C" android:endColor="#C97A42" />
+              <stroke android:width="1dp" android:color="#40FFFFFF" />
+          </shape>
+          ''',
+              "widget_bg_siang.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="22dp" />
+              <gradient android:angle="315" android:startColor="#0D5B94" android:centerColor="#1676B8" android:endColor="#1E8C9E" />
+              <stroke android:width="1dp" android:color="#40FFFFFF" />
+          </shape>
+          ''',
+              "widget_bg_sore.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="22dp" />
+              <gradient android:angle="315" android:startColor="#273D66" android:centerColor="#5B3B63" android:endColor="#B85A3A" />
+              <stroke android:width="1dp" android:color="#40FFFFFF" />
+          </shape>
+          ''',
+              "widget_bg_malam.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="22dp" />
+              <gradient android:angle="315" android:startColor="#0B152C" android:centerColor="#14264A" android:endColor="#1C2E5A" />
+              <stroke android:width="1dp" android:color="#36FFFFFF" />
+          </shape>
+          ''',
+              "widget_bg_dark.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="22dp" />
+              <gradient android:angle="315" android:startColor="#0D182C" android:centerColor="#162642" android:endColor="#1E3254" />
+              <stroke android:width="1dp" android:color="#36FFFFFF" />
+          </shape>
+          ''',
+              "widget_bg_material_you.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="22dp" />
+              <gradient android:angle="315" android:startColor="#176B55" android:endColor="#0F4D3D" />
+              <stroke android:width="1dp" android:color="#40FFFFFF" />
+          </shape>
+          ''',
+              "widget_slot_bg.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="12dp" />
+              <solid android:color="#24FFFFFF" />
+              <stroke android:width="1dp" android:color="#28FFFFFF" />
+          </shape>
+          ''',
+              "widget_slot_active_bg.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="12dp" />
+              <solid android:color="#FFFFFF" />
+          </shape>
+          ''',
+          }
+          for name, content in widget_drawables.items():
+              (drawable_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
+
+          widget_layouts = {
+              "widget_prayer_compact.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@drawable/widget_bg_malam"
+              android:gravity="center_vertical"
+              android:orientation="vertical"
+              android:padding="12dp">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal">
+                  <TextView
+                      android:id="@+id/widget_city"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:ellipsize="end"
+                      android:maxLines="1"
+                      android:text="Jakarta Pusat"
+                      android:textColor="#D9FFFFFF"
+                      android:textSize="11sp"
+                      android:textStyle="bold" />
+                  <TextView
+                      android:id="@+id/widget_badge"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="WIB"
+                      android:textColor="#A6FFFFFF"
+                      android:textSize="10sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp"
+                  android:gravity="bottom"
+                  android:orientation="horizontal">
+                  <TextView
+                      android:id="@+id/widget_next_label"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:ellipsize="end"
+                      android:maxLines="1"
+                      android:text="Maghrib"
+                      android:textColor="#FFFFFF"
+                      android:textSize="16sp"
+                      android:textStyle="bold" />
+                  <TextView
+                      android:id="@+id/widget_next_time"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="17:58"
+                      android:textColor="#FFFFFF"
+                      android:textSize="20sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+          </LinearLayout>
+          ''',
+              "widget_prayer_medium.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@drawable/widget_bg_malam"
+              android:gravity="center_vertical"
+              android:orientation="vertical"
+              android:padding="12dp">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal">
+                  <TextView
+                      android:id="@+id/widget_city"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:ellipsize="end"
+                      android:maxLines="1"
+                      android:text="Jakarta Pusat (WIB)"
+                      android:textColor="#E6FFFFFF"
+                      android:textSize="11sp"
+                      android:textStyle="bold" />
+                  <TextView
+                      android:id="@+id/widget_next_summary"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Maghrib · 17:58"
+                      android:textColor="#FFFFFF"
+                      android:textSize="12sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="8dp"
+                  android:orientation="horizontal">
+                  <LinearLayout
+                      android:id="@+id/slot_box_0"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:layout_marginEnd="4dp"
+                      android:background="@drawable/widget_slot_bg"
+                      android:gravity="center"
+                      android:orientation="vertical"
+                      android:padding="5dp">
+                      <TextView android:id="@+id/slot_label_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Subuh" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_time_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="04:30" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                  </LinearLayout>
+                  <LinearLayout
+                      android:id="@+id/slot_box_1"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:layout_marginEnd="4dp"
+                      android:background="@drawable/widget_slot_bg"
+                      android:gravity="center"
+                      android:orientation="vertical"
+                      android:padding="5dp">
+                      <TextView android:id="@+id/slot_label_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Dzuhur" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_time_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="11:55" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                  </LinearLayout>
+                  <LinearLayout
+                      android:id="@+id/slot_box_2"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:layout_marginEnd="4dp"
+                      android:background="@drawable/widget_slot_bg"
+                      android:gravity="center"
+                      android:orientation="vertical"
+                      android:padding="5dp">
+                      <TextView android:id="@+id/slot_label_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ashar" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_time_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="15:18" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                  </LinearLayout>
+                  <LinearLayout
+                      android:id="@+id/slot_box_3"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:layout_marginEnd="4dp"
+                      android:background="@drawable/widget_slot_active_bg"
+                      android:gravity="center"
+                      android:orientation="vertical"
+                      android:padding="5dp">
+                      <TextView android:id="@+id/slot_label_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Maghrib" android:textColor="#176B55" android:textSize="10sp" android:textStyle="bold" />
+                      <TextView android:id="@+id/slot_time_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="17:58" android:textColor="#0F4D3D" android:textSize="11sp" android:textStyle="bold" />
+                  </LinearLayout>
+                  <LinearLayout
+                      android:id="@+id/slot_box_4"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:background="@drawable/widget_slot_bg"
+                      android:gravity="center"
+                      android:orientation="vertical"
+                      android:padding="5dp">
+                      <TextView android:id="@+id/slot_label_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Isya" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_time_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="19:10" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                  </LinearLayout>
+              </LinearLayout>
+          </LinearLayout>
+          ''',
+              "widget_prayer_large.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@drawable/widget_bg_malam"
+              android:gravity="center_vertical"
+              android:orientation="vertical"
+              android:padding="14dp">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal">
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:orientation="vertical">
+                      <TextView
+                          android:id="@+id/widget_city"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:text="Jakarta Pusat (WIB)"
+                          android:textColor="#FFFFFF"
+                          android:textSize="12sp"
+                          android:textStyle="bold" />
+                      <TextView
+                          android:id="@+id/widget_dates"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:text="Hari ini · Kalender Hijriah"
+                          android:textColor="#CCFFFFFF"
+                          android:textSize="10sp" />
+                  </LinearLayout>
+                  <TextView
+                      android:id="@+id/widget_phase"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:background="@drawable/widget_slot_bg"
+                      android:paddingStart="8dp"
+                      android:paddingTop="3dp"
+                      android:paddingEnd="8dp"
+                      android:paddingBottom="3dp"
+                      android:text="NASHIRA"
+                      android:textColor="#FFFFFF"
+                      android:textSize="10sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="8dp"
+                  android:gravity="bottom"
+                  android:orientation="horizontal">
+                  <TextView
+                      android:id="@+id/widget_next_label"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="Menuju Maghrib"
+                      android:textColor="#FFFFFF"
+                      android:textSize="15sp"
+                      android:textStyle="bold" />
+                  <TextView
+                      android:id="@+id/widget_next_time"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="17:58"
+                      android:textColor="#FFFFFF"
+                      android:textSize="22sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="10dp"
+                  android:orientation="horizontal">
+                  <LinearLayout
+                      android:id="@+id/slot_box_0"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:layout_marginEnd="4dp"
+                      android:background="@drawable/widget_slot_bg"
+                      android:gravity="center"
+                      android:orientation="vertical"
+                      android:padding="6dp">
+                      <TextView android:id="@+id/slot_label_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Subuh" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_time_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="04:30" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                  </LinearLayout>
+                  <LinearLayout
+                      android:id="@+id/slot_box_1"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:layout_marginEnd="4dp"
+                      android:background="@drawable/widget_slot_bg"
+                      android:gravity="center"
+                      android:orientation="vertical"
+                      android:padding="6dp">
+                      <TextView android:id="@+id/slot_label_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Dzuhur" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_time_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="11:55" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                  </LinearLayout>
+                  <LinearLayout
+                      android:id="@+id/slot_box_2"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:layout_marginEnd="4dp"
+                      android:background="@drawable/widget_slot_bg"
+                      android:gravity="center"
+                      android:orientation="vertical"
+                      android:padding="6dp">
+                      <TextView android:id="@+id/slot_label_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ashar" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_time_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="15:18" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                  </LinearLayout>
+                  <LinearLayout
+                      android:id="@+id/slot_box_3"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:layout_marginEnd="4dp"
+                      android:background="@drawable/widget_slot_active_bg"
+                      android:gravity="center"
+                      android:orientation="vertical"
+                      android:padding="6dp">
+                      <TextView android:id="@+id/slot_label_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Maghrib" android:textColor="#176B55" android:textSize="10sp" android:textStyle="bold" />
+                      <TextView android:id="@+id/slot_time_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="17:58" android:textColor="#0F4D3D" android:textSize="11sp" android:textStyle="bold" />
+                  </LinearLayout>
+                  <LinearLayout
+                      android:id="@+id/slot_box_4"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:background="@drawable/widget_slot_bg"
+                      android:gravity="center"
+                      android:orientation="vertical"
+                      android:padding="6dp">
+                      <TextView android:id="@+id/slot_label_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Isya" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_time_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="19:10" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+                  </LinearLayout>
+              </LinearLayout>
+          </LinearLayout>
+          ''',
+          }
+          for name, content in widget_layouts.items():
+              (layout_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
+
+          widget_infos = {
+              "widget_prayer_compact_info.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:initialLayout="@layout/widget_prayer_compact"
+              android:minWidth="120dp"
+              android:minHeight="48dp"
+              android:targetCellWidth="2"
+              android:targetCellHeight="1"
+              android:resizeMode="horizontal|vertical"
+              android:updatePeriodMillis="1800000"
+              android:widgetCategory="home_screen" />
+          ''',
+              "widget_prayer_medium_info.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:initialLayout="@layout/widget_prayer_medium"
+              android:minWidth="250dp"
+              android:minHeight="56dp"
+              android:targetCellWidth="4"
+              android:targetCellHeight="1"
+              android:resizeMode="horizontal|vertical"
+              android:updatePeriodMillis="1800000"
+              android:widgetCategory="home_screen" />
+          ''',
+              "widget_prayer_large_info.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:initialLayout="@layout/widget_prayer_large"
+              android:minWidth="250dp"
+              android:minHeight="110dp"
+              android:targetCellWidth="4"
+              android:targetCellHeight="2"
+              android:resizeMode="horizontal|vertical"
+              android:updatePeriodMillis="1800000"
+              android:widgetCategory="home_screen" />
+          ''',
+          }
+          for name, content in widget_infos.items():
+              (xml_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
+
+          widget_helper_java = r"""package id.nashira.tahlil.fsw;
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.graphics.Color;
+          import android.widget.RemoteViews;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class NashiraWidgetHelper {
+            private static final String PREFS = "nashira_widget_prefs";
+            private static final String KEY_JSON = "widget_state_json";
+
+            public static void saveStateAndUpdateAll(Context context, String jsonPayload) {
+              if (jsonPayload != null && !jsonPayload.isEmpty()) {
+                SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                sp.edit().putString(KEY_JSON, jsonPayload).apply();
+              }
+              updateWidgetsForProvider(context, NashiraPrayerWidgetCompactProvider.class, "compact");
+              updateWidgetsForProvider(context, NashiraPrayerWidgetMediumProvider.class, "medium");
+              updateWidgetsForProvider(context, NashiraPrayerWidgetLargeProvider.class, "large");
+            }
+
+            public static void updateWidgetsForProvider(Context context, Class<?> providerClass, String sizeKind) {
+              AppWidgetManager mgr = AppWidgetManager.getInstance(context);
+              int[] ids = mgr.getAppWidgetIds(new ComponentName(context, providerClass));
+              if (ids == null || ids.length == 0) return;
+              for (int id : ids) {
+                mgr.updateAppWidget(id, buildRemoteViews(context, sizeKind));
+              }
+            }
+
+            private static int resolveBackgroundRes(Context context, String themeStyle, String skyPeriod) {
+              String name = "widget_bg_malam";
+              if ("dark-elegant".equals(themeStyle)) {
+                name = "widget_bg_dark";
+              } else if ("material-you".equals(themeStyle)) {
+                name = "widget_bg_material_you";
+              } else if ("pagi".equals(skyPeriod)) {
+                name = "widget_bg_pagi";
+              } else if ("siang".equals(skyPeriod)) {
+                name = "widget_bg_siang";
+              } else if ("sore".equals(skyPeriod)) {
+                name = "widget_bg_sore";
+              }
+              int resId = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+              return resId != 0 ? resId : android.R.color.background_dark;
+            }
+
+            public static RemoteViews buildRemoteViews(Context context, String sizeKind) {
+              String layoutName = "widget_prayer_large";
+              if ("compact".equals(sizeKind)) layoutName = "widget_prayer_compact";
+              else if ("medium".equals(sizeKind)) layoutName = "widget_prayer_medium";
+
+              int layoutId = context.getResources().getIdentifier(layoutName, "layout", context.getPackageName());
+              RemoteViews views = new RemoteViews(context.getPackageName(), layoutId);
+
+              SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+              String rawJson = sp.getString(KEY_JSON, "");
+
+              String city = "Jakarta Pusat";
+              String timezone = "WIB";
+              String nextLabel = "Maghrib";
+              String nextTime = "17:58";
+              String masehiDate = "Hari ini";
+              String hijriDate = "Kalender Hijriah";
+              String skyPeriod = "malam";
+              String themeStyle = "realtime-sky";
+              JSONArray slots = new JSONArray();
+
+              try {
+                if (rawJson != null && !rawJson.isEmpty()) {
+                  JSONObject obj = new JSONObject(rawJson);
+                  city = obj.optString("cityName", city);
+                  timezone = obj.optString("timezone", timezone);
+                  nextLabel = obj.optString("nextPrayerLabel", nextLabel);
+                  nextTime = obj.optString("nextPrayerTime", nextTime);
+                  masehiDate = obj.optString("masehiDate", masehiDate);
+                  hijriDate = obj.optString("hijriDate", hijriDate);
+                  skyPeriod = obj.optString("skyPeriod", skyPeriod);
+                  themeStyle = obj.optString("themeStyle", themeStyle);
+                  JSONArray parsedSlots = obj.optJSONArray("slots");
+                  if (parsedSlots != null) slots = parsedSlots;
+                }
+              } catch (Throwable ignored) {}
+
+              int rootId = context.getResources().getIdentifier("widget_root", "id", context.getPackageName());
+              int bgRes = resolveBackgroundRes(context, themeStyle, skyPeriod);
+              views.setInt(rootId, "setBackgroundResource", bgRes);
+
+              Intent launchIntent = new Intent(context, MainActivity.class);
+              launchIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+              launchIntent.putExtra("routeTarget", "ibadah");
+              PendingIntent pi = PendingIntent.getActivity(
+                  context,
+                  sizeKind.hashCode(),
+                  launchIntent,
+                  PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+              );
+              views.setOnClickPendingIntent(rootId, pi);
+
+              if ("compact".equals(sizeKind)) {
+                setTextByName(context, views, "widget_city", city);
+                setTextByName(context, views, "widget_badge", timezone);
+                setTextByName(context, views, "widget_next_label", nextLabel);
+                setTextByName(context, views, "widget_next_time", nextTime);
+                return views;
+              }
+
+              if ("medium".equals(sizeKind)) {
+                setTextByName(context, views, "widget_city", city + " (" + timezone + ")");
+                setTextByName(context, views, "widget_next_summary", nextLabel + " · " + nextTime);
+              } else {
+                setTextByName(context, views, "widget_city", city + " (" + timezone + ")");
+                setTextByName(context, views, "widget_dates", masehiDate + " · " + hijriDate);
+                setTextByName(context, views, "widget_next_label", "Menuju " + nextLabel);
+                setTextByName(context, views, "widget_next_time", nextTime);
+              }
+
+              int normalBg = context.getResources().getIdentifier("widget_slot_bg", "drawable", context.getPackageName());
+              int activeBg = context.getResources().getIdentifier("widget_slot_active_bg", "drawable", context.getPackageName());
+
+              String[] defLabels = new String[]{"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
+              String[] defTimes = new String[]{"04:30", "11:55", "15:18", "17:58", "19:10"};
+
+              for (int i = 0; i < 5; i++) {
+                String lbl = defLabels[i];
+                String tm = defTimes[i];
+                boolean isNext = (i == 3);
+                if (i < slots.length()) {
+                  JSONObject s = slots.optJSONObject(i);
+                  if (s != null) {
+                    lbl = s.optString("label", lbl);
+                    tm = s.optString("time", tm);
+                    isNext = s.optBoolean("isNext", isNext);
+                  }
+                }
+                setTextByName(context, views, "slot_label_" + i, lbl);
+                setTextByName(context, views, "slot_time_" + i, tm);
+
+                int boxId = context.getResources().getIdentifier("slot_box_" + i, "id", context.getPackageName());
+                int lblId = context.getResources().getIdentifier("slot_label_" + i, "id", context.getPackageName());
+                int tmId = context.getResources().getIdentifier("slot_time_" + i, "id", context.getPackageName());
+                if (boxId != 0) views.setInt(boxId, "setBackgroundResource", isNext ? activeBg : normalBg);
+                if (lblId != 0) views.setTextColor(lblId, isNext ? Color.parseColor("#176B55") : Color.parseColor("#CCFFFFFF"));
+                if (tmId != 0) views.setTextColor(tmId, isNext ? Color.parseColor("#0F4D3D") : Color.parseColor("#FFFFFF"));
+              }
+              return views;
+            }
+
+            private static void setTextByName(Context context, RemoteViews views, String idName, String text) {
+              int resId = context.getResources().getIdentifier(idName, "id", context.getPackageName());
+              if (resId != 0) {
+                views.setTextViewText(resId, text);
+              }
+            }
+          }
+          """
+          (pkg_dir / "NashiraWidgetHelper.java").write_text(widget_helper_java, encoding="utf-8")
+
+          for cls_name, size_key in [
+              ("NashiraPrayerWidgetCompactProvider", "compact"),
+              ("NashiraPrayerWidgetMediumProvider", "medium"),
+              ("NashiraPrayerWidgetLargeProvider", "large"),
+          ]:
+              provider_java = f"""package id.nashira.tahlil.fsw;
+
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.Context;
+
+          public class {cls_name} extends AppWidgetProvider {{
+            @Override
+            public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {{
+              for (int appWidgetId : appWidgetIds) {{
+                appWidgetManager.updateAppWidget(
+                    appWidgetId,
+                    NashiraWidgetHelper.buildRemoteViews(context, "{size_key}")
+                );
+              }}
+            }}
+          }}
+          """
+              (pkg_dir / f"{cls_name}.java").write_text(provider_java, encoding="utf-8")
+
+          widget_bridge_java = r"""package id.nashira.tahlil.fsw;
+
+          import android.app.Activity;
+          import android.appwidget.AppWidgetManager;
+          import android.content.ComponentName;
+          import android.os.Build;
+          import android.webkit.JavascriptInterface;
+
+          public class NashiraWidgetBridge {
+            private final Activity activity;
+
+            public NashiraWidgetBridge(Activity activity) {
+              this.activity = activity;
+            }
+
+            @JavascriptInterface
+            public void syncWidgetState(String jsonPayload) {
+              NashiraWidgetHelper.saveStateAndUpdateAll(activity, jsonPayload);
+            }
+
+            @JavascriptInterface
+            public boolean isPinSupported() {
+              if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false;
+              AppWidgetManager mgr = AppWidgetManager.getInstance(activity);
+              return mgr != null && mgr.isRequestPinAppWidgetSupported();
+            }
+
+            @JavascriptInterface
+            public boolean requestPinWidget(String size) {
+              if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false;
+              AppWidgetManager mgr = AppWidgetManager.getInstance(activity);
+              if (mgr == null || !mgr.isRequestPinAppWidgetSupported()) return false;
+              Class<?> provider = NashiraPrayerWidgetLargeProvider.class;
+              if ("compact".equals(size)) provider = NashiraPrayerWidgetCompactProvider.class;
+              else if ("medium".equals(size)) provider = NashiraPrayerWidgetMediumProvider.class;
+              return mgr.requestPinAppWidget(new ComponentName(activity, provider), null, null);
+            }
+          }
+          """
+          (pkg_dir / "NashiraWidgetBridge.java").write_text(widget_bridge_java, encoding="utf-8")
           PYEOF
 
       - name: Build Android APK
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.0.10-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.2-alpha}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon

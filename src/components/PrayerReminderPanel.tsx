@@ -1,9 +1,23 @@
-import { useState } from 'react';
-import { Bell, BellRing, CheckCircle2, MapPin, Play, ShieldAlert, Square, Vibrate, Volume2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Bell,
+  BellRing,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Play,
+  ShieldAlert,
+  Sparkles,
+  Square,
+  Vibrate,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { useAppStrings } from '../data/i18n';
+import type { AppLanguageCode } from '../data/languages';
 import type { BrowserNotificationPermission } from '../services/prayerNotificationService';
 import {
   ADZAN_TONE_OPTIONS,
-  PRAYER_LABELS,
   PRAYER_ORDER,
   type AdzanToneId,
   type ComputedPrayerSchedule,
@@ -12,7 +26,281 @@ import {
   type RegionSelection,
 } from '../services/prayerTimesService';
 
+interface ReminderCopy {
+  changeRegion: string;
+  previewSound: string;
+  stopPreview: string;
+  masterTitle: string;
+  masterActiveDesc: string;
+  masterPausedDesc: string;
+  pushGrantedTitle: string;
+  pushDeniedTitle: string;
+  pushNeedTitle: string;
+  pushGrantedDesc: string;
+  pushDeniedDesc: string;
+  pushNeedDesc: string;
+  allowBtn: string;
+  testPushBtn: string;
+  testOk: string;
+  testDenied: string;
+  testInApp: string;
+  atPrefix: string;
+  leadHeading: string;
+  leadOnTime: string;
+  lead5m: string;
+  lead10m: string;
+  adzanTitle: string;
+  adzanDesc: string;
+  playingPrefix: string;
+  stdSoundLabel: string;
+  vibrateLabel: string;
+  kemenagFootnote: string;
+  modalTitle: string;
+  modalSubtitle: string;
+  closeLabel: string;
+}
+
+const REMINDER_COPY_BASE_ID: ReminderCopy = {
+  changeRegion: 'Ubah',
+  previewSound: 'Pratinjau Suara',
+  stopPreview: 'Hentikan',
+  masterTitle: 'Pengingat Sholat Utama',
+  masterActiveDesc: 'Aktif mengikuti jadwal sholat wilayah setempat',
+  masterPausedDesc: 'Seluruh pengingat sholat dijeda sementara',
+  pushGrantedTitle: 'Push Notifikasi HP Aktif',
+  pushDeniedTitle: 'Izin Notifikasi HP Diblokir',
+  pushNeedTitle: 'Izin Notifikasi HP Diperlukan',
+  pushGrantedDesc: 'Adzan & pengingat siap muncul di bilah notifikasi HP',
+  pushDeniedDesc: 'Buka Pengaturan HP > Aplikasi > NASHIRA > Izinkan Notifikasi',
+  pushNeedDesc: 'Ketuk Izinkan agar adzan & jadwal muncul di notifikasi HP',
+  allowBtn: 'Izinkan',
+  testPushBtn: 'Tes Push',
+  testOk: 'Notifikasi push & audio adzan terkirim ke perangkat.',
+  testDenied: 'Izin notifikasi HP masih diblokir sistem — audio diputar di aplikasi.',
+  testInApp: 'Audio & banner pengingat aktif di aplikasi.',
+  atPrefix: 'Pukul',
+  leadHeading: 'Waktu Pengingat',
+  leadOnTime: 'Tepat Waktu',
+  lead5m: '5 Mnt Sebelum',
+  lead10m: '10 Mnt Sebelum',
+  adzanTitle: 'Suara Adzan',
+  adzanDesc: 'Kumandang adzan otomatis saat masuk waktu sholat',
+  playingPrefix: 'Memutar',
+  stdSoundLabel: 'Bunyi Pengingat Standar',
+  vibrateLabel: 'Getar Perangkat',
+  kemenagFootnote:
+    'Perhitungan jadwal luring standar Kementerian Agama RI (Subuh 20°, Isya 18°, Ashar Syafi’i, ihtiyati +2 menit) dengan sinkronisasi otomatis setiap pergantian hari.',
+  modalTitle: 'Pengingat & Notifikasi Sholat',
+  modalSubtitle: 'Atur waktu pengingat, wirid pagi-sore, suara adzan, dan jadwal 5 waktu.',
+  closeLabel: 'Tutup pengaturan pengingat sholat',
+};
+
+const REMINDER_COPY_OVERRIDES: Partial<Record<AppLanguageCode, Partial<ReminderCopy>>> = {
+  EN: {
+    changeRegion: 'Change',
+    previewSound: 'Preview Audio',
+    stopPreview: 'Stop',
+    masterTitle: 'Master Prayer Reminder',
+    masterActiveDesc: 'Active following local prayer schedule',
+    masterPausedDesc: 'All prayer reminders are temporarily paused',
+    pushGrantedTitle: 'Phone Push Notifications Active',
+    pushDeniedTitle: 'Phone Notification Permission Blocked',
+    pushNeedTitle: 'Notification Permission Required',
+    pushGrantedDesc: 'Adzan & reminders are ready on your phone notification bar',
+    pushDeniedDesc: 'Open Phone Settings > Apps > NASHIRA > Allow Notifications',
+    pushNeedDesc: 'Tap Allow so adzan & prayer times appear in phone notifications',
+    allowBtn: 'Allow',
+    testPushBtn: 'Test Push',
+    testOk: 'Push notification & adzan audio sent to your device.',
+    testDenied: 'System notifications are blocked — audio played inside the app.',
+    testInApp: 'In-app reminder alert & audio active.',
+    atPrefix: 'At',
+    leadHeading: 'Reminder Timing',
+    leadOnTime: 'On Time',
+    lead5m: '5 Min Before',
+    lead10m: '10 Min Before',
+    adzanTitle: 'Adzan Audio',
+    adzanDesc: 'Automatic adzan call when prayer time arrives',
+    playingPrefix: 'Playing',
+    stdSoundLabel: 'Standard Alert Chime',
+    vibrateLabel: 'Device Vibration',
+    kemenagFootnote:
+      'Offline Kemenag RI calculation (Fajr 20°, Isha 18°, Shafi’i Asr, +2m caution) synced daily.',
+    modalTitle: 'Prayer Reminders & Notifications',
+    modalSubtitle: 'Configure reminder timing, wirid alerts, adzan audio, and 5 daily prayers.',
+    closeLabel: 'Close prayer reminder settings',
+  },
+  MS: {
+    changeRegion: 'Tukar',
+    previewSound: 'Pratonton Bunyi',
+    stopPreview: 'Henti',
+    masterTitle: 'Peringatan Solat Utama',
+    masterActiveDesc: 'Aktif mengikut jadual solat kawasan setempat',
+    masterPausedDesc: 'Semua peringatan solat dijeda sementara',
+    pushGrantedTitle: 'Notifikasi Push Telefon Aktif',
+    pushDeniedTitle: 'Kebenaran Notifikasi Disekat',
+    pushNeedTitle: 'Kebenaran Notifikasi Diperlukan',
+    allowBtn: 'Benarkan',
+    testPushBtn: 'Uji Push',
+    atPrefix: 'Pukul',
+    leadHeading: 'Masa Peringatan',
+    leadOnTime: 'Tepat Waktu',
+    lead5m: '5 Mnt Sebelum',
+    lead10m: '10 Mnt Sebelum',
+    adzanTitle: 'Suara Azan',
+    adzanDesc: 'Laungan azan automatik apabila masuk waktu solat',
+    playingPrefix: 'Memainkan',
+    stdSoundLabel: 'Bunyi Peringatan Biasa',
+    vibrateLabel: 'Getar Peranti',
+    modalTitle: 'Peringatan & Notifikasi Solat',
+    modalSubtitle: 'Tetapkan masa peringatan, wirid pagi-petang, suara azan, dan jadual 5 waktu.',
+  },
+  JV: {
+    changeRegion: 'Ganti',
+    previewSound: 'Jajal Swara',
+    stopPreview: 'Mandheg',
+    masterTitle: 'Pangeling Sholat Utama',
+    masterActiveDesc: 'Aktif miturut jadwal sholat dhaerah kene',
+    masterPausedDesc: 'Kabeh pangeling sholat dilerenake sawetara',
+    allowBtn: 'Idini',
+    testPushBtn: 'Tes Push',
+    atPrefix: 'Jam',
+    leadHeading: 'Wektu Pangeling',
+    leadOnTime: 'Pas Wektune',
+    lead5m: '5 Mnt Sadurunge',
+    lead10m: '10 Mnt Sadurunge',
+    adzanTitle: 'Swara Adzan',
+    adzanDesc: 'Swara adzan otomatis nalika mlebu wektu sholat',
+    playingPrefix: 'Muter',
+    stdSoundLabel: 'Swara Pangeling Standar',
+    vibrateLabel: 'Geter Piranti',
+    modalTitle: 'Pangeling & Notifikasi Sholat',
+  },
+  SU: {
+    changeRegion: 'Robah',
+    previewSound: 'Coba Sora',
+    stopPreview: 'Eureun',
+    masterTitle: 'Pangeling Sholat Utama',
+    masterActiveDesc: 'Aktif nuturkeun jadwal sholat wewengkon satempat',
+    allowBtn: 'Idinan',
+    testPushBtn: 'Tes Push',
+    atPrefix: 'Tabuh',
+    leadHeading: 'Waktos Pangeling',
+    leadOnTime: 'Pas Waktosna',
+    lead5m: '5 Mnt Sateuacan',
+    lead10m: '10 Mnt Sateuacan',
+    adzanTitle: 'Sora Adzan',
+    stdSoundLabel: 'Sora Pangeling Standar',
+    vibrateLabel: 'Getar Alat',
+    modalTitle: 'Pangeling & Notifikasi Sholat',
+  },
+  MA: {
+    changeRegion: 'Oba',
+    previewSound: 'Coba Sowara',
+    stopPreview: 'Ambu',
+    masterTitle: 'Pangèngèt Bhâjâng Otama',
+    allowBtn: 'Edhini',
+    atPrefix: 'Pokol',
+    leadHeading: 'Bâkto Pangèngèt',
+    leadOnTime: 'Pas Bâktona',
+    lead5m: '5 Mnt Sabellunna',
+    lead10m: '10 Mnt Sabellunna',
+    adzanTitle: 'Sowara Adzan',
+    vibrateLabel: 'Geter HP',
+  },
+  MI: {
+    changeRegion: 'Ganti',
+    previewSound: 'Cubo Suaro',
+    stopPreview: 'Baranti',
+    masterTitle: 'Pangingek Sholat Utamo',
+    allowBtn: 'Izinkan',
+    atPrefix: 'Pukua',
+    leadHeading: 'Wakatu Pangingek',
+    leadOnTime: 'Tapek Wakatu',
+    lead5m: '5 Mnt Sabalun',
+    lead10m: '10 Mnt Sabalun',
+    adzanTitle: 'Suaro Adzan',
+    vibrateLabel: 'Gata HP',
+  },
+  BJ: {
+    changeRegion: 'Ganti',
+    previewSound: 'Cubai Suara',
+    stopPreview: 'Ampih',
+    masterTitle: 'Pangigat Sambahyang Utama',
+    allowBtn: 'Barii Ijin',
+    atPrefix: 'Pukul',
+    leadHeading: 'Waktu Pangigat',
+    leadOnTime: 'Pas Waktunya',
+    lead5m: '5 Mnt Sabalum',
+    lead10m: '10 Mnt Sabalum',
+    adzanTitle: 'Suara Adzan',
+    vibrateLabel: 'Gatar HP',
+  },
+  BA: {
+    changeRegion: 'Gentos',
+    previewSound: 'Cobi Suara',
+    stopPreview: 'Reren',
+    masterTitle: 'Pangeling Sholat Utama',
+    allowBtn: 'Lugra',
+    atPrefix: 'Pukul',
+    leadHeading: 'Galah Pangeling',
+    leadOnTime: 'Pas Galahne',
+    lead5m: '5 Mnt Sadurung',
+    lead10m: '10 Mnt Sadurung',
+    adzanTitle: 'Suara Adzan',
+    vibrateLabel: 'Geter HP',
+  },
+  BT: {
+    changeRegion: 'Ganti',
+    previewSound: 'Uji Soara',
+    stopPreview: 'So',
+    masterTitle: 'Paingot Tangiang Utama',
+    allowBtn: 'Loas',
+    atPrefix: 'Pukul',
+    leadHeading: 'Tikki Paingot',
+    leadOnTime: 'Tikkos Tikki',
+    lead5m: '5 Mnt Andorang',
+    lead10m: '10 Mnt Andorang',
+    adzanTitle: 'Soara Adzan',
+    vibrateLabel: 'Geter HP',
+  },
+  SA: {
+    changeRegion: 'Ganti',
+    previewSound: 'Coba Suare',
+    stopPreview: 'Brenti',
+    masterTitle: 'Penginget Sholat Utame',
+    allowBtn: 'Izinkang',
+    atPrefix: 'Pukul',
+    leadHeading: 'Waktu Penginget',
+    leadOnTime: 'Tepat Waktu',
+    lead5m: '5 Mnt Sebelun',
+    lead10m: '10 Mnt Sebelun',
+    adzanTitle: 'Suare Adzan',
+    vibrateLabel: 'Geter HP',
+  },
+  BU: {
+    changeRegion: 'Palle’',
+    previewSound: 'Cubai Sadda',
+    stopPreview: 'Pappesau',
+    masterTitle: 'Pappainge’ Sempajang Utama',
+    allowBtn: 'Elori',
+    atPrefix: 'Tettem',
+    leadHeading: 'Wettu Pappainge’',
+    leadOnTime: 'Pas Wettunna',
+    lead5m: '5 Mnt Riyolo',
+    lead10m: '10 Mnt Riyolo',
+    adzanTitle: 'Sadda Azan',
+    vibrateLabel: 'Gattara’ HP',
+  },
+};
+
+function getReminderCopy(language: AppLanguageCode): ReminderCopy {
+  const over = REMINDER_COPY_OVERRIDES[language];
+  return over ? { ...REMINDER_COPY_BASE_ID, ...over } : REMINDER_COPY_BASE_ID;
+}
+
 interface PrayerReminderPanelProps {
+  language?: AppLanguageCode;
   regionSelection: RegionSelection;
   schedule: ComputedPrayerSchedule;
   settings: PrayerReminderSettings;
@@ -52,6 +340,7 @@ function MaterialSwitch({ checked }: { checked: boolean }) {
 }
 
 export function PrayerReminderPanel({
+  language = 'ID',
   regionSelection,
   schedule,
   settings,
@@ -63,7 +352,18 @@ export function PrayerReminderPanel({
   onToggleAdzanPreview,
   onOpenRegionPicker,
 }: PrayerReminderPanelProps) {
+  const t = useAppStrings(language);
+  const copy = getReminderCopy(language);
   const [testFeedback, setTestFeedback] = useState<string | null>(null);
+
+  const prayerLabels: Record<PrayerKey, string> = {
+    subuh: t.beranda.prayerSubuh,
+    dzuhur: t.beranda.prayerDzuhur,
+    ashar: t.beranda.prayerAshar,
+    maghrib: t.beranda.prayerMaghrib,
+    isya: t.beranda.prayerIsya,
+  };
+
   const togglePrayer = (key: PrayerKey) => {
     onUpdateSettings({
       ...settings,
@@ -75,15 +375,17 @@ export function PrayerReminderPanel({
   };
 
   const leadOptions = [
-    { val: 0 as const, label: 'Tepat Waktu' },
-    { val: 5 as const, label: '5 Mnt Sebelum' },
-    { val: 10 as const, label: '10 Mnt Sebelum' },
+    { val: 0 as const, label: copy.leadOnTime },
+    { val: 5 as const, label: copy.lead5m },
+    { val: 10 as const, label: copy.lead10m },
   ];
   const activeLeadIdx = leadOptions.findIndex((o) => o.val === settings.leadMinutes);
+  const prePrayer10mEnabled = settings.prePrayer10mEnabled ?? true;
+  const wiridReminderEnabled = settings.wiridReminderEnabled ?? true;
 
   return (
     <div className="space-y-4">
-      {/* 1. Compact Functional Header Card (No Browser Permission Box) */}
+      {/* 1. Compact Functional Header Card */}
       <div
         className="rounded-3xl border p-4 space-y-3"
         style={{
@@ -117,7 +419,7 @@ export function PrayerReminderPanel({
                       className="font-semibold underline cursor-pointer"
                       style={{ color: 'var(--nashira-primary)' }}
                     >
-                      Ubah
+                      {copy.changeRegion}
                     </button>
                   </>
                 )}
@@ -146,7 +448,7 @@ export function PrayerReminderPanel({
             ) : (
               <Play className="w-3.5 h-3.5 fill-current" />
             )}
-            <span>{adzanPreviewing ? 'Hentikan' : 'Pratinjau Suara'}</span>
+            <span>{adzanPreviewing ? copy.stopPreview : copy.previewSound}</span>
           </button>
         </div>
 
@@ -170,11 +472,9 @@ export function PrayerReminderPanel({
           }}
         >
           <div className="min-w-0">
-            <div className="text-sm font-semibold">Pengingat Sholat Utama</div>
+            <div className="text-sm font-semibold">{copy.masterTitle}</div>
             <div className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-              {settings.masterEnabled
-                ? 'Aktif mengikuti jadwal sholat wilayah setempat'
-                : 'Seluruh pengingat sholat dijeda sementara'}
+              {settings.masterEnabled ? copy.masterActiveDesc : copy.masterPausedDesc}
             </div>
           </div>
           <MaterialSwitch checked={settings.masterEnabled} />
@@ -195,22 +495,22 @@ export function PrayerReminderPanel({
             {notificationPermission === 'granted' ? (
               <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
             ) : (
-              <ShieldAlert className="w-4 h-4 shrink-0" style={{ color: '#F59E0B' }} />
+              <ShieldAlert className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
             )}
             <div className="min-w-0">
               <div className="text-xs font-bold truncate">
                 {notificationPermission === 'granted'
-                  ? 'Push Notifikasi HP Aktif'
+                  ? copy.pushGrantedTitle
                   : notificationPermission === 'denied'
-                    ? 'Izin Notifikasi HP Diblokir'
-                    : 'Izin Notifikasi HP Diperlukan'}
+                    ? copy.pushDeniedTitle
+                    : copy.pushNeedTitle}
               </div>
               <div className="text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
                 {notificationPermission === 'granted'
-                  ? 'Adzan & pengingat siap muncul di bilah notifikasi HP'
+                  ? copy.pushGrantedDesc
                   : notificationPermission === 'denied'
-                    ? 'Buka Pengaturan HP > Aplikasi > NASHIRA > Izinkan Notifikasi'
-                    : 'Ketuk Izinkan agar adzan & jadwal muncul di notifikasi HP'}
+                    ? copy.pushDeniedDesc
+                    : copy.pushNeedDesc}
               </div>
             </div>
           </div>
@@ -228,7 +528,7 @@ export function PrayerReminderPanel({
                   color: 'var(--nashira-on-primary)',
                 }}
               >
-                Izinkan
+                {copy.allowBtn}
               </button>
             )}
             {onTestPushNotification && (
@@ -238,10 +538,10 @@ export function PrayerReminderPanel({
                   const res = await onTestPushNotification();
                   setTestFeedback(
                     res.delivered
-                      ? 'Notifikasi push & audio adzan terkirim ke perangkat.'
+                      ? copy.testOk
                       : res.perm === 'denied'
-                        ? 'Izin notifikasi HP masih diblokir sistem — audio diputar di aplikasi.'
-                        : 'Audio & banner pengingat aktif di aplikasi.'
+                        ? copy.testDenied
+                        : copy.testInApp
                   );
                 }}
                 className="min-h-[34px] px-3 py-1 rounded-full border text-xs font-semibold flex items-center gap-1 cursor-pointer nashira-tap"
@@ -252,7 +552,7 @@ export function PrayerReminderPanel({
                 }}
               >
                 <BellRing className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
-                <span>Tes Push</span>
+                <span>{copy.testPushBtn}</span>
               </button>
             )}
           </div>
@@ -288,15 +588,93 @@ export function PrayerReminderPanel({
               style={{ borderColor: 'var(--nashira-outline)' }}
             >
               <div>
-                <div className="text-sm font-semibold">{PRAYER_LABELS[key]}</div>
+                <div className="text-sm font-semibold">{prayerLabels[key]}</div>
                 <div className="text-xs tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Pukul {slot?.timeFormatted ?? '--:--'} {regionSelection.region.timezone}
+                  {copy.atPrefix} {slot?.timeFormatted ?? '--:--'} {regionSelection.region.timezone}
                 </div>
               </div>
               <MaterialSwitch checked={active && settings.masterEnabled} />
             </button>
           );
         })}
+      </div>
+
+      {/* 2B. Routine Reminders: 10-Min Pre-Prayer & Daily Wirid Pagi-Sore */}
+      <div
+        className="rounded-3xl border divide-y overflow-hidden transition-opacity"
+        style={{
+          backgroundColor: 'var(--nashira-surface)',
+          borderColor: 'var(--nashira-outline)',
+          opacity: settings.masterEnabled ? 1 : 0.55,
+        }}
+      >
+        <button
+          type="button"
+          role="switch"
+          aria-checked={prePrayer10mEnabled}
+          disabled={!settings.masterEnabled}
+          onClick={() =>
+            onUpdateSettings({
+              ...settings,
+              prePrayer10mEnabled: !prePrayer10mEnabled,
+            })
+          }
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer disabled:cursor-not-allowed"
+          style={{ borderColor: 'var(--nashira-outline)' }}
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+              style={{
+                backgroundColor: 'var(--nashira-primary-container)',
+                color: 'var(--nashira-on-primary-container)',
+              }}
+            >
+              <Clock className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold leading-snug">{t.settings.prePrayer10mTitle}</div>
+              <div className="text-xs leading-snug mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                {t.settings.prePrayer10mDesc}
+              </div>
+            </div>
+          </div>
+          <MaterialSwitch checked={prePrayer10mEnabled && settings.masterEnabled} />
+        </button>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={wiridReminderEnabled}
+          disabled={!settings.masterEnabled}
+          onClick={() =>
+            onUpdateSettings({
+              ...settings,
+              wiridReminderEnabled: !wiridReminderEnabled,
+            })
+          }
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer disabled:cursor-not-allowed"
+          style={{ borderColor: 'var(--nashira-outline)' }}
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+              style={{
+                backgroundColor: 'var(--nashira-secondary-container)',
+                color: 'var(--nashira-on-secondary-container)',
+              }}
+            >
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold leading-snug">{t.settings.wiridReminderTitle}</div>
+              <div className="text-xs leading-snug mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                {t.settings.wiridReminderDesc}
+              </div>
+            </div>
+          </div>
+          <MaterialSwitch checked={wiridReminderEnabled && settings.masterEnabled} />
+        </button>
       </div>
 
       {/* 3. Horizontal 3-Column Segmented Pill for Reminder Lead Time */}
@@ -308,7 +686,7 @@ export function PrayerReminderPanel({
         }}
       >
         <div className="text-xs font-semibold tracking-wide" style={{ color: 'var(--nashira-text-muted)' }}>
-          Waktu Pengingat
+          {copy.leadHeading}
         </div>
         <div
           className="relative grid grid-cols-3 rounded-full p-1 border overflow-hidden"
@@ -317,7 +695,6 @@ export function PrayerReminderPanel({
             borderColor: 'var(--nashira-outline)',
           }}
         >
-          {/* Smooth sliding pill indicator */}
           <div
             aria-hidden="true"
             className="absolute top-1 bottom-1 rounded-full transition-all duration-200 ease-out"
@@ -347,7 +724,7 @@ export function PrayerReminderPanel({
         </div>
       </div>
 
-      {/* 4. Audio Priority: Suara Adzan (Default ON) at TOP, Optional Sound & Vibrate (Default OFF) below */}
+      {/* 4. Audio Priority */}
       <div
         className="rounded-3xl border p-4 space-y-3.5"
         style={{
@@ -355,7 +732,6 @@ export function PrayerReminderPanel({
           borderColor: 'var(--nashira-outline)',
         }}
       >
-        {/* Top Option: Suara Adzan (Default ON) */}
         <div className="space-y-2.5">
           <button
             type="button"
@@ -395,16 +771,15 @@ export function PrayerReminderPanel({
                 <Volume2 className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold">Suara Adzan</div>
+                <div className="text-sm font-bold">{copy.adzanTitle}</div>
                 <div className="text-[11px] opacity-85 truncate">
-                  Kumandang adzan otomatis saat masuk waktu sholat
+                  {copy.adzanDesc}
                 </div>
               </div>
             </div>
             <MaterialSwitch checked={settings.adzanEnabled} />
           </button>
 
-          {/* Adzan Tone Choices */}
           {settings.adzanEnabled && (
             <div className="space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -450,7 +825,7 @@ export function PrayerReminderPanel({
                     style={{ backgroundColor: 'var(--nashira-primary)' }}
                   />
                   <span>
-                    Memutar{' '}
+                    {copy.playingPrefix}{' '}
                     {ADZAN_TONE_OPTIONS.find((t) => t.id === settings.adzanTone)?.label ?? 'Adzan'} (
                     {ADZAN_TONE_OPTIONS.find((t) => t.id === settings.adzanTone)?.muadzin})
                   </span>
@@ -460,7 +835,7 @@ export function PrayerReminderPanel({
           )}
         </div>
 
-        {/* Optional Additional Controls (Default OFF) */}
+        {/* Optional Additional Controls */}
         <div
           className="pt-3 border-t grid grid-cols-1 sm:grid-cols-2 gap-2.5"
           style={{ borderColor: 'var(--nashira-outline)' }}
@@ -487,7 +862,7 @@ export function PrayerReminderPanel({
           >
             <span className="flex items-center gap-2 min-w-0">
               <Bell className="w-4 h-4 shrink-0" />
-              <span className="truncate">Bunyi Pengingat Standar</span>
+              <span className="truncate">{copy.stdSoundLabel}</span>
             </span>
             <MaterialSwitch checked={settings.soundEnabled} />
           </button>
@@ -514,14 +889,14 @@ export function PrayerReminderPanel({
           >
             <span className="flex items-center gap-2 min-w-0">
               <Vibrate className="w-4 h-4 shrink-0" />
-              <span className="truncate">Getar Perangkat</span>
+              <span className="truncate">{copy.vibrateLabel}</span>
             </span>
             <MaterialSwitch checked={settings.vibrateEnabled} />
           </button>
         </div>
 
         <p className="text-[11px] leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
-          Perhitungan jadwal luring standar Kementerian Agama RI (Subuh 20°, Isya 18°, Ashar Syafi’i, ihtiyati +2 menit) dengan sinkronisasi otomatis setiap pergantian hari.
+          {copy.kemenagFootnote}
         </p>
       </div>
     </div>
@@ -538,13 +913,35 @@ export function PrayerReminderModal({
   onClose,
   ...panelProps
 }: PrayerReminderModalProps) {
+  const copy = getReminderCopy(panelProps.language ?? 'ID');
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        onClose();
+      }
+    };
+    const onHandleBack = (ev: Event) => {
+      ev.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('nashira-handle-back', onHandleBack);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('nashira-handle-back', onHandleBack);
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Pengaturan Pengingat Sholat"
+      aria-label={copy.modalTitle}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
       style={{ backgroundColor: 'rgba(0,0,0,0.52)' }}
       onClick={onClose}
@@ -566,15 +963,15 @@ export function PrayerReminderModal({
           }}
         >
           <div>
-            <h2 className="text-base sm:text-lg font-bold">Pengingat &amp; Notifikasi Sholat</h2>
+            <h2 className="text-base sm:text-lg font-bold">{copy.modalTitle}</h2>
             <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-              Atur waktu pengingat, suara adzan, dan jadwal 5 waktu.
+              {copy.modalSubtitle}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup pengaturan pengingat sholat"
+            aria-label={copy.closeLabel}
             className="min-h-[40px] min-w-[40px] rounded-2xl flex items-center justify-center cursor-pointer"
             style={{
               backgroundColor: 'var(--nashira-surface-container)',

@@ -9,7 +9,7 @@
  */
 
 export const NASHIRA_APP_ID = 'id.nashira.tahlil.fsw' as const;
-export const NASHIRA_VERSION = '0.0.10-beta' as const;
+export const NASHIRA_VERSION = '0.1.2-alpha' as const;
 
 export type OfficerRoleKey = 'mc' | 'yasin' | 'tahlil' | 'doa';
 
@@ -93,6 +93,7 @@ export interface TahlilSchedule {
   timeLocal: string;
   location: string;
   notes: string;
+  tahlilVersionLabel?: string;
   status: 'scheduled' | 'completed' | 'cancelled';
   assignments: ScheduleAssignments;
 }
@@ -154,10 +155,16 @@ export type ThemePaletteId =
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+export type QuranTranslationLanguage = 'ID' | 'EN' | 'MY' | 'FR' | 'DE' | 'TR';
+
 export interface ReadingPreferences {
   showArabic: boolean;
   showLatin: boolean;
   showTranslation: boolean;
+  showTafsir?: boolean;
+  tajwidEnabled?: boolean;
+  isyaratMode?: boolean;
+  translationLang?: QuranTranslationLanguage;
   arabicScale: number;
   latinScale: number;
   translationScale: number;
@@ -188,6 +195,8 @@ export interface BackupArchive {
   readingProgress: ReadingProgressMap;
   bookmarks: BookmarkItem[];
   preferences: AppPreferences;
+  customTahlilTemplates?: unknown[];
+  customReadingBlocks?: unknown[];
 }
 
 export const OFFICER_ROLE_METADATA: Record<

@@ -1,21 +1,20 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Check, ChevronDown, Moon, Sun, Volume2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, Moon, Sun } from 'lucide-react';
 import {
   NASHIRA_APP_ID,
+  OFFICER_ROLE_METADATA,
   type ActivityHistoryRecord,
+  type BackupArchive,
   type BookmarkItem,
   type ContentCategory,
   type ContentRecord,
   type Officer,
   type OfficerRoleKey,
-  type ReadingPosition,
-  type ReadingPreferences,
   type RoleRotationQueue,
   type TahlilSchedule,
 } from '../shared/domain/models';
-import { Android17ProgressBar } from './components/Android17Controls';
 import { ApkUpdateModal } from './components/ApkUpdateModal';
-import { NashiraShell, type NavTab } from './components/NashiraShell';
+import { InAppPrayerAlertBanner } from './components/InAppPrayerAlertBanner';
 import {
   NotificationCenterModal,
   buildNotificationFeed,
@@ -24,105 +23,86 @@ import {
   type NotificationFeedItem,
 } from './components/NotificationCenterModal';
 import { OfflineIndicator } from './components/PWAInstallBanner';
+import { SplashAndOnboardingModal } from './components/SplashAndOnboardingModal';
 import {
-  SplashAndOnboardingModal,
-  type IntroStage,
-} from './components/SplashAndOnboardingModal';
+  AppShell,
+  NeutralSecondaryPane,
+  getPrimaryNavItem,
+  isPrimaryNavId,
+  type PrimaryNavId,
+} from './components/shell';
 import { useAppStrings } from './data/i18n';
-import {
-  PRIMARY_LANGUAGES,
-  getLanguageOption,
-  type AppLanguageCode,
-} from './data/languages';
-import {
-  PREVIEW_ACTIVITY_HISTORY,
-  PREVIEW_INITIAL_BOOKMARKS,
-  PREVIEW_OFFICERS,
-  PREVIEW_ROTATION_QUEUES,
-  PREVIEW_SCHEDULES,
-} from './data/previewMockData';
-import {
-  BUILTIN_SHALAWAT_LIST,
-  loadCustomShalawat,
-  saveCustomShalawat,
-  type ShalawatItem,
-} from './data/shalawatData';
+import type { AppLanguageCode } from './data/languages';
+import type { ShalawatItem } from './data/shalawatData';
 import { useNashiraTheme } from './design-system/themeEngine';
-import type { PetugasSubView } from './features/officers/PetugasView';
-import type { ReadingSubView } from './features/reading/BacaanHub';
-import type { JadwalSubView } from './features/schedule/JadwalView';
-import type { LainnyaSubView } from './features/settings/LainnyaView';
+import { KomunitasHub, type KomunitasSection } from './features/community/KomunitasHub';
+import { BerandaView } from './features/dashboard/BerandaView';
+import { type JadwalSubView } from './features/schedule/JadwalView';
+import { type PetugasSubView } from './features/officers/PetugasView';
+import { BacaanHub, type ReadingSubView } from './features/reading/BacaanHub';
+import { LainnyaView, type LainnyaSubView } from './features/settings/LainnyaView';
+import { IbadahHub, type IbadahSubTab } from './features/worship/IbadahHub';
 import { useApkUpdater } from './hooks/useApkUpdater';
 import { usePrayerTracker } from './hooks/usePrayerTracker';
 import {
-  dispatchPrayerNotification,
-  stopAdzanAudioPreview,
-  type InAppPrayerBannerDetail,
-} from './services/prayerNotificationService';
+  NOTIF_CLEARED_IDS_KEY,
+  NOTIF_READ_IDS_KEY,
+  appendActivityLogEntry,
+  buildBackupArchivePayload,
+  buildSampleCommunityData,
+  hydrateAppStorageFromIndexedDb,
+  loadBookmarks,
+  loadCommunityHistory,
+  loadCommunityOfficers,
+  loadCommunityQueues,
+  loadCommunitySchedules,
+  loadLastReadingPosition,
+  loadMergedShalawatList,
+  loadOnboardingCompleted,
+  loadReadingIndices,
+  loadReadingPreferences,
+  loadReadingProgressMap,
+  loadStoredLanguage,
+  loadStringArrayStorage,
+  loadWorkspaceStore,
+  mergeOrReplaceBackupArchive,
+  parseAndValidateBackupArchive,
+  persistCustomShalawatItems,
+  persistReadingProgressUpdate,
+  saveBookmarks,
+  saveCommunityHistory,
+  saveCommunityOfficers,
+  saveCommunityQueues,
+  saveCommunitySchedules,
+  saveLastReadingPosition,
+  saveOnboardingCompleted,
+  saveReadingIndices,
+  saveReadingPreferences,
+  saveReadingProgressMap,
+  saveStoredLanguage,
+  saveStringArrayStorage,
+  saveWorkspaceStore,
+  syncCommunitySummaryStorage,
+  type BackupImportPolicy,
+  type CommunityWorkspaceStore,
+} from './services/appStorageService';
+import type { PrayerKey } from './services/prayerTimesService';
+import {
+  advanceQueuesForScheduleStatus,
+  buildAutoAssignmentsFromQueues,
+  createScheduleHistoryRecord,
+  removeOfficerSafely,
+  syncQueuesWithOfficers,
+  toggleSkipOfficerInQueue,
+  validateManualAssignment,
+  validateOfficerDraft,
+} from './services/rotationService';
 
-const READ_NOTIFS_STORAGE_KEY = 'nashira_read_notifications_v1';
-const CLEARED_NOTIFS_STORAGE_KEY = 'nashira_cleared_notifications_v1';
-const ONBOARDING_COMPLETED_KEY = 'nashira_onboarding_completed_v1';
-const READING_PREFS_STORAGE_KEY = 'nashira_reading_prefs_v1';
-const NOTIF_PROMPTED_KEY = 'nashira_notif_prompted_v1';
-const OFFICERS_STORAGE_KEY = 'nashira_officers_v1';
-const SCHEDULES_STORAGE_KEY = 'nashira_schedules_v1';
-const HISTORY_STORAGE_KEY = 'nashira_activity_history_v1';
-const QUEUES_STORAGE_KEY = 'nashira_rotation_queues_v1';
-const BOOKMARKS_STORAGE_KEY = 'nashira_bookmarks_v1';
-const READING_INDICES_STORAGE_KEY = 'nashira_reading_indices_v1';
-const LAST_READING_STORAGE_KEY = 'nashira_last_reading_v1';
-
-function loadJsonStorage<T>(key: string, fallback: T): T {
-  try {
-    if (typeof window === 'undefined') return fallback;
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
+function readInitialNavFromHash(): PrimaryNavId {
+  if (typeof window === 'undefined') return 'beranda';
+  const raw = window.location.hash.replace(/^#/, '').trim().toLowerCase();
+  return isPrimaryNavId(raw) ? raw : 'beranda';
 }
-
-function saveJsonStorage(key: string, value: unknown): void {
-  try {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(key, JSON.stringify(value));
-    }
-  } catch {
-    // Ignore storage quota / restriction
-  }
-}
-
-const BerandaView = lazy(() =>
-  import('./features/dashboard/BerandaView').then((m) => ({ default: m.BerandaView }))
-);
-const BacaanHub = lazy(() =>
-  import('./features/reading/BacaanHub').then((m) => ({ default: m.BacaanHub }))
-);
-const JadwalView = lazy(() =>
-  import('./features/schedule/JadwalView').then((m) => ({ default: m.JadwalView }))
-);
-const PetugasView = lazy(() =>
-  import('./features/officers/PetugasView').then((m) => ({ default: m.PetugasView }))
-);
-const LainnyaView = lazy(() =>
-  import('./features/settings/LainnyaView').then((m) => ({ default: m.LainnyaView }))
-);
-
-const DEFAULT_READING_PREFS: ReadingPreferences = {
-  showArabic: true,
-  showLatin: true,
-  showTranslation: true,
-  arabicScale: 1,
-  latinScale: 1,
-  translationScale: 1,
-  audioSpeed: 1,
-  qariId: 'ar.alafasy',
-  scrollSpeed: 1,
-  autoFollow: true,
-  autoScrollEnabled: false,
-};
 
 export default function App() {
   const {
@@ -136,799 +116,908 @@ export default function App() {
     resolvedDark,
   } = useNashiraTheme();
 
+  const [language, setLanguage] = useState<AppLanguageCode>(loadStoredLanguage);
+  const t = useAppStrings(language);
+  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean>(loadOnboardingCompleted);
+  const [introModalOpen, setIntroModalOpen] = useState<boolean>(() => !loadOnboardingCompleted());
+
+  const [activeNav, setActiveNav] = useState<PrimaryNavId>(readInitialNavFromHash);
+  const [canReturnToBeranda, setCanReturnToBeranda] = useState(false);
+  const [exitPromptVisible, setExitPromptVisible] = useState(false);
+
+  // Feature states (all reconciled under the 5 approved destinations)
+  const [readingSubView, setReadingSubView] = useState<ReadingSubView>({ type: 'role-select' });
+  const [readingIndices, setReadingIndices] = useState<Record<ContentCategory, number>>(loadReadingIndices);
+  const [readingPrefs, setReadingPrefs] = useState(loadReadingPreferences);
+  const [readingFullscreen, setReadingFullscreen] = useState(false);
+  const [continuousReaderActive, setContinuousReaderActive] = useState(false);
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(loadBookmarks);
+  const [shalawatList, setShalawatList] = useState<ShalawatItem[]>(loadMergedShalawatList);
+
+  const [ibadahTab, setIbadahTab] = useState<IbadahSubTab>('jadwal');
+
+  const [workspaceStore, setWorkspaceStore] = useState<CommunityWorkspaceStore>(loadWorkspaceStore);
+  const [komunitasSection, setKomunitasSection] = useState<KomunitasSection>('jadwal');
+  const [jadwalSubView, setJadwalSubView] = useState<JadwalSubView>({ type: 'calendar' });
+  const [petugasSubView, setPetugasSubView] = useState<PetugasSubView>({ type: 'roster' });
+  const [officers, setOfficers] = useState<Officer[]>(loadCommunityOfficers);
+  const [schedules, setSchedules] = useState<TahlilSchedule[]>(loadCommunitySchedules);
+  const [queues, setQueues] = useState<Record<OfficerRoleKey, RoleRotationQueue>>(loadCommunityQueues);
+  const [history, setHistory] = useState<ActivityHistoryRecord[]>(loadCommunityHistory);
+
+  const [akunSubView, setAkunSubView] = useState<LainnyaSubView>('menu');
+
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifReadIds, setNotifReadIds] = useState<string[]>(() =>
+    loadStringArrayStorage(NOTIF_READ_IDS_KEY)
+  );
+  const [notifClearedIds, setNotifClearedIds] = useState<string[]>(() =>
+    loadStringArrayStorage(NOTIF_CLEARED_IDS_KEY)
+  );
+
+  // Hydrate missing localStorage keys from IndexedDB asynchronously on mount
+  useEffect(() => {
+    let active = true;
+    void hydrateAppStorageFromIndexedDb().then((restoredKeys) => {
+      if (!active || restoredKeys.length === 0) return;
+      const done = loadOnboardingCompleted();
+      setOnboardingCompleted(done);
+      setIntroModalOpen(!done);
+      setLanguage(loadStoredLanguage());
+      setReadingPrefs(loadReadingPreferences());
+      setReadingIndices(loadReadingIndices());
+      setBookmarks(loadBookmarks());
+      setShalawatList(loadMergedShalawatList());
+      setWorkspaceStore(loadWorkspaceStore());
+      setOfficers(loadCommunityOfficers());
+      setSchedules(loadCommunitySchedules());
+      setQueues(loadCommunityQueues());
+      setHistory(loadCommunityHistory());
+      setNotifReadIds(loadStringArrayStorage(NOTIF_READ_IDS_KEY));
+      setNotifClearedIds(loadStringArrayStorage(NOTIF_CLEARED_IDS_KEY));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleCompleteOnboarding = useCallback(() => {
+    setOnboardingCompleted(true);
+    setIntroModalOpen(false);
+    saveOnboardingCompleted(true);
+  }, []);
+
   const prayerTracker = usePrayerTracker();
   const apkUpdater = useApkUpdater();
 
-  const [activeTab, setActiveTab] = useState<NavTab>('beranda');
-  const [prayerReminderModalOpen, setPrayerReminderModalOpen] = useState(false);
-  const [notificationCenterOpen, setNotificationCenterOpen] = useState(false);
-  const [readNotificationIds, setReadNotificationIds] = useState<string[]>(() => {
-    try {
-      const raw =
-        typeof window !== 'undefined'
-          ? window.localStorage.getItem(READ_NOTIFS_STORAGE_KEY)
-          : null;
-      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-      return Array.isArray(parsed) ? (parsed as string[]) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [clearedNotificationIds, setClearedNotificationIds] = useState<string[]>(() => {
-    try {
-      const raw =
-        typeof window !== 'undefined'
-          ? window.localStorage.getItem(CLEARED_NOTIFS_STORAGE_KEY)
-          : null;
-      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-      return Array.isArray(parsed) ? (parsed as string[]) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [appLanguage, setAppLanguage] = useState<AppLanguageCode>(() => {
-    try {
-      const saved =
-        typeof window !== 'undefined'
-          ? window.localStorage.getItem('nashira_language')
-          : null;
-      if (saved) return saved as AppLanguageCode;
-    } catch {
-      // Ignore storage access restriction
-    }
-    return 'ID';
-  });
+  const lastBackTimestampRef = useRef(0);
+  const exitPromptTimerRef = useRef<number | null>(null);
+  const nestedBackHandlerRef = useRef<(() => boolean) | null>(null);
+  const registerNestedBackHandler = useCallback((fn: (() => boolean) | null) => {
+    nestedBackHandlerRef.current = fn;
+  }, []);
 
-  const t = useAppStrings(appLanguage);
-  const [homeLangMenuOpen, setHomeLangMenuOpen] = useState(false);
-
-  const handleChangeLanguage = (code: AppLanguageCode) => {
-    setAppLanguage(code);
-    setHomeLangMenuOpen(false);
-    try {
-      window.localStorage.setItem('nashira_language', code);
-    } catch {
-      // Ignore storage access restriction
-    }
+  const stateRef = useRef({
+    activeNav,
+    introModalOpen,
+    notifOpen,
+    apkPopupOpen: apkUpdater.popupOpen,
+    readingFullscreen,
+    readingSubView,
+    ibadahTab,
+    komunitasSection,
+    jadwalSubView,
+    petugasSubView,
+    akunSubView,
+  });
+  stateRef.current = {
+    activeNav,
+    introModalOpen,
+    notifOpen,
+    apkPopupOpen: apkUpdater.popupOpen,
+    readingFullscreen,
+    readingSubView,
+    ibadahTab,
+    komunitasSection,
+    jadwalSubView,
+    petugasSubView,
+    akunSubView,
   };
 
-  const [introState, setIntroState] = useState<{
-    stage: IntroStage | null;
-    autoAdvance: boolean;
-  }>(() => {
-    try {
-      if (
-        typeof window !== 'undefined' &&
-        window.localStorage.getItem(ONBOARDING_COMPLETED_KEY) === '1'
-      ) {
-        return { stage: null, autoAdvance: false };
-      }
-    } catch {
-      // Ignore storage access restriction
-    }
-    return { stage: 0, autoAdvance: true };
-  });
+  // Persist user preferences & community collections
+  const handleChangeLanguage = useCallback((code: AppLanguageCode) => {
+    setLanguage(code);
+    saveStoredLanguage(code);
+  }, []);
 
-  const closeIntroOverlay = () => {
-    try {
-      window.localStorage.setItem(ONBOARDING_COMPLETED_KEY, '1');
-    } catch {
-      // Ignore storage access restriction
-    }
-    setIntroState({ stage: null, autoAdvance: false });
-    if (prayerTracker.notificationPermission === 'default') {
-      void prayerTracker.requestNotificationPermission();
-    }
-  };
-
-  // Nested sub-views across all 5 primary navigation hubs
-  const [readingSubView, setReadingSubView] = useState<ReadingSubView>({ type: 'role-select' });
-  const [jadwalSubView, setJadwalSubView] = useState<JadwalSubView>({ type: 'calendar' });
-  const [petugasSubView, setPetugasSubView] = useState<PetugasSubView>({ type: 'roster' });
-  const [lainnyaSubView, setLainnyaSubView] = useState<LainnyaSubView>('menu');
-
-  // Application state (hydrated and persisted in localStorage)
-  const [officers, setOfficers] = useState<Officer[]>(() =>
-    loadJsonStorage(OFFICERS_STORAGE_KEY, PREVIEW_OFFICERS)
-  );
-  const [schedules, setSchedules] = useState<TahlilSchedule[]>(() =>
-    loadJsonStorage(SCHEDULES_STORAGE_KEY, PREVIEW_SCHEDULES)
-  );
-  const [history, setHistory] = useState<ActivityHistoryRecord[]>(() =>
-    loadJsonStorage(HISTORY_STORAGE_KEY, PREVIEW_ACTIVITY_HISTORY)
-  );
-  const [queues, setQueues] = useState<Record<OfficerRoleKey, RoleRotationQueue>>(() =>
-    loadJsonStorage(QUEUES_STORAGE_KEY, PREVIEW_ROTATION_QUEUES)
-  );
-  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(() =>
-    loadJsonStorage(BOOKMARKS_STORAGE_KEY, PREVIEW_INITIAL_BOOKMARKS)
-  );
-  const [readingPrefs, setReadingPrefs] = useState<ReadingPreferences>(() => {
-    try {
-      const raw =
-        typeof window !== 'undefined'
-          ? window.localStorage.getItem(READING_PREFS_STORAGE_KEY)
-          : null;
-      if (raw) {
-        return { ...DEFAULT_READING_PREFS, ...(JSON.parse(raw) as Partial<ReadingPreferences>) };
-      }
-    } catch {
-      // Ignore storage read error
-    }
-    return DEFAULT_READING_PREFS;
-  });
-
-  const handleUpdateReadingPrefs = (next: ReadingPreferences) => {
+  const handleUpdateReadingPrefs = useCallback((next: typeof readingPrefs) => {
     setReadingPrefs(next);
-    saveJsonStorage(READING_PREFS_STORAGE_KEY, next);
-  };
-  const [readingIndices, setReadingIndices] = useState<Record<ContentCategory, number>>(() =>
-    loadJsonStorage(READING_INDICES_STORAGE_KEY, {
-      mc: 0,
-      yasin: 0,
-      tahlil: 0,
-      doa: 0,
-    })
+    saveReadingPreferences(next);
+  }, []);
+
+  const handleSelectReadingIndex = useCallback(
+    (category: ContentCategory, nextIndex: number, record?: ContentRecord) => {
+      setReadingIndices((prev) => {
+        const next = { ...prev, [category]: nextIndex };
+        saveReadingIndices(next);
+        return next;
+      });
+      persistReadingProgressUpdate(category, nextIndex, record);
+    },
+    []
   );
-  const [lastReading, setLastReading] = useState<ReadingPosition>(() =>
-    loadJsonStorage(LAST_READING_STORAGE_KEY, {
-      category: 'yasin',
-      contentId: 'yasin_001',
-      sequence: 1,
-      updatedAt: '2026-12-01T18:05:00.000Z',
-    })
-  );
-  const [readerFullscreen, setReaderFullscreen] = useState(false);
 
-  useEffect(() => {
-    saveJsonStorage(OFFICERS_STORAGE_KEY, officers);
-  }, [officers]);
-  useEffect(() => {
-    saveJsonStorage(SCHEDULES_STORAGE_KEY, schedules);
-  }, [schedules]);
-  useEffect(() => {
-    saveJsonStorage(HISTORY_STORAGE_KEY, history);
-  }, [history]);
-  useEffect(() => {
-    saveJsonStorage(QUEUES_STORAGE_KEY, queues);
-  }, [queues]);
-  useEffect(() => {
-    saveJsonStorage(BOOKMARKS_STORAGE_KEY, bookmarks);
-  }, [bookmarks]);
-  useEffect(() => {
-    saveJsonStorage(READING_INDICES_STORAGE_KEY, readingIndices);
-  }, [readingIndices]);
-  useEffect(() => {
-    saveJsonStorage(LAST_READING_STORAGE_KEY, lastReading);
-  }, [lastReading]);
-
-  // Prompt notification permission once for existing users on Android 13+ / Web after onboarding
-  useEffect(() => {
-    if (introState.stage !== null) return;
-    if (prayerTracker.notificationPermission !== 'default') return;
-    try {
-      if (window.localStorage.getItem(NOTIF_PROMPTED_KEY) === '1') return;
-      window.localStorage.setItem(NOTIF_PROMPTED_KEY, '1');
-    } catch {
-      // Ignore storage restriction
-    }
-    const timer = window.setTimeout(() => {
-      void prayerTracker.requestNotificationPermission();
-    }, 900);
-    return () => window.clearTimeout(timer);
-  }, [introState.stage, prayerTracker]);
-
-  // Shalawat State (14+ Built-in + Persisted Custom Items)
-  const [customShalawat, setCustomShalawat] = useState<ShalawatItem[]>(() => loadCustomShalawat());
-  const allShalawatList = [...BUILTIN_SHALAWAT_LIST, ...customShalawat];
-
-  const handleAddShalawat = (created: ShalawatItem[]) => {
-    if (created.length === 0) return;
-    setCustomShalawat((prev) => {
-      const next = [...prev, ...created];
-      saveCustomShalawat(next);
-      return next;
-    });
-  };
-
-  const handleDeleteCustomShalawat = (id: string) => {
-    setCustomShalawat((prev) => {
-      const next = prev.filter((item) => item.id !== id);
-      saveCustomShalawat(next);
-      return next;
-    });
-  };
-
-  const readingViewKey =
-    readingSubView.type === 'reader'
-      ? `reader-${readingSubView.category}`
-      : readingSubView.type === 'shalawat'
-        ? `shalawat-${readingSubView.selectedId ?? 'list'}`
-        : readingSubView.type;
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }
-  }, [activeTab, lainnyaSubView, readingViewKey, jadwalSubView.type, petugasSubView.type]);
-
-  const handleSelectTab = (tab: NavTab) => {
-    setReaderFullscreen(false);
-    setActiveTab(tab);
-    if (tab === 'bacaan') setReadingSubView({ type: 'role-select' });
-    if (tab === 'jadwal') setJadwalSubView({ type: 'calendar' });
-    if (tab === 'petugas') setPetugasSubView({ type: 'roster' });
-    if (tab === 'lainnya') setLainnyaSubView('menu');
-  };
-
-  const openRoleGuide = (category: ContentCategory) => {
-    setActiveTab('bacaan');
-    setReadingSubView({ type: 'reader', category });
-    const idx = readingIndices[category] ?? 0;
-    const seq = idx + 1;
-    setLastReading({
-      category,
-      contentId: `${category}_${String(seq).padStart(3, '0')}`,
-      sequence: seq,
-      updatedAt: new Date().toISOString(),
-    });
-  };
-
-  const openShalawatHub = () => {
-    setActiveTab('bacaan');
-    setReadingSubView({ type: 'shalawat', selectedId: null });
-  };
-
-  const handleSelectReadingIndex = (
-    category: ContentCategory,
-    nextIdx: number,
-    record?: ContentRecord
-  ) => {
-    setReadingIndices((prev) => ({ ...prev, [category]: nextIdx }));
-    const seq = record?.sequence ?? nextIdx + 1;
-    setLastReading({
-      category,
-      contentId: record?.id ?? `${category}_${String(seq).padStart(3, '0')}`,
-      sequence: seq,
-      updatedAt: new Date().toISOString(),
-    });
-  };
-
-  const handleToggleGenericBookmark = (payload: {
-    id: string;
-    category: ContentCategory;
-    title: string;
-  }) => {
+  const handleToggleBookmark = useCallback((record: ContentRecord) => {
     setBookmarks((prev) => {
-      const exists = prev.some((b) => b.contentId === payload.id);
-      if (exists) {
-        return prev.filter((b) => b.contentId !== payload.id);
-      }
-      return [
-        {
-          id: `bmk_${Date.now()}`,
-          category: payload.category,
-          contentId: payload.id,
-          title: payload.title,
-          savedAt: new Date().toISOString(),
-        },
-        ...prev,
-      ];
-    });
-  };
-
-  const readerTopLabels: Record<ContentCategory, string> = {
-    mc: t.beranda.cardMcTitle,
-    yasin: t.beranda.cardYasinTitle,
-    tahlil: t.beranda.cardTahlilTitle,
-    doa: t.beranda.cardDoaTitle,
-  };
-
-  const handleToggleBookmark = (record: ContentRecord) => {
-    handleToggleGenericBookmark({
-      id: record.id,
-      category: record.category,
-      title: `${readerTopLabels[record.category]} · ${record.title}`,
-    });
-  };
-
-  const handleSaveSchedule = (data: {
-    id?: string;
-    title: string;
-    dateISO: string;
-    timeLocal: string;
-    location: string;
-    notes: string;
-  }) => {
-    if (data.id) {
-      setSchedules((prev) =>
-        prev.map((s) => (s.id === data.id ? { ...s, ...data } : s))
-      );
-      return;
-    }
-    const created: TahlilSchedule = {
-      id: `sch_${Date.now()}`,
-      title: data.title,
-      dateISO: data.dateISO,
-      timeLocal: data.timeLocal,
-      location: data.location,
-      notes: data.notes,
-      status: 'scheduled',
-      assignments: { mc: null, yasin: null, tahlil: null, doa: null },
-    };
-    setSchedules((prev) => [...prev, created]);
-    void dispatchPrayerNotification({
-      title: `Jadwal Baru: ${created.title}`,
-      body: `${created.dateISO} pukul ${created.timeLocal.replace(':', '.')} WIB di ${created.location}.`,
-      tag: `tahlil-schedule-${created.id}`,
-      prayerKey: 'event',
-      sound: true,
-      vibrate: false,
-      emitInAppBanner: true,
-    });
-  };
-
-  const handleUpdateScheduleStatus = (
-    scheduleId: string,
-    status: 'completed' | 'cancelled'
-  ) => {
-    const target = schedules.find((s) => s.id === scheduleId);
-    if (!target) return;
-    setSchedules((prev) =>
-      prev.map((s) => (s.id === scheduleId ? { ...s, status } : s))
-    );
-    setHistory((prev) => [
-      {
-        id: `hist_${Date.now()}`,
-        scheduleId: target.id,
-        title: target.title,
-        dateISO: target.dateISO,
-        timeLocal: target.timeLocal,
-        location: target.location,
-        status,
-        completedAt: status === 'completed' ? new Date().toISOString() : null,
-        actualRunNotes:
-          status === 'completed'
-            ? 'Ditandai selesai.'
-            : 'Dibatalkan; antrean rotasi tidak dimajukan.',
-        assignmentsSnapshot: { ...target.assignments },
-      },
-      ...prev,
-    ]);
-  };
-
-  const handleSaveOfficer = (data: {
-    id?: string;
-    displayName: string;
-    eligibleRoles: OfficerRoleKey[];
-    isActive: boolean;
-    notes: string;
-  }) => {
-    if (data.id) {
-      setOfficers((prev) =>
-        prev.map((o) =>
-          o.id === data.id
-            ? {
-                ...o,
-                displayName: data.displayName,
-                eligibleRoles: data.eligibleRoles,
-                isActive: data.isActive,
-                notes: data.notes,
-              }
-            : o
-        )
-      );
-      return;
-    }
-    const newId = `off_${Date.now()}`;
-    const created: Officer = {
-      id: newId,
-      displayName: data.displayName,
-      eligibleRoles: data.eligibleRoles,
-      isActive: data.isActive,
-      notes: data.notes,
-      createdAt: new Date().toISOString(),
-    };
-    setOfficers((prev) => [...prev, created]);
-    setQueues((prev) => {
-      const next = { ...prev };
-      for (const role of data.eligibleRoles) {
-        next[role] = {
-          ...next[role],
-          orderedOfficerIds: [...next[role].orderedOfficerIds, newId],
-        };
-      }
+      const exists = prev.some((b) => b.contentId === record.id);
+      const next = exists
+        ? prev.filter((b) => b.contentId !== record.id)
+        : [
+            {
+              id: `bmk_${record.id}_${Date.now()}`,
+              category: record.category,
+              contentId: record.id,
+              title: record.title,
+              savedAt: new Date().toISOString(),
+            },
+            ...prev,
+          ];
+      saveBookmarks(next);
       return next;
     });
-  };
+  }, []);
 
-  const handleAssignOfficer = (
-    scheduleId: string,
-    role: OfficerRoleKey,
-    officerId: string,
-    overrideReason: string | null
-  ) => {
-    const officer = officers.find((o) => o.id === officerId);
-    if (!officer) return;
-    setSchedules((prev) =>
-      prev.map((s) =>
+  const handleToggleGenericBookmark = useCallback(
+    (payload: { id: string; category: ContentCategory; title: string }) => {
+      setBookmarks((prev) => {
+        const exists = prev.some((b) => b.contentId === payload.id);
+        const next = exists
+          ? prev.filter((b) => b.contentId !== payload.id)
+          : [
+              {
+                id: `bmk_${payload.id}_${Date.now()}`,
+                category: payload.category,
+                contentId: payload.id,
+                title: payload.title,
+                savedAt: new Date().toISOString(),
+              },
+              ...prev,
+            ];
+        saveBookmarks(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleAddShalawat = useCallback((created: ShalawatItem[]) => {
+    setShalawatList((prev) => {
+      const next = [...prev, ...created];
+      persistCustomShalawatItems(next.filter((item) => item.isCustom));
+      return next;
+    });
+  }, []);
+
+  const handleDeleteCustomShalawat = useCallback((id: string) => {
+    setShalawatList((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      persistCustomShalawatItems(next.filter((item) => item.isCustom));
+      return next;
+    });
+  }, []);
+
+  // Community Workspace & Legacy Jadwal/Petugas handlers
+  const syncActiveWorkspaceSummary = useCallback(
+    (store: CommunityWorkspaceStore, nextOfficers: Officer[], nextSchedules: TahlilSchedule[]) => {
+      const activeWs =
+        store.workspaces.find((w) => w.id === store.activeWorkspaceId) ?? store.workspaces[0] ?? null;
+      syncCommunitySummaryStorage(activeWs, nextOfficers, nextSchedules);
+    },
+    []
+  );
+
+  const ensureWorkspaceReady = useCallback(
+    (current: CommunityWorkspaceStore): CommunityWorkspaceStore => {
+      if (current.workspaces.length > 0 && current.activeWorkspaceId) return current;
+      const defaultWs = {
+        id: `ws_${Date.now()}`,
+        name: 'Majelis Tahlil Warga',
+        description: 'Ruang aktif untuk jadwal dan giliran petugas.',
+        createdAt: new Date().toISOString(),
+      };
+      const next: CommunityWorkspaceStore = {
+        activeWorkspaceId: defaultWs.id,
+        workspaces: [defaultWs],
+      };
+      setWorkspaceStore(next);
+      saveWorkspaceStore(next);
+      return next;
+    },
+    []
+  );
+
+  const handleSelectWorkspace = useCallback(
+    (workspaceId: string) => {
+      const next: CommunityWorkspaceStore = {
+        ...workspaceStore,
+        activeWorkspaceId: workspaceId,
+      };
+      setWorkspaceStore(next);
+      saveWorkspaceStore(next);
+      syncActiveWorkspaceSummary(next, officers, schedules);
+    },
+    [officers, schedules, syncActiveWorkspaceSummary, workspaceStore]
+  );
+
+  const handleCreateWorkspace = useCallback(
+    (name: string, description: string) => {
+      const created = {
+        id: `ws_${Date.now()}`,
+        name,
+        description,
+        createdAt: new Date().toISOString(),
+      };
+      const next: CommunityWorkspaceStore = {
+        activeWorkspaceId: created.id,
+        workspaces: [created, ...workspaceStore.workspaces],
+      };
+      setWorkspaceStore(next);
+      saveWorkspaceStore(next);
+      syncActiveWorkspaceSummary(next, officers, schedules);
+    },
+    [officers, schedules, syncActiveWorkspaceSummary, workspaceStore.workspaces]
+  );
+
+  const handleLoadSampleWorkspace = useCallback(() => {
+    const sample = buildSampleCommunityData();
+    const nextStore: CommunityWorkspaceStore = {
+      activeWorkspaceId: sample.workspace.id,
+      workspaces: [
+        sample.workspace,
+        ...workspaceStore.workspaces.filter((w) => w.id !== sample.workspace.id),
+      ],
+    };
+    setWorkspaceStore(nextStore);
+    saveWorkspaceStore(nextStore);
+    setOfficers(sample.officers);
+    saveCommunityOfficers(sample.officers);
+    setSchedules(sample.schedules);
+    saveCommunitySchedules(sample.schedules);
+    setQueues(sample.queues);
+    saveCommunityQueues(sample.queues);
+    setHistory(sample.history);
+    saveCommunityHistory(sample.history);
+    syncCommunitySummaryStorage(sample.workspace, sample.officers, sample.schedules);
+  }, [workspaceStore.workspaces]);
+
+  const handleSaveSchedule = useCallback(
+    (data: {
+      id?: string;
+      title: string;
+      dateISO: string;
+      timeLocal: string;
+      location: string;
+      notes: string;
+      tahlilVersionLabel?: string;
+    }) => {
+      const activeStore = ensureWorkspaceReady(workspaceStore);
+      const nextSchedules = data.id
+        ? schedules.map((s) => (s.id === data.id ? { ...s, ...data } : s))
+        : [
+            {
+              id: `sch_${Date.now()}`,
+              title: data.title,
+              dateISO: data.dateISO,
+              timeLocal: data.timeLocal,
+              location: data.location,
+              notes: data.notes,
+              tahlilVersionLabel: data.tahlilVersionLabel,
+              status: 'scheduled' as const,
+              assignments: buildAutoAssignmentsFromQueues(officers, queues),
+            },
+            ...schedules,
+          ];
+      setSchedules(nextSchedules);
+      saveCommunitySchedules(nextSchedules);
+      syncActiveWorkspaceSummary(activeStore, officers, nextSchedules);
+      appendActivityLogEntry({
+        id: `act_sch_${Date.now()}`,
+        kind: 'schedule',
+        title: data.title,
+        detail: data.location,
+        progressLabel: data.id ? 'Jadwal diperbarui' : 'Jadwal baru dibuat',
+        timestamp: new Date().toISOString(),
+      });
+    },
+    [ensureWorkspaceReady, officers, queues, schedules, syncActiveWorkspaceSummary, workspaceStore]
+  );
+
+  const handleUpdateScheduleStatus = useCallback(
+    (scheduleId: string, status: 'completed' | 'cancelled') => {
+      const target = schedules.find((s) => s.id === scheduleId);
+      if (!target || target.status !== 'scheduled') return;
+
+      const nextSchedules = schedules.map((s) =>
+        s.id === scheduleId ? { ...s, status } : s
+      );
+      setSchedules(nextSchedules);
+      saveCommunitySchedules(nextSchedules);
+
+      // Advance rotation queues strictly for completed events; cancelled events never advance queues
+      const nextQueues = advanceQueuesForScheduleStatus(officers, queues, target, status);
+      if (nextQueues !== queues) {
+        setQueues(nextQueues);
+        saveCommunityQueues(nextQueues);
+      }
+
+      syncActiveWorkspaceSummary(workspaceStore, officers, nextSchedules);
+
+      const record = createScheduleHistoryRecord(target, status);
+      const nextHistory = [record, ...history];
+      setHistory(nextHistory);
+      saveCommunityHistory(nextHistory);
+    },
+    [history, officers, queues, schedules, syncActiveWorkspaceSummary, workspaceStore]
+  );
+
+  const handleDeleteSchedule = useCallback(
+    (scheduleId: string) => {
+      const nextSchedules = schedules.filter((s) => s.id !== scheduleId);
+      setSchedules(nextSchedules);
+      saveCommunitySchedules(nextSchedules);
+      syncActiveWorkspaceSummary(workspaceStore, officers, nextSchedules);
+    },
+    [officers, schedules, syncActiveWorkspaceSummary, workspaceStore]
+  );
+
+  const handleOpenManualAssign = useCallback((scheduleId: string) => {
+    setKomunitasSection('petugas');
+    setPetugasSubView({ type: 'assign', scheduleId });
+  }, []);
+
+  const handleSaveOfficer = useCallback(
+    (data: {
+      id?: string;
+      displayName: string;
+      eligibleRoles: OfficerRoleKey[];
+      isActive: boolean;
+      notes: string;
+    }): { ok: boolean; error?: string } => {
+      const validation = validateOfficerDraft(officers, data);
+      if (!validation.ok) {
+        return { ok: false, error: validation.error };
+      }
+
+      const activeStore = ensureWorkspaceReady(workspaceStore);
+      const createdId = data.id ?? `off_${Date.now()}`;
+      const nextOfficers = data.id
+        ? officers.map((o) =>
+            o.id === data.id
+              ? {
+                  ...o,
+                  displayName: validation.cleanedName,
+                  eligibleRoles: data.eligibleRoles,
+                  isActive: data.isActive,
+                  notes: data.notes,
+                }
+              : o
+          )
+        : [
+            {
+              id: createdId,
+              displayName: validation.cleanedName,
+              eligibleRoles: data.eligibleRoles,
+              isActive: data.isActive,
+              notes: data.notes,
+              createdAt: new Date().toISOString(),
+            },
+            ...officers,
+          ];
+      setOfficers(nextOfficers);
+      saveCommunityOfficers(nextOfficers);
+
+      const nextQueues = syncQueuesWithOfficers(nextOfficers, queues);
+      setQueues(nextQueues);
+      saveCommunityQueues(nextQueues);
+      syncActiveWorkspaceSummary(activeStore, nextOfficers, schedules);
+      return { ok: true };
+    },
+    [ensureWorkspaceReady, officers, queues, schedules, syncActiveWorkspaceSummary, workspaceStore]
+  );
+
+  const handleDeleteOfficer = useCallback(
+    (officerId: string) => {
+      const res = removeOfficerSafely(officers, queues, schedules, officerId);
+      setOfficers(res.officers);
+      saveCommunityOfficers(res.officers);
+      setQueues(res.queues);
+      saveCommunityQueues(res.queues);
+      setSchedules(res.schedules);
+      saveCommunitySchedules(res.schedules);
+      syncActiveWorkspaceSummary(workspaceStore, res.officers, res.schedules);
+    },
+    [officers, queues, schedules, syncActiveWorkspaceSummary, workspaceStore]
+  );
+
+  const handleToggleOfficerActive = useCallback(
+    (officerId: string) => {
+      const nextOfficers = officers.map((o) =>
+        o.id === officerId ? { ...o, isActive: !o.isActive } : o
+      );
+      setOfficers(nextOfficers);
+      saveCommunityOfficers(nextOfficers);
+      syncActiveWorkspaceSummary(workspaceStore, nextOfficers, schedules);
+    },
+    [officers, schedules, syncActiveWorkspaceSummary, workspaceStore]
+  );
+
+  const handleReorderQueue = useCallback(
+    (role: OfficerRoleKey, orderedIds: string[]) => {
+      const nextQueues: Record<OfficerRoleKey, RoleRotationQueue> = {
+        ...queues,
+        [role]: { ...queues[role], orderedOfficerIds: orderedIds },
+      };
+      setQueues(nextQueues);
+      saveCommunityQueues(nextQueues);
+    },
+    [queues]
+  );
+
+  const handleToggleSkipOfficer = useCallback(
+    (role: OfficerRoleKey, officerId: string) => {
+      const nextQueues: Record<OfficerRoleKey, RoleRotationQueue> = {
+        ...queues,
+        [role]: toggleSkipOfficerInQueue(queues[role], officerId),
+      };
+      setQueues(nextQueues);
+      saveCommunityQueues(nextQueues);
+    },
+    [queues]
+  );
+
+  const handleAdvanceRotationPreview = useCallback(
+    (role: OfficerRoleKey) => {
+      const len = queues[role].orderedOfficerIds.length;
+      if (len === 0) return;
+      const nextQueues: Record<OfficerRoleKey, RoleRotationQueue> = {
+        ...queues,
+        [role]: {
+          ...queues[role],
+          nextIndex: (queues[role].nextIndex + 1) % len,
+        },
+      };
+      setQueues(nextQueues);
+      saveCommunityQueues(nextQueues);
+    },
+    [queues]
+  );
+
+  const handleAssignOfficer = useCallback(
+    (
+      scheduleId: string,
+      role: OfficerRoleKey,
+      officerId: string,
+      overrideReason: string | null
+    ): { ok: boolean; error?: string } => {
+      const validation = validateManualAssignment(officers, role, officerId, overrideReason);
+      if (!validation.ok) {
+        return { ok: false, error: validation.error };
+      }
+
+      const nextSchedules = schedules.map((s) =>
         s.id === scheduleId
           ? {
               ...s,
               assignments: {
                 ...s.assignments,
                 [role]: {
-                  officerId: officer.id,
-                  officerNameSnapshot: officer.displayName,
-                  mode: 'manual',
-                  overrideReason,
+                  officerId: validation.officer.id,
+                  officerNameSnapshot: validation.officer.displayName,
+                  mode: validation.mode,
+                  overrideReason: validation.reason,
                 },
               },
             }
           : s
-      )
-    );
-  };
+      );
+      setSchedules(nextSchedules);
+      saveCommunitySchedules(nextSchedules);
+      syncActiveWorkspaceSummary(workspaceStore, officers, nextSchedules);
+      return { ok: true };
+    },
+    [officers, schedules, syncActiveWorkspaceSummary, workspaceStore]
+  );
 
-  // Real JSON Backup Export / Import (supports bookmarks, schedules, officers, queues, prefs & custom shalawat)
-  const handleExportBackupJson = () => {
-    const payload = {
-      schemaVersion: 1,
-      appId: NASHIRA_APP_ID,
-      exportedAt: new Date().toISOString(),
-      onboardingCompleted: true,
+  // Backup Export & Import (BackupArchive v1 with explicit Merge / Replace policy)
+  const handleExportBackupJson = useCallback(() => {
+    const payload = buildBackupArchivePayload({
+      onboardingCompleted,
       officers,
       schedules,
-      rotationQueues: queues,
-      activityHistory: history,
-      lastReadingPosition: lastReading,
+      queues,
+      history,
       bookmarks,
-      customShalawat,
-      preferences: {
-        palette,
-        themeMode: mode,
-        dynamicColor,
-        language: appLanguage,
-        reading: readingPrefs,
-      },
-    };
+      palette,
+      mode,
+      dynamicColor,
+      readingPrefs,
+    });
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `nashira-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
     a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, [
+    bookmarks,
+    dynamicColor,
+    history,
+    mode,
+    officers,
+    onboardingCompleted,
+    palette,
+    queues,
+    readingPrefs,
+    schedules,
+  ]);
 
-  const handleImportBackupJson = (rawJson: string): { ok: boolean; message: string } => {
-    try {
-      const parsed = JSON.parse(rawJson) as Record<string, unknown>;
-      if (!parsed || parsed.appId !== NASHIRA_APP_ID) {
-        return { ok: false, message: 'Berkas bukan cadangan NASHIRA yang valid.' };
+  const handleImportBackupJson = useCallback(
+    (rawJson: string, policy: BackupImportPolicy = 'merge'): { ok: boolean; message: string } => {
+      const validated = parseAndValidateBackupArchive(rawJson);
+      if (!validated.ok) {
+        return { ok: false, message: validated.error };
       }
-      if (Array.isArray(parsed.officers)) setOfficers(parsed.officers as Officer[]);
-      if (Array.isArray(parsed.schedules)) setSchedules(parsed.schedules as TahlilSchedule[]);
-      if (parsed.rotationQueues && typeof parsed.rotationQueues === 'object') {
-        setQueues(parsed.rotationQueues as Record<OfficerRoleKey, RoleRotationQueue>);
-      }
-      if (Array.isArray(parsed.activityHistory))
-        setHistory(parsed.activityHistory as ActivityHistoryRecord[]);
-      if (parsed.lastReadingPosition && typeof parsed.lastReadingPosition === 'object') {
-        const pos = parsed.lastReadingPosition as ReadingPosition;
-        if (pos.category && typeof pos.sequence === 'number') {
-          setLastReading(pos);
-          setReadingIndices((prev) => ({
-            ...prev,
-            [pos.category]: Math.max(0, pos.sequence - 1),
-          }));
+
+      const archive = validated.preview.archive;
+      const merged = mergeOrReplaceBackupArchive(
+        {
+          onboardingCompleted,
+          officers,
+          schedules,
+          queues,
+          history,
+          bookmarks,
+          lastReadingPosition: loadLastReadingPosition(),
+          readingProgress: loadReadingProgressMap(),
+        },
+        archive,
+        policy
+      );
+
+      setOnboardingCompleted(merged.onboardingCompleted);
+      saveOnboardingCompleted(merged.onboardingCompleted);
+      setOfficers(merged.officers);
+      saveCommunityOfficers(merged.officers);
+      setSchedules(merged.schedules);
+      saveCommunitySchedules(merged.schedules);
+      setQueues(merged.queues);
+      saveCommunityQueues(merged.queues);
+      setHistory(merged.history);
+      saveCommunityHistory(merged.history);
+      setBookmarks(merged.bookmarks);
+      saveBookmarks(merged.bookmarks);
+      saveLastReadingPosition(merged.lastReadingPosition);
+      saveReadingProgressMap(merged.readingProgress);
+
+      if (archive.preferences) {
+        if (archive.preferences.palette) setPalette(archive.preferences.palette);
+        if (archive.preferences.themeMode) setMode(archive.preferences.themeMode);
+        if (typeof archive.preferences.dynamicColor === 'boolean') {
+          setDynamicColor(archive.preferences.dynamicColor);
+        }
+        if (archive.preferences.reading) {
+          setReadingPrefs(archive.preferences.reading);
+          saveReadingPreferences(archive.preferences.reading);
         }
       }
-      if (Array.isArray(parsed.bookmarks)) setBookmarks(parsed.bookmarks as BookmarkItem[]);
-      if (Array.isArray(parsed.customShalawat)) {
-        const nextCustom = parsed.customShalawat as ShalawatItem[];
-        setCustomShalawat(nextCustom);
-        saveCustomShalawat(nextCustom);
-      }
-      if (parsed.preferences && typeof parsed.preferences === 'object') {
-        const prefs = parsed.preferences as Record<string, unknown>;
-        if (typeof prefs.palette === 'string') setPalette(prefs.palette as typeof palette);
-        if (typeof prefs.themeMode === 'string') setMode(prefs.themeMode as typeof mode);
-        if (typeof prefs.dynamicColor === 'boolean') setDynamicColor(prefs.dynamicColor);
-        if (typeof prefs.language === 'string') handleChangeLanguage(prefs.language as AppLanguageCode);
-        if (prefs.reading && typeof prefs.reading === 'object') {
-          handleUpdateReadingPrefs({
-            ...DEFAULT_READING_PREFS,
-            ...(prefs.reading as Partial<ReadingPreferences>),
-          });
-        }
-      }
-      return { ok: true, message: 'Data cadangan, antrean, & preferensi berhasil dipulihkan.' };
-    } catch {
-      return { ok: false, message: 'Gagal membaca berkas JSON cadangan.' };
-    }
-  };
 
-  // Compute localized contextual TopAppBar title & back behavior
-  let topBarTitle = 'NASHIRA';
-  let canGoBack = false;
-  let onBack: (() => void) | undefined;
+      const activeStore =
+        merged.officers.length > 0 || merged.schedules.length > 0
+          ? ensureWorkspaceReady(workspaceStore)
+          : workspaceStore;
+      syncActiveWorkspaceSummary(activeStore, merged.officers, merged.schedules);
 
-  if (activeTab === 'beranda') {
-    topBarTitle = 'NASHIRA';
-  } else if (activeTab === 'jadwal') {
-    if (jadwalSubView.type === 'form') {
-      topBarTitle = jadwalSubView.editingId ? t.jadwal.editEventTitle : t.jadwal.addEventTitle;
-      canGoBack = true;
-      onBack = () => setJadwalSubView({ type: 'calendar' });
-    } else if (jadwalSubView.type === 'detail') {
-      topBarTitle = t.jadwal.detailTitle;
-      canGoBack = true;
-      onBack = () => setJadwalSubView({ type: 'calendar' });
-    } else if (jadwalSubView.type === 'history') {
-      topBarTitle = t.jadwal.historyTab;
-    } else {
-      topBarTitle = t.jadwal.pageTitle;
-    }
-  } else if (activeTab === 'bacaan') {
-    if (readingSubView.type === 'reader') {
-      topBarTitle = readerTopLabels[readingSubView.category];
-      canGoBack = true;
-      onBack = () => {
-        setReaderFullscreen(false);
-        setReadingSubView({ type: 'role-select' });
+      const modeLabel = policy === 'replace' ? 'Timpa Semua' : 'Gabung Data';
+      return {
+        ok: true,
+        message: `Pemulihan (${modeLabel}) berhasil: ${merged.officers.length} petugas, ${merged.schedules.length} jadwal, ${merged.history.length} riwayat, dan ${merged.bookmarks.length} markah.`,
       };
-    } else if (readingSubView.type === 'shalawat') {
-      topBarTitle = t.shalawat.pageTitle;
-      canGoBack = true;
-      onBack = () => {
-        setReaderFullscreen(false);
-        if (readingSubView.selectedId) {
+    },
+    [
+      bookmarks,
+      ensureWorkspaceReady,
+      history,
+      officers,
+      onboardingCompleted,
+      queues,
+      schedules,
+      setDynamicColor,
+      setMode,
+      setPalette,
+      syncActiveWorkspaceSummary,
+      workspaceStore,
+    ]
+  );
+
+  // Navigation helpers
+  const pushHistoryGuard = useCallback((navId: PrimaryNavId) => {
+    if (typeof window === 'undefined') return;
+    try {
+      const targetHash = `#${navId}`;
+      window.history.pushState({ nashiraGuard: true, navId }, '', targetHash);
+    } catch {
+      // Ignore history API restriction
+    }
+  }, []);
+
+  const navigateTo = useCallback(
+    (nextNav: PrimaryNavId, fromBeranda = false) => {
+      setActiveNav(nextNav);
+      setCanReturnToBeranda(nextNav !== 'beranda' && fromBeranda);
+      setReadingFullscreen(false);
+      if (typeof window !== 'undefined') {
+        const targetHash = `#${nextNav}`;
+        if (window.location.hash !== targetHash || !window.history.state?.nashiraGuard) {
+          pushHistoryGuard(nextNav);
+        }
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    },
+    [pushHistoryGuard]
+  );
+
+  const handleSelectNav = useCallback(
+    (nextNav: PrimaryNavId) => {
+      navigateTo(nextNav, false);
+    },
+    [navigateTo]
+  );
+
+  const handleDashboardRoute = useCallback(
+    (nextNav: PrimaryNavId, contextLabel?: string) => {
+      if (nextNav === 'bacaan') {
+        if (!contextLabel) {
+          setReadingSubView({ type: 'role-select' });
+        } else if (contextLabel === 'Quran') {
+          setReadingSubView({ type: 'quran' });
+        } else if (contextLabel.startsWith('Quran:')) {
+          const parts = contextLabel.slice('Quran:'.length).split(':');
+          const parsedSurah = Number(parts[0]);
+          const parsedAyah = parts[1] ? Number(parts[1]) : undefined;
+          setReadingSubView({
+            type: 'quran',
+            surahNumber:
+              Number.isFinite(parsedSurah) && parsedSurah >= 1 && parsedSurah <= 114
+                ? parsedSurah
+                : undefined,
+            ayahNumber:
+              parsedAyah && Number.isFinite(parsedAyah) && parsedAyah >= 1
+                ? parsedAyah
+                : undefined,
+          });
+        } else if (contextLabel === 'Cari Ayat') {
+          setReadingSubView({ type: 'cari-ayat' });
+        } else if (contextLabel === 'Maulid & Qasidah' || contextLabel === 'Maulid') {
+          setReadingSubView({ type: 'maulid', bookId: null });
+        } else if (contextLabel === 'Dzikir & Doa') {
+          setReadingSubView({ type: 'dzikir-doa', tab: 'doa-harian' });
+        } else if (contextLabel === 'Wirid') {
+          setReadingSubView({ type: 'dzikir-doa', tab: 'wirid' });
+        } else if (contextLabel === 'Tahlil' || contextLabel.includes('(Tahlil)')) {
+          setReadingSubView({ type: 'tahlil' });
+        } else if (contextLabel === 'Khutbah') {
+          setReadingSubView({ type: 'khutbah', khutbahId: null });
+        } else if (contextLabel === 'Asmaul Husna') {
+          setReadingSubView({ type: 'asmaul-husna' });
+        } else if (
+          contextLabel === 'Markah Tersimpan' ||
+          contextLabel.includes(t.beranda.cardMarkersTitle) ||
+          contextLabel.includes('Markah')
+        ) {
+          setReadingSubView({ type: 'bookmarks' });
+        } else if (contextLabel.startsWith('Lanjutkan Bacaan:')) {
+          const last = loadLastReadingPosition();
+          if (last?.category === 'tahlil') {
+            setReadingSubView({ type: 'tahlil' });
+          } else {
+            setReadingSubView({ type: 'reader', category: last?.category ?? 'yasin' });
+          }
+        } else if (contextLabel === 'MC' || contextLabel.includes('(MC)')) {
+          setReadingSubView({ type: 'reader', category: 'mc' });
+        } else if (
+          contextLabel === 'Yasin' ||
+          contextLabel === 'Surat Yasin' ||
+          contextLabel.includes('(Yasin)')
+        ) {
+          setReadingSubView({ type: 'reader', category: 'yasin' });
+        } else if (contextLabel === 'Doa' || contextLabel.includes('(Doa)')) {
+          setReadingSubView({ type: 'reader', category: 'doa' });
+        } else if (
+          contextLabel === 'Shalawat' ||
+          contextLabel.includes(t.beranda.cardShalawatTitle) ||
+          contextLabel.includes('Shalawat')
+        ) {
           setReadingSubView({ type: 'shalawat', selectedId: null });
         } else {
           setReadingSubView({ type: 'role-select' });
         }
-      };
-    } else if (readingSubView.type === 'preferences') {
-      topBarTitle = t.bacaan.prefsTitle;
-      canGoBack = true;
-      onBack = () => setReadingSubView({ type: 'role-select' });
-    } else if (readingSubView.type === 'bookmarks') {
-      topBarTitle = t.bacaan.bookmarksTitle;
-      canGoBack = true;
-      onBack = () => setReadingSubView({ type: 'role-select' });
-    } else {
-      topBarTitle = t.bacaan.hubTitle;
-    }
-  } else if (activeTab === 'petugas') {
-    if (petugasSubView.type === 'form') {
-      topBarTitle = t.petugas.pageTitle;
-      canGoBack = true;
-      onBack = () => setPetugasSubView({ type: 'roster' });
-    } else if (petugasSubView.type === 'rotation') {
-      topBarTitle = t.petugas.rotationTab;
-    } else if (petugasSubView.type === 'assign') {
-      topBarTitle = t.petugas.assignTab;
-    } else {
-      topBarTitle = t.petugas.pageTitle;
-    }
-  } else if (activeTab === 'lainnya') {
-    if (lainnyaSubView === 'prayer-notifications') {
-      topBarTitle = t.settings.rowPrayerTitle;
-      canGoBack = true;
-      onBack = () => setLainnyaSubView('menu');
-    } else if (lainnyaSubView === 'theme') {
-      topBarTitle = t.settings.themeScreenTitle;
-      canGoBack = true;
-      onBack = () => setLainnyaSubView('menu');
-    } else if (lainnyaSubView === 'language') {
-      topBarTitle = t.settings.languageScreenTitle;
-      canGoBack = true;
-      onBack = () => setLainnyaSubView('menu');
-    } else if (lainnyaSubView === 'apk-update') {
-      topBarTitle = t.apkUpdate.rowTitle;
-      canGoBack = true;
-      onBack = () => setLainnyaSubView('menu');
-    } else if (lainnyaSubView === 'backup') {
-      topBarTitle = t.settings.backupScreenTitle;
-      canGoBack = true;
-      onBack = () => setLainnyaSubView('menu');
-    } else if (lainnyaSubView === 'about') {
-      topBarTitle = t.settings.aboutTitle;
-      canGoBack = true;
-      onBack = () => setLainnyaSubView('menu');
-    } else {
-      topBarTitle = t.settings.title;
-    }
-  }
-
-  const nextScheduledEvent =
-    schedules
-      .filter((s) => s.status === 'scheduled')
-      .sort((a, b) => a.dateISO.localeCompare(b.dateISO))[0] ?? null;
-
-  const notificationFeed = useMemo(
-    () =>
-      buildNotificationFeed({
-        prayerSchedule: prayerTracker.schedule,
-        regionSelection: prayerTracker.regionSelection,
-        nextSchedule: nextScheduledEvent,
-        lastReading,
-        bookmarkCount: bookmarks.length,
-        apkCheck: apkUpdater.checkResult,
-        prayerNames: {
-          subuh: t.beranda.prayerSubuh,
-          dzuhur: t.beranda.prayerDzuhur,
-          ashar: t.beranda.prayerAshar,
-          maghrib: t.beranda.prayerMaghrib,
-          isya: t.beranda.prayerIsya,
-        },
-      }),
-    [
-      prayerTracker.schedule,
-      prayerTracker.regionSelection,
-      nextScheduledEvent,
-      lastReading,
-      bookmarks.length,
-      apkUpdater.checkResult,
-      t.beranda.prayerSubuh,
-      t.beranda.prayerDzuhur,
-      t.beranda.prayerAshar,
-      t.beranda.prayerMaghrib,
-      t.beranda.prayerIsya,
-    ]
+      } else if (nextNav === 'ibadah') {
+        if (contextLabel === 'Kiblat') {
+          setIbadahTab('kiblat');
+        } else if (contextLabel === 'Tasbih') {
+          setIbadahTab('tasbih');
+        } else if (contextLabel === 'Pengingat') {
+          setIbadahTab('pengingat');
+        } else if (contextLabel === 'Tutorial Ibadah') {
+          setIbadahTab('tutorial');
+        } else if (contextLabel === 'Kalkulator Zakat' || contextLabel === 'Zakat') {
+          setIbadahTab('zakat');
+        } else if (contextLabel === 'Zakat & Sedekah') {
+          setIbadahTab('zakat-info');
+        } else if (contextLabel === 'Kalkulator Waris') {
+          setIbadahTab('waris');
+        } else if (contextLabel === 'Ramadhan') {
+          setIbadahTab('ramadhan');
+        } else if (contextLabel === 'Kalender Hijriah' || contextLabel === 'Kalender') {
+          setIbadahTab('kalender');
+        } else {
+          setIbadahTab('jadwal');
+        }
+      } else if (nextNav === 'komunitas') {
+        setKomunitasSection('jadwal');
+        setJadwalSubView({ type: 'calendar' });
+      } else if (nextNav === 'beranda' && contextLabel === 'Widget Sholat') {
+        if (typeof window !== 'undefined') {
+          window.setTimeout(() => {
+            window.dispatchEvent(new CustomEvent('nashira-open-widget-modal'));
+          }, 60);
+        }
+      }
+      navigateTo(nextNav, true);
+    },
+    [navigateTo, t.beranda.cardMarkersTitle, t.beranda.cardShalawatTitle]
   );
 
-  const visibleNotificationFeed = useMemo(
-    () => filterClearedNotifications(notificationFeed, clearedNotificationIds),
-    [notificationFeed, clearedNotificationIds]
-  );
-
-  const unreadNotificationCount = visibleNotificationFeed.filter(
-    (item) => !readNotificationIds.includes(item.id)
-  ).length;
-
-  const persistReadNotifIds = (nextIds: string[]) => {
-    setReadNotificationIds(nextIds);
-    try {
-      window.localStorage.setItem(READ_NOTIFS_STORAGE_KEY, JSON.stringify(nextIds));
-    } catch {
-      // Ignore storage error
-    }
-  };
-
-  const handleClearAllNotifications = () => {
-    const mergedCleared = mergeClearedNotificationIds(
-      clearedNotificationIds,
-      visibleNotificationFeed
-    );
-    setClearedNotificationIds(mergedCleared);
-    try {
-      window.localStorage.setItem(CLEARED_NOTIFS_STORAGE_KEY, JSON.stringify(mergedCleared));
-    } catch {
-      // Ignore storage error
-    }
-  };
-
-  const handleDismissNotification = (item: NotificationFeedItem) => {
-    const mergedCleared = mergeClearedNotificationIds(clearedNotificationIds, [item]);
-    setClearedNotificationIds(mergedCleared);
-    try {
-      window.localStorage.setItem(CLEARED_NOTIFS_STORAGE_KEY, JSON.stringify(mergedCleared));
-    } catch {
-      // Ignore storage error
-    }
-  };
-
-  // Live Synchronized In-App Adzan / Push Banner
-  const [liveAlertBanner, setLiveAlertBanner] = useState<InAppPrayerBannerDetail | null>(null);
-  const liveAlertTimerRef = useRef<number | null>(null);
-
+  // Sync URL hash changes
   useEffect(() => {
-    const onAlertBanner = (ev: Event) => {
-      const detail = (ev as CustomEvent<InAppPrayerBannerDetail>).detail;
-      if (!detail) return;
-      setLiveAlertBanner(detail);
-      if (liveAlertTimerRef.current !== null) {
-        window.clearTimeout(liveAlertTimerRef.current);
-      }
-      liveAlertTimerRef.current = window.setTimeout(() => {
-        setLiveAlertBanner(null);
-      }, detail.adzanPlaying ? 30000 : 7000);
+    if (typeof window === 'undefined') return;
+    const onHashChange = () => {
+      const next = readInitialNavFromHash();
+      setActiveNav(next);
     };
-    window.addEventListener('nashira-prayer-alert-banner', onAlertBanner);
-    return () => {
-      window.removeEventListener('nashira-prayer-alert-banner', onAlertBanner);
-      if (liveAlertTimerRef.current !== null) {
-        window.clearTimeout(liveAlertTimerRef.current);
-      }
-    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Global Android / Browser Back Navigation Handler + Double-Back Exit Guard
-  const [exitToastVisible, setExitToastVisible] = useState(false);
-  const lastRootBackTsRef = useRef(0);
-  const exitToastTimerRef = useRef<number | null>(null);
-
-  const handleGlobalBackRef = useRef<() => void>(() => {});
-  handleGlobalBackRef.current = () => {
-    if (introState.stage !== null) {
-      closeIntroOverlay();
-      return;
+  // Multi-step back navigation & Android/Browser/Capacitor back button handler
+  const handleStepBack = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      const overlayEv = new CustomEvent('nashira-handle-back', { cancelable: true });
+      window.dispatchEvent(overlayEv);
+      if (overlayEv.defaultPrevented) {
+        return true;
+      }
     }
-    if (apkUpdater.popupOpen) {
+
+    const s = stateRef.current;
+    if (s.introModalOpen && onboardingCompleted) {
+      setIntroModalOpen(false);
+      return true;
+    }
+    if (s.notifOpen) {
+      setNotifOpen(false);
+      return true;
+    }
+    if (s.apkPopupOpen) {
       apkUpdater.dismissPopup();
-      return;
+      return true;
     }
-    if (notificationCenterOpen) {
-      setNotificationCenterOpen(false);
-      return;
+    if (nestedBackHandlerRef.current && nestedBackHandlerRef.current()) {
+      return true;
     }
-    if (prayerReminderModalOpen) {
-      setPrayerReminderModalOpen(false);
-      return;
-    }
-    if (homeLangMenuOpen) {
-      setHomeLangMenuOpen(false);
-      return;
-    }
-
-    const backEvent = new CustomEvent('nashira-handle-back', { cancelable: true });
-    if (!window.dispatchEvent(backEvent)) {
-      // Closed a child modal/picker (e.g. TOC, Aa popup, RegionPickerModal, Shalawat modal)
-      return;
-    }
-
-    if (canGoBack && onBack) {
-      onBack();
-      return;
-    }
-    if (activeTab === 'jadwal' && jadwalSubView.type !== 'calendar') {
-      setJadwalSubView({ type: 'calendar' });
-      return;
-    }
-    if (activeTab === 'petugas' && petugasSubView.type !== 'roster') {
-      setPetugasSubView({ type: 'roster' });
-      return;
-    }
-    if (activeTab !== 'beranda') {
-      handleSelectTab('beranda');
-      return;
-    }
-
-    // At root Beranda with no overlays: require 2 presses within 2 seconds before exiting
-    const now = Date.now();
-    if (now - lastRootBackTsRef.current < 2000) {
-      const nativeBack = (
-        window as unknown as {
-          NashiraAndroidBack?: { exitApp?: () => void };
-          Capacitor?: { Plugins?: { App?: { exitApp?: () => void } } };
-        }
-      );
-      if (nativeBack.NashiraAndroidBack?.exitApp) {
-        nativeBack.NashiraAndroidBack.exitApp();
-        return;
+    if (s.activeNav === 'bacaan') {
+      if (s.readingFullscreen) {
+        setReadingFullscreen(false);
+        return true;
       }
-      if (nativeBack.Capacitor?.Plugins?.App?.exitApp) {
-        nativeBack.Capacitor.Plugins.App.exitApp();
+      if (s.readingSubView.type !== 'role-select') {
+        setReadingSubView({ type: 'role-select' });
+        return true;
       }
-      return;
     }
-
-    lastRootBackTsRef.current = now;
-    setExitToastVisible(true);
-    if (exitToastTimerRef.current !== null) {
-      window.clearTimeout(exitToastTimerRef.current);
+    if (s.activeNav === 'ibadah' && s.ibadahTab !== 'jadwal') {
+      setIbadahTab('jadwal');
+      return true;
     }
-    exitToastTimerRef.current = window.setTimeout(() => {
-      setExitToastVisible(false);
-    }, 2000);
-  };
+    if (s.activeNav === 'komunitas') {
+      if (s.komunitasSection === 'jadwal' && s.jadwalSubView.type !== 'calendar') {
+        setJadwalSubView({ type: 'calendar' });
+        return true;
+      }
+      if (s.komunitasSection === 'petugas' && s.petugasSubView.type !== 'roster') {
+        setPetugasSubView({ type: 'roster' });
+        return true;
+      }
+    }
+    if (s.activeNav === 'akun' && s.akunSubView !== 'menu') {
+      setAkunSubView('menu');
+      return true;
+    }
+    if (s.activeNav !== 'beranda') {
+      setActiveNav('beranda');
+      setCanReturnToBeranda(false);
+      setReadingFullscreen(false);
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({ nashiraGuard: true, navId: 'beranda' }, '', '#beranda');
+      }
+      return true;
+    }
+    return false;
+  }, [apkUpdater, onboardingCompleted]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    // Seed initial history guard entry so browser/gesture Back never immediately exits the app
+    if (!window.history.state?.nashiraGuard) {
+      try {
+        window.history.replaceState({ nashiraRoot: true }, '', window.location.hash || '#beranda');
+        window.history.pushState(
+          { nashiraGuard: true, navId: stateRef.current.activeNav },
+          '',
+          window.location.hash || '#beranda'
+        );
+      } catch {
+        // Ignore history restriction
+      }
+    }
+
+    const triggerDoubleBackExitWarning = (): boolean => {
+      const now = Date.now();
+      if (now - lastBackTimestampRef.current < 2000) {
+        return true;
+      }
+      lastBackTimestampRef.current = now;
+      setExitPromptVisible(true);
+      if (exitPromptTimerRef.current !== null) {
+        window.clearTimeout(exitPromptTimerRef.current);
+      }
+      exitPromptTimerRef.current = window.setTimeout(() => {
+        setExitPromptVisible(false);
+      }, 2000);
+      return false;
+    };
+
+    const handleBackNavigation = () => {
+      if (handleStepBack()) return;
+
+      if (triggerDoubleBackExitWarning()) {
+        const nativeBridge = window as unknown as {
+          NashiraAndroidBack?: { exitApp?: () => void };
+          Capacitor?: { Plugins?: { App?: { exitApp?: () => void } } };
+        };
+        if (nativeBridge.NashiraAndroidBack?.exitApp) {
+          nativeBridge.NashiraAndroidBack.exitApp();
+          return;
+        }
+        if (nativeBridge.Capacitor?.Plugins?.App?.exitApp) {
+          nativeBridge.Capacitor.Plugins.App.exitApp();
+        }
+      }
+    };
+
+    const handlePopState = () => {
+      const handled = handleStepBack();
+      if (handled) {
+        pushHistoryGuard(stateRef.current.activeNav);
+        return;
+      }
+      const allowBrowserExit = triggerDoubleBackExitWarning();
+      if (!allowBrowserExit) {
+        pushHistoryGuard('beranda');
+      }
+    };
 
     const nativeWin = window as unknown as {
       __nashiraOnNativeBack?: () => void;
@@ -936,283 +1025,310 @@ export default function App() {
         Plugins?: {
           App?: {
             addListener?: (
-              ev: string,
-              cb: () => void
+              eventName: string,
+              callback: () => void
             ) => Promise<{ remove: () => void }> | { remove: () => void };
           };
         };
       };
     };
 
-    // Expose direct hook invoked by native Android OnBackPressedCallback
-    nativeWin.__nashiraOnNativeBack = () => {
-      handleGlobalBackRef.current();
-    };
+    nativeWin.__nashiraOnNativeBack = handleBackNavigation;
+    window.addEventListener('popstate', handlePopState);
 
-    // Sentinel history guard so hardware/gesture Back on WebView fires popstate instead of closing app
-    try {
-      if (!window.history.state || !window.history.state.nashiraGuard) {
-        window.history.pushState({ nashiraGuard: true }, '');
-      }
-    } catch {
-      // Ignore history restriction
-    }
-
-    const onPopState = () => {
-      handleGlobalBackRef.current();
+    let removeCapacitorListener: (() => void) | null = null;
+    const capApp = nativeWin.Capacitor?.Plugins?.App;
+    if (capApp?.addListener) {
       try {
-        window.history.pushState({ nashiraGuard: true }, '');
-      } catch {
-        // Ignore history restriction
-      }
-    };
-    window.addEventListener('popstate', onPopState);
-
-    let capBackRemove: (() => void) | null = null;
-    const capAppPlugin = nativeWin.Capacitor?.Plugins?.App;
-
-    if (capAppPlugin?.addListener) {
-      try {
-        const res = capAppPlugin.addListener('backButton', () => {
-          handleGlobalBackRef.current();
-        });
-        if (res && typeof (res as Promise<{ remove: () => void }>).then === 'function') {
-          void (res as Promise<{ remove: () => void }>).then((handle) => {
-            capBackRemove = () => handle.remove();
+        const listener = capApp.addListener('backButton', handleBackNavigation);
+        if (listener && typeof (listener as Promise<{ remove: () => void }>).then === 'function') {
+          void (listener as Promise<{ remove: () => void }>).then((handle) => {
+            removeCapacitorListener = () => handle.remove();
           });
-        } else if (res && typeof (res as { remove: () => void }).remove === 'function') {
-          capBackRemove = () => (res as { remove: () => void }).remove();
+        } else if (listener && typeof (listener as { remove: () => void }).remove === 'function') {
+          removeCapacitorListener = () => (listener as { remove: () => void }).remove();
         }
       } catch {
-        // Ignore Capacitor listener error
+        // Ignore Capacitor listener errors in non-native environments
       }
     }
 
     return () => {
       delete nativeWin.__nashiraOnNativeBack;
-      window.removeEventListener('popstate', onPopState);
-      if (capBackRemove) capBackRemove();
-      if (exitToastTimerRef.current !== null) {
-        window.clearTimeout(exitToastTimerRef.current);
+      window.removeEventListener('popstate', handlePopState);
+      if (removeCapacitorListener) removeCapacitorListener();
+      if (exitPromptTimerRef.current !== null) {
+        window.clearTimeout(exitPromptTimerRef.current);
       }
     };
-  }, []);
+  }, [handleStepBack, pushHistoryGuard]);
 
-  const handleSelectNotification = (item: NotificationFeedItem) => {
-    if (!readNotificationIds.includes(item.id)) {
-      persistReadNotifIds([...readNotificationIds, item.id]);
+  // Notification Center feed
+  const prayerNames: Record<PrayerKey, string> = useMemo(
+    () => ({
+      subuh: t.beranda.prayerSubuh,
+      dzuhur: t.beranda.prayerDzuhur,
+      ashar: t.beranda.prayerAshar,
+      maghrib: t.beranda.prayerMaghrib,
+      isya: t.beranda.prayerIsya,
+    }),
+    [t.beranda]
+  );
+
+  const nextUpcomingSchedule = useMemo(
+    () =>
+      schedules
+        .filter((s) => s.status === 'scheduled')
+        .sort((a, b) => a.dateISO.localeCompare(b.dateISO))[0] ?? null,
+    [schedules]
+  );
+
+  const lastReadingForNotif = useMemo(() => {
+    const stored = loadLastReadingPosition();
+    return (
+      stored ?? {
+        category: 'yasin' as const,
+        contentId: 'yasin_001',
+        sequence: 1,
+        updatedAt: '',
+      }
+    );
+  }, [readingIndices]);
+
+  const rawNotifications = useMemo(
+    () =>
+      buildNotificationFeed({
+        prayerSchedule: prayerTracker.schedule,
+        regionSelection: prayerTracker.regionSelection,
+        nextSchedule: nextUpcomingSchedule,
+        lastReading: lastReadingForNotif,
+        bookmarkCount: bookmarks.length,
+        apkCheck: apkUpdater.checkResult,
+        prayerNames,
+        notificationsStrings: t.notifications,
+        prePrayer10mEnabled: prayerTracker.reminderSettings.prePrayer10mEnabled ?? true,
+        wiridReminderEnabled: prayerTracker.reminderSettings.wiridReminderEnabled ?? true,
+      }),
+    [
+      apkUpdater.checkResult,
+      bookmarks.length,
+      lastReadingForNotif,
+      nextUpcomingSchedule,
+      prayerNames,
+      prayerTracker.regionSelection,
+      prayerTracker.reminderSettings.prePrayer10mEnabled,
+      prayerTracker.reminderSettings.wiridReminderEnabled,
+      prayerTracker.schedule,
+      t.notifications,
+    ]
+  );
+
+  const notifications = useMemo(
+    () => filterClearedNotifications(rawNotifications, notifClearedIds),
+    [notifClearedIds, rawNotifications]
+  );
+
+  const unreadNotifCount = useMemo(
+    () => notifications.filter((n) => !notifReadIds.includes(n.id)).length,
+    [notifReadIds, notifications]
+  );
+
+  const handleSelectNotification = useCallback(
+    (item: NotificationFeedItem) => {
+      if (!notifReadIds.includes(item.id)) {
+        const nextRead = [...notifReadIds, item.id];
+        setNotifReadIds(nextRead);
+        saveStringArrayStorage(NOTIF_READ_IDS_KEY, nextRead);
+      }
+      setNotifOpen(false);
+      if (item.actionType === 'prayer-modal') {
+        setIbadahTab('pengingat');
+        navigateTo('ibadah', false);
+      } else if (item.actionType === 'wirid-pagi-petang') {
+        setReadingSubView({
+          type: 'dzikir-doa',
+          tab: 'pagi-petang',
+          pagiPetangMode: item.targetId === 'petang' ? 'petang' : 'pagi',
+        });
+        navigateTo('bacaan', false);
+      } else if (item.actionType === 'jadwal-tab' || item.actionType === 'event-detail') {
+        setKomunitasSection('jadwal');
+        setJadwalSubView(
+          item.actionType === 'event-detail' && item.targetId
+            ? { type: 'detail', scheduleId: item.targetId }
+            : { type: 'calendar' }
+        );
+        navigateTo('komunitas', false);
+      } else if (item.actionType === 'resume-reading') {
+        const last = loadLastReadingPosition();
+        setReadingSubView({ type: 'reader', category: last?.category ?? 'yasin' });
+        navigateTo('bacaan', false);
+      } else if (item.actionType === 'bookmarks') {
+        setReadingSubView({ type: 'bookmarks' });
+        navigateTo('bacaan', false);
+      } else if (item.actionType === 'apk-update') {
+        apkUpdater.setPopupOpen(true);
+      }
+    },
+    [apkUpdater, navigateTo, notifReadIds]
+  );
+
+  // Route direct notification deep-links (URL ?open=wirid-pagi or Service Worker click messages)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const applyRouteTarget = (target?: string | null) => {
+      if (target === 'wirid-pagi' || target === 'wirid-petang') {
+        setReadingSubView({
+          type: 'dzikir-doa',
+          tab: 'pagi-petang',
+          pagiPetangMode: target === 'wirid-petang' ? 'petang' : 'pagi',
+        });
+        navigateTo('bacaan', false);
+      } else if (target === 'ibadah') {
+        setIbadahTab('pengingat');
+        navigateTo('ibadah', false);
+      }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const openParam = params.get('open');
+    if (openParam) {
+      applyRouteTarget(openParam);
+      try {
+        const cleanUrl = `${window.location.pathname}${window.location.hash}`;
+        window.history.replaceState(window.history.state, '', cleanUrl);
+      } catch {
+        // Ignore history restriction
+      }
     }
-    setNotificationCenterOpen(false);
-    if (item.actionType === 'prayer-modal') {
-      setActiveTab('beranda');
-      setPrayerReminderModalOpen(true);
-    } else if (item.actionType === 'event-detail' && item.targetId) {
-      setActiveTab('jadwal');
-      setJadwalSubView({ type: 'detail', scheduleId: item.targetId });
-    } else if (item.actionType === 'jadwal-tab') {
-      setActiveTab('jadwal');
-      setJadwalSubView({ type: 'calendar' });
-    } else if (item.actionType === 'resume-reading') {
-      openRoleGuide(lastReading.category);
-    } else if (item.actionType === 'bookmarks') {
-      setActiveTab('bacaan');
-      setReadingSubView({ type: 'bookmarks' });
-    } else if (item.actionType === 'apk-update') {
-      apkUpdater.setPopupOpen(true);
+
+    const onCustomRoute = (ev: Event) => {
+      const custom = ev as CustomEvent<{ routeTarget?: string }>;
+      applyRouteTarget(custom.detail?.routeTarget);
+    };
+    const onSwMessage = (ev: MessageEvent) => {
+      const msg = ev.data as { type?: string; routeTarget?: string } | undefined;
+      if (msg?.type === 'NASHIRA_NOTIFICATION_CLICK') {
+        applyRouteTarget(msg.routeTarget);
+      }
+    };
+
+    window.addEventListener('nashira-notification-route', onCustomRoute);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', onSwMessage);
     }
-  };
+    return () => {
+      window.removeEventListener('nashira-notification-route', onCustomRoute);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', onSwMessage);
+      }
+    };
+  }, [navigateTo]);
 
-  const activeLangMeta = getLanguageOption(appLanguage);
+  const activeItem = getPrimaryNavItem(activeNav);
 
-  const topBarAction =
-    activeTab === 'beranda' ? (
-      <div className="flex items-center gap-2 relative">
-        <button
-          type="button"
-          onClick={() => {
-            setHomeLangMenuOpen(false);
-            setNotificationCenterOpen(true);
-          }}
-          aria-label={t.notifications.title}
-          className="nashira-tap relative min-h-[38px] min-w-[38px] rounded-full border flex items-center justify-center cursor-pointer"
-          style={{
-            backgroundColor: 'var(--nashira-surface-container)',
-            borderColor: 'var(--nashira-outline)',
-            color: 'var(--nashira-text)',
-          }}
-        >
-          <Bell className="w-4 h-4" />
-          {unreadNotificationCount > 0 && (
-            <span
-              className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums"
-              style={{
-                backgroundColor: 'var(--nashira-primary)',
-                color: 'var(--nashira-on-primary)',
-              }}
-            >
-              {unreadNotificationCount}
-            </span>
-          )}
-        </button>
+  const hasNestedBack =
+    (activeNav === 'bacaan' && readingSubView.type !== 'role-select') ||
+    (activeNav === 'ibadah' && ibadahTab !== 'jadwal') ||
+    (activeNav === 'komunitas' &&
+      ((komunitasSection === 'jadwal' && jadwalSubView.type !== 'calendar') ||
+        (komunitasSection === 'petugas' && petugasSubView.type !== 'roster'))) ||
+    (activeNav === 'akun' && akunSubView !== 'menu') ||
+    canReturnToBeranda;
 
-        <button
-          type="button"
-          onClick={() => setHomeLangMenuOpen((prev) => !prev)}
-          aria-expanded={homeLangMenuOpen}
-          aria-label={t.nav.chooseLang}
-          className="nashira-tap min-h-[38px] px-3 py-1.5 rounded-full border text-xs font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-          style={{
-            backgroundColor: 'var(--nashira-surface-container)',
-            borderColor: 'var(--nashira-outline)',
-            color: 'var(--nashira-text)',
-          }}
-        >
-          <span className="font-bold" style={{ color: 'var(--nashira-primary)' }}>
-            {activeLangMeta.code}
-          </span>
-          <span className="hidden sm:inline">{activeLangMeta.name}</span>
-          <ChevronDown className="w-3.5 h-3.5 opacity-75" />
-        </button>
+  const customShalawatCount = useMemo(
+    () => shalawatList.filter((item) => item.isCustom).length,
+    [shalawatList]
+  );
 
-        {homeLangMenuOpen && (
-          <div
-            className="absolute right-0 mt-2 w-60 rounded-2xl border p-1.5 space-y-1 z-40"
-            style={{
-              backgroundColor: 'var(--nashira-surface-high)',
-              borderColor: 'var(--nashira-outline)',
-              boxShadow: 'var(--nashira-elevation-3)',
-            }}
-          >
-            {PRIMARY_LANGUAGES.map((opt) => {
-              const selected = appLanguage === opt.code;
-              return (
-                <button
-                  key={opt.code}
-                  type="button"
-                  onClick={() => handleChangeLanguage(opt.code)}
-                  className="nashira-tap w-full min-h-[38px] px-3 py-1.5 rounded-xl flex items-center justify-between gap-2 text-xs font-medium cursor-pointer"
-                  style={{
-                    backgroundColor: selected
-                      ? 'var(--nashira-primary-container)'
-                      : 'transparent',
-                    color: selected
-                      ? 'var(--nashira-on-primary-container)'
-                      : 'var(--nashira-text)',
-                  }}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="font-bold w-6 text-left">{opt.code}</span>
-                    <span>{opt.name}</span>
-                  </span>
-                  {selected && <Check className="w-3.5 h-3.5 shrink-0" />}
-                </button>
-              );
-            })}
-            <div className="pt-1 border-t" style={{ borderColor: 'var(--nashira-outline)' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  setHomeLangMenuOpen(false);
-                  setActiveTab('lainnya');
-                  setLainnyaSubView('language');
-                }}
-                className="nashira-tap w-full min-h-[36px] px-3 py-1.5 rounded-xl text-left text-xs font-semibold cursor-pointer"
-                style={{ color: 'var(--nashira-primary)' }}
-              >
-                {t.nav.viewAll12Langs}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    ) : (
+  const topBarActions = (
+    <div className="flex items-center gap-2">
       <button
         type="button"
-        onClick={() => setMode(resolvedDark ? 'light' : 'dark')}
-        aria-label={resolvedDark ? t.nav.lightMode : t.nav.darkMode}
-        className="nashira-tap min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full border cursor-pointer"
+        onClick={() => setNotifOpen(true)}
+        aria-label={t.notifications.title}
+        title={t.notifications.title}
+        className="relative nashira-tap min-h-[44px] min-w-[44px] rounded-full border flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[var(--nashira-surface-high)]"
         style={{
           backgroundColor: 'var(--nashira-surface-container)',
           borderColor: 'var(--nashira-outline)',
           color: 'var(--nashira-text)',
         }}
       >
-        {resolvedDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        <Bell className="w-[18px] h-[18px]" />
+        {unreadNotifCount > 0 && (
+          <span
+            aria-label={`${unreadNotifCount} belum dibaca`}
+            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums"
+            style={{
+              backgroundColor: 'var(--nashira-primary)',
+              color: 'var(--nashira-on-primary)',
+            }}
+          >
+            {unreadNotifCount}
+          </span>
+        )}
       </button>
-    );
 
-  const isReaderScreenActive =
-    activeTab === 'bacaan' &&
-    (readingSubView.type === 'reader' ||
-      (readingSubView.type === 'shalawat' && Boolean(readingSubView.selectedId)));
+      <button
+        type="button"
+        onClick={() => setMode(resolvedDark ? 'light' : 'dark')}
+        aria-label={resolvedDark ? t.nav.lightMode : t.nav.darkMode}
+        title={resolvedDark ? 'Mode Terang' : 'Mode Gelap'}
+        className="nashira-tap min-h-[44px] min-w-[44px] rounded-full border flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[var(--nashira-surface-high)]"
+        style={{
+          backgroundColor: 'var(--nashira-surface-container)',
+          borderColor: 'var(--nashira-outline)',
+          color: 'var(--nashira-text)',
+        }}
+      >
+        {resolvedDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+      </button>
+    </div>
+  );
+
+  const navLabels: Partial<Record<PrimaryNavId, string>> = useMemo(
+    () => ({
+      beranda: t.nav.beranda,
+      bacaan: t.nav.bacaan,
+      ibadah: t.nav.ibadah,
+      komunitas: t.nav.komunitas,
+      akun: t.nav.akun,
+    }),
+    [t.nav]
+  );
+  const localizedPageTitle = navLabels[activeNav] ?? activeItem.pageTitle;
 
   return (
     <>
-      <NashiraShell
-        activeTab={activeTab}
-        onSelectTab={handleSelectTab}
-        topBarTitle={topBarTitle}
-        canGoBack={canGoBack}
-        onBack={onBack}
-        topBarAction={topBarAction}
-        hideTopBar={isReaderScreenActive}
-        hideChrome={isReaderScreenActive && readerFullscreen}
-        language={appLanguage}
+      <AppShell
+        activeNav={activeNav}
+        onSelectNav={handleSelectNav}
+        pageTitle={localizedPageTitle}
+        canGoBack={hasNestedBack}
+        onBack={() => {
+          void handleStepBack();
+        }}
+        backLabel={t.nav.back}
+        navLabels={navLabels}
+        brandFooterSubtitle={t.nav.offlineFooter}
+        topBarActions={topBarActions}
+        hideChrome={activeNav === 'bacaan' && readingFullscreen}
+        hideTopBar={activeNav === 'bacaan' && continuousReaderActive}
+        secondaryPane={<NeutralSecondaryPane item={activeItem} />}
       >
-        <Suspense
-          fallback={
-            <div
-              className="rounded-3xl border p-6 space-y-3"
-              style={{
-                backgroundColor: 'var(--nashira-surface)',
-                borderColor: 'var(--nashira-outline)',
-                color: 'var(--nashira-text-muted)',
-              }}
-            >
-              <div className="text-xs font-medium">Memuat tampilan…</div>
-              <Android17ProgressBar indeterminate height="md" />
-            </div>
-          }
-        >
-          <div key={activeTab} className="nashira-view-enter">
-          {activeTab === 'beranda' && (
+        <div key={activeNav} className="nashira-view-enter">
+          {activeNav === 'beranda' && (
             <BerandaView
               resolvedDark={resolvedDark}
-              language={appLanguage}
-              nextSchedule={nextScheduledEvent}
-              lastReading={lastReading}
-              bookmarkCount={bookmarks.length}
-              officerCount={officers.length}
-              shalawatCount={allShalawatList.length}
-              prayerTracker={prayerTracker}
-              reminderModalOpen={prayerReminderModalOpen}
-              onChangeReminderModalOpen={setPrayerReminderModalOpen}
-              onOpenRoleGuide={openRoleGuide}
-              onOpenShalawat={openShalawatHub}
-              onResumeReading={() => openRoleGuide(lastReading.category)}
-              onOpenEventDetail={(scheduleId) => {
-                setActiveTab('jadwal');
-                setJadwalSubView({ type: 'detail', scheduleId });
-              }}
-              onOpenManualAssign={(scheduleId) => {
-                setActiveTab('petugas');
-                setPetugasSubView({ type: 'assign', scheduleId });
-              }}
-              onOpenCreateSchedule={() => {
-                setActiveTab('jadwal');
-                setJadwalSubView({ type: 'form', editingId: null });
-              }}
-              onNavigateTab={handleSelectTab}
-              onOpenBookmarks={() => {
-                setActiveTab('bacaan');
-                setReadingSubView({ type: 'bookmarks' });
-              }}
+              language={language}
+              onNavigateRoute={handleDashboardRoute}
             />
           )}
 
-          {activeTab === 'bacaan' && (
+          {activeNav === 'bacaan' && (
             <BacaanHub
-              language={appLanguage}
+              language={language}
               subView={readingSubView}
               onChangeSubView={setReadingSubView}
               indices={readingIndices}
@@ -1222,68 +1338,79 @@ export default function App() {
               bookmarks={bookmarks}
               onToggleBookmark={handleToggleBookmark}
               onToggleGenericBookmark={handleToggleGenericBookmark}
-              shalawatList={allShalawatList}
+              shalawatList={shalawatList}
               onAddShalawat={handleAddShalawat}
               onDeleteCustomShalawat={handleDeleteCustomShalawat}
-              fullscreen={readerFullscreen}
-              onToggleFullscreen={setReaderFullscreen}
+              fullscreen={readingFullscreen}
+              onToggleFullscreen={setReadingFullscreen}
+              isDarkTheme={resolvedDark}
+              onToggleDarkTheme={() => setMode(resolvedDark ? 'light' : 'dark')}
+              onRegisterBackHandler={registerNestedBackHandler}
+              onContinuousReaderActiveChange={setContinuousReaderActive}
             />
           )}
 
-          {activeTab === 'jadwal' && (
-            <JadwalView
-              language={appLanguage}
-              subView={jadwalSubView}
-              onChangeSubView={setJadwalSubView}
+          {activeNav === 'ibadah' && (
+            <IbadahHub
+              language={language}
+              activeTab={ibadahTab}
+              onChangeTab={setIbadahTab}
+              prayerTracker={prayerTracker}
+              onOpenBacaan={() => {
+                setReadingSubView({ type: 'role-select' });
+                navigateTo('bacaan', false);
+              }}
+              onOpenQuran={(surahNo) => {
+                setReadingSubView({ type: 'quran', surahNumber: surahNo ?? null });
+                navigateTo('bacaan', false);
+              }}
+              onOpenDzikir={(categoryId) => {
+                setReadingSubView({ type: 'dzikir-doa', tab: 'doa-harian', categoryId });
+                navigateTo('bacaan', false);
+              }}
+              onRegisterBackHandler={registerNestedBackHandler}
+            />
+          )}
+
+          {activeNav === 'komunitas' && (
+            <KomunitasHub
+              language={language}
+              activeSection={komunitasSection}
+              onChangeSection={setKomunitasSection}
+              workspaceStore={workspaceStore}
+              onSelectWorkspace={handleSelectWorkspace}
+              onCreateWorkspace={handleCreateWorkspace}
+              onLoadSampleWorkspace={handleLoadSampleWorkspace}
+              jadwalSubView={jadwalSubView}
+              onChangeJadwalSubView={setJadwalSubView}
+              petugasSubView={petugasSubView}
+              onChangePetugasSubView={setPetugasSubView}
               schedules={schedules}
               history={history}
+              officers={officers}
+              queues={queues}
               onSaveSchedule={handleSaveSchedule}
               onUpdateScheduleStatus={handleUpdateScheduleStatus}
-              onOpenManualAssign={(scheduleId) => {
-                setActiveTab('petugas');
-                setPetugasSubView({ type: 'assign', scheduleId });
+              onDeleteSchedule={handleDeleteSchedule}
+              onOpenManualAssign={handleOpenManualAssign}
+              onSaveOfficer={handleSaveOfficer}
+              onDeleteOfficer={handleDeleteOfficer}
+              onToggleOfficerActive={handleToggleOfficerActive}
+              onReorderQueue={handleReorderQueue}
+              onToggleSkipOfficer={handleToggleSkipOfficer}
+              onAdvanceRotationPreview={handleAdvanceRotationPreview}
+              onAssignOfficer={handleAssignOfficer}
+              onOpenOfficerGuides={() => {
+                setReadingSubView({ type: 'role-select' });
+                navigateTo('bacaan', false);
               }}
             />
           )}
 
-          {activeTab === 'petugas' && (
-            <PetugasView
-              language={appLanguage}
-              subView={petugasSubView}
-              onChangeSubView={setPetugasSubView}
-              officers={officers}
-              schedules={schedules}
-              queues={queues}
-              onSaveOfficer={handleSaveOfficer}
-              onToggleOfficerActive={(officerId) =>
-                setOfficers((prev) =>
-                  prev.map((o) => (o.id === officerId ? { ...o, isActive: !o.isActive } : o))
-                )
-              }
-              onReorderQueue={(role, orderedOfficerIds) =>
-                setQueues((prev) => ({
-                  ...prev,
-                  [role]: { ...prev[role], orderedOfficerIds, nextIndex: 0 },
-                }))
-              }
-              onAdvanceRotationPreview={(role) =>
-                setQueues((prev) => {
-                  const len = prev[role].orderedOfficerIds.length;
-                  if (len === 0) return prev;
-                  return {
-                    ...prev,
-                    [role]: { ...prev[role], nextIndex: (prev[role].nextIndex + 1) % len },
-                  };
-                })
-              }
-              onAssignOfficer={handleAssignOfficer}
-            />
-          )}
-
-          {activeTab === 'lainnya' && (
+          {activeNav === 'akun' && (
             <LainnyaView
-              subView={lainnyaSubView}
-              onChangeSubView={setLainnyaSubView}
+              subView={akunSubView}
+              onChangeSubView={setAkunSubView}
               palette={palette}
               onChangePalette={setPalette}
               mode={mode}
@@ -1292,14 +1419,15 @@ export default function App() {
               onChangeDynamicColor={setDynamicColor}
               systemDynamicColorAvailable={systemDynamicColorAvailable}
               resolvedDark={resolvedDark}
-              language={appLanguage}
+              language={language}
               onChangeLanguage={handleChangeLanguage}
               prayerTracker={prayerTracker}
               apkUpdater={apkUpdater}
               onOpenReadingPreferences={() => {
-                setActiveTab('bacaan');
                 setReadingSubView({ type: 'preferences' });
+                navigateTo('bacaan', false);
               }}
+              onReplayOnboarding={() => setIntroModalOpen(true)}
               onExportBackupJson={handleExportBackupJson}
               onImportBackupJson={handleImportBackupJson}
               backupSummary={{
@@ -1307,31 +1435,65 @@ export default function App() {
                 schedulesCount: schedules.length,
                 historyCount: history.length,
                 bookmarksCount: bookmarks.length,
-                customShalawatCount: allShalawatList.length,
+                customShalawatCount,
               }}
             />
           )}
-          </div>
-        </Suspense>
-      </NashiraShell>
+        </div>
+      </AppShell>
 
-      <OfflineIndicator />
+      {introModalOpen && (
+        <SplashAndOnboardingModal
+          initialStage={0}
+          autoAdvanceSplash={false}
+          language={language}
+          palette={palette}
+          resolvedDark={resolvedDark}
+          onChangeLanguage={handleChangeLanguage}
+          onComplete={handleCompleteOnboarding}
+        />
+      )}
+
+      {!(activeNav === 'bacaan' && readingFullscreen) && <OfflineIndicator />}
+
+      <InAppPrayerAlertBanner
+        onOpenSchedule={() => {
+          setIbadahTab('pengingat');
+          navigateTo('ibadah', false);
+        }}
+        onOpenWirid={(mode) => {
+          setReadingSubView({
+            type: 'dzikir-doa',
+            tab: 'pagi-petang',
+            pagiPetangMode: mode ?? 'pagi',
+          });
+          navigateTo('bacaan', false);
+        }}
+      />
 
       <NotificationCenterModal
-        open={notificationCenterOpen}
-        onClose={() => setNotificationCenterOpen(false)}
-        language={appLanguage}
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        language={language}
         timezone={prayerTracker.regionSelection.region.timezone}
-        items={visibleNotificationFeed}
-        readIds={readNotificationIds}
+        items={notifications}
+        readIds={notifReadIds}
         notificationPermission={prayerTracker.notificationPermission}
         onRequestNotificationPermission={prayerTracker.requestNotificationPermission}
-        onDismissNotification={handleDismissNotification}
-        onClearAll={handleClearAllNotifications}
+        onDismissNotification={(item) => {
+          const next = mergeClearedNotificationIds(notifClearedIds, [item]);
+          setNotifClearedIds(next);
+          saveStringArrayStorage(NOTIF_CLEARED_IDS_KEY, next);
+        }}
+        onClearAll={() => {
+          const next = mergeClearedNotificationIds(notifClearedIds, notifications);
+          setNotifClearedIds(next);
+          saveStringArrayStorage(NOTIF_CLEARED_IDS_KEY, next);
+        }}
         onOpenNotificationSettings={() => {
-          setNotificationCenterOpen(false);
-          setActiveTab('lainnya');
-          setLainnyaSubView('prayer-notifications');
+          setNotifOpen(false);
+          setAkunSubView('prayer-notifications');
+          navigateTo('akun', false);
         }}
         onSelectNotification={handleSelectNotification}
       />
@@ -1351,87 +1513,20 @@ export default function App() {
         onCancelDownload={apkUpdater.cancelDownload}
       />
 
-      {liveAlertBanner && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-md z-50">
-          <div
-            className="rounded-3xl border px-4 py-3 flex items-start justify-between gap-3 backdrop-blur-xl"
-            style={{
-              backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
-              borderColor: 'var(--nashira-primary)',
-              boxShadow: 'var(--nashira-elevation-3)',
-            }}
-          >
-            <div className="flex items-start gap-2.5 min-w-0">
-              <div
-                className="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 mt-0.5"
-                style={{
-                  backgroundColor: 'var(--nashira-primary-container)',
-                  color: 'var(--nashira-on-primary-container)',
-                }}
-              >
-                {liveAlertBanner.adzanPlaying ? (
-                  <Volume2 className="w-4 h-4 animate-pulse" />
-                ) : (
-                  <Bell className="w-4 h-4" />
-                )}
-              </div>
-              <div className="min-w-0 space-y-0.5">
-                <div className="text-xs font-bold leading-snug">{liveAlertBanner.title}</div>
-                <p className="text-[11px] leading-snug line-clamp-2" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {liveAlertBanner.body}
-                </p>
-                {liveAlertBanner.toneLabel && (
-                  <div className="text-[10px] font-semibold" style={{ color: 'var(--nashira-primary)' }}>
-                    Sedang memutar: {liveAlertBanner.toneLabel}
-                  </div>
-                )}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (liveAlertBanner.adzanPlaying) {
-                  stopAdzanAudioPreview();
-                }
-                setLiveAlertBanner(null);
-              }}
-              aria-label="Tutup notifikasi"
-              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer nashira-tap"
-              style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                color: 'var(--nashira-text)',
-              }}
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+      {exitPromptVisible && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-[98px] lg:bottom-8 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100vw-32px)] px-4 py-2.5 rounded-full text-xs font-medium text-center leading-snug pointer-events-none"
+          style={{
+            backgroundColor: 'var(--nashira-surface-high)',
+            color: 'var(--nashira-text)',
+            border: '1px solid var(--nashira-outline)',
+            boxShadow: 'var(--nashira-elevation-3)',
+          }}
+        >
+          {t.beranda.exitAppPrompt}
         </div>
-      )}
-
-      {exitToastVisible && (
-        <div className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-50 pointer-events-none">
-          <div
-            className="px-4 py-2 rounded-full border text-xs font-semibold shadow-lg whitespace-nowrap"
-            style={{
-              backgroundColor: 'var(--nashira-surface-high)',
-              borderColor: 'var(--nashira-primary)',
-              color: 'var(--nashira-text)',
-              boxShadow: 'var(--nashira-elevation-3)',
-            }}
-          >
-            Tekan kembali sekali lagi untuk keluar
-          </div>
-        </div>
-      )}
-
-      {introState.stage !== null && (
-        <SplashAndOnboardingModal
-          initialStage={introState.stage}
-          autoAdvanceSplash={introState.autoAdvance}
-          language={appLanguage}
-          onChangeLanguage={handleChangeLanguage}
-          onComplete={closeIntroOverlay}
-        />
       )}
     </>
   );

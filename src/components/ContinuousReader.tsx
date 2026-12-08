@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   List,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   RotateCcw,
+  SkipBack,
   SkipForward,
   SlidersHorizontal,
   Star,
@@ -17,11 +20,11 @@ import type { AppLanguageCode } from '../data/languages';
 import {
   QARI_OPTIONS,
   estimateTrackDurationMs,
+  getQariSpeechProfile,
   getReadingSectionCategory,
   playGuidedCadenceCue,
   resolveMurottalTrackQueue,
   resolveValidQariId,
-  selectPreferredVoice,
   stopAllAudioPlayback,
   type QariId,
 } from '../services/recitationPlayer';
@@ -57,6 +60,7 @@ interface ContinuousReaderProps {
   autoStartAudioToken?: number;
   onBack?: () => void;
   onBackFromShalawat?: () => void;
+  subHeaderSlot?: ReactNode;
 }
 
 type ScrollSpeed = 0.5 | 1 | 1.5 | 2;
@@ -65,8 +69,8 @@ const AUDIO_SPEED_OPTIONS: AudioRate[] = [0.5, 0.75, 1, 1.25, 1.5];
 type AutoScrollPhase = 'off' | 'armed' | 'running' | 'paused-touch';
 
 /**
- * Renders crystal-clear, full-contrast Arabic or Latin reading text without distracting
- * per-word boxes so verses remain sharp and readable while synced card-by-card.
+ * Renders crystal-clear Arabic or Latin reading text, and applies zero-reflow
+ * synchronized word highlighting when the card is actively being recited.
  */
 function CrispReadingLine({
   text,
@@ -74,17 +78,43 @@ function CrispReadingLine({
   isItalic = false,
   fontSizePx,
   baseColor,
+  highlightRatio = null,
 }: {
   text: string;
   isArabic?: boolean;
   isItalic?: boolean;
   fontSizePx: number;
   baseColor: string;
+  highlightRatio?: number | null;
 }) {
   const className = isArabic
     ? 'font-arabic whitespace-pre-line text-right'
     : `font-medium leading-relaxed whitespace-pre-line ${isItalic ? 'italic' : ''}`;
 
+  if (highlightRatio === null || highlightRatio === undefined) {
+    return (
+      <p
+        lang={isArabic ? 'ar' : undefined}
+        dir={isArabic ? 'rtl' : undefined}
+        className={className}
+        style={{ fontSize: `${fontSizePx}px`, color: baseColor }}
+      >
+        {text}
+      </p>
+    );
+  }
+
+  const tokens = text.split(/(\s+)/);
+  let wordTotal = 0;
+  for (const tok of tokens) {
+    if (tok && !/^\s+$/.test(tok)) wordTotal += 1;
+  }
+  const activeWordIdx =
+    wordTotal > 0
+      ? Math.min(wordTotal - 1, Math.max(0, Math.floor(Math.min(0.9999, highlightRatio) * wordTotal)))
+      : -1;
+
+  let cursor = 0;
   return (
     <p
       lang={isArabic ? 'ar' : undefined}
@@ -92,7 +122,44 @@ function CrispReadingLine({
       className={className}
       style={{ fontSize: `${fontSizePx}px`, color: baseColor }}
     >
-      {text}
+      {tokens.map((tok, i) => {
+        if (!tok || /^\s+$/.test(tok)) return tok;
+        const wIdx = cursor++;
+        if (wIdx === activeWordIdx) {
+          return (
+            <span
+              key={i}
+              style={{
+                color: 'var(--nashira-primary)',
+                backgroundColor: 'color-mix(in srgb, var(--nashira-primary) 22%, transparent)',
+                boxShadow: '0 0 0 2px color-mix(in srgb, var(--nashira-primary) 22%, transparent)',
+                borderRadius: '4px',
+                fontWeight: isArabic ? undefined : 700,
+              }}
+            >
+              {tok}
+            </span>
+          );
+        }
+        if (wIdx < activeWordIdx) {
+          return (
+            <span
+              key={i}
+              style={{
+                color: isArabic ? 'var(--nashira-primary)' : baseColor,
+                opacity: 1,
+              }}
+            >
+              {tok}
+            </span>
+          );
+        }
+        return (
+          <span key={i} style={{ opacity: 0.58 }}>
+            {tok}
+          </span>
+        );
+      })}
     </p>
   );
 }
@@ -110,10 +177,12 @@ export function ContinuousReader({
   onToggleBookmark,
   onOpenPreferences,
   fullscreen,
+  onToggleFullscreen,
   language,
   autoStartAudioToken,
   onBack,
   onBackFromShalawat,
+  subHeaderSlot,
 }: ContinuousReaderProps) {
   const t = useAppStrings(language);
   const [tapCounts, setTapCounts] = useState<Record<string, number>>({});
@@ -311,12 +380,10 @@ export function ContinuousReader({
         }
       };
 
-      const startSpeechWithTimerFallback = () => {
+      const effectiveQari = qariOverride ?? activeQariIdRef.current;
+
+      const startVisualCadencePlayback = () => {
         if (playbackSessionRef.current !== session) return;
-        const textToSpeak =
-          categoryKey === 'mc'
-            ? target.latin || target.translation || target.title
-            : target.arabic || target.latin || target.title;
         const lang: 'ar' | 'id' = categoryKey === 'mc' ? 'id' : 'ar';
         const baseTrackMeta = {
           id: target.id,
@@ -326,8 +393,9 @@ export function ContinuousReader({
           latin: target.latin,
           lang: (lang === 'ar' ? 'ar-SA' : 'id-ID') as 'ar-SA' | 'id-ID',
         };
+        const speechProfile = getQariSpeechProfile(effectiveQari);
 
-        let speechDone = false;
+        let cadenceDone = false;
         let accumulatedProgress = 0;
         let lastTickAt = performance.now();
         let pausedLocal = false;
@@ -338,87 +406,42 @@ export function ContinuousReader({
           }
           lastTickAt = performance.now();
           timerIntervalRef.current = window.setInterval(() => {
-            if (playbackSessionRef.current !== session || speechDone || pausedLocal) return;
+            if (playbackSessionRef.current !== session || cadenceDone || pausedLocal) return;
             const now = performance.now();
             const dtMs = Math.max(0, now - lastTickAt);
             lastTickAt = now;
-            // Re-evaluate duration dynamically so live speed changes apply immediately
-            const currentEstimatedMs = estimateTrackDurationMs(baseTrackMeta, audioRateRef.current);
+            const currentEstimatedMs = estimateTrackDurationMs(
+              baseTrackMeta,
+              audioRateRef.current * speechProfile.rateBias
+            );
             accumulatedProgress = Math.min(1, accumulatedProgress + dtMs / currentEstimatedMs);
             setKaraokeProgress((prev) => Math.max(prev, Math.min(0.99, accumulatedProgress)));
             if (accumulatedProgress >= 1) {
-              speechDone = true;
+              cadenceDone = true;
               finishAndAdvance();
             }
-          }, 80);
+          }, 60);
         };
 
         pauseActionCallbackRef.current = () => {
-          if (pausedLocal || speechDone) return;
+          if (pausedLocal || cadenceDone) return;
           pausedLocal = true;
           if (timerIntervalRef.current !== null) {
             window.clearInterval(timerIntervalRef.current);
             timerIntervalRef.current = null;
           }
-          if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-            try {
-              window.speechSynthesis.pause();
-            } catch {
-              // Ignore
-            }
-          }
         };
 
         pauseResumeCallbackRef.current = () => {
-          if (!pausedLocal || speechDone) return;
+          if (!pausedLocal || cadenceDone) return;
           pausedLocal = false;
           startTicking();
-          if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-            try {
-              window.speechSynthesis.resume();
-            } catch {
-              // Ignore
-            }
-          }
         };
 
+        playGuidedCadenceCue();
         startTicking();
-
-        const voice = selectPreferredVoice(lang);
-        if (!voice) {
-          playGuidedCadenceCue();
-        }
-
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window && textToSpeak) {
-          try {
-            const utter = new SpeechSynthesisUtterance(textToSpeak);
-            utter.lang = lang === 'ar' ? 'ar-SA' : 'id-ID';
-            utter.rate = audioRateRef.current;
-            if (voice) utter.voice = voice;
-
-            utter.onboundary = (ev) => {
-              if (playbackSessionRef.current !== session || pausedLocal) return;
-              if (typeof ev.charIndex === 'number' && textToSpeak.length > 0) {
-                const charRatio = Math.min(0.98, ev.charIndex / textToSpeak.length);
-                setKaraokeProgress((prev) => Math.max(prev, charRatio));
-              }
-            };
-            utter.onend = () => {
-              if (playbackSessionRef.current !== session || speechDone || pausedLocal) return;
-              speechDone = true;
-              finishAndAdvance();
-            };
-            utter.onerror = () => {
-              // Keep timer fallback running cleanly
-            };
-            window.speechSynthesis.speak(utter);
-          } catch {
-            // Keep timer fallback running cleanly
-          }
-        }
       };
 
-      const effectiveQari = qariOverride ?? activeQariIdRef.current;
       const trackQueue =
         typeof navigator !== 'undefined' && navigator.onLine === false
           ? []
@@ -451,7 +474,7 @@ export function ContinuousReader({
                 const segRatio = Math.min(1, audio.currentTime / audio.duration);
                 setKaraokeProgress(Math.min(1, baseProgress + segRatio * spanProgress));
               }
-            }, 80);
+            }, 60);
           };
 
           pauseActionCallbackRef.current = () => {
@@ -495,7 +518,7 @@ export function ContinuousReader({
               playQueueItem(qIdx + 1, false);
               return;
             }
-            startSpeechWithTimerFallback();
+            startVisualCadencePlayback();
           };
 
           const playPromise = audio.play();
@@ -507,7 +530,7 @@ export function ContinuousReader({
                 playQueueItem(qIdx, true);
                 return;
               }
-              startSpeechWithTimerFallback();
+              startVisualCadencePlayback();
             });
           }
         } catch {
@@ -515,7 +538,7 @@ export function ContinuousReader({
             playQueueItem(qIdx, true);
             return;
           }
-          startSpeechWithTimerFallback();
+          startVisualCadencePlayback();
         }
       };
 
@@ -524,7 +547,7 @@ export function ContinuousReader({
         return;
       }
 
-      startSpeechWithTimerFallback();
+      startVisualCadencePlayback();
     },
     [categoryKey, clearPlaybackTimers, scrollVerseIntoView, stopPlayback]
   );
@@ -541,6 +564,17 @@ export function ContinuousReader({
       startPlaybackAt(0);
     }
   }, [autoStartAudioToken, startPlaybackAt]);
+
+  // Live Qari synchronization: changing global Qira'ah/Qari switches active recitation immediately
+  const prevQariIdRef = useRef<QariId>(activeQariId);
+  useEffect(() => {
+    if (prevQariIdRef.current !== activeQariId) {
+      prevQariIdRef.current = activeQariId;
+      if (playingIdx !== null) {
+        startPlaybackAt(playingIdx, activeQariId);
+      }
+    }
+  }, [activeQariId, playingIdx, startPlaybackAt]);
 
   // Background Scroll-Spy for Daftar Isi highlight
   useEffect(() => {
@@ -687,12 +721,6 @@ export function ContinuousReader({
   const isPlaying = playingIdx !== null && !isPaused;
   const pillTargetIdx = playingIdx ?? safeIdx;
   const pillTargetItem = items[pillTargetIdx] ?? current;
-  const pillLabel =
-    categoryKey === 'yasin'
-      ? `${t.beranda.ayahLabel} ${pillTargetItem?.sequence ?? 1}`
-      : categoryKey === 'mc'
-        ? `${t.beranda.stageLabel} ${pillTargetItem?.sequence ?? 1}`
-        : `${t.beranda.partLabel} ${pillTargetItem?.sequence ?? 1}`;
 
   return (
     <div
@@ -773,6 +801,25 @@ export function ContinuousReader({
 
           <button
             type="button"
+            onClick={() => onToggleFullscreen(!fullscreen)}
+            aria-label={fullscreen ? 'Keluar layar penuh' : 'Mode baca layar penuh'}
+            title={fullscreen ? 'Keluar layar penuh' : 'Mode layar penuh'}
+            className="w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer nashira-tap"
+            style={{
+              backgroundColor: fullscreen
+                ? 'var(--nashira-primary-container)'
+                : 'var(--nashira-surface-container)',
+              borderColor: fullscreen ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+              color: fullscreen
+                ? 'var(--nashira-on-primary-container)'
+                : 'var(--nashira-text)',
+            }}
+          >
+            {fullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setQuickPrefsOpen((prev) => !prev)}
             aria-label="Pengaturan huruf & tampilan (Aa)"
             title="Ukuran Huruf & Lapisan (Aa)"
@@ -791,6 +838,8 @@ export function ContinuousReader({
           </button>
         </div>
       </header>
+
+      {subHeaderSlot ? <div className="pt-1">{subHeaderSlot}</div> : null}
 
       {/* Auto-Scroll Status Banner when enabled in Settings */}
       {prefs.autoScrollEnabled && (
@@ -845,6 +894,15 @@ export function ContinuousReader({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-bold">Pengaturan Cepat Huruf, Lapisan &amp; Qari</div>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onToggleFullscreen(!fullscreen)}
+                className="text-xs font-semibold hover:underline cursor-pointer flex items-center gap-1"
+                style={{ color: 'var(--nashira-primary)' }}
+              >
+                {fullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                <span>{fullscreen ? 'Keluar Layar Penuh' : 'Layar Penuh'}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -1079,17 +1137,18 @@ export function ContinuousReader({
                 </span>
               </div>
 
-              {/* Layer 1: Crisp Uthmani Arabic Script */}
+              {/* Layer 1: Crisp Uthmani Arabic Script with Live Word Highlight */}
               {prefs.showArabic && item.arabic && (
                 <CrispReadingLine
                   text={item.arabic}
                   isArabic
                   fontSizePx={arabicPx}
                   baseColor="var(--nashira-text)"
+                  highlightRatio={isPlayingThis || isPausedThis ? karaokeProgress : null}
                 />
               )}
 
-              {/* Layer 2: Italic Latin Transliteration with Thin Left Vertical Accent Line */}
+              {/* Layer 2: Italic Latin Transliteration with Live Subtitle Word Highlight */}
               {(prefs.showLatin || categoryKey === 'mc') && item.latin && (
                 <div
                   className="border-l-2 pl-3.5 py-0.5"
@@ -1110,18 +1169,19 @@ export function ContinuousReader({
                     baseColor={
                       categoryKey === 'mc' ? 'var(--nashira-text)' : 'var(--nashira-primary)'
                     }
+                    highlightRatio={isPlayingThis || isPausedThis ? karaokeProgress : null}
                   />
                 </div>
               )}
 
-              {/* Layer 3: Soft Readable Translation */}
+              {/* Layer 3: Soft Readable Translation (highlights words gently while playing) */}
               {prefs.showTranslation && item.translation && (
-                <p
-                  className="leading-relaxed whitespace-pre-line"
-                  style={{ fontSize: `${transPx}px`, color: 'var(--nashira-text-muted)' }}
-                >
-                  {categoryKey === 'mc' ? `Arti lafaz: ${item.translation}` : item.translation}
-                </p>
+                <CrispReadingLine
+                  text={categoryKey === 'mc' ? `Arti lafaz: ${item.translation}` : item.translation}
+                  fontSizePx={transPx}
+                  baseColor="var(--nashira-text-muted)"
+                  highlightRatio={isPlayingThis || isPausedThis ? karaokeProgress : null}
+                />
               )}
 
               {/* Notes if applicable */}
@@ -1187,11 +1247,11 @@ export function ContinuousReader({
         })}
       </div>
 
-      {/* Compact Android 17 Floating Audio Pill + Quick Speed Popover (Unobstructed Reader) */}
-      <div className="fixed bottom-21 md:bottom-5 left-1/2 -translate-x-1/2 z-25 pointer-events-none flex flex-col items-center gap-2">
+      {/* Slim Floating Audio Mini-Capsule (Raised cleanly above Bottom Dock, no blocking subtitle box) */}
+      <div className="fixed bottom-[98px] md:bottom-6 left-1/2 -translate-x-1/2 z-25 pointer-events-none flex flex-col items-center gap-1.5 max-w-[92vw]">
         {speedMenuOpen && (
           <div
-            className="pointer-events-auto inline-flex items-center gap-1 px-2 py-1.5 rounded-full border backdrop-blur-xl nashira-view-enter"
+            className="pointer-events-auto inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full border backdrop-blur-xl nashira-view-enter"
             style={{
               backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
               borderColor: 'var(--nashira-primary)',
@@ -1208,7 +1268,7 @@ export function ContinuousReader({
                     handleChangeAudioRate(spd);
                     setSpeedMenuOpen(false);
                   }}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-bold tabular-nums cursor-pointer nashira-tap"
+                  className="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums cursor-pointer nashira-tap"
                   style={{
                     backgroundColor: active ? 'var(--nashira-primary)' : 'transparent',
                     color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
@@ -1222,13 +1282,38 @@ export function ContinuousReader({
         )}
 
         <div
-          className="pointer-events-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border backdrop-blur-xl"
+          className="pointer-events-auto relative overflow-hidden inline-flex items-center gap-1 px-1.5 py-1 rounded-full border backdrop-blur-xl"
           style={{
             backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 94%, transparent)',
             borderColor: playingIdx !== null ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
             boxShadow: 'var(--nashira-elevation-3)',
           }}
         >
+          <button
+            type="button"
+            disabled={pillTargetIdx <= 0}
+            onClick={() => {
+              const prevIdx = Math.max(0, pillTargetIdx - 1);
+              if (playingIdx !== null) {
+                startPlaybackAt(prevIdx);
+              } else {
+                const prevItem = items[prevIdx];
+                if (prevItem) {
+                  onSelectIndex(prevIdx, prevItem);
+                  scrollVerseIntoView(prevItem.id, 'center');
+                }
+              }
+            }}
+            aria-label={t.bacaan.prevPart}
+            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap disabled:opacity-35"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container)',
+              color: 'var(--nashira-text)',
+            }}
+          >
+            <SkipBack className="w-3 h-3" />
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -1243,47 +1328,29 @@ export function ContinuousReader({
               }
             }}
             aria-label={isPlaying ? t.bacaan.pauseAudio : t.bacaan.playAudio}
-            className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer nashira-tap shrink-0"
+            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap shrink-0"
             style={{
               backgroundColor: 'var(--nashira-primary)',
               color: 'var(--nashira-on-primary)',
             }}
           >
-            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
           </button>
 
-          <div className="px-1.5 min-w-[74px] text-center">
-            <div className="text-xs font-bold tabular-nums leading-tight">
-              {pillLabel}
-              {playingIdx !== null ? ` / ${items.length}` : ''}
-            </div>
-            {playingIdx !== null ? (
-              <div
-                className="h-1 w-16 mx-auto mt-1 rounded-full overflow-hidden"
-                style={{ backgroundColor: 'var(--nashira-surface-container)' }}
-              >
-                <div
-                  className="h-full rounded-full transition-all duration-100"
-                  style={{
-                    width: `${Math.round(karaokeProgress * 100)}%`,
-                    backgroundColor: 'var(--nashira-primary)',
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="text-[10px] truncate max-w-[100px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                {activeQari.name.replace('Syekh ', '')}
-              </div>
-            )}
-          </div>
+          <span
+            className="px-1.5 text-[11px] font-bold tabular-nums whitespace-nowrap"
+            title={activeQari.name}
+          >
+            {pillTargetItem?.sequence ?? 1}/{items.length}
+          </span>
 
-          {/* Direct Playback Speed Pill Button (0.5x – 1.5x) */}
+          {/* Direct Playback Speed Chip (0.5x – 1.5x) */}
           <button
             type="button"
             onClick={() => setSpeedMenuOpen((prev) => !prev)}
             aria-label={`Kecepatan audio ${audioRate}x`}
             title="Atur kecepatan bacaan"
-            className="h-8 px-2.5 rounded-full border text-[11px] font-bold tabular-nums cursor-pointer nashira-tap shrink-0"
+            className="h-6 px-2 rounded-full border text-[10px] font-bold tabular-nums cursor-pointer nashira-tap shrink-0"
             style={{
               backgroundColor: speedMenuOpen
                 ? 'var(--nashira-primary-container)'
@@ -1313,13 +1380,13 @@ export function ContinuousReader({
               }
             }}
             aria-label={t.bacaan.nextPart}
-            className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer nashira-tap disabled:opacity-35"
+            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap disabled:opacity-35"
             style={{
               backgroundColor: 'var(--nashira-surface-container)',
               color: 'var(--nashira-text)',
             }}
           >
-            <SkipForward className="w-3.5 h-3.5" />
+            <SkipForward className="w-3 h-3" />
           </button>
 
           {playingIdx !== null && (
@@ -1330,14 +1397,30 @@ export function ContinuousReader({
                 stopPlayback();
               }}
               aria-label="Hentikan audio"
-              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer nashira-tap"
+              className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer nashira-tap"
               style={{
                 backgroundColor: 'var(--nashira-surface-container)',
                 color: 'var(--nashira-text-muted)',
               }}
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3 h-3" />
             </button>
+          )}
+
+          {playingIdx !== null && (
+            <div
+              aria-hidden="true"
+              className="absolute bottom-0 left-3 right-3 h-[2px] rounded-full overflow-hidden"
+              style={{ backgroundColor: 'color-mix(in srgb, var(--nashira-outline) 50%, transparent)' }}
+            >
+              <div
+                className="h-full transition-all duration-100"
+                style={{
+                  width: `${Math.round(karaokeProgress * 100)}%`,
+                  backgroundColor: 'var(--nashira-primary)',
+                }}
+              />
+            </div>
           )}
         </div>
       </div>

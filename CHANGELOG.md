@@ -2,6 +2,86 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.1.2-alpha] — 2026-12-08 (Ikon Peluncur Latar Putih Bersih, Auto-Hide Banner PWA Saat Terpasang, Latar Masjid & Ikon Langit Real-Time, Widget Pengingat Sholat 3 Ukuran + Native Android AppWidget & Pembaruan README per Tab)
+
+### Tampilan Peluncur, PWA & Suasana Beranda Real-Time
+- **Ikon Peluncur Resmi Latar Putih Bersih (`docs/android-launcher-pack/`, `public/`, `vite.config.ts`)**: Memperbarui latar belakang ikon adaptif Android (`ic_launcher_background` `#FFFFFF`), ikon `mipmap-*` (Play Store 512 px, `ic_launcher`, `ic_launcher_round`), serta manifest PWA (`background_color: #FFFFFF`) agar logo pita-N tampil bersih dengan latar putih sesuai master resmi saat dipasang di layar utama HP.
+- **Auto-Hide Banner Pemasangan PWA (`src/hooks/usePWAInstall.ts`, `src/components/PWAInstallBanner.tsx`)**: Menyempurnakan deteksi aplikasi terpasang untuk mencakup WebView APK Android (`wv` & jembatan native `NashiraAndroidWidget`/`NashiraAndroidBack`/`NashiraAndroidNotifier`/`NashiraAndroidUpdater`) serta PWA *standalone* sehingga kartu *"Pasang Aplikasi NASHIRA (PWA)"* otomatis hilang ketika sudah terpasang dan tetap tampil saat dibuka melalui browser web.
+- **Ikon Langit Material You & Siluet Masjid Real-Time Tak Menghalangi Teks (`src/features/dashboard/BerandaView.tsx`)**: Mengganti ikon langit pojok kanan atas yang sebelumnya redup dengan lencana kaca Material You bertahap (*Pagi, Siang, Sore, Malam*) yang sinkron dengan batas waktu sholat daerah aktif, serta mendesain ulang lanskap siluet masjid ke pita cakrawala bawah agar teks hitung mundur (*“menuju Maghrib”*) selalu jelas terbaca.
+
+### Widget Pengingat Sholat Multi-Ukuran (Beranda & Layar Utama Android)
+- **Mesin Suasana Waktu & Konfigurasi Widget (`src/services/prayerWidgetService.ts`, `src/components/PrayerWidgetModal.tsx`)**: Menghadirkan pengelola **Widget Pengingat Sholat** dalam **3 ukuran** (**Ringkas `2×1`**, **Sedang `4×1`**, **Lengkap `4×2`**) dengan **3 gaya tema** (*Suasana Waktu*, *Material You*, *Gelap Elegan*), pratinjau langsung, pemilih cepat dari tombol **`Widget`** di Beranda, **`Semua Menu`**, maupun **`Akun → Settings`**.
+- **Widget Layar Utama Native Android (`AppWidgetProvider` di `.github/workflows/release-apk.yml`)**: Menambahkan `NashiraPrayerWidgetCompactProvider` (`2×1`), `NashiraPrayerWidgetMediumProvider` (`4×1`), `NashiraPrayerWidgetLargeProvider` (`4×2`), `NashiraWidgetHelper`, dan jembatan JS `NashiraAndroidWidget` dengan dukungan `requestPinAppWidget` langsung ke layar utama HP Android serta sinkronisasi jadwal sholat & suasana waktu otomatis.
+
+### Dokumentasi, Kualitas & Pengujian (`README.md`, `CHANGELOG.md`, `tests/v010Features.test.ts`, `.github/workflows/`)
+- **Struktur Baru `README.md` per Tab + Galeri `v0.1.2-alpha`**: Menata ulang dokumentasi utama menjadi rincian jelas per tab navigasi (**`Beranda`**, **`Bacaan`**, **`Ibadah`**, **`Komunitas`**, **`Akun`**) beserta sorotan fitur unggulan dan seluruh tangkapan layar terbaru `412×915`.
+- **Pengujian Otomatis & Alur CI/CD**: Menambahkan unit test resolusi fase langit real-time & payload widget (`tests/v010Features.test.ts`), memverifikasi 48/48 test cases, serta melengkapi konfigurasi pengecekan PR & keamanan repositori (`.github/workflows/npm-quality.yml`, `secret-scan.yml`).
+
+## [0.1.1-alpha] — 2026-12-08 (Ikon Peluncur Dinamis Mengikuti Tema, Header Beranda & Kartu Sholat Atmosferik, Menu Utama Wiggle + Drag 4 Arah + Popup Blur, Audio Qari Global, Notif Wirid Pagi/Sore + Pra-Sholat 10 Menit & Perbaikan Tahlil Kustom)
+
+### Tampilan Beranda, Ikon Dinamis & Menu Utama Interaktif
+- **Ikon Peluncur Resmi Dinamis (`NashiraBrandMark.tsx`, `public/assets/dynamic/`)**: Mengganti logo geometris di pojok kiri atas Beranda, laci, dan header aplikasi dengan **Ikon Peluncur Resmi NASHIRA** (`/assets/dynamic/<palette>/<light|dark>/`) yang otomatis mengikuti tema dari 9 palet Material You maupun mode Terang/Gelap.
+- **Header Sapaan Terbuka & Kartu Sholat Dinamis (`BerandaView.tsx`)**: Menata ulang sapaan `Assalamu'alaikum,` dengan lencana resmi `"Your Islamic Companion"`, mengganti tanggal pada sapaan dengan ikon langit dinamis di pojok kanan atas (*Pagi / Siang / Sore / Malam*), menyesuaikan kalender Hijriah ke `gregorianToHijri`, serta menghadirkan latar kartu waktu sholat dinamis berlatar siluet masjid dan nuansa langit sesuai waktu berjalan.
+- **Menu Utama Custom: Animasi Wiggle, Drag 4 Arah & Popup Blur (`BerandaView.tsx`, `src/index.css`)**: Menghilangkan bilah aksen samping, menambahkan efek goyangan tipis (`.nashira-menu-wiggle`) saat mode **`Atur`** aktif, menghadirkan kartu *drag-follow* mengambang yang responsif saat digeser ke atas, bawah, kiri, maupun kanan (dengan ambang 8px agar tidak mudah bergeser tidak sengaja), tombol hapus cepat `×`, serta popup modal **`Menu Tersedia`** dengan efek *backdrop blur* saat menekan **`+ Tambah Menu`**.
+- **Penyederhanaan Tentang Aplikasi & Katalog Doa Terpadu (`LainnyaView.tsx`, `DzikirDoaView.tsx`)**: Menghapus tombol pratinjau pengenalan aplikasi dari layar **Tentang NASHIRA**, memperjelas kontras kartu pembaruan APK, serta menyatukan katalog Doa daring terkurasi langsung ke dalam menu Doa utama.
+- **Galeri Tangkapan Layar Terbaru (`docs/screenshots/*.png`, `README.md`)**: Memperbarui seluruh dokumentasi antarmuka aplikasi (`v0.1.1-alpha`) meliputi Beranda Terang, Beranda Tema Gelap Dinamis, Mode Edit Menu Utama, Popup Menu Tersedia, Pembaca Yasin, Tahlil Kustom, dan Pengaturan.
+
+### Audio Pembaca, Pengingat & Perbaikan Fitur
+- **Audio Pill Ringkas & Bebas Suara AI Robotik (`ContinuousReader.tsx`, `QuranView.tsx`, `recitationPlayer.ts`)**: Menghapus kotak subtitle mengambang di atas kapsul audio, menaikkan posisi audio bar agar tidak menumpuk dengan navigasi bawah, meningkatkan *ticker* sorotan kata di dalam kartu (60ms, sinkron `0.5×–1.5×`), memperluas pemetaan murottal untuk doa Al-Qur’an (`doa_006`), dan menghapus pemakaian `window.speechSynthesis`.
+- **Notifikasi Wirid Pagi/Sore & 10 Menit Sebelum Sholat (`prayerNotificationService.ts`, `NotificationCenterModal.tsx`, `InAppPrayerAlertBanner.tsx`, `sw.ts`, `App.tsx`, `.github/workflows/release-apk.yml`)**: Menambahkan penjadwalan otomatis Wirid Pagi (`06:00`) dan Wirid Sore (`16:45`) yang menavigasi langsung ke tab Pagi/Petang saat diketuk, serta pengingat terpisah 10 menit sebelum setiap waktu sholat.
+- **Tahlil Kustom & Tambahan Doa (`TahlilView.tsx`, `tahlilVersions.ts`, `ApkUpdateModal.tsx`)**: Menambahkan doa *Ya Allah Biha Ya Allah Biha, Ya Allah Bihusnil-Khatimah* pada bacaan Tahlil, memperbaiki konflik pointer/touch pada *drag-and-drop* urutan bacaan, serta menyempurnakan input manual **Hitungan** (dukungan tombol Enter & stepper).
+- **Paket Ikon Dinamis & PWA (`public/apple-touch-icon.png`, `index.html`, `vite.config.ts`, `.github/workflows/release-apk.yml`)**: Menghapus mipmap bawaan sebelum menyalin `docs/android-launcher-pack/res/*` saat build APK serta menambahkan `assets/dynamic/**` ke *precache* PWA.
+
+## [0.1.0-alpha] — 2026-12-06 (Rilis Produksi Awal: Paket Ikon N-Ribbon, Perbaikan Back Stack & Notifikasi Visual Sama, Maulid, Al-Qur'an Tafsir + Cari Ayat + 12 Qari, Wirid 88 & Doa 180, Tahlil 3 Versi, Khutbah, Tutorial, Zakat, Waris Syafi'i, Ramadhan & Kalender Hijriah)
+
+### Pembaruan Identitas, Splash & Perbaikan Sistem Inti
+- **Paket Ikon Peluncur Resmi & Splash N-Ribbon (`public/`, `android/app/src/main/res/`, `SplashAndOnboardingModal.tsx`)**: Mengganti aset peluncur dengan paket resmi N-Ribbon (`mipmap-*` adaptive icons, Play Store 512px, ikon transparan) serta menyempurnakan layar pembuka animasi *3D camera-emerge* untuk versi **`0.1.0-alpha`**.
+- **Perbaikan Tombol/Gestur Back Anti-Keluar (`App.tsx`, `MainActivity.java`)**: Menyusun tumpukan Back LIFO agar tombol Back menutup modal/panel aktif, kembali ke sub-tampilan atau tab sebelumnya menuju `Beranda`, dan baru keluar setelah konfirmasi ganda 2 detik pada root `Beranda`.
+- **Kesamaan Visual Notifikasi Waktu Sholat (`prayerNotificationService.ts`, `NashiraNotificationBridge.java`, `public/notif-scenes/*.png`, `NotificationCenterModal.tsx`)**: Mengonversi aset adegan sholat ke PNG dan menyambungkan `BigPictureStyle` Android + properti `image` notifikasi web/PWA agar tampilan notifikasi di HP identik dengan banner dan Pusat Notifikasi di dalam aplikasi.
+- **Sinkronisasi Wilayah Bawaan (`prayerTimesService.ts`, `usePrayerTracker.ts`)**: Menyeragamkan wilayah bawaan awal ke **Jakarta Pusat (Manual)** di seluruh layar `Beranda`, `Ibadah > Jadwal`, dan `Akun > Pengingat`.
+- **Rilis Produksi Tanpa Status Demo (`BerandaView.tsx`, `homeDashboardService.ts`, `SemuaMenuModal.tsx`)**: Menghapus tombol dan flag `demoMode` dari aplikasi produksi.
+
+### Fitur Islami Baru & Perluasan Konten (`Bacaan` & `Ibadah`)
+- **#1 Maulid & Qasidah (`MaulidView.tsx`, `maulidData.ts`)**: Menghadirkan **7 kitab Maulid** (*Diba', Barzanji, Burdah, Simthud Duror, Adhiyaul Lami', Syarafil Anam, Maulid al-Azab* — **137 bacaan**) lengkap dengan daftar fasal cepat serta **Qasidah Li Khamsatun Uthfii Biha**.
+- **#2 Al-Qur’an Terjemah & Tafsir + Cari Ayat + 12 Qari (`QuranView.tsx`, `CariAyatView.tsx`, `recitationPlayer.ts`, `onlineContentService.ts`)**: Menambahkan tab **Surat Pilihan**, **Urutan Turun**, mode **Terjemahan & Tafsir** (Indonesia & Inggris), **5 qari baru** (total **12 Qari Murottal**), dan layar **Cari Ayat** khusus.
+- **Wirid & Doa Diperluas (`DzikirDoaView.tsx`, `doaNuData.ts`, `wiridNuData.ts`, `shalawatData.ts`, `dzikirData.ts`)**: Memperluas menjadi **180 Doa** (16 kategori + filter kebutuhan harian + pager + *Sumber & Keterangan*), **88 Wirid** (8 kategori termasuk *Wirdul Latif, Ratib, Hizib, Dalailul Khairat, Istighotsah, Manaqib*), **35 Shalawat**, serta membersihkan seluruh keterangan literal `(review_required)`.
+- **Tahlil 3 Versi + Multi-Template Kustom (`TahlilView.tsx`, `tahlilVersions.ts`, `JadwalView.tsx`, `appStorageService.ts`)**: Menyediakan versi **Ringkas (7 bacaan)**, **Lengkap (15 bacaan dengan Tasbih/Tahmid/Takbir terpisah)**, dan **Kustom** dengan drag-and-drop builder, tambah bacaan kustom, pencadangan JSON lokal, dan pilihan versi bacaan pada jadwal majelis.
+- **Khutbah & Tutorial Ibadah (`KhutbahView.tsx`, `khutbahData.ts`, `TutorialIbadahView.tsx`, `tutorialIbadahData.ts`)**: Menambahkan naskah Khutbah *Jumat, Idul Fitri, Idul Adha* dengan checklist rukun, serta panduan terstruktur *Bersuci, Shalat, Puasa, Tata Cara Kematian, dan Ringkasan Zakat*.
+- **Kalkulator Zakat (8 Jenis), Waris Syafi'i, Ramadhan & Kalender Hijriah (`ZakatView.tsx`, `WarisView.tsx`, `RamadhanView.tsx`, `KalenderHijriahView.tsx`)**: Menghadirkan 8 kalkulator zakat + panduan 8 Asnaf, kalkulator faraid Mazhab Syafi'i (*Hajb, Ashabah 2:1, 'Awl, Radd*), dasbor imsakiyah Ramadhan, dan kalender Hijriah + Pasaran Jawa + konverter tanggal.
+
+### Cakupan yang Sengaja Tidak Disertakan
+- Tidak menyertakan `NUpedia`, menu terpisah `Video`, `Topik/Artikel`, `Kalam`, panduan lengkap `Haji & Umrah`, `Ziarah`, `Qurban`, login/cloud sync, iklan, maupun pembayaran daring/QRIS.
+
+## [0.0.10-beta] — 2026-12-05 (Reposisi Global `Your Islamic Companion`, Redesign Beranda Hero & Menu Utama, serta Modul Al-Qur'an, Dzikir-Doa, Asmaul Husna, Kiblat & Tasbih)
+
+### Desain Beranda Baru & Hierarki Visual (`BerandaView.tsx`, `PrayerCountdownTicker.tsx`, `homeDashboardService.ts`)
+- **Top Hero `"Assalamu'alaikum,"` Bergelombang Lengkung**: Banner zamrud dengan sapaan hangat, siluet kubah masjid keemasan SVG, pemisah gelombang *S-curve* halus ke latar kanvas, serta tombol **Pratinjau Demo** baca-saja.
+- **Kartu Jadwal Sholat di Posisi Teratas (`clean-hero`)**: Kartu hijau hutan bergaya bersih dengan pil lokasi, jam lokal besar real-time + pintasan **Kompas Kiblat**, bilah hitung mundur transparan dengan ikon jam amber, kartu tanggal berdampingan **Masehi & Hijriyah**, serta bilah 5 waktu sholat *(tetap menjaga status persiapan jujur tanpa fallback Jakarta bawaan bila lokasi belum disetel)*.
+- **Menu Utama 3×3 (`grid-cols-3`)**: Sembilan ubin ikon warna serasi (`Al-Qur'an`, `Dzikir & Doa`, `Surat Yasin`, `Tahlil`, `Shalawat`, `Asmaul Husna`, `Kompas Kiblat`, `Tasbih Digital`, `Komunitas`) + sinkronisasi **Lanjutkan Bacaan** untuk Al-Qur'an maupun Yasin/Tahlil/MC/Doa.
+
+### Modul Inti `Your Islamic Companion` Online-First & Cache Terversi (`onlineContentService.ts`)
+- **Identitas Resmi Terbaru (`languages.ts`, `metadata.json`, `index.html`, `NavigationSidebar.tsx`)**: Tagline diperbarui menjadi **`Your Islamic Companion`** (`Core Islamic Companion` + `Mode Komunitas Opsional`).
+- **Bacaan Inti (`QuranView.tsx`, `DzikirDoaView.tsx`, `AsmaulHusnaView.tsx`, `dzikirData.ts`)**: Direktori **Al-Qur'an 30 Juz (114 Surah)** (`equran.id/api/v2/surat` + cadangan `api.alquran.cloud/v1` + cache IndexedDB `ONLINE_CACHE_VERSION = 1` + audio per ayat + lompat ayat), **Dzikir Setelah Sholat / Pagi & Petang** *(berlabel `review_required` & atribusi sumber)* + **108 Doa Harian Online-First** (`api.myquran.com/v2/doa/semua`), dan **99 Asmaul Husna** (`api.myquran.com/v2/husna/semua`).
+- **Ibadah Inti (`QiblaCompassView.tsx`, `TasbihView.tsx`, `IbadahHub.tsx`)**: Menambahkan **Kompas Kiblat** berbasis trigonometri sferis (`DeviceOrientationEvent` + izin iOS + slider manual fallback + panduan kalibrasi) dan **Tasbih Digital** (`33`/`99`/`100`/∞, getar/suara lembut, dialog konfirmasi reset, persistensi IndexedDB).
+
+## [0.0.10-beta] — 2026-12-04 (Penerapan Global Master Builder di atas Global App Shell v2 & Beranda UX-04/UX-11)
+
+### Global App Shell v2 & HOME-01 Beranda Refinement (`AppShell`, `BerandaView`, `IbadahHub`, `KomunitasHub`)
+- **Arsitektur 5 Destinasi Global v2 (`src/components/shell/`)**: Menetapkan tepat 5 tujuan utama (`Beranda`, `Bacaan`, `Ibadah`, `Komunitas`, `Akun`) dengan *Floating Rounded Capsule Bottom Bar* (`<600px`), *Rounded Navigation Rail* (`Tablet` portrait/landscape/lebar >= 1024px & `Foldable`), serta *Persistent Rounded Sidebar* (`Desktop`), tanpa mempertahankan `Jadwal`, `Petugas`, atau `Lainnya` di navigasi global.
+- **Isolasi Data UX-11 (`BerandaView.tsx`, `homeDashboardService.ts`)**: Menghapus asumsi fallback lokasi Jakarta maupun "Surat Yasin Ayat 1" saat penyimpanan kosong, serta mengisolasi data pratinjau RT 17 ke mode **`Pratinjau Demo`** baca-saja berlabel `DEMO`.
+- **Komposisi Hub Fitur Utuh**: Menghubungkan `BacaanHub`, `IbadahHub`, `KomunitasHub` (memuat **Workspace Selector**, `JadwalView`, dan `PetugasView`), dan `LainnyaView` (`Akun`) tanpa menghapus fitur v1.
+
+### Penerapan Penuh Spesifikasi Master Builder (`indexedDbService`, `rotationService`, `appStorageService`, `ContinuousReader`, `LainnyaView`)
+- **Onboarding & Banner Luring (`App.tsx`, `SplashAndOnboardingModal.tsx`, `PWAInstallBanner.tsx`)**: Mengintegrasikan kembali `SplashAndOnboardingModal` (`SCR-001`–`SCR-004` dengan ringkasan fitur v2 terbaru, pemilih `ID`/`EN`/`MS`, & dukungan tombol *Back*/*Escape*), memicu pemutaran ulang dari **Akun → Tentang NASHIRA**, dan menampilkan `<OfflineIndicator />` saat jaringan terputus.
+- **Lapisan Persistensi Lokal + IndexedDB Hydration (`indexedDbService.ts`, `appStorageService.ts`)**: Mencerminkan penulisan seluruh data aplikasi ke `IndexedDB` (`nashira_local_db`) secara asinkron dan memulihkan kunci yang hilang ke `localStorage` saat boot.
+- **Pembaca Fullscreen & Navigasi Sebelum/Berikut (`ContinuousReader.tsx`)**: Menghubungkan tombol **Layar Penuh** (`hideChrome` pada `AppShell`) baik di header pembaca maupun panel `Aa`, serta melengkapi kapsul kendali bawah dengan tombol **Sebelumnya** (`SkipBack`) dan **Selanjutnya** (`SkipForward`).
+- **Mesin Rotasi Petugas & Aturan Keamanan (`rotationService.ts`, `PetugasView.tsx`, `JadwalView.tsx`)**:
+  - Validasi duplikat nama petugas (*case-insensitive*) dan penunjukan minimal 1 peran.
+  - Aksi **Lewati / Pulihkan Giliran** (`skippedOfficerIds`) per antrean peran serta pratinjau petugas berikutnya yang melewati anggota nonaktif maupun dilewati.
+  - Penunjukan manual wajib mengisi **Alasan Override** bila menunjuk petugas nonaktif atau di luar kelayakan peran.
+  - Kebijakan transisi acara: hanya status `completed` yang memajukan antrean rotasi; **`cancelled` tidak pernah memajukan giliran**, dan penghapusan petugas mempertahankan **`ActivityHistoryRecord.assignmentsSnapshot` historis secara utuh** serta mendukung penghapusan jadwal terjadwal (`JadwalView.tsx`, bebas default `'RT 17'`).
+- **Cadangan JSON Tervalidasi & Konfirmasi 2-Langkah (`appStorageService.ts`, `LainnyaView.tsx`)**: Validasi skema `BackupArchive` (`schemaVersion === 1`, `appId === 'id.nashira.tahlil.fsw'`) sebelum impor serta dialog konfirmasi eksplisit **`Gabungkan (Merge)`** vs **`Timpa Semua (Replace)`** dengan pratinjau jumlah entitas sebelum data ditulis.
+
 ## [0.0.10-beta] — 2026-12-03 (Perbaikan 13 Bug Menyeluruh: Reader Jernih + Speed 0.5×–1.5×, Native Push AlarmManager, Back Gesture Android 17, Persistensi Penuh & Updater Prerelease)
 
 ### Pembaca Jernih, Speed Control Real-Time & Anti-Tabrakan Scroll (`ContinuousReader.tsx`, `BacaanHub.tsx`)

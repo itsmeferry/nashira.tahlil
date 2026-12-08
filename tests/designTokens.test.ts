@@ -170,9 +170,9 @@ test('Official NASHIRA icon package assets exist and are linked in index.html', 
 });
 
 test('Brand identity copy and 12-language catalog match Owner specification', () => {
-  assert.equal(OFFICIAL_TAGLINE, 'Your Tahlil Companion');
-  assert.ok(OFFICIAL_DESCRIPTION_LONG.includes('pengingat sholat'));
-  assert.ok(OFFICIAL_DESCRIPTION_SHORT.includes('Teman ibadah dalam satu aplikasi'));
+  assert.equal(OFFICIAL_TAGLINE, 'Your Islamic Companion');
+  assert.ok(OFFICIAL_DESCRIPTION_LONG.includes('Al-Qur’an'));
+  assert.ok(OFFICIAL_DESCRIPTION_SHORT.includes('Pendamping ibadah Islami harian dalam satu aplikasi'));
 
   assert.deepEqual(
     PRIMARY_LANGUAGES.map((l) => l.code),
@@ -186,7 +186,7 @@ test('Brand identity copy and 12-language catalog match Owner specification', ()
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const metadataJson = fs.readFileSync(path.join(ROOT, 'metadata.json'), 'utf8');
   for (const content of [indexHtml, metadataJson]) {
-    assert.ok(content.includes('Your Tahlil Companion'));
+    assert.ok(content.includes('Your Islamic Companion'));
     assert.ok(!content.includes('Membantu Petugas, Memudahkan Ibadah.'));
     assert.ok(!content.includes('Panduan Tahlil Digital'));
   }

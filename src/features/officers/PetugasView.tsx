@@ -4,7 +4,10 @@ import {
   ArrowUp,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
+  SkipForward,
+  Trash2,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -18,6 +21,10 @@ import {
 import { EmptyAndErrorState } from '../../components/EmptyAndErrorState';
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
+import {
+  getNextEligibleOfficerForRole,
+  isOfficerSkippedInQueue,
+} from '../../services/rotationService';
 
 export type PetugasSubView =
   | { type: 'roster' }
@@ -38,16 +45,18 @@ interface PetugasViewProps {
     eligibleRoles: OfficerRoleKey[];
     isActive: boolean;
     notes: string;
-  }) => void;
+  }) => { ok: boolean; error?: string };
+  onDeleteOfficer: (officerId: string) => void;
   onToggleOfficerActive: (officerId: string) => void;
   onReorderQueue: (role: OfficerRoleKey, orderedIds: string[]) => void;
+  onToggleSkipOfficer: (role: OfficerRoleKey, officerId: string) => void;
   onAdvanceRotationPreview: (role: OfficerRoleKey) => void;
   onAssignOfficer: (
     scheduleId: string,
     role: OfficerRoleKey,
     officerId: string,
     overrideReason: string | null
-  ) => void;
+  ) => { ok: boolean; error?: string };
 }
 
 export function PetugasView({
@@ -58,8 +67,10 @@ export function PetugasView({
   schedules,
   queues,
   onSaveOfficer,
+  onDeleteOfficer,
   onToggleOfficerActive,
   onReorderQueue,
+  onToggleSkipOfficer,
   onAdvanceRotationPreview,
   onAssignOfficer,
 }: PetugasViewProps) {
@@ -68,6 +79,9 @@ export function PetugasView({
   const [roleFilter, setRoleFilter] = useState<'semua' | OfficerRoleKey>('semua');
   const [activeRotationRole, setActiveRotationRole] = useState<OfficerRoleKey>('mc');
   const [overrideInput, setOverrideInput] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [assignError, setAssignError] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Form state for SCR-016
   const editingOfficer =
@@ -91,6 +105,8 @@ export function PetugasView({
     setFormRoles(target?.eligibleRoles ?? ['mc']);
     setFormActive(target?.isActive ?? true);
     setFormNotes(target?.notes ?? '');
+    setFormError(null);
+    setConfirmDeleteId(null);
   }, [subView, officers]);
 
   const openForm = (editingId: string | null) => {
@@ -99,6 +115,8 @@ export function PetugasView({
     setFormRoles(target?.eligibleRoles ?? ['mc']);
     setFormActive(target?.isActive ?? true);
     setFormNotes(target?.notes ?? '');
+    setFormError(null);
+    setConfirmDeleteId(null);
     onChangeSubView({ type: 'form', editingId });
   };
 
@@ -134,13 +152,17 @@ export function PetugasView({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            onSaveOfficer({
+            const res = onSaveOfficer({
               id: editingOfficer?.id,
-              displayName: formName.trim() || 'Warga RT 17',
+              displayName: formName.trim(),
               eligibleRoles: formRoles,
               isActive: formActive,
               notes: formNotes.trim(),
             });
+            if (!res.ok) {
+              setFormError(res.error ?? 'Periksa kembali data petugas.');
+              return;
+            }
             onChangeSubView({ type: 'roster' });
           }}
           className="rounded-3xl border p-6 space-y-5"
@@ -150,6 +172,20 @@ export function PetugasView({
             boxShadow: 'var(--nashira-elevation-1)',
           }}
         >
+          {formError && (
+            <div
+              role="alert"
+              className="rounded-2xl border px-4 py-3 text-xs font-medium"
+              style={{
+                backgroundColor: 'var(--nashira-primary-container)',
+                borderColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary-container)',
+              }}
+            >
+              {formError}
+            </div>
+          )}
+
           <label className="block space-y-1.5 text-sm">
             <span className="font-medium">Nama Petugas</span>
             <input
@@ -157,7 +193,10 @@ export function PetugasView({
               required
               placeholder="Contoh: Bapak Ahmad"
               value={formName}
-              onChange={(e) => setFormName(e.target.value)}
+              onChange={(e) => {
+                setFormName(e.target.value);
+                if (formError) setFormError(null);
+              }}
               className="w-full min-h-[44px] px-3.5 rounded-xl border text-sm"
               style={{
                 backgroundColor: 'var(--nashira-surface-container)',
@@ -224,28 +263,88 @@ export function PetugasView({
             />
           </label>
 
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => onChangeSubView({ type: 'roster' })}
-              className="min-h-[44px] px-4 py-2 rounded-xl border text-sm font-medium cursor-pointer"
+          {editingOfficer && confirmDeleteId === editingOfficer.id && (
+            <div
+              className="rounded-2xl border p-4 space-y-3 text-xs"
               style={{
                 backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
+                borderColor: 'var(--nashira-primary)',
               }}
             >
-              Batal
-            </button>
-            <button
-              type="submit"
-              className="min-h-[44px] px-5 py-2 rounded-xl text-sm font-semibold cursor-pointer"
-              style={{
-                backgroundColor: 'var(--nashira-primary)',
-                color: 'var(--nashira-on-primary)',
-              }}
-            >
-              Simpan Petugas
-            </button>
+              <p className="font-medium leading-relaxed">
+                Hapus <strong>{editingOfficer.displayName}</strong> dari daftar petugas &amp; antrean rotasi?
+                Riwayat kegiatan terdahulu tetap aman dan tidak berubah.
+              </p>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteId(null)}
+                  className="min-h-[40px] px-3.5 rounded-xl border font-medium cursor-pointer"
+                  style={{ borderColor: 'var(--nashira-outline)' }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteOfficer(editingOfficer.id);
+                    setConfirmDeleteId(null);
+                    onChangeSubView({ type: 'roster' });
+                  }}
+                  className="min-h-[40px] px-4 rounded-xl font-semibold cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  Ya, Hapus Petugas
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            {editingOfficer ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteId(editingOfficer.id)}
+                className="min-h-[44px] px-4 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                  color: 'var(--nashira-text-muted)',
+                }}
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Hapus Petugas</span>
+              </button>
+            ) : (
+              <span />
+            )}
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onChangeSubView({ type: 'roster' })}
+                className="min-h-[44px] px-4 py-2 rounded-xl border text-sm font-medium cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="min-h-[44px] px-5 py-2 rounded-xl text-sm font-semibold cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary)',
+                }}
+              >
+                Simpan Petugas
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -273,13 +372,14 @@ export function PetugasView({
             <button
               key={tab.id}
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setAssignError(null);
                 onChangeSubView(
                   tab.id === 'assign'
                     ? { type: 'assign', scheduleId: upcomingSchedules[0]?.id ?? null }
                     : { type: tab.id }
-                )
-              }
+                );
+              }}
               className="min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               style={{
                 backgroundColor: active ? 'var(--nashira-surface)' : 'transparent',
@@ -311,8 +411,7 @@ export function PetugasView({
   // SCR-017 — Per-role Rotation Settings
   if (subView.type === 'rotation') {
     const queue = queues[activeRotationRole];
-    const nextOfficerId = queue.orderedOfficerIds[queue.nextIndex] ?? null;
-    const nextOfficer = officers.find((o) => o.id === nextOfficerId);
+    const nextOfficer = getNextEligibleOfficerForRole(officers, queue);
 
     return (
       <div className="space-y-5">
@@ -355,13 +454,13 @@ export function PetugasView({
                 Antrean Terpisah · {OFFICER_ROLE_METADATA[activeRotationRole].label}
               </div>
               <h2 className="text-lg font-bold">
-                Giliran Berikutnya: {nextOfficer?.displayName ?? 'Belum ada petugas'}
+                Giliran Berikutnya: {nextOfficer?.displayName ?? 'Belum ada petugas aktif'}
               </h2>
             </div>
             <button
               type="button"
               onClick={() => onAdvanceRotationPreview(activeRotationRole)}
-              className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
               style={{
                 backgroundColor: 'var(--nashira-primary-container)',
                 color: 'var(--nashira-on-primary-container)',
@@ -371,71 +470,112 @@ export function PetugasView({
             </button>
           </div>
 
-          <div className="space-y-2">
-            {queue.orderedOfficerIds.map((officerId, idx) => {
-              const officer = officers.find((o) => o.id === officerId);
-              if (!officer) return null;
-              const isNext = idx === queue.nextIndex;
-              return (
-                <div
-                  key={officerId}
-                  className="rounded-2xl border p-3.5 flex items-center justify-between gap-3"
-                  style={{
-                    backgroundColor: isNext
-                      ? 'var(--nashira-primary-container)'
-                      : 'var(--nashira-surface-container)',
-                    borderColor: isNext ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                  }}
-                >
-                  <div className="min-w-0">
-                    <div className="font-semibold text-sm">
-                      <span className="tabular-nums mr-2">{idx + 1}.</span>
-                      {officer.displayName}
+          {queue.orderedOfficerIds.length === 0 ? (
+            <EmptyAndErrorState variant="empty-officers" onAction={() => openForm(null)} />
+          ) : (
+            <div className="space-y-2">
+              {queue.orderedOfficerIds.map((officerId, idx) => {
+                const officer = officers.find((o) => o.id === officerId);
+                if (!officer) return null;
+                const skipped = isOfficerSkippedInQueue(queue, officerId);
+                const isNext = nextOfficer?.id === officerId;
+                return (
+                  <div
+                    key={officerId}
+                    className="rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-3"
+                    style={{
+                      backgroundColor: isNext
+                        ? 'var(--nashira-primary-container)'
+                        : 'var(--nashira-surface-container)',
+                      borderColor: isNext ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                    }}
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-sm flex items-center gap-2 flex-wrap">
+                        <span>
+                          <span className="tabular-nums mr-1.5">{idx + 1}.</span>
+                          {officer.displayName}
+                        </span>
+                        {skipped && (
+                          <span
+                            className="px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                            style={{
+                              backgroundColor: 'var(--nashira-surface)',
+                              borderColor: 'var(--nashira-outline)',
+                              color: 'var(--nashira-text-muted)',
+                            }}
+                          >
+                            Dilewati Sementara
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
+                        {isNext
+                          ? 'Giliran berikutnya'
+                          : skipped
+                            ? 'Dilewati pada rotasi otomatis'
+                            : 'Menunggu giliran'}{' '}
+                        · {officer.isActive ? 'Aktif' : 'Nonaktif'}
+                      </div>
                     </div>
-                    <div className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-                      {isNext ? 'Giliran berikutnya' : 'Menunggu giliran'} · {officer.isActive ? 'Aktif' : 'Nonaktif'}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onToggleSkipOfficer(activeRotationRole, officerId)}
+                        aria-pressed={skipped}
+                        className="min-h-[40px] px-3 rounded-xl border text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                        style={{
+                          backgroundColor: skipped
+                            ? 'var(--nashira-primary-container)'
+                            : 'var(--nashira-surface)',
+                          borderColor: skipped ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                          color: skipped ? 'var(--nashira-on-primary-container)' : 'var(--nashira-text)',
+                        }}
+                      >
+                        {skipped ? <RotateCcw className="w-3.5 h-3.5" /> : <SkipForward className="w-3.5 h-3.5" />}
+                        <span>{skipped ? 'Pulihkan' : 'Lewati'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        aria-label={`Naikkan urutan ${officer.displayName}`}
+                        onClick={() => {
+                          const copy = [...queue.orderedOfficerIds];
+                          [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+                          onReorderQueue(activeRotationRole, copy);
+                        }}
+                        className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center cursor-pointer disabled:opacity-40"
+                        style={{
+                          backgroundColor: 'var(--nashira-surface)',
+                          borderColor: 'var(--nashira-outline)',
+                        }}
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx >= queue.orderedOfficerIds.length - 1}
+                        aria-label={`Turunkan urutan ${officer.displayName}`}
+                        onClick={() => {
+                          const copy = [...queue.orderedOfficerIds];
+                          [copy[idx + 1], copy[idx]] = [copy[idx], copy[idx + 1]];
+                          onReorderQueue(activeRotationRole, copy);
+                        }}
+                        className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center cursor-pointer disabled:opacity-40"
+                        style={{
+                          backgroundColor: 'var(--nashira-surface)',
+                          borderColor: 'var(--nashira-outline)',
+                        }}
+                      >
+                        <ArrowDown className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      aria-label={`Naikkan urutan ${officer.displayName}`}
-                      onClick={() => {
-                        const copy = [...queue.orderedOfficerIds];
-                        [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
-                        onReorderQueue(activeRotationRole, copy);
-                      }}
-                      className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center cursor-pointer disabled:opacity-40"
-                      style={{
-                        backgroundColor: 'var(--nashira-surface)',
-                        borderColor: 'var(--nashira-outline)',
-                      }}
-                    >
-                      <ArrowUp className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx >= queue.orderedOfficerIds.length - 1}
-                      aria-label={`Turunkan urutan ${officer.displayName}`}
-                      onClick={() => {
-                        const copy = [...queue.orderedOfficerIds];
-                        [copy[idx + 1], copy[idx]] = [copy[idx], copy[idx + 1]];
-                        onReorderQueue(activeRotationRole, copy);
-                      }}
-                      className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center cursor-pointer disabled:opacity-40"
-                      style={{
-                        backgroundColor: 'var(--nashira-surface)',
-                        borderColor: 'var(--nashira-outline)',
-                      }}
-                    >
-                      <ArrowDown className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -473,9 +613,10 @@ export function PetugasView({
               <select
                 aria-label="Pilih jadwal"
                 value={activeSchedule.id}
-                onChange={(e) =>
-                  onChangeSubView({ type: 'assign', scheduleId: e.target.value })
-                }
+                onChange={(e) => {
+                  setAssignError(null);
+                  onChangeSubView({ type: 'assign', scheduleId: e.target.value });
+                }}
                 className="min-h-[44px] px-3 rounded-xl border text-xs font-medium cursor-pointer"
                 style={{
                   backgroundColor: 'var(--nashira-surface-container)',
@@ -490,14 +631,33 @@ export function PetugasView({
               </select>
             </div>
 
+            {assignError && (
+              <div
+                role="alert"
+                className="rounded-2xl border px-4 py-3 text-xs font-medium"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  borderColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                {assignError}
+              </div>
+            )}
+
             <label className="block space-y-1 text-xs">
-              <span className="font-medium">Catatan Alasan Penggantian (Opsional)</span>
+              <span className="font-medium">
+                Alasan Penggantian / Override (wajib jika menunjuk petugas nonaktif atau di luar peran)
+              </span>
               <input
                 type="text"
                 value={overrideInput}
-                onChange={(e) => setOverrideInput(e.target.value)}
+                onChange={(e) => {
+                  setOverrideInput(e.target.value);
+                  if (assignError) setAssignError(null);
+                }}
                 placeholder="Contoh: Petugas terjadwal berhalangan hadir"
-                className="w-full min-h-[40px] px-3.5 rounded-xl border text-sm"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border text-sm"
                 style={{
                   backgroundColor: 'var(--nashira-surface-container)',
                   borderColor: 'var(--nashira-outline)',
@@ -511,6 +671,9 @@ export function PetugasView({
                 const eligibleOfficers = officers.filter(
                   (o) => o.isActive && o.eligibleRoles.includes(roleKey)
                 );
+                const overrideOfficers = officers.filter(
+                  (o) => !(o.isActive && o.eligibleRoles.includes(roleKey))
+                );
                 return (
                   <div
                     key={roleKey}
@@ -520,20 +683,38 @@ export function PetugasView({
                       borderColor: 'var(--nashira-outline)',
                     }}
                   >
-                    <div className="font-semibold text-sm">
-                      {OFFICER_ROLE_METADATA[roleKey].label}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-sm">
+                        {OFFICER_ROLE_METADATA[roleKey].label}
+                      </span>
+                      {assigned?.mode === 'override' && (
+                        <span
+                          className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                          style={{
+                            backgroundColor: 'var(--nashira-primary-container)',
+                            color: 'var(--nashira-on-primary-container)',
+                          }}
+                        >
+                          Override
+                        </span>
+                      )}
                     </div>
                     <select
                       aria-label={`Petugas untuk ${OFFICER_ROLE_METADATA[roleKey].label}`}
                       value={assigned?.officerId ?? ''}
                       onChange={(e) => {
                         if (e.target.value) {
-                          onAssignOfficer(
+                          const res = onAssignOfficer(
                             activeSchedule.id,
                             roleKey,
                             e.target.value,
                             overrideInput.trim() || null
                           );
+                          if (!res.ok) {
+                            setAssignError(res.error ?? 'Penugasan ditolak.');
+                          } else {
+                            setAssignError(null);
+                          }
                         }
                       }}
                       className="w-full min-h-[44px] px-3 rounded-xl border text-sm cursor-pointer"
@@ -543,11 +724,24 @@ export function PetugasView({
                       }}
                     >
                       <option value="">— Pilih petugas aktif —</option>
-                      {eligibleOfficers.map((o) => (
-                        <option key={o.id} value={o.id}>
-                          {o.displayName}
-                        </option>
-                      ))}
+                      {eligibleOfficers.length > 0 && (
+                        <optgroup label="Petugas Aktif & Layak">
+                          {eligibleOfficers.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.displayName}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {overrideOfficers.length > 0 && (
+                        <optgroup label="Penggantian Khusus (Perlu Alasan Override)">
+                          {overrideOfficers.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.displayName} ({o.isActive ? 'Peran lain' : 'Nonaktif'})
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                   </div>
                 );
@@ -655,20 +849,35 @@ export function PetugasView({
                   </div>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onToggleOfficerActive(officer.id)}
-                  className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer whitespace-nowrap"
-                  style={{
-                    backgroundColor: 'var(--nashira-surface-container)',
-                    borderColor: 'var(--nashira-outline)',
-                    color: officer.isActive
-                      ? 'var(--nashira-primary)'
-                      : 'var(--nashira-text-muted)',
-                  }}
-                >
-                  {officer.isActive ? t.petugas.activeLabel : t.petugas.inactiveLabel}
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onToggleOfficerActive(officer.id)}
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer whitespace-nowrap"
+                    style={{
+                      backgroundColor: 'var(--nashira-surface-container)',
+                      borderColor: 'var(--nashira-outline)',
+                      color: officer.isActive
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-text-muted)',
+                    }}
+                  >
+                    {officer.isActive ? t.petugas.activeLabel : t.petugas.inactiveLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openForm(officer.id)}
+                    aria-label={`Ubah atau hapus ${officer.displayName}`}
+                    className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--nashira-surface-container)',
+                      borderColor: 'var(--nashira-outline)',
+                      color: 'var(--nashira-text-muted)',
+                    }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             );
           })}
@@ -677,3 +886,4 @@ export function PetugasView({
     </div>
   );
 }
+

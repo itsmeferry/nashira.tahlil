@@ -1,0 +1,279 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import {
+  PRIMARY_NAV_ITEMS,
+  getPrimaryNavItem,
+  isPrimaryNavId,
+} from '../src/components/shell/navigationConfig.ts';
+import {
+  NAVIGATION_RAIL_WIDTH_PX,
+  SIDEBAR_WIDTH_PX,
+  resolveShellLayout,
+} from '../src/components/shell/useAdaptiveLayout.ts';
+
+const ROOT = process.cwd();
+
+test('PRIMARY_NAV_ITEMS defines exact 5 destinations in approved order without Workspace Selector', () => {
+  assert.equal(PRIMARY_NAV_ITEMS.length, 5);
+  assert.deepEqual(
+    PRIMARY_NAV_ITEMS.map((item) => item.id),
+    ['beranda', 'bacaan', 'ibadah', 'komunitas', 'akun']
+  );
+  assert.deepEqual(
+    PRIMARY_NAV_ITEMS.map((item) => item.label),
+    ['Beranda', 'Bacaan', 'Ibadah', 'Komunitas', 'Akun']
+  );
+
+  assert.equal(isPrimaryNavId('beranda'), true);
+  assert.equal(isPrimaryNavId('komunitas'), true);
+  assert.equal(isPrimaryNavId('workspace'), false);
+  assert.equal(getPrimaryNavItem('akun').label, 'Akun');
+});
+
+test('resolveShellLayout classifies Phone, Tablet (768/1024/1280), Desktop (1440), and Foldables', () => {
+  // Android Phone portrait (< 600px)
+  const phone = resolveShellLayout({
+    width: 390,
+    height: 844,
+    isCoarsePointer: true,
+    canHover: false,
+    maxTouchPoints: 5,
+  });
+  assert.equal(phone.deviceCategory, 'phone');
+  assert.equal(phone.navigationMode, 'bottom-bar');
+  assert.equal(phone.sizeClass, 'compact');
+  assert.equal(phone.posture, 'standard');
+
+  // Tablet portrait 768px
+  const tablet768 = resolveShellLayout({
+    width: 768,
+    height: 1024,
+    isCoarsePointer: true,
+    canHover: false,
+    maxTouchPoints: 5,
+  });
+  assert.equal(tablet768.deviceCategory, 'tablet');
+  assert.equal(tablet768.navigationMode, 'rail');
+  assert.equal(tablet768.sizeClass, 'medium');
+
+  // Tablet landscape 1024px (must stay Navigation Rail, NOT Desktop Sidebar)
+  const tablet1024 = resolveShellLayout({
+    width: 1024,
+    height: 768,
+    isCoarsePointer: true,
+    canHover: false,
+    maxTouchPoints: 5,
+  });
+  assert.equal(tablet1024.deviceCategory, 'tablet');
+  assert.equal(tablet1024.navigationMode, 'rail');
+  assert.equal(tablet1024.sizeClass, 'expanded');
+
+  // Tablet landscape 1280px (wide touch tablet / iPad Pro must stay Navigation Rail)
+  const tablet1280 = resolveShellLayout({
+    width: 1280,
+    height: 800,
+    isCoarsePointer: true,
+    canHover: false,
+    maxTouchPoints: 5,
+    isTabletUserAgent: true,
+  });
+  assert.equal(tablet1280.deviceCategory, 'tablet');
+  assert.equal(tablet1280.navigationMode, 'rail');
+  assert.equal(tablet1280.sizeClass, 'expanded');
+
+  // Desktop Web 1440px (fine pointer + hover -> Persistent Sidebar even when browser exposes continuous posture)
+  const desktop1440 = resolveShellLayout({
+    width: 1440,
+    height: 900,
+    isCoarsePointer: false,
+    canHover: true,
+    maxTouchPoints: 0,
+    devicePostureType: 'continuous',
+  });
+  assert.equal(desktop1440.deviceCategory, 'desktop');
+  assert.equal(desktop1440.navigationMode, 'sidebar');
+  assert.equal(desktop1440.sizeClass, 'expanded');
+  assert.equal(desktop1440.posture, 'standard');
+
+  // Foldable folded (compact outer cover screen < 600px)
+  const foldableCover = resolveShellLayout({
+    width: 374,
+    height: 841,
+    isFoldableDeviceHint: true,
+    devicePostureType: 'continuous',
+    isCoarsePointer: true,
+    canHover: false,
+  });
+  assert.equal(foldableCover.deviceCategory, 'foldable');
+  assert.equal(foldableCover.navigationMode, 'bottom-bar');
+
+  // Foldable folded posture (half-open / dual vertical tabletop posture)
+  const foldableFolded = resolveShellLayout({
+    width: 1080,
+    height: 900,
+    devicePostureType: 'folded',
+    isDeviceFolded: true,
+    segments: [
+      { left: 0, top: 0, width: 1080, height: 438 },
+      { left: 0, top: 462, width: 1080, height: 438 },
+    ],
+  });
+  assert.equal(foldableFolded.deviceCategory, 'foldable');
+  assert.equal(foldableFolded.navigationMode, 'rail');
+  assert.equal(foldableFolded.posture, 'foldable-tabletop');
+  assert.ok(foldableFolded.verticalPane);
+  assert.equal(foldableFolded.verticalPane.hingeGapPx, 24);
+  assert.equal(foldableFolded.verticalPane.topSegmentHeightPx, 438);
+  assert.equal(foldableFolded.verticalPane.bottomSegmentTopPx, 462);
+
+  // Foldable unfolded (single continuous inner display >= 600px -> Navigation Rail)
+  const foldableUnfoldedSingle = resolveShellLayout({
+    width: 841,
+    height: 700,
+    isFoldableDeviceHint: true,
+    devicePostureType: 'continuous',
+    isCoarsePointer: true,
+    canHover: false,
+  });
+  assert.equal(foldableUnfoldedSingle.deviceCategory, 'foldable');
+  assert.equal(foldableUnfoldedSingle.navigationMode, 'rail');
+  assert.equal(foldableUnfoldedSingle.posture, 'standard');
+
+  // Foldable unfolded with dual horizontal segments & center hinge occlusion
+  const foldableUnfoldedDual = resolveShellLayout({
+    width: 1280,
+    height: 800,
+    segments: [
+      { left: 0, top: 0, width: 626, height: 800 },
+      { left: 654, top: 0, width: 626, height: 800 },
+    ],
+  });
+  assert.equal(foldableUnfoldedDual.deviceCategory, 'foldable');
+  assert.equal(foldableUnfoldedDual.navigationMode, 'rail');
+  assert.equal(foldableUnfoldedDual.posture, 'foldable-dual-pane');
+  assert.equal(foldableUnfoldedDual.hingeGapPx, 28);
+  assert.ok(foldableUnfoldedDual.dualPane);
+  assert.equal(foldableUnfoldedDual.dualPane.hingeLeftPx, 626);
+  assert.equal(foldableUnfoldedDual.dualPane.rightSegmentLeftPx, 654);
+  assert.equal(foldableUnfoldedDual.dualPane.hingeGapPx, 28);
+  assert.equal(NAVIGATION_RAIL_WIDTH_PX, 96);
+  assert.equal(SIDEBAR_WIDTH_PX, 276);
+  assert.equal(foldableUnfoldedDual.dualPane.primaryPaneWidthPx, 626 - 96);
+  assert.equal(foldableUnfoldedDual.dualPane.rightSegmentWidthPx, 626);
+
+  // Fallback without posture or segment APIs at 1280px desktop
+  const fallbackDesktop = resolveShellLayout({
+    width: 1280,
+    height: 800,
+  });
+  assert.equal(fallbackDesktop.posture, 'standard');
+  assert.equal(fallbackDesktop.dualPane, null);
+  assert.equal(fallbackDesktop.verticalPane, null);
+  assert.equal(fallbackDesktop.navigationMode, 'sidebar');
+
+  // Mobile virtual keyboard open hides bottom bar
+  const phoneKeyboard = resolveShellLayout({
+    width: 390,
+    height: 844,
+    isCoarsePointer: true,
+    canHover: false,
+    keyboardOpen: true,
+  });
+  assert.equal(phoneKeyboard.navigationMode, 'bottom-bar');
+  assert.equal(phoneKeyboard.keyboardOpen, true);
+});
+
+test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scope boundaries hold', () => {
+  const requiredFiles = [
+    'src/components/shell/navigationConfig.ts',
+    'src/components/shell/useAdaptiveLayout.ts',
+    'src/components/shell/TopAppBar.tsx',
+    'src/components/shell/BottomNavigationBar.tsx',
+    'src/components/shell/NavigationRail.tsx',
+    'src/components/shell/NavigationSidebar.tsx',
+    'src/components/shell/NeutralPagePlaceholder.tsx',
+    'src/components/shell/AppShell.tsx',
+    'src/components/shell/index.ts',
+    'tests/shell.test.ts',
+    'index.html',
+    'src/index.css',
+    'src/App.tsx',
+  ];
+  for (const rel of requiredFiles) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing Task 01 file: ${rel}`);
+  }
+
+  const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(indexHtml.includes('viewport-fit=cover'), 'index.html must include viewport-fit=cover');
+  assert.ok(indexHtml.includes('Roboto'), 'index.html must load Roboto');
+  assert.ok(indexHtml.includes('Noto+Naskh+Arabic'), 'index.html must load Noto Naskh Arabic');
+
+  const indexCss = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
+  assert.ok(indexCss.includes("'Roboto'"), 'src/index.css must use Roboto for Latin/UI text');
+  assert.ok(
+    indexCss.includes("font-family: 'Noto Naskh Arabic'"),
+    'src/index.css must lead .font-arabic with Noto Naskh Arabic'
+  );
+
+  const sidebarTsx = fs.readFileSync(path.join(ROOT, 'src/components/shell/NavigationSidebar.tsx'), 'utf8');
+  assert.ok(!sidebarTsx.includes('Global App Shell'), 'NavigationSidebar footer must not expose internal label');
+  assert.ok(sidebarTsx.includes('rounded-[28px]'), 'NavigationSidebar must adopt rounded container surface');
+
+  const bottomNavTsx = fs.readFileSync(path.join(ROOT, 'src/components/shell/BottomNavigationBar.tsx'), 'utf8');
+  assert.ok(bottomNavTsx.includes('rounded-full'), 'BottomNavigationBar must adopt floating capsule styling');
+
+  const railTsx = fs.readFileSync(path.join(ROOT, 'src/components/shell/NavigationRail.tsx'), 'utf8');
+  assert.ok(railTsx.includes('rounded-[28px]'), 'NavigationRail must adopt rounded container styling');
+
+  const appShellTsx = fs.readFileSync(path.join(ROOT, 'src/components/shell/AppShell.tsx'), 'utf8');
+  assert.ok(
+    appShellTsx.includes('pb-[calc(104px+env(safe-area-inset-bottom))]'),
+    'AppShell must keep sufficient bottom clearance above floating rounded capsule bar'
+  );
+
+  assert.ok(fs.existsSync(path.join(ROOT, 'src/features/worship/IbadahHub.tsx')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'src/features/community/KomunitasHub.tsx')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'src/services/appStorageService.ts')));
+
+  const appTsx = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+  assert.ok(appTsx.includes('AppShell'), 'src/App.tsx must render AppShell');
+  assert.ok(!appTsx.includes('NashiraShell'), 'src/App.tsx must not import legacy NashiraShell');
+  assert.ok(
+    appTsx.includes('max-w-[calc(100vw-32px)]'),
+    'Exit toast must wrap cleanly on viewports below 320px'
+  );
+  for (const requiredRouteFeature of [
+    'BerandaView',
+    'BacaanHub',
+    'IbadahHub',
+    'KomunitasHub',
+    'LainnyaView',
+    'NotificationCenterModal',
+  ]) {
+    assert.ok(
+      appTsx.includes(requiredRouteFeature),
+      `App.tsx must integrate ${requiredRouteFeature} inside the 5 approved destinations`
+    );
+  }
+
+  const komunitasTsx = fs.readFileSync(
+    path.join(ROOT, 'src/features/community/KomunitasHub.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    komunitasTsx.includes('data-komunitas-workspace-selector'),
+    'Workspace Selector must live strictly inside KomunitasHub'
+  );
+  assert.ok(komunitasTsx.includes('JadwalView'), 'KomunitasHub must preserve JadwalView');
+  assert.ok(komunitasTsx.includes('PetugasView'), 'KomunitasHub must preserve PetugasView');
+
+  const ibadahTsx = fs.readFileSync(
+    path.join(ROOT, 'src/features/worship/IbadahHub.tsx'),
+    'utf8'
+  );
+  assert.ok(ibadahTsx.includes('PrayerCountdownTicker'), 'IbadahHub must reuse PrayerCountdownTicker');
+  assert.ok(ibadahTsx.includes('PrayerReminderPanel'), 'IbadahHub must reuse PrayerReminderPanel');
+  assert.ok(ibadahTsx.includes('RegionPickerModal'), 'IbadahHub must reuse RegionPickerModal');
+});

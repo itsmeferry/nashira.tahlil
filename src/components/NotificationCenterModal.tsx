@@ -14,7 +14,8 @@ import {
   X,
 } from 'lucide-react';
 import { OFFICER_ROLE_METADATA, type ReadingPosition, type TahlilSchedule } from '../../shared/domain/models';
-import { useAppStrings } from '../data/i18n';
+import { NashiraBrandMark } from './NashiraBrandMark';
+import { APP_I18N, useAppStrings, type AppStrings } from '../data/i18n';
 import type { AppLanguageCode } from '../data/languages';
 import type { ApkCheckResult } from '../services/apkUpdateService';
 import type { BrowserNotificationPermission } from '../services/prayerNotificationService';
@@ -25,6 +26,7 @@ import {
 import type { IndonesiaTimezone } from '../data/indonesiaRegions';
 import {
   formatTimeInIndonesianZone,
+  getZoneCalendarParts,
   type ComputedPrayerSchedule,
   type PrayerKey,
   type RegionSelection,
@@ -32,12 +34,19 @@ import {
 
 export interface NotificationFeedItem {
   id: string;
-  category: 'prayer' | 'event' | 'reading' | 'update';
+  category: 'prayer' | 'event' | 'reading' | 'update' | 'wirid';
   title: string;
   subtitle: string;
   meta: string;
   timestampLabel: string;
-  actionType: 'prayer-modal' | 'event-detail' | 'jadwal-tab' | 'resume-reading' | 'bookmarks' | 'apk-update';
+  actionType:
+    | 'prayer-modal'
+    | 'event-detail'
+    | 'jadwal-tab'
+    | 'resume-reading'
+    | 'bookmarks'
+    | 'apk-update'
+    | 'wirid-pagi-petang';
   targetId?: string;
   atmospherePrayerKey?: PrayerKey;
   sceneUrl?: string;
@@ -84,6 +93,9 @@ export function buildNotificationFeed(params: {
   bookmarkCount: number;
   apkCheck: ApkCheckResult;
   prayerNames: Record<PrayerKey, string>;
+  notificationsStrings?: AppStrings['notifications'];
+  prePrayer10mEnabled?: boolean;
+  wiridReminderEnabled?: boolean;
 }): NotificationFeedItem[] {
   const {
     prayerSchedule,
@@ -93,9 +105,15 @@ export function buildNotificationFeed(params: {
     bookmarkCount,
     apkCheck,
     prayerNames,
+    notificationsStrings = APP_I18N.ID.notifications,
+    prePrayer10mEnabled = true,
+    wiridReminderEnabled = true,
   } = params;
 
   const list: NotificationFeedItem[] = [];
+  const tz = regionSelection.region.timezone;
+  const nowParts = getZoneCalendarParts(new Date(), tz);
+  const nowMinutes = nowParts.hour * 60 + nowParts.minute;
 
   // 1. Priority APK Update notification if newer release detected
   if (apkCheck.status === 'update-available' && apkCheck.release) {
@@ -104,16 +122,33 @@ export function buildNotificationFeed(params: {
       category: 'update',
       title: `Pembaruan APK v${apkCheck.release.version} Tersedia`,
       subtitle: 'Ketuk untuk mengunduh dan memasang rilis terbaru NASHIRA langsung dari GitHub Releases.',
-      meta: 'Pembaruan Aplikasi',
+      meta: notificationsStrings.metaUpdate,
       timestampLabel: 'Baru saja',
       actionType: 'apk-update',
     });
   }
 
-  // 2. Atmospheric Rich Prayer Notification matching real-time period
+  // 2. 10-minute Pre-Prayer Reminder when approaching next prayer window
+  const msRemaining = prayerSchedule.nextPrayerTimestampMs - Date.now();
+  const nextPrayerName = prayerNames[prayerSchedule.nextPrayerKey];
+  if (prePrayer10mEnabled && msRemaining > 0 && msRemaining <= 15 * 60 * 1000) {
+    list.push({
+      id: `notif-pre10m-${prayerSchedule.nextPrayerKey}-${prayerSchedule.nextPrayerTimeFormatted}`,
+      category: 'prayer',
+      title: notificationsStrings.prePrayerTitle(
+        nextPrayerName,
+        `${prayerSchedule.nextPrayerTimeFormatted} ${tz}`
+      ),
+      subtitle: notificationsStrings.prePrayerSubtitle(regionSelection.region.name),
+      meta: notificationsStrings.metaPrayer,
+      timestampLabel: `${prayerSchedule.nextPrayerTimeFormatted} ${tz}`,
+      actionType: 'prayer-modal',
+    });
+  }
+
+  // 3. Atmospheric Rich Prayer Notification matching real-time period
   const currentPeriod = resolveCurrentAtmospherePrayer(prayerSchedule);
   const atmosphere = getPrayerAtmosphere(currentPeriod);
-  const nextPrayerName = prayerNames[prayerSchedule.nextPrayerKey];
   const currentSlot = prayerSchedule.slots.find((s) => s.key === currentPeriod);
 
   list.push({
@@ -121,17 +156,35 @@ export function buildNotificationFeed(params: {
     category: 'prayer',
     title: atmosphere.headline,
     subtitle: atmosphere.reflection,
-    meta: 'Pengingat Sholat',
-    timestampLabel: `${currentSlot?.timeFormatted ?? prayerSchedule.nextPrayerTimeFormatted} ${regionSelection.region.timezone}`,
+    meta: notificationsStrings.metaPrayer,
+    timestampLabel: `${currentSlot?.timeFormatted ?? prayerSchedule.nextPrayerTimeFormatted} ${tz}`,
     actionType: 'prayer-modal',
     atmospherePrayerKey: currentPeriod,
     sceneUrl: atmosphere.sceneUrl,
     skyBadge: atmosphere.skyBadge,
-    nextPrayerChip: `${nextPrayerName} · ${prayerSchedule.nextPrayerTimeFormatted} ${regionSelection.region.timezone} · ${regionSelection.region.name}`,
+    nextPrayerChip: `${nextPrayerName} · ${prayerSchedule.nextPrayerTimeFormatted} ${tz} · ${regionSelection.region.name}`,
   });
 
-  // 3. Gathering & Officers Notification
-  const tz = regionSelection.region.timezone;
+  // 4. Daily Wirid & Doa Pagi (06:00) / Sore (16:45) direct navigation notification
+  if (wiridReminderEnabled) {
+    const isAfternoonWindow = nowMinutes >= 15 * 60 && nowMinutes < 20 * 60;
+    list.push({
+      id: `notif-wirid-${isAfternoonWindow ? 'sore' : 'pagi'}-${nowParts.year}-${nowParts.month}-${nowParts.day}`,
+      category: 'wirid',
+      title: isAfternoonWindow
+        ? notificationsStrings.wiridPetangTitle
+        : notificationsStrings.wiridPagiTitle,
+      subtitle: isAfternoonWindow
+        ? notificationsStrings.wiridPetangSubtitle
+        : notificationsStrings.wiridPagiSubtitle,
+      meta: notificationsStrings.metaWirid,
+      timestampLabel: `${isAfternoonWindow ? '16:45' : '06:00'} ${tz}`,
+      actionType: 'wirid-pagi-petang',
+      targetId: isAfternoonWindow ? 'petang' : 'pagi',
+    });
+  }
+
+  // 5. Gathering & Officers Notification
   if (nextSchedule) {
     const assigned = Object.values(nextSchedule.assignments).filter(Boolean).length;
     list.push({
@@ -139,7 +192,7 @@ export function buildNotificationFeed(params: {
       category: 'event',
       title: `${nextSchedule.title} (${nextSchedule.dateISO})`,
       subtitle: `Pukul ${nextSchedule.timeLocal.replace(':', '.')} ${tz} di ${nextSchedule.location} · ${assigned}/4 petugas siap.`,
-      meta: 'Jadwal Tahlil',
+      meta: notificationsStrings.metaSchedule,
       timestampLabel: `${nextSchedule.timeLocal.replace(':', '.')} ${tz}`,
       actionType: 'event-detail',
       targetId: nextSchedule.id,
@@ -148,15 +201,15 @@ export function buildNotificationFeed(params: {
     list.push({
       id: 'notif-event-empty',
       category: 'event',
-      title: 'Belum Ada Jadwal Tahlil Mendatang',
-      subtitle: 'Ketuk untuk menjadwalkan pertemuan warga dan giliran 4 peran petugas.',
-      meta: 'Jadwal Tahlil',
-      timestampLabel: 'Hari ini',
+      title: notificationsStrings.noScheduleTitle,
+      subtitle: notificationsStrings.noScheduleDesc,
+      meta: notificationsStrings.metaSchedule,
+      timestampLabel: notificationsStrings.todayLabel,
       actionType: 'jadwal-tab',
     });
   }
 
-  // 4. Reading Activity & Bookmarks Notification
+  // 6. Reading Activity & Bookmarks Notification
   const roleLabel =
     lastReading.category === 'yasin'
       ? 'Surat Yasin'
@@ -164,10 +217,10 @@ export function buildNotificationFeed(params: {
   list.push({
     id: `notif-reading-${lastReading.category}-${lastReading.contentId}`,
     category: 'reading',
-    title: `Lanjutkan ${roleLabel} (Bagian ke-${lastReading.sequence})`,
-    subtitle: `${bookmarkCount} markah bacaan tersimpan dan siap dilanjutkan kapan saja secara luring.`,
-    meta: 'Aktivitas Bacaan',
-    timestampLabel: 'Terakhir dibaca',
+    title: notificationsStrings.resumeTitle(roleLabel, lastReading.sequence),
+    subtitle: `${bookmarkCount} markah tersimpan.`,
+    meta: notificationsStrings.metaReading,
+    timestampLabel: notificationsStrings.lastReadLabel,
     actionType: 'resume-reading',
   });
 
@@ -175,10 +228,10 @@ export function buildNotificationFeed(params: {
     list.push({
       id: `notif-bookmarks-${bookmarkCount}`,
       category: 'reading',
-      title: `${bookmarkCount} Markah Ayat & Fasal Tersimpan`,
-      subtitle: 'Ketuk untuk membuka daftar ayat, fasal, dan shalawat yang Anda tandai.',
-      meta: 'Markah Pribadi',
-      timestampLabel: 'Tersimpan',
+      title: notificationsStrings.bookmarksTitle(bookmarkCount),
+      subtitle: notificationsStrings.bookmarksDesc,
+      meta: notificationsStrings.metaBookmarks,
+      timestampLabel: notificationsStrings.savedLabel,
       actionType: 'bookmarks',
     });
   }
@@ -191,7 +244,7 @@ function SwipeableNotificationCard({
   unread,
   isRichPrayer,
   isExpanded,
-  defaultExpanded,
+  clearLabel,
   Icon,
   onToggleExpand,
   onSelect,
@@ -201,7 +254,7 @@ function SwipeableNotificationCard({
   unread: boolean;
   isRichPrayer: boolean;
   isExpanded: boolean;
-  defaultExpanded: boolean;
+  clearLabel: string;
   Icon: typeof Clock;
   onToggleExpand: () => void;
   onSelect: () => void;
@@ -298,10 +351,10 @@ function SwipeableNotificationCard({
       >
         <span className="inline-flex items-center gap-1.5">
           <Trash2 className="w-4 h-4" />
-          <span>Hapus notifikasi</span>
+          <span>{clearLabel}</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span>Hapus notifikasi</span>
+          <span>{clearLabel}</span>
           <Trash2 className="w-4 h-4" />
         </span>
       </div>
@@ -330,11 +383,7 @@ function SwipeableNotificationCard({
         {/* Top Notification App Chrome Row */}
         <div className="px-4 pt-3.5 pb-1.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <img
-              src="/nashira-icon-transparent.png"
-              alt="NASHIRA"
-              className="w-5 h-5 object-contain shrink-0"
-            />
+            <NashiraBrandMark size={20} decorative />
             <span className="text-[11px] font-bold tracking-tight">NASHIRA</span>
             <span className="text-[11px] opacity-60">•</span>
             <span
@@ -494,8 +543,21 @@ export function NotificationCenterModal({
     if (!open) return;
     setNow(new Date());
     const id = window.setInterval(() => setNow(new Date()), 15000);
-    return () => window.clearInterval(id);
-  }, [open]);
+    const onBack = (ev: Event) => {
+      ev.preventDefault();
+      onClose();
+    };
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('nashira-handle-back', onBack);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('nashira-handle-back', onBack);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -513,6 +575,7 @@ export function NotificationCenterModal({
     if (cat === 'prayer') return Clock;
     if (cat === 'event') return CalendarClock;
     if (cat === 'update') return Download;
+    if (cat === 'wirid') return Sparkles;
     return BookOpen;
   };
 
@@ -618,7 +681,7 @@ export function NotificationCenterModal({
 
           {items.length > 0 && (
             <p className="text-[11px] text-center opacity-70" style={{ color: 'var(--nashira-text-muted)' }}>
-              Geser kartu ke kiri atau kanan untuk menghapus satu per satu
+              {t.notifications.swipeHint}
             </p>
           )}
           {items.length === 0 ? (
@@ -648,7 +711,8 @@ export function NotificationCenterModal({
               const Icon = item.actionType === 'bookmarks' ? Bookmark : iconForCategory(item.category);
               const unread = !readIds.includes(item.id);
               const isRichPrayer = item.category === 'prayer' && Boolean(item.sceneUrl);
-              const defaultExpanded = isRichPrayer || item.category === 'update';
+              const defaultExpanded =
+                isRichPrayer || item.category === 'update' || item.category === 'wirid';
               const isExpanded =
                 collapsedMap[item.id] !== undefined ? !collapsedMap[item.id] : defaultExpanded;
 
@@ -659,7 +723,7 @@ export function NotificationCenterModal({
                   unread={unread}
                   isRichPrayer={isRichPrayer}
                   isExpanded={isExpanded}
-                  defaultExpanded={defaultExpanded}
+                  clearLabel={t.notifications.clearActionBtn}
                   Icon={Icon}
                   onToggleExpand={() => toggleExpand(item.id, defaultExpanded)}
                   onSelect={() => onSelectNotification(item)}
