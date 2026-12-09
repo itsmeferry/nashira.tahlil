@@ -32,7 +32,7 @@ export interface WiridNuEntry {
 
 export const WIRID_NU_CATEGORIES: WiridNuCategory[] = [
   { id: 'wirid-harian', label: 'Wirid Harian', targetCount: 6, description: 'Wirdul Latif, Wirdus Sakran, & wirid ba’da sholat' },
-  { id: 'shalawat', label: 'Shalawat', targetCount: 35, description: '35 Shalawat mu’tabarah tradisi pesantren & majelis' },
+  { id: 'shalawat', label: 'Shalawat', targetCount: 40, description: '40 Shalawat mu’tabarah tradisi pesantren & majelis' },
   { id: 'asmaul-husna', label: 'Asmaul Husna', targetCount: 3, description: 'Amalan zikir Asmaul Husna & nadhom KH. A. Qusyairi' },
   { id: 'istighotsah', label: 'Istighotsah & Mujahadah', targetCount: 7, description: 'Urutan istighotsah warga NU & doa mujahadah' },
   { id: 'ratib', label: 'Ratib', targetCount: 6, description: 'Ratib al-Haddad, Ratib al-Attas & ratib auliya' },

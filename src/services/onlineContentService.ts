@@ -270,7 +270,7 @@ export function parseEquranSurahDetail(
     juzRange: juzMeta.juzRange,
     juzNumbers: juzMeta.juzNumbers,
     ayat,
-    sourceLabel: 'Kemenag RI via eQuran.id',
+    sourceLabel: 'Mushaf Standar Indonesia',
     cachedAt,
   };
 }
@@ -345,7 +345,7 @@ export async function loadQuranSurahList(): Promise<CachedCatalogResult<QuranSur
     const raw = await fetchJsonWithTimeout('https://equran.id/api/v2/surat');
     const parsed = parseEquranSurahList(raw);
     if (parsed) {
-      const sourceAttr = 'Kemenag RI via eQuran.id';
+      const sourceAttr = 'Mushaf Standar Indonesia';
       const cachedAt = await writeVersionedCache(QURAN_LIST_CACHE_KEY, parsed, sourceAttr, true);
       return {
         items: parsed,
@@ -385,7 +385,7 @@ export async function loadQuranSurahList(): Promise<CachedCatalogResult<QuranSur
           juzNumbers: juzMeta.juzNumbers,
         };
       });
-      const sourceAttr = 'AlQuran Cloud';
+      const sourceAttr = 'Mushaf Al-Qur’an Uthmani';
       const cachedAt = await writeVersionedCache(QURAN_LIST_CACHE_KEY, mapped, sourceAttr, true);
       return {
         items: mapped,
@@ -483,7 +483,7 @@ export async function loadQuranSurahDetail(
           teksIndonesia: idEdition?.ayahs?.[idx]?.text ?? '',
           audioUrl: null,
         })),
-        sourceLabel: 'AlQuran Cloud (Uthmani · Terjemah ID)',
+        sourceLabel: 'Mushaf Uthmani · Terjemah Indonesia',
         cachedAt: nowIso,
       };
       const cachedAt = await writeVersionedCache(key, detail, detail.sourceLabel, false);
@@ -518,7 +518,7 @@ export async function loadDailyDoaCatalog(): Promise<CachedCatalogResult<OnlineD
     const raw = await fetchJsonWithTimeout('https://api.myquran.com/v2/doa/semua');
     const parsed = parseMyQuranDoaCatalog(raw);
     if (parsed) {
-      const sourceAttr = 'MyQuran API · Kumpulan Doa';
+      const sourceAttr = 'Pustaka Doa Harian NASHIRA';
       const cachedAt = await writeVersionedCache(DOA_CATALOG_CACHE_KEY, parsed, sourceAttr, false);
       return {
         items: parsed,
@@ -541,7 +541,7 @@ export async function loadDailyDoaCatalog(): Promise<CachedCatalogResult<OnlineD
   }
 
   throw new Error(
-    'Katalog doa online belum tersimpan di cache dan koneksi sumber doa tidak terjangkau.'
+    'Katalog doa belum tersimpan di perangkat dan membutuhkan koneksi internet untuk unduhan perdana.'
   );
 }
 
@@ -551,7 +551,7 @@ export async function loadAsmaulHusnaCatalog(): Promise<CachedCatalogResult<Asma
     const raw = await fetchJsonWithTimeout('https://api.myquran.com/v2/husna/semua');
     const parsed = parseAsmaulHusnaCatalog(raw);
     if (parsed) {
-      const sourceAttr = 'MyQuran API · Asmaul Husna';
+      const sourceAttr = 'Pustaka Asmaul Husna NASHIRA';
       const cachedAt = await writeVersionedCache(HUSNA_CATALOG_CACHE_KEY, parsed, sourceAttr, false);
       return {
         items: parsed,
@@ -853,12 +853,12 @@ export async function loadSurahTafsir(
           map[ayatNum] = structureTafsirEntry(
             ayatNum,
             text,
-            'Tafsir Kemenag RI (Wajiz & Tahlili) · eQuran.id'
+            'Tafsir Al-Qur’an (Wajiz & Tahlili)'
           );
         }
       }
       if (Object.keys(map).length > 0) {
-        await writeVersionedCache(key, map, 'Tafsir Kemenag RI via eQuran.id', false);
+        await writeVersionedCache(key, map, 'Tafsir Al-Qur’an (Wajiz & Tahlili)', false);
         return map;
       }
     }
@@ -911,7 +911,7 @@ export async function loadSurahTranslationMap(
         const n = Number(a.numberInSurah ?? idx + 1);
         if (a.text) map[n] = a.text.trim();
       });
-      await writeVersionedCache(key, map, `AlQuran Cloud (${edition})`, false);
+      await writeVersionedCache(key, map, `Terjemah Al-Qur’an (${lang})`, false);
       return map;
     }
   } catch {

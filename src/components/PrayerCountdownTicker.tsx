@@ -107,14 +107,14 @@ export function PrayerCountdownTicker({
     )} ${towardsWord} ${nextPrayerLabel}${isTomorrowNextPrayer ? ` ${tomorrowSuffix}` : ''}`;
 
     return (
-      <div className="space-y-3.5">
+      <div className="space-y-2">
         {/* Big Clean Local Clock + Quick Qibla Shortcut */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-baseline gap-2 min-w-0">
-            <div className="font-display-clock text-[2.65rem] sm:text-[3.1rem] font-extrabold tracking-tight tabular-nums leading-none text-white">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex items-baseline gap-1.5 min-w-0">
+            <div className="font-display-clock text-[2.2rem] sm:text-[2.7rem] font-extrabold tracking-tight tabular-nums leading-none text-white">
               {localClockHHMM}
             </div>
-            <span className="font-display-clock text-xs sm:text-sm font-semibold text-white/75 tabular-nums">
+            <span className="font-display-clock text-xs sm:text-sm font-semibold text-white/80 tabular-nums">
               :{localClockWithSec.slice(6)} {timezone}
             </span>
           </div>
@@ -125,55 +125,55 @@ export function PrayerCountdownTicker({
               onClick={onOpenQibla}
               aria-label={qiblaLabel}
               title={qiblaLabel}
-              className="nashira-tap w-12 h-12 rounded-2xl border flex items-center justify-center text-white cursor-pointer shrink-0 transition-colors hover:bg-white/25"
+              className="nashira-tap w-11 h-11 rounded-2xl border flex items-center justify-center text-white cursor-pointer shrink-0 transition-colors hover:bg-white/25"
               style={{
                 backgroundColor: 'rgba(255,255,255,0.16)',
-                borderColor: 'rgba(255,255,255,0.22)',
+                borderColor: 'rgba(255,255,255,0.24)',
               }}
             >
-              <Compass className="w-6 h-6" />
+              <Compass className="w-5 h-5" />
             </button>
           )}
         </div>
 
-        {/* Translucent Countdown Pill with Amber Clock Icon */}
+        {/* Translucent Countdown Pill */}
         <button
           type="button"
           onClick={onOpenReminder}
           disabled={!onOpenReminder}
-          className="nashira-tap w-full rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer disabled:cursor-default hover:bg-white/15"
+          className="nashira-tap w-full rounded-2xl border px-3 py-2 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer disabled:cursor-default hover:bg-white/15"
           style={{
-            backgroundColor: 'rgba(255,255,255,0.11)',
-            borderColor: 'rgba(255,255,255,0.14)',
+            backgroundColor: 'rgba(8, 16, 36, 0.34)',
+            borderColor: 'rgba(255,255,255,0.16)',
           }}
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm"
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm"
               style={{
                 backgroundColor: 'var(--nashira-primary-container)',
                 color: 'var(--nashira-on-primary-container)',
               }}
             >
-              <Clock className="w-5 h-5" />
+              <Clock className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-bold text-white leading-snug truncate">
+              <div className="text-xs sm:text-sm font-bold text-white leading-tight truncate">
                 {cleanCountdownPhrase}
               </div>
-              <div className="text-[11px] sm:text-xs font-medium text-white/80 tabular-nums truncate">
+              <div className="text-[11px] font-medium text-white/85 tabular-nums truncate mt-0.5">
                 {timePrefix} {nextPrayerLabel}: {nextPrayerTimeFormatted} {timezone}
               </div>
             </div>
           </div>
 
-          <ChevronRight className="w-4 h-4 text-white/75 shrink-0" />
+          <ChevronRight className="w-4 h-4 text-white/80 shrink-0" />
         </button>
 
         {/* Subtle Progress Track */}
         <div
           className="h-1 w-full rounded-full overflow-hidden"
-          style={{ backgroundColor: 'rgba(255,255,255,0.14)' }}
+          style={{ backgroundColor: 'rgba(255,255,255,0.16)' }}
         >
           <div
             className="h-full rounded-full transition-all duration-500"

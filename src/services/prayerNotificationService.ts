@@ -8,6 +8,10 @@ import {
   type PrayerReminderSettings,
   type RegionSelection,
 } from './prayerTimesService';
+import {
+  getActiveRealtimeWeatherCondition,
+  type RealtimeWeatherCondition,
+} from './weatherService';
 
 export type BrowserNotificationPermission = NotificationPermission | 'unsupported';
 
@@ -56,6 +60,7 @@ interface NashiraAndroidNotifierBridge {
     channelId: string,
     vibrate: boolean
   ) => boolean;
+  setWeatherCondition?: (condition: string) => void;
 }
 
 function getNativeNotifier(): NashiraAndroidNotifierBridge | null {
@@ -584,11 +589,81 @@ function emitInAppAlertBanner(detail: InAppPrayerBannerDetail): void {
 }
 
 let dynamicLocalNotifSeq = 2100;
+const DISPATCHED_IN_MEMORY = new Set<string>();
+
+async function renderWeatheredSceneUrl(
+  baseSceneUrl: string | undefined,
+  weather: RealtimeWeatherCondition
+): Promise<string | undefined> {
+  if (!baseSceneUrl || weather === 'clear' || typeof document === 'undefined' || typeof Image === 'undefined') {
+    return baseSceneUrl;
+  }
+  try {
+    const img = await new Promise<HTMLImageElement | null>((resolve) => {
+      const el = new Image();
+      el.crossOrigin = 'anonymous';
+      el.onload = () => resolve(el);
+      el.onerror = () => resolve(null);
+      el.src = baseSceneUrl;
+    });
+    if (!img || !img.naturalWidth) return baseSceneUrl;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 320;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return baseSceneUrl;
+
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    if (weather === 'rain' || weather === 'storm') {
+      ctx.fillStyle = weather === 'storm' ? 'rgba(15, 23, 42, 0.42)' : 'rgba(30, 58, 95, 0.28)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = weather === 'storm' ? 'rgba(30, 41, 59, 0.6)' : 'rgba(226, 232, 240, 0.28)';
+      ctx.beginPath();
+      ctx.arc(130, 48, 52, 0, Math.PI * 2);
+      ctx.arc(195, 42, 60, 0, Math.PI * 2);
+      ctx.arc(470, 52, 64, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.56)';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 36; i += 1) {
+        const rx = (i * 19 + 15) % canvas.width;
+        const ry = ((i * 47) % 180) + 10;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 10, ry + 26);
+        ctx.stroke();
+      }
+    } else if (weather === 'cloudy') {
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.28)';
+      ctx.beginPath();
+      ctx.arc(150, 55, 52, 0, Math.PI * 2);
+      ctx.arc(215, 48, 58, 0, Math.PI * 2);
+      ctx.arc(495, 58, 55, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (weather === 'mist') {
+      const grad = ctx.createLinearGradient(0, 140, 0, canvas.height);
+      grad.addColorStop(0, 'rgba(226, 232, 240, 0)');
+      grad.addColorStop(0.55, 'rgba(226, 232, 240, 0.34)');
+      grad.addColorStop(1, 'rgba(15, 23, 42, 0.35)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 140, canvas.width, canvas.height - 140);
+    }
+
+    return canvas.toDataURL('image/png');
+  } catch {
+    return baseSceneUrl;
+  }
+}
 
 export async function dispatchPrayerNotification(
   payload: PrayerNotificationPayload
 ): Promise<{ delivered: boolean; channel: 'native-android' | 'service-worker' | 'web-notification' | 'in-app-only' }> {
-  const sceneImage =
+  const weather = getActiveRealtimeWeatherCondition();
+  const baseSceneImage =
     payload.image ??
     (payload.prayerKey && payload.prayerKey in PRAYER_ATMOSPHERE
       ? PRAYER_ATMOSPHERE[payload.prayerKey as PrayerKey].sceneUrl
@@ -599,11 +674,25 @@ export async function dispatchPrayerNotification(
   const isForeground =
     typeof document === 'undefined' ? true : document.visibilityState === 'visible';
 
-  // Always play Adzan/chime right when prayer notification triggers in-app (never drop Adzan silently!)
-  if (payload.adzanEnabled && isForeground) {
-    void playAdzanSound(tone, { maxPreviewMs: 45000 });
-  } else if (payload.sound && isForeground) {
-    playGentleChime();
+  const nativeNotifier = getNativeNotifier();
+  const localPlugin = getCapacitorLocalNotifications();
+  const isNativeRuntime = Boolean(nativeNotifier?.showNow || localPlugin?.schedule);
+
+  if (nativeNotifier?.setWeatherCondition) {
+    try {
+      nativeNotifier.setWeatherCondition(weather);
+    } catch {
+      // Ignore bridge error
+    }
+  }
+
+  // Only play HTML5 WebView Adzan when running in pure Web/PWA (Android Native plays clean audio via NotificationChannel so sound never doubles!)
+  if (!isNativeRuntime) {
+    if (payload.adzanEnabled && isForeground) {
+      void playAdzanSound(tone, { maxPreviewMs: 45000 });
+    } else if (payload.sound && isForeground) {
+      playGentleChime();
+    }
   }
 
   if (payload.emitInAppBanner !== false) {
@@ -625,21 +714,27 @@ export async function dispatchPrayerNotification(
     }
   }
 
-  // 1. Direct Native Android NotificationManagerCompat push (instantaneous, zero AlarmManager race)
-  const nativeNotifier = getNativeNotifier();
-  const useAdzanChannel = Boolean(payload.adzanEnabled && !isForeground);
+  // 1. Direct Native Android NotificationManagerCompat push (instantaneous, single channel audio — never dual-audio)
+  const useAdzanChannel = Boolean(payload.adzanEnabled);
   const targetChannelId = useAdzanChannel ? adzanChannelIdForTone(tone) : 'nashira_general';
+  const isTestTag = payload.tag.startsWith('nashira-test-');
+  const mappedPrayerId =
+    !isTestTag && payload.prayerKey && payload.prayerKey in NATIVE_PRAYER_NOTIFICATION_IDS
+      ? NATIVE_PRAYER_NOTIFICATION_IDS[payload.prayerKey as PrayerKey]
+      : null;
 
   if (nativeNotifier?.showNow) {
     try {
       await ensureAndroidNotificationChannels();
-      dynamicLocalNotifSeq = dynamicLocalNotifSeq >= 2999 ? 2100 : dynamicLocalNotifSeq + 1;
+      const resolvedId =
+        mappedPrayerId ??
+        (dynamicLocalNotifSeq = dynamicLocalNotifSeq >= 2999 ? 2100 : dynamicLocalNotifSeq + 1);
       const posted = nativeNotifier.showNow(
         payload.title,
         payload.body,
         targetChannelId,
         String(payload.prayerKey ?? 'general'),
-        dynamicLocalNotifSeq
+        resolvedId
       );
       if (posted) {
         return { delivered: true, channel: 'native-android' };
@@ -650,17 +745,18 @@ export async function dispatchPrayerNotification(
   }
 
   // 2. Capacitor LocalNotifications fallback (+1200ms safe scheduling buffer)
-  const localPlugin = getCapacitorLocalNotifications();
   if (localPlugin?.schedule) {
     try {
       const perm = await checkUnifiedNotificationPermission();
       if (perm === 'granted') {
         await ensureAndroidNotificationChannels();
-        dynamicLocalNotifSeq = dynamicLocalNotifSeq >= 2999 ? 2100 : dynamicLocalNotifSeq + 1;
+        const resolvedId =
+          mappedPrayerId ??
+          (dynamicLocalNotifSeq = dynamicLocalNotifSeq >= 2999 ? 2100 : dynamicLocalNotifSeq + 1);
         await localPlugin.schedule({
           notifications: [
             {
-              id: dynamicLocalNotifSeq,
+              id: resolvedId,
               title: payload.title,
               body: payload.body,
               channelId: targetChannelId,
@@ -676,6 +772,8 @@ export async function dispatchPrayerNotification(
       // Fall through to Web/SW Notification
     }
   }
+
+  const sceneImage = await renderWeatheredSceneUrl(baseSceneImage, weather);
 
   // 2. Web / PWA Notifications
   const webPerm =
@@ -699,7 +797,7 @@ export async function dispatchPrayerNotification(
             payload: {
               ...payload,
               image: sceneImage,
-              sound: payload.adzanEnabled || payload.sound,
+              sound: !isForeground && (payload.adzanEnabled || payload.sound),
             },
           });
           return { delivered: true, channel: 'service-worker' };
@@ -937,6 +1035,7 @@ export async function syncRemindersToNativeAndroid(
   if (nativeNotifier?.scheduleAlarmsJson) {
     try {
       await ensureAndroidNotificationChannels();
+      nativeNotifier.setWeatherCondition?.(getActiveRealtimeWeatherCondition());
       scheduledNative = nativeNotifier.scheduleAlarmsJson(
         JSON.stringify(futureItems),
         channelId,
@@ -1061,9 +1160,10 @@ export async function checkAndFireDuePrayerReminders(
   const dispatched = getDispatchedHistory();
 
   for (const item of items) {
-    if (dispatched[item.id]) continue;
+    if (dispatched[item.id] || DISPATCHED_IN_MEMORY.has(item.id)) continue;
     const delta = nowMs - item.triggerAtMs;
     if (delta >= 0 && delta <= 120_000) {
+      DISPATCHED_IN_MEMORY.add(item.id);
       markReminderDispatched(item.id);
       const isMainPrayer = (item.kind ?? 'prayer') === 'prayer';
       await dispatchPrayerNotification({

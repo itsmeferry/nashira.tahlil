@@ -861,6 +861,12 @@ export default function App() {
           setIbadahTab('ramadhan');
         } else if (contextLabel === 'Kalender Hijriah' || contextLabel === 'Kalender') {
           setIbadahTab('kalender');
+        } else if (contextLabel === 'Hitung Selametan' || contextLabel === 'Selametan') {
+          setIbadahTab('selametan');
+        } else if (contextLabel === 'Ahli Kubur') {
+          setIbadahTab('ahli-kubur');
+        } else if (contextLabel === 'Masjid Terdekat') {
+          setIbadahTab('masjid-terdekat');
         } else {
           setIbadahTab('jadwal');
         }
@@ -1360,6 +1366,10 @@ export default function App() {
                 setReadingSubView({ type: 'role-select' });
                 navigateTo('bacaan', false);
               }}
+              onOpenTahlil={() => {
+                setReadingSubView({ type: 'tahlil' });
+                navigateTo('bacaan', false);
+              }}
               onOpenQuran={(surahNo) => {
                 setReadingSubView({ type: 'quran', surahNumber: surahNo ?? null });
                 navigateTo('bacaan', false);
@@ -1446,10 +1456,19 @@ export default function App() {
         <SplashAndOnboardingModal
           initialStage={0}
           autoAdvanceSplash={false}
+          mandatory={!onboardingCompleted}
           language={language}
           palette={palette}
+          mode={mode}
           resolvedDark={resolvedDark}
+          locationPermission={prayerTracker.locationPermission}
+          gpsStatus={prayerTracker.gpsStatus}
+          notificationPermission={prayerTracker.notificationPermission}
           onChangeLanguage={handleChangeLanguage}
+          onChangePalette={setPalette}
+          onChangeMode={setMode}
+          onDetectGps={prayerTracker.detectGpsLocation}
+          onRequestNotification={prayerTracker.requestNotificationPermission}
           onComplete={handleCompleteOnboarding}
         />
       )}

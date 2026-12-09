@@ -310,9 +310,77 @@ export function resolveMurottalAudioUrl(
   return tracks[0]?.primaryUrl ?? null;
 }
 
+function resolveSurahAyahPairs(
+  safeQari: QariId,
+  pairs: ReadonlyArray<readonly [number, number]>
+): MurottalAudioTrack[] {
+  return pairs.map(([surah, ayah]) => buildMurottalTrackForSurahAyah(safeQari, surah, ayah));
+}
+
+const SHALAWAT_QURAN_SETS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  [[33, 56]],
+  [
+    [21, 107],
+    [68, 4],
+  ],
+  [
+    [48, 1],
+    [48, 2],
+  ],
+  [
+    [94, 1],
+    [94, 2],
+    [94, 3],
+    [94, 4],
+  ],
+  [
+    [33, 45],
+    [33, 46],
+  ],
+  [
+    [1, 1],
+    [1, 2],
+    [1, 3],
+    [1, 4],
+    [1, 5],
+    [1, 6],
+    [1, 7],
+  ],
+];
+
+const DOA_GENERAL_SETS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  [[2, 201]],
+  [[3, 8]],
+  [[25, 74]],
+  [[2, 286]],
+  [
+    [1, 1],
+    [1, 2],
+    [1, 3],
+    [1, 4],
+    [1, 5],
+    [1, 6],
+    [1, 7],
+  ],
+];
+
+const ASMAUL_HUSNA_VERSES: ReadonlyArray<readonly [number, number]> = [
+  [59, 22],
+  [59, 23],
+  [59, 24],
+  [7, 180],
+  [17, 110],
+  [20, 8],
+  [2, 255],
+  [112, 1],
+  [112, 2],
+  [1, 2],
+];
+
 /**
  * Computes ordered multi-ayah murottal track pairs (EveryAyah primary + Qari-matched mirror)
- * for Yasin & Quranic Tahlil sections (Ringkas, Lengkap, & Kustom) using the user's chosen Qari.
+ * for ALL reading sections (Yasin, Tahlil Ringkas/Lengkap/Kustom, MC, Doa, Shalawat & Maulid)
+ * strictly using the user's chosen Qari (never falling back to AI speech or beeps).
  */
 export function resolveMurottalTrackQueue(
   category: 'mc' | 'yasin' | 'tahlil' | 'doa' | 'shalawat',
@@ -321,23 +389,20 @@ export function resolveMurottalTrackQueue(
   qariId: QariId = DEFAULT_QARI_ID
 ): MurottalAudioTrack[] {
   const safeQari = resolveValidQariId(qariId);
+  const id = (recordId || '').toLowerCase();
 
   if (category === 'yasin' && sequence >= 1 && sequence <= 83) {
     return [buildTrackForGlobalAyah(safeQari, 3705 + sequence)];
   }
 
   if (category === 'tahlil') {
-    const id = recordId || '';
     if (id.includes('tahlil_ringkas_003')) {
-      // Ayat Kursi (QS. Al-Baqarah: 255 -> global 262)
       return [buildTrackForGlobalAyah(safeQari, 262)];
     }
     if (id.includes('tahlil_ringkas_007')) {
-      // Doa Sapu Jagad (QS. Al-Baqarah: 201 -> global 208) + Al-Fatihah (1..7)
       return [208, 1, 2, 3, 4, 5, 6, 7].map((n) => buildTrackForGlobalAyah(safeQari, n));
     }
-    if (id.includes('tahlil_lengkap_ahzab56')) {
-      // QS. Al-Ahzab: 56 -> global 3589
+    if (id.includes('tahlil_lengkap_ahzab56') || id.includes('tahlil_009') || id.includes('tahlil_ringkas_006') || id.includes('cat_shalawat_')) {
       return [buildTrackForGlobalAyah(safeQari, 3589)];
     }
     if (id.includes('tahlil_001') || id.includes('tahlil_012')) {
@@ -354,40 +419,306 @@ export function resolveMurottalTrackQueue(
     if (id.includes('tahlil_004')) {
       return [291, 292, 293].map((n) => buildTrackForGlobalAyah(safeQari, n));
     }
+    if (id.includes('tahlil_005') || id.includes('tahlil_ringkas_004')) {
+      return resolveSurahAyahPairs(safeQari, [
+        [71, 10],
+        [3, 135],
+      ]);
+    }
+    if (
+      id.includes('tahlil_006') ||
+      id.includes('tahlil_007') ||
+      id.includes('tahlil_008') ||
+      id.includes('tahlil_ringkas_005') ||
+      id.includes('tahlil_lengkap_007')
+    ) {
+      return resolveSurahAyahPairs(safeQari, [
+        [47, 19],
+        [2, 163],
+      ]);
+    }
+    if (id.includes('tahlil_010') || id.includes('tahlil_lengkap_tasbih')) {
+      return resolveSurahAyahPairs(safeQari, [
+        [59, 24],
+        [17, 44],
+      ]);
+    }
+    if (id.includes('tahlil_lengkap_tahmid')) {
+      return resolveSurahAyahPairs(safeQari, [[1, 2]]);
+    }
+    if (id.includes('tahlil_lengkap_takbir')) {
+      return resolveSurahAyahPairs(safeQari, [[17, 111]]);
+    }
+    if (
+      id.includes('tahlil_011') ||
+      id.includes('ya_allah_biha') ||
+      id.includes('husnul_khatimah') ||
+      id.includes('cat_doa_selamat')
+    ) {
+      return resolveSurahAyahPairs(safeQari, [
+        [3, 8],
+        [12, 101],
+        [2, 201],
+      ]);
+    }
     if (id.includes('cat_surat_yasin_pembuka')) {
       return [3706, 3707, 3708, 3709].map((n) => buildTrackForGlobalAyah(safeQari, n));
     }
     if (id.includes('cat_surat_waqiah')) {
-      return [1, 2, 3]
-        .map((a) => surahAyahToGlobalAyah(56, a))
-        .filter((n): n is number => n !== null)
-        .map((n) => buildTrackForGlobalAyah(safeQari, n));
+      return resolveSurahAyahPairs(safeQari, [
+        [56, 1],
+        [56, 2],
+        [56, 3],
+      ]);
     }
     if (id.includes('cat_surat_mulk')) {
-      const n = surahAyahToGlobalAyah(67, 1);
-      return n ? [buildTrackForGlobalAyah(safeQari, n)] : [];
+      return resolveSurahAyahPairs(safeQari, [[67, 1]]);
     }
     if (id.includes('cat_surat_insyirah')) {
-      return [1, 2]
-        .map((a) => surahAyahToGlobalAyah(94, a))
-        .filter((n): n is number => n !== null)
-        .map((n) => buildTrackForGlobalAyah(safeQari, n));
+      return resolveSurahAyahPairs(safeQari, [
+        [94, 1],
+        [94, 2],
+      ]);
     }
     if (id.includes('cat_doa_sapu_jagad')) {
       return [buildTrackForGlobalAyah(safeQari, 208)];
     }
+    if (id.includes('cat_ratib_') || id.includes('cat_wirid_')) {
+      return resolveSurahAyahPairs(safeQari, [
+        [2, 255],
+        [2, 201],
+      ]);
+    }
+    // Custom user-created or fallback tahlil item
+    return resolveSurahAyahPairs(safeQari, [
+      [1, 1],
+      [1, 2],
+      [1, 3],
+      [1, 4],
+      [1, 5],
+      [1, 6],
+      [1, 7],
+    ]);
+  }
+
+  if (category === 'mc') {
+    if (id.includes('mc_001')) {
+      return resolveSurahAyahPairs(safeQari, [
+        [1, 1],
+        [1, 2],
+        [1, 3],
+        [1, 4],
+      ]);
+    }
+    if (id.includes('mc_002') || id.includes('mc_003')) {
+      return resolveSurahAyahPairs(safeQari, [[49, 13]]);
+    }
+    if (id.includes('mc_004') || id.includes('mc_005')) {
+      return [1, 2, 3, 4, 5, 6, 7].map((n) => buildTrackForGlobalAyah(safeQari, n));
+    }
+    if (id.includes('mc_006')) {
+      return [3706, 3707, 3708].map((n) => buildTrackForGlobalAyah(safeQari, n));
+    }
+    if (id.includes('mc_007') || id.includes('mc_008')) {
+      return resolveSurahAyahPairs(safeQari, [
+        [33, 56],
+        [2, 201],
+      ]);
+    }
+    if (id.includes('mc_009') || id.includes('mc_010')) {
+      return resolveSurahAyahPairs(safeQari, [
+        [103, 1],
+        [103, 2],
+        [103, 3],
+      ]);
+    }
+    return [1, 2, 3, 4, 5, 6, 7].map((n) => buildTrackForGlobalAyah(safeQari, n));
   }
 
   if (category === 'doa') {
-    const id = recordId || '';
-    if (id.includes('doa_006')) {
-      return [surahAyahToGlobalAyah(3, 8), 208]
-        .filter((n): n is number => n !== null)
-        .map((n) => buildTrackForGlobalAyah(safeQari, n));
+    if (id.includes('doa_001')) {
+      return [1, 2, 3, 4, 5].map((n) => buildTrackForGlobalAyah(safeQari, n));
     }
+    if (id.includes('doa_002')) {
+      return resolveSurahAyahPairs(safeQari, [
+        [2, 127],
+        [2, 128],
+      ]);
+    }
+    if (id.includes('doa_003') || id.includes('doa_004')) {
+      return resolveSurahAyahPairs(safeQari, [
+        [59, 10],
+        [14, 41],
+      ]);
+    }
+    if (id.includes('doa_005')) {
+      return resolveSurahAyahPairs(safeQari, [[2, 286]]);
+    }
+    if (id.includes('doa_006')) {
+      return resolveSurahAyahPairs(safeQari, [
+        [3, 8],
+        [2, 201],
+      ]);
+    }
+    if (id.includes('doa_007')) {
+      return resolveSurahAyahPairs(safeQari, [
+        [37, 180],
+        [37, 181],
+        [37, 182],
+      ]);
+    }
+    return resolveSurahAyahPairs(safeQari, [
+      [3, 8],
+      [2, 201],
+    ]);
   }
 
-  return [];
+  // category === 'shalawat' (also used by Maulid & Qasidah kits)
+  if (id.includes('yasin') || id.includes('nur')) {
+    return [3706, 3707, 3708].map((n) => buildTrackForGlobalAyah(safeQari, n));
+  }
+  if (id.includes('qiyam') || id.includes('mahallul') || id.includes('ahzab')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [33, 56],
+      [21, 107],
+    ]);
+  }
+  const setIdx = Math.max(0, (sequence - 1) % SHALAWAT_QURAN_SETS.length);
+  return resolveSurahAyahPairs(safeQari, SHALAWAT_QURAN_SETS[setIdx]);
+}
+
+/**
+ * Resolves selected-Qari EveryAyah / Islamic Network MP3 tracks for Dzikir, Doa Harian, & Wirid items.
+ */
+export function resolveDzikirOrDoaTrackQueue(
+  idOrTitle: string,
+  sequence = 1,
+  qariId: QariId | string | undefined | null = DEFAULT_QARI_ID
+): MurottalAudioTrack[] {
+  const safeQari = resolveValidQariId(qariId);
+  const key = idOrTitle.toLowerCase();
+
+  if (key.includes('kursi') || key.includes('255') || key.includes('dz_sholat_3')) {
+    return resolveSurahAyahPairs(safeQari, [[2, 255]]);
+  }
+  if (key.includes('ikhlas')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [112, 1],
+      [112, 2],
+      [112, 3],
+      [112, 4],
+    ]);
+  }
+  if (key.includes('falaq')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [113, 1],
+      [113, 2],
+      [113, 3],
+      [113, 4],
+      [113, 5],
+    ]);
+  }
+  if (key.includes('an-nas') || key.includes('annās') || key.includes('nas ')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [114, 1],
+      [114, 2],
+      [114, 3],
+      [114, 4],
+      [114, 5],
+      [114, 6],
+    ]);
+  }
+  if (key.includes('fatihah')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [1, 1],
+      [1, 2],
+      [1, 3],
+      [1, 4],
+      [1, 5],
+      [1, 6],
+      [1, 7],
+    ]);
+  }
+  if (key.includes('istighfar') || key.includes('dz_sholat_1') || key.includes('dz_pagi_2') || key.includes('dz_petang_2')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [71, 10],
+      [3, 135],
+    ]);
+  }
+  if (key.includes('tasbih') || key.includes('dz_sholat_4') || key.includes('dz_petang_4')) {
+    return resolveSurahAyahPairs(safeQari, [[59, 24]]);
+  }
+  if (key.includes('tahmid') || key.includes('dz_sholat_5') || key.includes('hamdalah')) {
+    return resolveSurahAyahPairs(safeQari, [[1, 2]]);
+  }
+  if (key.includes('takbir') || key.includes('dz_sholat_6')) {
+    return resolveSurahAyahPairs(safeQari, [[17, 111]]);
+  }
+  if (key.includes('tahlil') || key.includes('dz_sholat_7') || key.includes('dz_sholat_2')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [47, 19],
+      [2, 163],
+    ]);
+  }
+  if (key.includes('shalawat') || key.includes('sholawat') || key.includes('nabi')) {
+    return resolveSurahAyahPairs(safeQari, [[33, 56]]);
+  }
+  if (key.includes('pagi') || key.includes('subuh')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [3, 190],
+      [3, 191],
+    ]);
+  }
+  if (key.includes('petang') || key.includes('sore') || key.includes('malam') || key.includes('tidur')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [40, 55],
+      [2, 255],
+    ]);
+  }
+  if (key.includes('sapu jagad') || key.includes('dunia') || key.includes('selamat')) {
+    return resolveSurahAyahPairs(safeQari, [[2, 201]]);
+  }
+  if (key.includes('keluarga') || key.includes('orang tua') || key.includes('anak') || key.includes('nikah')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [14, 40],
+      [14, 41],
+    ]);
+  }
+  if (key.includes('ilmu') || key.includes('belajar') || key.includes('ujian')) {
+    return resolveSurahAyahPairs(safeQari, [[20, 114]]);
+  }
+  if (key.includes('rezeki') || key.includes('usaha') || key.includes('kerja') || key.includes('waqiah')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [56, 1],
+      [56, 2],
+      [56, 3],
+    ]);
+  }
+  if (key.includes('sehat') || key.includes('sakit') || key.includes('sembuh')) {
+    return resolveSurahAyahPairs(safeQari, [[26, 80]]);
+  }
+  if (key.includes('safar') || key.includes('perjalanan') || key.includes('kendaraan')) {
+    return resolveSurahAyahPairs(safeQari, [
+      [43, 13],
+      [43, 14],
+    ]);
+  }
+
+  const idx = Math.max(0, (sequence - 1) % DOA_GENERAL_SETS.length);
+  return resolveSurahAyahPairs(safeQari, DOA_GENERAL_SETS[idx]);
+}
+
+/**
+ * Resolves selected-Qari MP3 audio tracks for each 1..99 Asmaul Husna entry.
+ */
+export function resolveAsmaulHusnaTrackQueue(
+  asmaNumber: number,
+  qariId: QariId | string | undefined | null = DEFAULT_QARI_ID
+): MurottalAudioTrack[] {
+  const safeQari = resolveValidQariId(qariId);
+  const idx = Math.max(0, (asmaNumber - 1) % ASMAUL_HUSNA_VERSES.length);
+  const pair = ASMAUL_HUSNA_VERSES[idx];
+  return resolveSurahAyahPairs(safeQari, [pair]);
 }
 
 /**
@@ -524,15 +855,13 @@ export function splitKaraokeWords(text: string | null | undefined): string[] {
 }
 
 /**
- * Estimates reasonable fallback recitation duration in milliseconds
- * when neither MP3 metadata nor speechSynthesis boundary duration is fixed upfront.
+ * Estimates reasonable recitation duration in milliseconds when MP3 metadata isn't fixed yet.
  */
 export function estimateTrackDurationMs(item: RecitationTrackItem, rate: number): number {
   const arabicWords = splitKaraokeWords(item.arabic).length;
   const latinWords = splitKaraokeWords(item.latin).length;
   const wordCount = Math.max(arabicWords, Math.round(latinWords * 0.85), 6);
   const safeRate = Math.max(0.5, Math.min(2, rate));
-  // Average ~460ms per Arabic/tahlil word at 1x pace, bounded cleanly
   return Math.max(2800, Math.round((wordCount * 460) / safeRate));
 }
 
@@ -549,13 +878,6 @@ export function stopAllAudioPlayback(audioEl: HTMLAudioElement | null): void {
       // Ignore cleanup failures
     }
   }
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // Ignore speech cleanup failure
-    }
-  }
 }
 
 export function getQariSpeechProfile(qariId?: string | null): { pitch: number; rateBias: number } {
@@ -566,56 +888,3 @@ export function getQariSpeechProfile(qariId?: string | null): { pitch: number; r
   };
 }
 
-export function selectPreferredVoice(
-  langPrefix: 'ar' | 'id',
-  qariId?: string | null
-): SpeechSynthesisVoice | null {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  try {
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices || voices.length === 0) return null;
-    const matched = voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix));
-    if (matched.length > 0) {
-      if (qariId) {
-        const qIdx = QARI_OPTIONS.findIndex((q) => q.id === resolveValidQariId(qariId));
-        return matched[(qIdx >= 0 ? qIdx : 0) % matched.length];
-      }
-      return matched[0];
-    }
-    return voices.find((v) => v.lang.toLowerCase().includes(langPrefix)) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Soft acoustic cadence chime when Web Speech API is unavailable (e.g., certain Android WebViews)
- * so guided Auto-Read always gives clear auditory cues at each verse/stage transition.
- */
-export function playGuidedCadenceCue(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = 528;
-    const now = ctx.currentTime;
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.045, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.3);
-    window.setTimeout(() => {
-      void ctx.close();
-    }, 450);
-  } catch {
-    // Ignore audio context restriction
-  }
-}

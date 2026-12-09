@@ -71,7 +71,8 @@ function readInitialExplicitRegion(): {
   }
 }
 
-export function usePrayerTracker() {
+export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
+  const enableScheduler = options?.enableScheduler ?? true;
   const [initialRegion] = useState(readInitialExplicitRegion);
   const [hasConfiguredLocation, setHasConfiguredLocation] = useState<boolean>(
     initialRegion.configured
@@ -125,6 +126,33 @@ export function usePrayerTracker() {
     let geoPermissionStatus: PermissionStatus | null = null;
     const syncGeoPermission = async () => {
       try {
+        const capGeo = (window as unknown as {
+          Capacitor?: {
+            Plugins?: {
+              Geolocation?: {
+                checkPermissions?: () => Promise<{ location?: string; coarseLocation?: string }>;
+              };
+            };
+          };
+        }).Capacitor?.Plugins?.Geolocation;
+
+        if (capGeo?.checkPermissions) {
+          const capPerm = await capGeo.checkPermissions();
+          const state = capPerm.location ?? capPerm.coarseLocation;
+          if (state === 'granted') {
+            setLocationPermission('granted');
+            return;
+          }
+          if (state === 'denied') {
+            setLocationPermission('denied');
+            return;
+          }
+          if (state === 'prompt' || state === 'prompt-with-rationale') {
+            setLocationPermission('prompt');
+            return;
+          }
+        }
+
         if (navigator.permissions?.query) {
           geoPermissionStatus = await navigator.permissions.query({
             name: 'geolocation' as PermissionName,
@@ -142,6 +170,12 @@ export function usePrayerTracker() {
     };
     void syncGeoPermission();
 
+    const onNativePermsUpdated = () => {
+      refreshPerm();
+      void syncGeoPermission();
+    };
+    window.addEventListener('nashira-native-permissions-updated', onNativePermsUpdated);
+
     const handleSyncBroadcast = () => {
       const next = readInitialExplicitRegion();
       setHasConfiguredLocation(next.configured);
@@ -157,6 +191,7 @@ export function usePrayerTracker() {
       window.removeEventListener('touchstart', onGesture);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      window.removeEventListener('nashira-native-permissions-updated', onNativePermsUpdated);
       window.removeEventListener('nashira-prayer-state-sync', handleSyncBroadcast);
       document.removeEventListener('visibilitychange', refreshPerm);
       if (geoPermissionStatus) {
@@ -222,20 +257,20 @@ export function usePrayerTracker() {
   );
 
   useEffect(() => {
-    if (!hasConfiguredLocation) return;
+    if (!hasConfiguredLocation || !enableScheduler) return;
     void syncRemindersToServiceWorker(upcomingItems);
     void syncRemindersToNativeAndroid(upcomingItems, reminderSettings);
-  }, [hasConfiguredLocation, upcomingItems, reminderSettings, notificationPermission, zoneDateStamp]);
+  }, [hasConfiguredLocation, enableScheduler, upcomingItems, reminderSettings, notificationPermission, zoneDateStamp]);
 
   const upcomingItemsRef = useRef(upcomingItems);
   upcomingItemsRef.current = upcomingItems;
   const reminderSettingsRef = useRef(reminderSettings);
   reminderSettingsRef.current = reminderSettings;
 
-  // Exact-millisecond chained trigger timer + 10s background check so Adzan & push notification
+  // Exact-millisecond chained trigger timer + 15s background check so Adzan & push notification
   // fire simultaneously at the exact second prayer time begins (even if >1h away at mount).
   useEffect(() => {
-    if (!hasConfiguredLocation) return;
+    if (!hasConfiguredLocation || !enableScheduler) return;
     let exactTimer: number | null = null;
     let disposed = false;
 
@@ -288,7 +323,7 @@ export function usePrayerTracker() {
       window.clearInterval(checker);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [hasConfiguredLocation, upcomingItems, zoneDateStamp]);
+  }, [hasConfiguredLocation, enableScheduler, upcomingItems, zoneDateStamp]);
 
   const reloadRegionFromStorage = useCallback(() => {
     const next = readInitialExplicitRegion();

@@ -401,10 +401,13 @@ jobs:
           import android.content.ContentResolver;
           import android.content.Context;
           import android.content.Intent;
+          import android.content.SharedPreferences;
           import android.content.pm.PackageManager;
           import android.graphics.Bitmap;
           import android.graphics.BitmapFactory;
+          import android.graphics.Canvas;
           import android.graphics.Color;
+          import android.graphics.Paint;
           import android.media.AudioAttributes;
           import android.net.Uri;
           import android.os.Build;
@@ -418,6 +421,7 @@ jobs:
 
           public class NashiraNotificationBridge {
             private final Activity activity;
+            private static final String PREFS_NAME = "nashira_notifier_prefs";
 
             public NashiraNotificationBridge(Activity activity) {
               this.activity = activity;
@@ -485,6 +489,54 @@ jobs:
               return null;
             }
 
+            private static Bitmap applyWeatherOverlay(Context context, Bitmap src) {
+              if (src == null) return null;
+              SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+              String weather = prefs.getString("weather_condition", "clear");
+              if ("clear".equals(weather)) {
+                return src;
+              }
+              try {
+                Bitmap out = src.copy(Bitmap.Config.ARGB_8888, true);
+                Canvas canvas = new Canvas(out);
+                int w = out.getWidth();
+                int h = out.getHeight();
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+                if ("rain".equals(weather) || "storm".equals(weather)) {
+                  boolean storm = "storm".equals(weather);
+                  p.setColor(storm ? Color.argb(100, 15, 23, 42) : Color.argb(66, 28, 52, 86));
+                  canvas.drawRect(0f, 0f, w, h, p);
+
+                  p.setColor(storm ? Color.argb(150, 30, 41, 59) : Color.argb(80, 226, 232, 240));
+                  canvas.drawCircle(w * 0.22f, h * 0.16f, h * 0.18f, p);
+                  canvas.drawCircle(w * 0.34f, h * 0.14f, h * 0.21f, p);
+                  canvas.drawCircle(w * 0.76f, h * 0.18f, h * 0.2f, p);
+
+                  p.setColor(storm ? Color.argb(175, 224, 242, 254) : Color.argb(145, 224, 242, 254));
+                  p.setStrokeWidth(Math.max(2f, w * 0.003f));
+                  p.setStrokeCap(Paint.Cap.ROUND);
+                  for (int i = 0; i < 42; i++) {
+                    float rx = ((i * 29 + 17) % 100) * (w / 100f);
+                    float ry = ((i * 41) % 72) * (h / 100f);
+                    float len = h * 0.09f;
+                    canvas.drawLine(rx, ry, rx - w * 0.02f, ry + len, p);
+                  }
+                } else if ("cloudy".equals(weather)) {
+                  p.setColor(Color.argb(72, 241, 245, 249));
+                  canvas.drawCircle(w * 0.24f, h * 0.18f, h * 0.17f, p);
+                  canvas.drawCircle(w * 0.36f, h * 0.15f, h * 0.19f, p);
+                  canvas.drawCircle(w * 0.74f, h * 0.2f, h * 0.18f, p);
+                } else if ("mist".equals(weather)) {
+                  p.setColor(Color.argb(70, 226, 232, 240));
+                  canvas.drawRect(0f, h * 0.56f, w, h, p);
+                }
+                return out;
+              } catch (Throwable ignored) {
+                return src;
+              }
+            }
+
             public static boolean postNotification(Context context, String title, String body, String channelId, String prayerKey, int notifId, String routeTarget) {
               try {
                 if (Build.VERSION.SDK_INT >= 33
@@ -492,6 +544,19 @@ jobs:
                         != PackageManager.PERMISSION_GRANTED) {
                   return false;
                 }
+
+                // Prevent AlarmManager + foreground WebView from posting the exact same prayer notification & Adzan twice
+                if (notifId >= 1001 && notifId <= 1050) {
+                  SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                  String stampKey = "last_posted_" + notifId;
+                  long lastAt = prefs.getLong(stampKey, 0L);
+                  long now = System.currentTimeMillis();
+                  if (now - lastAt < 90_000L) {
+                    return true;
+                  }
+                  prefs.edit().putLong(stampKey, now).apply();
+                }
+
                 Intent openApp = new Intent(context, MainActivity.class);
                 openApp.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 if (routeTarget != null && !routeTarget.isEmpty()) {
@@ -530,7 +595,10 @@ jobs:
                   int sceneResId = context.getResources().getIdentifier(sceneName, "drawable", context.getPackageName());
                   if (sceneResId != 0) {
                     try {
-                      sceneBitmap = BitmapFactory.decodeResource(context.getResources(), sceneResId);
+                      sceneBitmap = applyWeatherOverlay(
+                          context,
+                          BitmapFactory.decodeResource(context.getResources(), sceneResId)
+                      );
                     } catch (Throwable ignored) {}
                   }
                 }
@@ -574,7 +642,18 @@ jobs:
                     new String[]{Manifest.permission.POST_NOTIFICATIONS},
                     9017
                 ));
+              } else if (activity instanceof MainActivity) {
+                ((MainActivity) activity).notifyPermissionsUpdated();
               }
+            }
+
+            @JavascriptInterface
+            public void setWeatherCondition(String condition) {
+              String safe = (condition == null || condition.isEmpty()) ? "clear" : condition.trim().toLowerCase();
+              activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                  .edit()
+                  .putString("weather_condition", safe)
+                  .apply();
             }
 
             @JavascriptInterface
@@ -682,6 +761,15 @@ jobs:
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
+            public void notifyPermissionsUpdated() {
+              WebView webView = (this.bridge != null) ? this.bridge.getWebView() : null;
+              if (webView == null) return;
+              webView.post(() -> webView.evaluateJavascript(
+                  "window.dispatchEvent(new CustomEvent('nashira-native-permissions-updated'));",
+                  null
+              ));
+            }
+
             private void dispatchNotificationRoute(Intent intent) {
               if (intent == null) return;
               final String target = intent.getStringExtra("routeTarget");
@@ -739,6 +827,12 @@ jobs:
             }
 
             @Override
+            public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+              super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+              notifyPermissionsUpdated();
+            }
+
+            @Override
             protected void onNewIntent(Intent intent) {
               super.onNewIntent(intent);
               setIntent(intent);
@@ -759,58 +853,96 @@ jobs:
           widget_drawables = {
               "widget_bg_pagi.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <corners android:radius="22dp" />
+              <corners android:radius="24dp" />
               <gradient android:angle="315" android:startColor="#1E4E79" android:centerColor="#2C748C" android:endColor="#C97A42" />
-              <stroke android:width="1dp" android:color="#40FFFFFF" />
+              <stroke android:width="1dp" android:color="#33FFFFFF" />
           </shape>
           ''',
               "widget_bg_siang.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <corners android:radius="22dp" />
+              <corners android:radius="24dp" />
               <gradient android:angle="315" android:startColor="#0D5B94" android:centerColor="#1676B8" android:endColor="#1E8C9E" />
-              <stroke android:width="1dp" android:color="#40FFFFFF" />
+              <stroke android:width="1dp" android:color="#33FFFFFF" />
           </shape>
           ''',
               "widget_bg_sore.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <corners android:radius="22dp" />
+              <corners android:radius="24dp" />
               <gradient android:angle="315" android:startColor="#273D66" android:centerColor="#5B3B63" android:endColor="#B85A3A" />
-              <stroke android:width="1dp" android:color="#40FFFFFF" />
+              <stroke android:width="1dp" android:color="#33FFFFFF" />
           </shape>
           ''',
               "widget_bg_malam.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <corners android:radius="22dp" />
+              <corners android:radius="24dp" />
               <gradient android:angle="315" android:startColor="#0B152C" android:centerColor="#14264A" android:endColor="#1C2E5A" />
-              <stroke android:width="1dp" android:color="#36FFFFFF" />
+              <stroke android:width="1dp" android:color="#33FFFFFF" />
           </shape>
           ''',
               "widget_bg_dark.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <corners android:radius="22dp" />
+              <corners android:radius="24dp" />
               <gradient android:angle="315" android:startColor="#0D182C" android:centerColor="#162642" android:endColor="#1E3254" />
-              <stroke android:width="1dp" android:color="#36FFFFFF" />
+              <stroke android:width="1dp" android:color="#33FFFFFF" />
           </shape>
           ''',
               "widget_bg_material_you.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <corners android:radius="22dp" />
+              <corners android:radius="24dp" />
               <gradient android:angle="315" android:startColor="#176B55" android:endColor="#0F4D3D" />
-              <stroke android:width="1dp" android:color="#40FFFFFF" />
+              <stroke android:width="1dp" android:color="#33FFFFFF" />
           </shape>
           ''',
               "widget_slot_bg.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <corners android:radius="12dp" />
-              <solid android:color="#24FFFFFF" />
-              <stroke android:width="1dp" android:color="#28FFFFFF" />
+              <solid android:color="#1AFFFFFF" />
           </shape>
           ''',
               "widget_slot_active_bg.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <corners android:radius="12dp" />
-              <solid android:color="#FFFFFF" />
+              <solid android:color="#F2FFFFFF" />
           </shape>
+          ''',
+              "widget_pill_bg.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="999dp" />
+              <solid android:color="#26FFFFFF" />
+          </shape>
+          ''',
+              "widget_badge_box.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="14dp" />
+              <solid android:color="#26FFFFFF" />
+          </shape>
+          ''',
+              "widget_date_box.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="10dp" />
+              <solid android:color="#1AFFFFFF" />
+          </shape>
+          ''',
+              "ic_widget_pin.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="12dp" android:height="12dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#00000000" android:strokeColor="#CCFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M20,10c0,4.993 -5.539,10.193 -7.399,11.799a1,1 0,0 1,-1.202 0C9.539,20.193 4,14.993 4,10a8,8 0,0 1,16 0" />
+              <path android:fillColor="#00000000" android:strokeColor="#CCFFFFFF" android:strokeWidth="2" android:pathData="M12,10m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+          </vector>
+          ''',
+              "ic_widget_calendar.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="13dp" android:height="13dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#00000000" android:strokeColor="#BFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M8,2v4M16,2v4M3,10h18M5,4h14a2,2 0,0 1,2 2v14a2,2 0,0 1,-2 2H5a2,2 0,0 1,-2 -2V6a2,2 0,0 1,2 -2z" />
+          </vector>
+          ''',
+              "ic_widget_moon.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="16dp" android:height="16dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#00000000" android:strokeColor="#FDE68A" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,3a6,6 0,0 0,9 9,9 9,0 1,1 -9,-9Z" />
+          </vector>
+          ''',
+              "ic_widget_sun.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="16dp" android:height="16dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#00000000" android:strokeColor="#FDE68A" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,12m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0M12,2v2M12,20v2M4.93,4.93l1.41,1.41M17.66,17.66l1.41,1.41M2,12h2M20,12h2M6.34,17.66l-1.41,1.41M19.07,4.93l-1.41,1.41" />
+          </vector>
           ''',
           }
           for name, content in widget_drawables.items():
@@ -824,59 +956,74 @@ jobs:
               android:layout_height="match_parent"
               android:background="@drawable/widget_bg_malam"
               android:gravity="center_vertical"
-              android:orientation="vertical"
-              android:padding="12dp">
+              android:orientation="horizontal"
+              android:paddingStart="14dp"
+              android:paddingTop="12dp"
+              android:paddingEnd="14dp"
+              android:paddingBottom="12dp">
 
               <LinearLayout
-                  android:layout_width="match_parent"
+                  android:layout_width="0dp"
                   android:layout_height="wrap_content"
-                  android:gravity="center_vertical"
-                  android:orientation="horizontal">
-                  <TextView
-                      android:id="@+id/widget_city"
-                      android:layout_width="0dp"
+                  android:layout_weight="1"
+                  android:layout_marginEnd="10dp"
+                  android:orientation="vertical">
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:layout_weight="1"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal">
+                      <ImageView
+                          android:layout_width="11dp"
+                          android:layout_height="11dp"
+                          android:layout_marginEnd="4dp"
+                          android:src="@drawable/ic_widget_pin" />
+                      <TextView
+                          android:id="@+id/widget_city"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:text="Jakarta Pusat"
+                          android:textColor="#CCFFFFFF"
+                          android:textSize="10sp" />
+                  </LinearLayout>
+
+                  <TextView
+                      android:id="@+id/widget_next_label"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="2dp"
                       android:ellipsize="end"
                       android:maxLines="1"
-                      android:text="Jakarta Pusat"
-                      android:textColor="#D9FFFFFF"
-                      android:textSize="11sp"
+                      android:text="Menuju Maghrib"
+                      android:textColor="#F2FFFFFF"
+                      android:textSize="12sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:gravity="end"
+                  android:orientation="vertical">
+                  <TextView
+                      android:id="@+id/widget_next_time"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="18:01"
+                      android:textColor="#FFFFFF"
+                      android:textSize="20sp"
                       android:textStyle="bold" />
                   <TextView
                       android:id="@+id/widget_badge"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
                       android:text="WIB"
-                      android:textColor="#A6FFFFFF"
+                      android:textColor="#BFFFFFFF"
                       android:textSize="10sp"
-                      android:textStyle="bold" />
-              </LinearLayout>
-
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginTop="4dp"
-                  android:gravity="bottom"
-                  android:orientation="horizontal">
-                  <TextView
-                      android:id="@+id/widget_next_label"
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:ellipsize="end"
-                      android:maxLines="1"
-                      android:text="Maghrib"
-                      android:textColor="#FFFFFF"
-                      android:textSize="16sp"
-                      android:textStyle="bold" />
-                  <TextView
-                      android:id="@+id/widget_next_time"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="17:58"
-                      android:textColor="#FFFFFF"
-                      android:textSize="20sp"
                       android:textStyle="bold" />
               </LinearLayout>
           </LinearLayout>
@@ -889,13 +1036,18 @@ jobs:
               android:background="@drawable/widget_bg_malam"
               android:gravity="center_vertical"
               android:orientation="vertical"
-              android:padding="12dp">
+              android:padding="13dp">
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:gravity="center_vertical"
                   android:orientation="horizontal">
+                  <ImageView
+                      android:layout_width="12dp"
+                      android:layout_height="12dp"
+                      android:layout_marginEnd="4dp"
+                      android:src="@drawable/ic_widget_pin" />
                   <TextView
                       android:id="@+id/widget_city"
                       android:layout_width="0dp"
@@ -903,24 +1055,29 @@ jobs:
                       android:layout_weight="1"
                       android:ellipsize="end"
                       android:maxLines="1"
-                      android:text="Jakarta Pusat (WIB)"
-                      android:textColor="#E6FFFFFF"
+                      android:text="Jakarta Pusat · WIB"
+                      android:textColor="#F2FFFFFF"
                       android:textSize="11sp"
                       android:textStyle="bold" />
                   <TextView
                       android:id="@+id/widget_next_summary"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:text="Maghrib · 17:58"
+                      android:background="@drawable/widget_pill_bg"
+                      android:paddingStart="9dp"
+                      android:paddingTop="3dp"
+                      android:paddingEnd="9dp"
+                      android:paddingBottom="3dp"
+                      android:text="Maghrib 18:01"
                       android:textColor="#FFFFFF"
-                      android:textSize="12sp"
+                      android:textSize="11sp"
                       android:textStyle="bold" />
               </LinearLayout>
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:layout_marginTop="8dp"
+                  android:layout_marginTop="9dp"
                   android:orientation="horizontal">
                   <LinearLayout
                       android:id="@+id/slot_box_0"
@@ -931,8 +1088,8 @@ jobs:
                       android:background="@drawable/widget_slot_bg"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:padding="5dp">
-                      <TextView android:id="@+id/slot_label_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Subuh" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      android:padding="6dp">
+                      <TextView android:id="@+id/slot_label_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Subuh" android:textColor="#D9FFFFFF" android:textSize="10sp" />
                       <TextView android:id="@+id/slot_time_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="04:30" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                   </LinearLayout>
                   <LinearLayout
@@ -944,8 +1101,8 @@ jobs:
                       android:background="@drawable/widget_slot_bg"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:padding="5dp">
-                      <TextView android:id="@+id/slot_label_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Dzuhur" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      android:padding="6dp">
+                      <TextView android:id="@+id/slot_label_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Dzuhur" android:textColor="#D9FFFFFF" android:textSize="10sp" />
                       <TextView android:id="@+id/slot_time_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="11:55" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                   </LinearLayout>
                   <LinearLayout
@@ -957,8 +1114,8 @@ jobs:
                       android:background="@drawable/widget_slot_bg"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:padding="5dp">
-                      <TextView android:id="@+id/slot_label_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ashar" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      android:padding="6dp">
+                      <TextView android:id="@+id/slot_label_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ashar" android:textColor="#D9FFFFFF" android:textSize="10sp" />
                       <TextView android:id="@+id/slot_time_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="15:18" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                   </LinearLayout>
                   <LinearLayout
@@ -970,9 +1127,9 @@ jobs:
                       android:background="@drawable/widget_slot_active_bg"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:padding="5dp">
-                      <TextView android:id="@+id/slot_label_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Maghrib" android:textColor="#176B55" android:textSize="10sp" android:textStyle="bold" />
-                      <TextView android:id="@+id/slot_time_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="17:58" android:textColor="#0F4D3D" android:textSize="11sp" android:textStyle="bold" />
+                      android:padding="6dp">
+                      <TextView android:id="@+id/slot_label_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Maghrib" android:textColor="#0B4B3A" android:textSize="10sp" android:textStyle="bold" />
+                      <TextView android:id="@+id/slot_time_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="18:01" android:textColor="#0B4B3A" android:textSize="11sp" android:textStyle="bold" />
                   </LinearLayout>
                   <LinearLayout
                       android:id="@+id/slot_box_4"
@@ -982,8 +1139,8 @@ jobs:
                       android:background="@drawable/widget_slot_bg"
                       android:gravity="center"
                       android:orientation="vertical"
-                      android:padding="5dp">
-                      <TextView android:id="@+id/slot_label_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Isya" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      android:padding="6dp">
+                      <TextView android:id="@+id/slot_label_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Isya" android:textColor="#D9FFFFFF" android:textSize="10sp" />
                       <TextView android:id="@+id/slot_time_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="19:10" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                   </LinearLayout>
               </LinearLayout>
@@ -1008,65 +1165,110 @@ jobs:
                       android:layout_width="0dp"
                       android:layout_height="wrap_content"
                       android:layout_weight="1"
+                      android:layout_marginEnd="8dp"
                       android:orientation="vertical">
-                      <TextView
-                          android:id="@+id/widget_city"
-                          android:layout_width="wrap_content"
+                      <LinearLayout
+                          android:layout_width="match_parent"
                           android:layout_height="wrap_content"
+                          android:gravity="center_vertical"
+                          android:orientation="horizontal">
+                          <ImageView
+                              android:layout_width="12dp"
+                              android:layout_height="12dp"
+                              android:layout_marginEnd="4dp"
+                              android:src="@drawable/ic_widget_pin" />
+                          <TextView
+                              android:id="@+id/widget_city"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:ellipsize="end"
+                              android:maxLines="1"
+                              android:text="Jakarta Pusat · WIB"
+                              android:textColor="#CCFFFFFF"
+                              android:textSize="11sp" />
+                      </LinearLayout>
+                      <TextView
+                          android:id="@+id/widget_next_label"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="2dp"
                           android:ellipsize="end"
                           android:maxLines="1"
-                          android:text="Jakarta Pusat (WIB)"
+                          android:text="Menuju Maghrib · 18:01"
                           android:textColor="#FFFFFF"
-                          android:textSize="12sp"
+                          android:textSize="15sp"
                           android:textStyle="bold" />
-                      <TextView
-                          android:id="@+id/widget_dates"
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:ellipsize="end"
-                          android:maxLines="1"
-                          android:text="Hari ini · Kalender Hijriah"
-                          android:textColor="#CCFFFFFF"
-                          android:textSize="10sp" />
                   </LinearLayout>
-                  <TextView
-                      android:id="@+id/widget_phase"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:background="@drawable/widget_slot_bg"
-                      android:paddingStart="8dp"
-                      android:paddingTop="3dp"
-                      android:paddingEnd="8dp"
-                      android:paddingBottom="3dp"
-                      android:text="NASHIRA"
-                      android:textColor="#FFFFFF"
-                      android:textSize="10sp"
-                      android:textStyle="bold" />
+                  <ImageView
+                      android:id="@+id/widget_sky_icon"
+                      android:layout_width="36dp"
+                      android:layout_height="36dp"
+                      android:background="@drawable/widget_badge_box"
+                      android:padding="9dp"
+                      android:scaleType="centerInside"
+                      android:src="@drawable/ic_widget_sun" />
               </LinearLayout>
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:layout_marginTop="8dp"
-                  android:gravity="bottom"
+                  android:layout_marginTop="9dp"
                   android:orientation="horizontal">
-                  <TextView
-                      android:id="@+id/widget_next_label"
+                  <LinearLayout
                       android:layout_width="0dp"
                       android:layout_height="wrap_content"
                       android:layout_weight="1"
-                      android:text="Menuju Maghrib"
-                      android:textColor="#FFFFFF"
-                      android:textSize="15sp"
-                      android:textStyle="bold" />
-                  <TextView
-                      android:id="@+id/widget_next_time"
-                      android:layout_width="wrap_content"
+                      android:layout_marginEnd="6dp"
+                      android:background="@drawable/widget_date_box"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal"
+                      android:paddingStart="9dp"
+                      android:paddingTop="6dp"
+                      android:paddingEnd="9dp"
+                      android:paddingBottom="6dp">
+                      <ImageView
+                          android:layout_width="13dp"
+                          android:layout_height="13dp"
+                          android:layout_marginEnd="5dp"
+                          android:src="@drawable/ic_widget_calendar" />
+                      <TextView
+                          android:id="@+id/widget_masehi"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:text="Selasa, 8 Des 2026"
+                          android:textColor="#F2FFFFFF"
+                          android:textSize="10.5sp" />
+                  </LinearLayout>
+                  <LinearLayout
+                      android:layout_width="0dp"
                       android:layout_height="wrap_content"
-                      android:text="17:58"
-                      android:textColor="#FFFFFF"
-                      android:textSize="22sp"
-                      android:textStyle="bold" />
+                      android:layout_weight="1"
+                      android:background="@drawable/widget_date_box"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal"
+                      android:paddingStart="9dp"
+                      android:paddingTop="6dp"
+                      android:paddingEnd="9dp"
+                      android:paddingBottom="6dp">
+                      <ImageView
+                          android:layout_width="13dp"
+                          android:layout_height="13dp"
+                          android:layout_marginEnd="5dp"
+                          android:src="@drawable/ic_widget_moon" />
+                      <TextView
+                          android:id="@+id/widget_hijri"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:text="28 Jumadil Akhir 1448 H"
+                          android:textColor="#F2FFFFFF"
+                          android:textSize="10.5sp" />
+                  </LinearLayout>
               </LinearLayout>
 
               <LinearLayout
@@ -1084,7 +1286,7 @@ jobs:
                       android:gravity="center"
                       android:orientation="vertical"
                       android:padding="6dp">
-                      <TextView android:id="@+id/slot_label_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Subuh" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_label_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Subuh" android:textColor="#D9FFFFFF" android:textSize="10sp" />
                       <TextView android:id="@+id/slot_time_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="04:30" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                   </LinearLayout>
                   <LinearLayout
@@ -1097,7 +1299,7 @@ jobs:
                       android:gravity="center"
                       android:orientation="vertical"
                       android:padding="6dp">
-                      <TextView android:id="@+id/slot_label_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Dzuhur" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_label_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Dzuhur" android:textColor="#D9FFFFFF" android:textSize="10sp" />
                       <TextView android:id="@+id/slot_time_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="11:55" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                   </LinearLayout>
                   <LinearLayout
@@ -1110,7 +1312,7 @@ jobs:
                       android:gravity="center"
                       android:orientation="vertical"
                       android:padding="6dp">
-                      <TextView android:id="@+id/slot_label_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ashar" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_label_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ashar" android:textColor="#D9FFFFFF" android:textSize="10sp" />
                       <TextView android:id="@+id/slot_time_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="15:18" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                   </LinearLayout>
                   <LinearLayout
@@ -1123,8 +1325,8 @@ jobs:
                       android:gravity="center"
                       android:orientation="vertical"
                       android:padding="6dp">
-                      <TextView android:id="@+id/slot_label_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Maghrib" android:textColor="#176B55" android:textSize="10sp" android:textStyle="bold" />
-                      <TextView android:id="@+id/slot_time_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="17:58" android:textColor="#0F4D3D" android:textSize="11sp" android:textStyle="bold" />
+                      <TextView android:id="@+id/slot_label_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Maghrib" android:textColor="#0B4B3A" android:textSize="10sp" android:textStyle="bold" />
+                      <TextView android:id="@+id/slot_time_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="18:01" android:textColor="#0B4B3A" android:textSize="11sp" android:textStyle="bold" />
                   </LinearLayout>
                   <LinearLayout
                       android:id="@+id/slot_box_4"
@@ -1135,7 +1337,7 @@ jobs:
                       android:gravity="center"
                       android:orientation="vertical"
                       android:padding="6dp">
-                      <TextView android:id="@+id/slot_label_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Isya" android:textColor="#CCFFFFFF" android:textSize="10sp" />
+                      <TextView android:id="@+id/slot_label_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Isya" android:textColor="#D9FFFFFF" android:textSize="10sp" />
                       <TextView android:id="@+id/slot_time_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="19:10" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
                   </LinearLayout>
               </LinearLayout>
@@ -1150,7 +1352,7 @@ jobs:
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:initialLayout="@layout/widget_prayer_compact"
               android:minWidth="120dp"
-              android:minHeight="48dp"
+              android:minHeight="58dp"
               android:targetCellWidth="2"
               android:targetCellHeight="1"
               android:resizeMode="horizontal|vertical"
@@ -1161,7 +1363,7 @@ jobs:
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:initialLayout="@layout/widget_prayer_medium"
               android:minWidth="250dp"
-              android:minHeight="56dp"
+              android:minHeight="76dp"
               android:targetCellWidth="4"
               android:targetCellHeight="1"
               android:resizeMode="horizontal|vertical"
@@ -1172,7 +1374,7 @@ jobs:
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:initialLayout="@layout/widget_prayer_large"
               android:minWidth="250dp"
-              android:minHeight="110dp"
+              android:minHeight="132dp"
               android:targetCellWidth="4"
               android:targetCellHeight="2"
               android:resizeMode="horizontal|vertical"
@@ -1250,7 +1452,7 @@ jobs:
               String city = "Jakarta Pusat";
               String timezone = "WIB";
               String nextLabel = "Maghrib";
-              String nextTime = "17:58";
+              String nextTime = "18:01";
               String masehiDate = "Hari ini";
               String hijriDate = "Kalender Hijriah";
               String skyPeriod = "malam";
@@ -1291,26 +1493,34 @@ jobs:
               if ("compact".equals(sizeKind)) {
                 setTextByName(context, views, "widget_city", city);
                 setTextByName(context, views, "widget_badge", timezone);
-                setTextByName(context, views, "widget_next_label", nextLabel);
+                setTextByName(context, views, "widget_next_label", "Menuju " + nextLabel);
                 setTextByName(context, views, "widget_next_time", nextTime);
                 return views;
               }
 
               if ("medium".equals(sizeKind)) {
-                setTextByName(context, views, "widget_city", city + " (" + timezone + ")");
-                setTextByName(context, views, "widget_next_summary", nextLabel + " · " + nextTime);
+                setTextByName(context, views, "widget_city", city + " · " + timezone);
+                setTextByName(context, views, "widget_next_summary", nextLabel + " " + nextTime);
               } else {
-                setTextByName(context, views, "widget_city", city + " (" + timezone + ")");
-                setTextByName(context, views, "widget_dates", masehiDate + " · " + hijriDate);
-                setTextByName(context, views, "widget_next_label", "Menuju " + nextLabel);
-                setTextByName(context, views, "widget_next_time", nextTime);
+                setTextByName(context, views, "widget_city", city + " · " + timezone);
+                setTextByName(context, views, "widget_next_label", "Menuju " + nextLabel + " · " + nextTime);
+                setTextByName(context, views, "widget_masehi", masehiDate);
+                setTextByName(context, views, "widget_hijri", hijriDate);
+                int skyIconId = context.getResources().getIdentifier("widget_sky_icon", "id", context.getPackageName());
+                if (skyIconId != 0) {
+                  String iconName = "malam".equals(skyPeriod) ? "ic_widget_moon" : "ic_widget_sun";
+                  int skyDrawable = context.getResources().getIdentifier(iconName, "drawable", context.getPackageName());
+                  if (skyDrawable != 0) {
+                    views.setImageViewResource(skyIconId, skyDrawable);
+                  }
+                }
               }
 
               int normalBg = context.getResources().getIdentifier("widget_slot_bg", "drawable", context.getPackageName());
               int activeBg = context.getResources().getIdentifier("widget_slot_active_bg", "drawable", context.getPackageName());
 
               String[] defLabels = new String[]{"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
-              String[] defTimes = new String[]{"04:30", "11:55", "15:18", "17:58", "19:10"};
+              String[] defTimes = new String[]{"04:30", "11:55", "15:18", "18:01", "19:10"};
 
               for (int i = 0; i < 5; i++) {
                 String lbl = defLabels[i];
@@ -1331,8 +1541,8 @@ jobs:
                 int lblId = context.getResources().getIdentifier("slot_label_" + i, "id", context.getPackageName());
                 int tmId = context.getResources().getIdentifier("slot_time_" + i, "id", context.getPackageName());
                 if (boxId != 0) views.setInt(boxId, "setBackgroundResource", isNext ? activeBg : normalBg);
-                if (lblId != 0) views.setTextColor(lblId, isNext ? Color.parseColor("#176B55") : Color.parseColor("#CCFFFFFF"));
-                if (tmId != 0) views.setTextColor(tmId, isNext ? Color.parseColor("#0F4D3D") : Color.parseColor("#FFFFFF"));
+                if (lblId != 0) views.setTextColor(lblId, isNext ? Color.parseColor("#0B4B3A") : Color.parseColor("#D9FFFFFF"));
+                if (tmId != 0) views.setTextColor(tmId, isNext ? Color.parseColor("#0B4B3A") : Color.parseColor("#FFFFFF"));
               }
               return views;
             }
@@ -1414,9 +1624,90 @@ jobs:
           (pkg_dir / "NashiraWidgetBridge.java").write_text(widget_bridge_java, encoding="utf-8")
           PYEOF
 
-      - name: Build Android APK
+      - name: Configure Persistent Signing & Version Code
+        env:
+          SIGN_KEYSTORE_B64: ${{ secrets.NASHIRA_SIGNING_KEYSTORE_B64 }}
+          SIGN_STORE_PASS: ${{ secrets.NASHIRA_SIGNING_STORE_PASS }}
+          SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
+          SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.2-alpha}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.4-alpha}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
+              echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
+              exit 1
+            fi
+          fi
+
+          if [ -n "$SIGN_KEYSTORE_B64" ] && [ -n "$SIGN_STORE_PASS" ] && [ -n "$SIGN_KEY_ALIAS" ] && [ -n "$SIGN_KEY_PASS" ]; then
+            echo "$SIGN_KEYSTORE_B64" | base64 -d > android/app/nashira-signing.p12
+          else
+            echo "::warning::Signing secrets not configured; falling back to runner debug keystore for non-tag build."
+          fi
+
+          python3 - << 'PYEOF'
+          import os, re
+          from pathlib import Path
+
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.1.4-alpha"
+          clean_ver = tag.lstrip("v")
+          m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
+          if m:
+              major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))
+              pre = m.group(4) or ""
+              version_code = major * 100000 + minor * 1000 + patch * 10 + (0 if pre else 5)
+          else:
+              version_code = 1040
+
+          gradle_path = Path("android/app/build.gradle")
+          text = gradle_path.read_text(encoding="utf-8")
+          text = re.sub(r"versionCode\s+\d+", f"versionCode {version_code}", text, count=1)
+          text = re.sub(r'versionName\s+"[^"]*"', f'versionName "{clean_ver}"', text, count=1)
+
+          has_persistent = Path("android/app/nashira-signing.p12").exists()
+          if has_persistent and "nashiraPersistent" not in text:
+              signing_block = """
+    signingConfigs {
+        nashiraPersistent {
+            storeFile file("nashira-signing.p12")
+            storeType "PKCS12"
+            storePassword System.getenv("SIGN_STORE_PASS")
+            keyAlias System.getenv("SIGN_KEY_ALIAS")
+            keyPassword System.getenv("SIGN_KEY_PASS")
+        }
+    }
+"""
+              text = text.replace("buildTypes {", signing_block + "\n    buildTypes {", 1)
+              text = re.sub(
+                  r"(buildTypes\s*\{[\s\S]*?release\s*\{)",
+                  r"\1\n            signingConfig signingConfigs.nashiraPersistent",
+                  text,
+                  count=1,
+              )
+              if "debug {" in text:
+                  text = re.sub(
+                      r"(buildTypes\s*\{[\s\S]*?debug\s*\{)",
+                      r"\1\n            signingConfig signingConfigs.nashiraPersistent",
+                      text,
+                      count=1,
+                  )
+              else:
+                  text = text.replace(
+                      "buildTypes {",
+                      "buildTypes {\n        debug {\n            signingConfig signingConfigs.nashiraPersistent\n        }",
+                      1,
+                  )
+          gradle_path.write_text(text, encoding="utf-8")
+          print(f"Configured build.gradle -> versionCode={version_code}, versionName={clean_ver}, persistentSigning={has_persistent}")
+          PYEOF
+
+      - name: Build Android APK
+        env:
+          SIGN_STORE_PASS: ${{ secrets.NASHIRA_SIGNING_STORE_PASS }}
+          SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
+          SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
+        run: |
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.4-alpha}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon

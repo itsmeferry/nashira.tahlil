@@ -2,6 +2,38 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.1.4-alpha] — 2026-12-09 (Perbaikan Safe-Zone Ikon Peluncur, Kartu Sholat Ringkas + Cuaca Real-Time & Notifikasi HP, Anti-Double Adzan, Audio Terfokus Qur’an/Yasin, 40 Shalawat & Alat Islami Nusantara)
+
+### Perbaikan UI Beranda, Ikon Peluncur & Pengaturan
+- **Safe-Zone Ikon Peluncur & Navigasi (`docs/android-launcher-pack/`, `public/`, `NashiraBrandMark.tsx`)**: Menyempurnakan margin aman (*inset 20%*) agar logo pita **N** NASHIRA tampil utuh tanpa terpotong di peluncur HP maupun pojok atas aplikasi.
+- **Kartu Waktu Sholat Ringkas & Latar Cuaca Real-Time (`BerandaView.tsx`, `PrayerCountdownTicker.tsx`, `weatherService.ts`, `src/index.css`)**: Memadatkan tinggi kartu jadwal sholat sehingga *Menu Utama* terlihat jelas dalam satu layar, serta menyematkan kondisi cuaca langsung (*Cerah, Berawan, Hujan, Badai Petir, Berkabut*) berupa animasi awan/hujan/kilat/kabut pada langit siluet masjid tanpa menambah ikon cuaca di dekat jam.
+- **Notifikasi HP Android & Web Bercuaca Real-Time (`prayerNotificationService.ts`, `.github/workflows/release-apk.yml`)**: Menyinkronkan cuaca aktif (`NashiraAndroidNotifier.setWeatherCondition`) sehingga gambar `BigPictureStyle` notifikasi HP ikut menampilkan atmosfer cuaca terkini sesuai lokasi pengguna.
+- **Hapus Toggle Tema Ganda di `Settings` (`LainnyaView.tsx`)**: Menghilangkan tombol gelap/terang berulang di kartu hero `Settings` karena kontrol tersebut sudah selalu tersedia di bilah atas.
+
+### Perbaikan Bug Double Adzan, Audio Bacaan & Kemandirian Aplikasi
+- **Perbaikan Bug Suara Adzan Ganda (`usePrayerTracker.ts`, `BerandaView.tsx`, `prayerNotificationService.ts`, `.github/workflows/release-apk.yml`)**: Membatasi scheduler aktif hanya di level akar aplikasi, menerapkan deduplikasi sinkron dalam memori & *cooldown* 90 detik pada receiver alarm Android, serta mematikan pemutaran `<audio>` WebView saat berjalan di APK agar audio Adzan hanya berbunyi satu kali melalui saluran notifikasi sistem HP.
+- **Audio Murottal Khusus Al-Qur’an & Surah Yasin (`ContinuousReader.tsx`, `DzikirDoaView.tsx`, `AsmaulHusnaView.tsx`, `ShalawatView.tsx`)**: Menghapus tombol audio suara dari *Wirid & Doa*, *Asmaul Husna*, *Tahlil*, *MC*, *Doa*, dan *Shalawat* sehingga audio qari terfokus secara akurat pada **Al-Qur’an 30 Juz** dan **Surah Yasin**.
+- **Pembersihan Label Sumber API Eksternal (`QuranView.tsx`, `DzikirDoaView.tsx`, `AsmaulHusnaView.tsx`, `onlineContentService.ts`)**: Menghapus tulisan *“eQuran.id”*, *“MyQuran API”*, *“AlQuran Cloud”*, dan *“Online & Cached”* agar seluruh antarmuka bacaan terasa menyatu dan mandiri di dalam NASHIRA.
+
+### Alat Islami Nusantara Baru & Penambahan Shalawat (`50 Tests Lulus`)
+- **40 Shalawat Masyhur Nusantara (`shalawatData.ts`, `wiridNuData.ts`)**: Menambahkan 5 bacaan shalawat tradisi Nusantara (*Shalawat Ya Robbibil Musthofa, Bahriyyah, Tarhim Subuh, Syi’ir Tanpo Waton, Salamullahi Ya Sadah*), melengkapi total menjadi **40 Shalawat** & **93 Wirid**.
+- **Hitung Selametan 3–1000 Hari (`SelametanView.tsx`)**: Menghitung otomatis tanggal peringatan *Geblag, 3, 7, 40, 100 Hari, Pendhak 1–2, dan Nyewu (1000 Hari)* dalam kalender Masehi, Hijriah, serta Weton & Neptu Jawa beserta simpan catatan keluarga & salin jadwal.
+- **Daftar Ahli Kubur & Tawassul Khususon (`AhliKuburView.tsx`)**: Manajemen daftar almarhum/almarhumah (`bin`/`binti`) tersimpan lokal lengkap pembuat lafadz tawassul **Khususon ila ruhi** siap salin & pintasan ke bacaan Tahlil.
+- **Masjid Terdekat Radius 5 km (`MasjidTerdekatView.tsx`)**: Pencarian masjid & musholla sekitar titik GPS/kota aktif menggunakan data peta radius 5 km beserta jarak, arah kompas, direktori luring cadangan, dan tautan arah peta.
+- **Penegasan Weton Jawa + Neptu & Zakat Tani/Ternak (`KalenderHijriahView.tsx`, `ZakatView.tsx`, `IbadahHub.tsx`, `SemuaMenuModal.tsx`)**: Menampilkan lencana **Weton Jawa & Neptu** pada kalender dan konverter tanggal, memperjelas label **Pertanian (Tani), Ternak & Emas/Mal** di Zakat, serta memperluas katalog **Semua Menu** menjadi **25 fitur**.
+
+## [0.1.3-alpha] — 2026-12-09 (Penandatanganan APK Anti-Konflik, Onboarding Wajib + Tema + GPS & Notifikasi, Widget Layar Utama 1:1, Animasi Masjid Real-Time & Audio Qari Global 100%)
+
+### Perbaikan Rilis APK, Onboarding Wajib & Izin Sistem
+- **Penandatanganan APK Persisten & VersionCode Berurutan (`.github/workflows/release-apk.yml`)**: Menambahkan konfigurasi *signing* PKCS12 persisten (`NASHIRA_SIGNING_KEYSTORE_B64`, `NASHIRA_SIGNING_STORE_PASS`, `NASHIRA_SIGNING_KEY_ALIAS`, `NASHIRA_SIGNING_KEY_PASS`) serta penghitungan `versionCode` terstruktur (`1030` untuk `0.1.3-alpha`) untuk menghilangkan error `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (*paket bentrok*) pada pembaruan versi ke depan.
+- **Onboarding Wajib Perdana, Pemilih Tema & Sorotan Fitur (`SplashAndOnboardingModal.tsx`, `App.tsx`)**: Menghapus tombol lewati (`Lewati` / `Masuk Beranda`) serta memblokir penutupan tombol Back/Escape saat instalasi perdana, menyematkan pemilih **9 Palet Tema Material You + Terang/Gelap/Sistem** langsung pada langkah ke-1, serta menampilkan sorotan fitur utama (*Custom Menu Beranda, Pengingat & Widget Sholat, Suara Qari Global, Al-Qur’an & Tahlil Kustom*) pada langkah ke-2.
+- **Aktivasi Wajib Izin GPS & Notifikasi (`SplashAndOnboardingModal.tsx`, `usePrayerTracker.ts`, `.github/workflows/release-apk.yml`)**: Langsung memunculkan dialog izin lokasi & notifikasi Android saat aplikasi baru dipasang serta mengunci akses masuk ke Beranda sebelum izin Lokasi GPS dan Notifikasi aktif.
+
+### Tampilan Masjid Animasi Real-Time, Keselarasan Widget & Audio Qari Global
+- **Animasi Masjid & Gurun Pasir Real-Time (`BerandaView.tsx`, `src/index.css`)**: Mengubah latar kartu Jadwal Sholat menjadi ilustrasi vektor animasi masjid & gurun pasir 6 fase waktu (*Fajar, Pagi, Siang, Ashar, Maghrib, Isya*) lengkap pendar pintu gerbang, bintang berkedip, dan ikon suasana matahari/bulan sabit yang berganti otomatis sepanjang hari.
+- **Keselarasan 1:1 Widget Aplikasi & Layar Utama Android (`PrayerWidgetModal.tsx`, `.github/workflows/release-apk.yml`)**: Menyeragamkan tata letak XML, radius lengkung, proporsi huruf, dan 3 skema warna pada widget Android `2×1`, `4×1`, serta `4×2` agar persis sama dengan pratinjau di aplikasi.
+- **Audio Qari Pilihan Global 100% Tanpa Suara AI (`recitationPlayer.ts`, `ContinuousReader.tsx`, `QariAudioBar.tsx`, `DzikirDoaView.tsx`, `AsmaulHusnaView.tsx`)**: Memastikan seluruh bacaan (*MC, Yasin, Tahlil 3 Versi, Maulid, Shalawat, Wirid & Dzikir, Doa Harian, dan Asmaul Husna*) memutar audio MP3 resmi Qari pilihan (`prefs.qariId`) sesuai kecepatan (`0.5×–1.5×`) tanpa fallback nada bip 528Hz maupun suara AI `speechSynthesis`.
+
 ## [0.1.2-alpha] — 2026-12-08 (Ikon Peluncur Latar Putih Bersih, Auto-Hide Banner PWA Saat Terpasang, Latar Masjid & Ikon Langit Real-Time, Widget Pengingat Sholat 3 Ukuran + Native Android AppWidget & Pembaruan README per Tab)
 
 ### Tampilan Peluncur, PWA & Suasana Beranda Real-Time

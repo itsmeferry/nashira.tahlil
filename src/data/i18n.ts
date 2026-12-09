@@ -199,6 +199,9 @@ export interface AppStrings {
     pillWaris: string;
     pillRamadhan: string;
     pillKalender: string;
+    pillSelametan: string;
+    pillAhliKubur: string;
+    pillMasjid: string;
     setupTitle: string;
     setupDeniedTitle: string;
     setupDesc: string;
@@ -386,7 +389,7 @@ const ID_MENU_ITEMS: Record<string, { label: string; subtitle: string }> = {
   },
   wirid: {
     label: 'Wirid, Ratib & Hizib',
-    subtitle: '88 bacaan: Ratib al-Haddad, Hizib Nashr, Istighotsah',
+    subtitle: '93 bacaan: Ratib al-Haddad, Hizib Nashr, Istighotsah',
   },
   yasin: {
     label: 'Surat Yasin',
@@ -398,7 +401,7 @@ const ID_MENU_ITEMS: Record<string, { label: string; subtitle: string }> = {
   },
   shalawat: {
     label: 'Kumpulan Shalawat',
-    subtitle: '35 bacaan shalawat masyhur & tambah custom',
+    subtitle: '40 bacaan shalawat masyhur & tambah custom',
   },
   husna: {
     label: 'Asmaul Husna',
@@ -433,12 +436,24 @@ const ID_MENU_ITEMS: Record<string, { label: string; subtitle: string }> = {
     subtitle: 'Hitung mundur, Imsakiyah 123 kota, niat & amalan',
   },
   kalender: {
-    label: 'Kalender Hijriah',
-    subtitle: 'Tanggal Masehi/Hijriah, Pasaran Jawa, Puasa Sunnah & NU',
+    label: 'Kalender Hijriah & Weton',
+    subtitle: 'Tanggal Masehi/Hijriah, Weton & Neptu Jawa, Puasa Sunnah & NU',
+  },
+  selametan: {
+    label: 'Hitung Selametan',
+    subtitle: 'Jadwal kirim doa 3, 7, 40, 100, Pendhak 1–2 & Nyewu 1000 hari',
+  },
+  'ahli-kubur': {
+    label: 'Daftar Ahli Kubur',
+    subtitle: 'Catat nama almarhum/ah (bin/binti) & tawassul Khususon Tahlil',
   },
   jadwal: {
     label: 'Jadwal Shalat & Adzan',
     subtitle: 'Waktu shalat Kemenag RI 123 kota/GPS & audio adzan',
+  },
+  'masjid-terdekat': {
+    label: 'Masjid Terdekat',
+    subtitle: 'Cari masjid & musholla radius 5 km beserta jarak dan arah peta',
   },
   kiblat: {
     label: 'Kompas Kiblat',
@@ -638,7 +653,7 @@ const ID_STRINGS: AppStrings = {
     quranBannerTitle: 'Al-Qur’an 30 Juz',
     quranBannerDesc: '114 surah · Terjemah Kemenag & audio',
     wiridDoaBannerTitle: 'Wirid & Doa',
-    wiridDoaBannerDesc: '180 doa, 88 wirid & dzikir pagi-petang',
+    wiridDoaBannerDesc: '180 doa, 93 wirid & dzikir pagi-petang',
     husnaBannerTitle: 'Asmaul Husna',
     husnaBannerDesc: '99 nama Allah beserta arti Indonesia',
     maulidBannerTitle: 'Maulid & Qasidah',
@@ -664,6 +679,9 @@ const ID_STRINGS: AppStrings = {
     pillWaris: 'Waris',
     pillRamadhan: 'Ramadhan',
     pillKalender: 'Kalender',
+    pillSelametan: 'Selametan',
+    pillAhliKubur: 'Ahli Kubur',
+    pillMasjid: 'Masjid',
     setupTitle: 'Atur Wilayah Jadwal Salat & Adzan',
     setupDeniedTitle: 'Izin Lokasi Ditolak',
     setupDesc:
@@ -708,7 +726,7 @@ const ID_STRINGS: AppStrings = {
   },
   shalawat: {
     pageTitle: 'Kumpulan Shalawat',
-    pageSubtitle: '14+ shalawat masyhur berharakat lengkap, transliterasi, audio, dan koleksi kustom.',
+    pageSubtitle: '40 shalawat masyhur Nusantara berharakat lengkap, transliterasi, terjemahan & koleksi kustom.',
     searchPlaceholder: 'Cari judul, keutamaan, atau teks shalawat…',
     addBtn: '+ Tambah',
     importBtn: 'Impor',
@@ -1086,7 +1104,7 @@ const EN_STRINGS: AppStrings = mergeStrings({
     quranBannerTitle: 'Al-Qur’an 30 Juz',
     quranBannerDesc: '114 Surahs · Translation & Qari audio',
     wiridDoaBannerTitle: 'Wirid & Dua',
-    wiridDoaBannerDesc: '180 duas, 88 wirids & morning-evening dhikr',
+    wiridDoaBannerDesc: '180 duas, 93 wirids & morning-evening dhikr',
     husnaBannerTitle: 'Asmaul Husna',
     husnaBannerDesc: '99 names of Allah with meanings',
     maulidBannerTitle: 'Maulid & Qasidah',
@@ -1112,6 +1130,9 @@ const EN_STRINGS: AppStrings = mergeStrings({
     pillWaris: 'Faraid',
     pillRamadhan: 'Ramadhan',
     pillKalender: 'Calendar',
+    pillSelametan: 'Selametan',
+    pillAhliKubur: 'Ahli Kubur',
+    pillMasjid: 'Mosques',
     setupTitle: 'Set Prayer Location & Alerts',
     setupDeniedTitle: 'Location Permission Denied',
     setupDesc:
@@ -1159,7 +1180,7 @@ const EN_STRINGS: AppStrings = mergeStrings({
       wirid: { label: 'Wirid, Ratib & Hizib', subtitle: '88 recitations: Ratib al-Haddad, Istighotsah' },
       yasin: { label: 'Surah Yasin', subtitle: '83 verses with Arabic, Latin & verse audio' },
       tahlil: { label: 'Tahlil (3 Versions)', subtitle: 'Short, Complete & Custom order builder' },
-      shalawat: { label: 'Shalawat Collection', subtitle: '35 renowned shalawat + custom import' },
+      shalawat: { label: 'Shalawat Collection', subtitle: '40 renowned shalawat + custom import' },
       husna: { label: 'Asmaul Husna', subtitle: '99 Names of Allah with meanings & virtues' },
       bookmarks: { label: 'Saved Bookmarks', subtitle: 'Saved verses, sections, maulid & duas' },
       tutorial: { label: 'Worship Guides', subtitle: 'Purification, prayer, fasting & checklists' },
@@ -1168,8 +1189,11 @@ const EN_STRINGS: AppStrings = mergeStrings({
       'zakat-info': { label: 'Zakat & Charity Guide', subtitle: 'Zakat rules, infaq & 8 asnaf recipients' },
       waris: { label: 'Inheritance (Faraid)', subtitle: 'Calculate Shafi’i inheritance & mahjub shares' },
       ramadhan: { label: 'Ramadhan', subtitle: 'Countdown, Imsakiyah for 123 cities & intentions' },
-      kalender: { label: 'Hijri Calendar', subtitle: 'Gregorian/Hijri dates, Javanese Pasaran & fasting days' },
+      kalender: { label: 'Hijri Calendar & Weton', subtitle: 'Gregorian/Hijri dates, Javanese Weton & Neptu' },
+      selametan: { label: 'Selametan Calculator', subtitle: '3, 7, 40, 100, Pendhak 1–2 & 1000-day memorial dates' },
+      'ahli-kubur': { label: 'Ahli Kubur Directory', subtitle: 'Save deceased family names & Khususon Tahlil prayer' },
       jadwal: { label: 'Prayer Times & Adhan', subtitle: 'Kemenag RI 123 cities/GPS & Adhan alerts' },
+      'masjid-terdekat': { label: 'Nearest Mosques', subtitle: 'Find mosques within 5 km with distance & maps link' },
       kiblat: { label: 'Qibla Compass', subtitle: 'Accurate Qibla direction from active location' },
       tasbih: { label: 'Digital Tasbih', subtitle: 'Dhikr counter with 33x, 99x, 100x targets' },
       'widget-sholat': { label: 'Prayer Reminder Widgets', subtitle: 'Configure 2×1, 4×1 & 4×2 widgets for Home & Android screen' },
@@ -1446,7 +1470,7 @@ const MS_STRINGS: AppStrings = mergeStrings({
     quranBannerTitle: 'Al-Qur’an 30 Juz',
     quranBannerDesc: '114 surah · Terjemahan & audio Qari',
     wiridDoaBannerTitle: 'Wirid & Doa',
-    wiridDoaBannerDesc: '180 doa, 88 wirid & zikir pagi-petang',
+    wiridDoaBannerDesc: '180 doa, 93 wirid & zikir pagi-petang',
     husnaBannerTitle: 'Asmaul Husna',
     husnaBannerDesc: '99 nama Allah beserta makna',
     maulidBannerTitle: 'Maulid & Qasidah',
@@ -1706,7 +1730,7 @@ const JV_STRINGS: AppStrings = mergeStrings({
     quranBannerTitle: 'Al-Qur’an 30 Juz',
     quranBannerDesc: '114 surah · Terjemahan & swara Qari',
     wiridDoaBannerTitle: 'Wirid & Donga',
-    wiridDoaBannerDesc: '180 donga, 88 wirid & dzikir esuk-sore',
+    wiridDoaBannerDesc: '180 donga, 93 wirid & dzikir esuk-sore',
     husnaBannerTitle: 'Asmaul Husna',
     husnaBannerDesc: '99 asma Allah lan tegese',
     maulidBannerTitle: 'Maulid & Qasidah',

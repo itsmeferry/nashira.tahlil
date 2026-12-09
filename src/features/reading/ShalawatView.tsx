@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
-  Play,
   Plus,
   Search,
   Trash2,
@@ -55,7 +54,6 @@ export function ShalawatView({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'Semua' | ShalawatCategory>('Semua');
   const [activeVerseIdx, setActiveVerseIdx] = useState(0);
-  const [autoAudioToken, setAutoAudioToken] = useState(0);
 
   // + Tambah Custom Shalawat modal state
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -157,7 +155,6 @@ export function ShalawatView({
         fullscreen={fullscreen}
         onToggleFullscreen={onToggleFullscreen}
         language={language}
-        autoStartAudioToken={autoAudioToken}
         onBackFromShalawat={() => {
           onToggleFullscreen(false);
           setActiveVerseIdx(0);
@@ -374,30 +371,13 @@ export function ShalawatView({
                       setActiveVerseIdx(0);
                       onSelectShalawat(item.id);
                     }}
-                    className="nashira-tap min-h-[36px] px-3.5 py-1.5 rounded-full border text-xs font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--nashira-surface-container)',
-                      borderColor: 'var(--nashira-outline)',
-                    }}
-                  >
-                    Baca Utuh
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveVerseIdx(0);
-                      setAutoAudioToken((prev) => prev + 1);
-                      onSelectShalawat(item.id);
-                    }}
-                    className="nashira-tap min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    className="nashira-tap min-h-[36px] px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer"
                     style={{
                       backgroundColor: 'var(--nashira-primary)',
                       color: 'var(--nashira-on-primary)',
                     }}
                   >
-                    <Play className="w-3.5 h-3.5" />
-                    <span>{t.shalawat.playAudioBtn}</span>
+                    Baca Utuh
                   </button>
                 </div>
               </div>

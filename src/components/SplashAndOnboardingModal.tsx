@@ -1,63 +1,160 @@
 import type { CSSProperties } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  Bookmark,
+  BellRing,
   BookOpen,
   CalendarClock,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Compass,
-  Layers,
-  Sparkles,
-  WifiOff,
+  LayoutGrid,
+  MapPin,
+  Monitor,
+  Moon,
+  Palette,
+  RefreshCw,
+  ShieldAlert,
+  Sun,
+  Volume2,
   X,
 } from 'lucide-react';
-import { NASHIRA_VERSION, type ThemePaletteId } from '../../shared/domain/models';
+import {
+  NASHIRA_VERSION,
+  type ThemeMode,
+  type ThemePaletteId,
+} from '../../shared/domain/models';
 import {
   PRIMARY_LANGUAGES,
   getLanguageOption,
   getOnboardingLocaleStrings,
   type AppLanguageCode,
 } from '../data/languages';
-import { getPaletteScheme } from '../design-system/tokens';
+import { PALETTE_LIST, getPaletteScheme } from '../design-system/tokens';
+import type {
+  GpsDetectionStatus,
+  LocationPermissionState,
+} from '../hooks/usePrayerTracker';
+import {
+  isNativeNotificationCapable,
+  type BrowserNotificationPermission,
+} from '../services/prayerNotificationService';
 import { Android17ProgressBar } from './Android17Controls';
 
-export type IntroStage = 0 | 1 | 2 | 3; // 0 = SCR-001 Splash, 1..3 = SCR-002..004 Onboarding
+export type IntroStage = 0 | 1 | 2 | 3; // 0 = SCR-001 Splash, 1 = Bahasa & Tema, 2 = Fitur Unggulan, 3 = Izin Wajib GPS & Notifikasi
 
 interface SplashAndOnboardingModalProps {
   initialStage?: IntroStage;
   autoAdvanceSplash?: boolean;
+  mandatory?: boolean;
   palette?: ThemePaletteId;
+  mode?: ThemeMode;
   resolvedDark?: boolean;
   language: AppLanguageCode;
+  locationPermission?: LocationPermissionState;
+  gpsStatus?: GpsDetectionStatus;
+  notificationPermission?: BrowserNotificationPermission;
   onChangeLanguage: (code: AppLanguageCode) => void;
+  onChangePalette?: (palette: ThemePaletteId) => void;
+  onChangeMode?: (mode: ThemeMode) => void;
+  onDetectGps?: () => Promise<void> | void;
+  onRequestNotification?: () => Promise<BrowserNotificationPermission | void> | void;
   onComplete: () => void;
 }
 
 export function SplashAndOnboardingModal({
   initialStage = 0,
   autoAdvanceSplash = false,
+  mandatory = false,
   palette = 'nashira-green',
+  mode = 'system',
   resolvedDark = false,
   language,
+  locationPermission = 'unknown',
+  gpsStatus = { state: 'idle' },
+  notificationPermission = 'default',
   onChangeLanguage,
+  onChangePalette,
+  onChangeMode,
+  onDetectGps,
+  onRequestNotification,
   onComplete,
 }: SplashAndOnboardingModalProps) {
   const [stage, setStage] = useState<IntroStage>(initialStage);
   const [autoActive, setAutoActive] = useState<boolean>(
-    autoAdvanceSplash && initialStage === 0
+    !mandatory && autoAdvanceSplash && initialStage === 0
   );
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [requestingNotif, setRequestingNotif] = useState(false);
+  const autoNativePromptFiredRef = useRef(false);
+  const autoStage3PromptFiredRef = useRef(false);
 
+  const gpsGranted =
+    locationPermission === 'granted' || gpsStatus.state === 'success';
+  const notifUnsupportedFallback =
+    notificationPermission === 'unsupported' && !isNativeNotificationCapable();
+  const notifGranted =
+    notificationPermission === 'granted' || notifUnsupportedFallback;
+  const permissionsReady = gpsGranted && notifGranted;
+  const canComplete = !mandatory || permissionsReady;
+
+  const isEn = language === 'EN';
+  const isMs = language === 'MS';
+
+  // Auto-advance only allowed when NOT in mandatory onboarding mode
   useEffect(() => {
-    if (!autoActive || stage !== 0) return;
+    if (mandatory || !autoActive || stage !== 0) return;
     const timer = window.setTimeout(() => {
       onComplete();
     }, 2400);
     return () => window.clearTimeout(timer);
-  }, [autoActive, stage, onComplete]);
+  }, [mandatory, autoActive, stage, onComplete]);
+
+  // Immediately surface native Android permissions on fresh app install when running in Capacitor/Android APK
+  useEffect(() => {
+    if (!mandatory || autoNativePromptFiredRef.current) return;
+    if (typeof window === 'undefined') return;
+    const win = window as unknown as {
+      Capacitor?: { isNativePlatform?: () => boolean };
+      NashiraAndroidNotifier?: unknown;
+    };
+    const isNativeAndroid = Boolean(
+      win.NashiraAndroidNotifier || win.Capacitor?.isNativePlatform?.()
+    );
+    if (!isNativeAndroid) return;
+    autoNativePromptFiredRef.current = true;
+    const timer = window.setTimeout(() => {
+      if (notificationPermission !== 'granted' && onRequestNotification) {
+        void onRequestNotification();
+      }
+    }, 550);
+    return () => window.clearTimeout(timer);
+  }, [mandatory, notificationPermission, onRequestNotification]);
+
+  // Automatically trigger GPS + Notification prompts when arriving at Stage 3 if not yet granted/denied
+  useEffect(() => {
+    if (stage !== 3 || autoStage3PromptFiredRef.current) return;
+    autoStage3PromptFiredRef.current = true;
+    if (!gpsGranted && locationPermission !== 'denied' && onDetectGps) {
+      void onDetectGps();
+    }
+    if (
+      !notifGranted &&
+      notificationPermission !== 'denied' &&
+      onRequestNotification
+    ) {
+      void onRequestNotification();
+    }
+  }, [
+    stage,
+    gpsGranted,
+    notifGranted,
+    locationPermission,
+    notificationPermission,
+    onDetectGps,
+    onRequestNotification,
+  ]);
 
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
@@ -66,7 +163,7 @@ export function SplashAndOnboardingModal({
           setLangMenuOpen(false);
         } else if (stage > 0) {
           setStage((stage - 1) as IntroStage);
-        } else {
+        } else if (!mandatory) {
           setAutoActive(false);
           onComplete();
         }
@@ -78,7 +175,7 @@ export function SplashAndOnboardingModal({
         setLangMenuOpen(false);
       } else if (stage > 0) {
         setStage((stage - 1) as IntroStage);
-      } else {
+      } else if (!mandatory) {
         setAutoActive(false);
         onComplete();
       }
@@ -89,7 +186,7 @@ export function SplashAndOnboardingModal({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('nashira-handle-back', onHandleBack);
     };
-  }, [langMenuOpen, stage, onComplete]);
+  }, [langMenuOpen, stage, mandatory, onComplete]);
 
   const isSplash = stage === 0;
   const copy = getOnboardingLocaleStrings(language);
@@ -100,6 +197,28 @@ export function SplashAndOnboardingModal({
   const modeKey: 'light' | 'dark' = resolvedDark ? 'dark' : 'light';
   const modeTokens = scheme[modeKey];
   const dynamicIconSrc = `/assets/dynamic/${palette}/${modeKey}/ic_launcher_foreground.png`;
+
+  const themeHeading = isEn
+    ? 'Appearance & Theme Color'
+    : isMs
+      ? 'Tema & Warna Aplikasi'
+      : 'Tema & Warna Aplikasi';
+
+  const modeOptions: Array<{ id: ThemeMode; label: string; icon: typeof Sun }> = [
+    { id: 'light', label: isEn ? 'Light' : isMs ? 'Cerah' : 'Terang', icon: Sun },
+    { id: 'dark', label: isEn ? 'Dark' : isMs ? 'Gelap' : 'Gelap', icon: Moon },
+    { id: 'system', label: isEn ? 'System' : isMs ? 'Sistem' : 'Sistem', icon: Monitor },
+  ];
+
+  const handleActivateNotifications = async () => {
+    if (!onRequestNotification) return;
+    setRequestingNotif(true);
+    try {
+      await onRequestNotification();
+    } finally {
+      setRequestingNotif(false);
+    }
+  };
 
   return (
     <div
@@ -135,7 +254,7 @@ export function SplashAndOnboardingModal({
         </>
       )}
 
-      {/* Top Bar: 3 Primary Language Switcher (ID / EN / MS) on Onboarding + Skip */}
+      {/* Top Bar: Language Switcher + Optional Replay Close (hidden in mandatory first-run mode) */}
       <div className="relative z-20 flex items-center justify-between px-5 pt-5 gap-3">
         {isSplash ? (
           <span
@@ -210,29 +329,48 @@ export function SplashAndOnboardingModal({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={() => {
-            setAutoActive(false);
-            onComplete();
-          }}
-          className="min-h-[44px] px-3.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 cursor-pointer"
-          style={{
-            backgroundColor: isSplash
-              ? modeTokens.surfaceContainer
-              : 'var(--nashira-surface-container)',
-            borderColor: isSplash ? modeTokens.outline : 'var(--nashira-outline)',
-            color: isSplash ? modeTokens.text : 'var(--nashira-text)',
-          }}
-        >
-          <span>{copy.skip}</span>
-          <X className="w-4 h-4" />
-        </button>
+        {!mandatory ? (
+          <button
+            type="button"
+            onClick={() => {
+              setAutoActive(false);
+              onComplete();
+            }}
+            className="min-h-[44px] px-3.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+            style={{
+              backgroundColor: isSplash
+                ? modeTokens.surfaceContainer
+                : 'var(--nashira-surface-container)',
+              borderColor: isSplash ? modeTokens.outline : 'var(--nashira-outline)',
+              color: isSplash ? modeTokens.text : 'var(--nashira-text)',
+            }}
+          >
+            <span>{copy.skip}</span>
+            <X className="w-4 h-4" />
+          </button>
+        ) : (
+          <span
+            className="text-[11px] font-semibold tabular-nums px-3 py-1.5 rounded-xl border"
+            style={{
+              backgroundColor: isSplash
+                ? modeTokens.surfaceContainer
+                : 'var(--nashira-surface-container)',
+              borderColor: isSplash ? modeTokens.outline : 'var(--nashira-outline)',
+              color: isSplash ? modeTokens.textMuted : 'var(--nashira-text-muted)',
+            }}
+          >
+            {stage === 0
+              ? isEn
+                ? 'Welcome'
+                : 'Selamat Datang'
+              : copy.stageLabel(stage as 1 | 2 | 3)}
+          </span>
+        )}
       </div>
 
       {/* Center Content */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-8 text-center max-w-lg mx-auto w-full">
-        {/* SCR-001 — Official 3D N-Ribbon Camera Emerge Splash Screen */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 py-6 text-center max-w-xl mx-auto w-full">
+        {/* SCR-001 — Official 3D N-Ribbon Splash Screen */}
         {isSplash && (
           <div
             className="space-y-4 w-full flex flex-col items-center nashira-splash-stage"
@@ -310,89 +448,181 @@ export function SplashAndOnboardingModal({
           </div>
         )}
 
-        {/* SCR-002 — Onboarding 1: Daily Islamic Companion */}
+        {/* SCR-002 — Stage 1: Welcome + Live Material You Theme Color & Mode Picker */}
         {stage === 1 && (
-          <div className="space-y-5 w-full">
-            <img
-              src={dynamicIconSrc}
-              onError={(ev) => {
-                ev.currentTarget.src = '/nashira-icon-transparent.png';
-              }}
-              alt="NASHIRA"
-              className="w-28 h-28 mx-auto object-contain drop-shadow-md"
-            />
-            <div className="space-y-2">
+          <div className="space-y-4 w-full text-left">
+            <div className="text-center space-y-2">
+              <img
+                src={dynamicIconSrc}
+                onError={(ev) => {
+                  ev.currentTarget.src = '/nashira-icon-transparent.png';
+                }}
+                alt="NASHIRA"
+                className="w-20 h-20 mx-auto object-contain drop-shadow-md"
+              />
               <p
                 className="text-xs font-semibold tracking-wide"
                 style={{ color: 'var(--nashira-primary)' }}
               >
                 {copy.stage1Eyebrow}
               </p>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ textWrap: 'balance' }}>
+              <h2 className="text-2xl font-bold tracking-tight" style={{ textWrap: 'balance' }}>
                 {copy.stage1Title}
               </h2>
-              <p className="text-sm leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
                 {copy.stage1Body}
               </p>
             </div>
+
+            {/* Theme Mode & 9 Palettes Picker */}
             <div
-              className="rounded-2xl border px-4 py-3.5 text-xs leading-relaxed"
+              className="rounded-3xl border p-4 space-y-3.5"
               style={{
-                backgroundColor: 'var(--nashira-primary-container)',
+                backgroundColor: 'var(--nashira-surface)',
                 borderColor: 'var(--nashira-outline)',
-                color: 'var(--nashira-on-primary-container)',
+                boxShadow: 'var(--nashira-elevation-1)',
               }}
             >
-              {copy.stage1Tip}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Palette className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--nashira-primary)' }}>
+                    {themeHeading}
+                  </span>
+                </div>
+                <span className="text-[11px] font-medium truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {scheme.light.primary === modeTokens.primary ? getPaletteDisplayLabel(palette) : getPaletteDisplayLabel(palette)}
+                </span>
+              </div>
+
+              {/* Light / Dark / System Mode Selector */}
+              <div
+                className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl border"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                {modeOptions.map((opt) => {
+                  const Icon = opt.icon;
+                  const active = mode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onChangeMode?.(opt.id)}
+                      className="nashira-tap min-h-[38px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: active ? 'var(--nashira-primary)' : 'transparent',
+                        color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                      }}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 9 Material You Palettes Grid */}
+              <div className="grid grid-cols-3 gap-2">
+                {PALETTE_LIST.map((item) => {
+                  const selected = palette === item.id;
+                  const swatch = resolvedDark ? item.dark.primary : item.light.primary;
+                  const swatchContainer = resolvedDark
+                    ? item.dark.primaryContainer
+                    : item.light.primaryContainer;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onChangePalette?.(item.id)}
+                      aria-pressed={selected}
+                      className="nashira-tap min-h-[52px] min-w-0 rounded-2xl border px-1.5 py-2 flex items-center gap-1.5 text-left cursor-pointer transition-all"
+                      style={{
+                        backgroundColor: selected
+                          ? 'var(--nashira-primary-container)'
+                          : 'var(--nashira-surface-container)',
+                        borderColor: selected
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-outline)',
+                        color: selected
+                          ? 'var(--nashira-on-primary-container)'
+                          : 'var(--nashira-text)',
+                      }}
+                    >
+                      <span
+                        className="w-5 h-5 rounded-full shrink-0 flex items-center justify-center border border-white/40 shadow-sm"
+                        style={{
+                          background: `linear-gradient(135deg, ${swatch} 0%, ${swatchContainer} 100%)`,
+                        }}
+                      >
+                        {selected && <Check className="w-3 h-3 text-white drop-shadow" />}
+                      </span>
+                      <span className="min-w-0 text-[10px] font-semibold leading-tight tracking-tight">
+                        {item.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
 
-        {/* SCR-003 — Onboarding 2: Islamic Companion Product Scope */}
+        {/* SCR-003 — Stage 2: Standout NASHIRA Features (Custom Menu, Real-Time Prayer & Widget, Global Qari) */}
         {stage === 2 && (
-          <div className="space-y-5 w-full text-left">
+          <div className="space-y-4 w-full text-left">
             <div className="text-center space-y-1.5">
               <p
                 className="text-xs font-semibold tracking-wide"
                 style={{ color: 'var(--nashira-primary)' }}
               >
-                {copy.stage2Eyebrow}
+                {isEn ? 'Key Highlights of NASHIRA' : isMs ? 'Ciri Utama NASHIRA' : 'Fitur Unggulan NASHIRA'}
               </p>
               <h2 className="text-2xl font-bold tracking-tight" style={{ textWrap: 'balance' }}>
                 {copy.stage2Title}
               </h2>
-              <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+              <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
                 {copy.stage2Body}
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
                 {
-                  title: 'Al-Qur’an & Bacaan Islami',
-                  desc: 'Al-Qur’an 30 juz, Yasin, Tahlil, Doa harian, Dzikir pagi-petang, & Asmaul Husna.',
-                  icon: BookOpen,
+                  title: isEn ? 'Custom Home Menu Layout' : 'Custom Tata Letak Menu Beranda',
+                  desc: isEn
+                    ? 'Drag & reorder up to 22 favorite worship menus cleanly right from your Home grid.'
+                    : 'Seret dan atur sendiri urutan 22 menu utama favorit agar sesuai rutinitas ibadah Anda.',
+                  icon: LayoutGrid,
                 },
                 {
-                  title: 'Sholat, Kiblat & Tasbih',
-                  desc: 'Jadwal sholat Kemenag RI, suara Adzan, kompas arah kiblat, dan tasbih digital.',
+                  title: isEn ? 'Real-Time Prayer & 3-Size Widgets' : 'Pengingat Sholat & Widget Real-Time',
+                  desc: isEn
+                    ? 'Dynamic day-to-night mosque backdrop, 10-min pre-adzan alerts, and 2×1, 4×1, 4×2 Home widgets.'
+                    : 'Latar masjid dinamis pagi-malam, pengingat 10 menit sebelum sholat, adzan, & Widget 3 ukuran.',
                   icon: CalendarClock,
                 },
                 {
-                  title: 'Mode Komunitas Opsional',
-                  desc: 'Ruang majelis, jadwal kegiatan bersama, penugasan 4 peran, dan rotasi petugas adil.',
-                  icon: Compass,
+                  title: isEn ? 'Global Qari Voice Sync' : 'Suara Qari Pilihan Global',
+                  desc: isEn
+                    ? 'Choose from 12 Qaris for Yasin, Tahlil, Shalawat, Dzikir, Doa & Al-Qur’an with speed control.'
+                    : 'Pilih 12 Qari asli untuk Yasin, Tahlil, Shalawat, Dzikir, Doa & Al-Qur’an lengkap pengatur kecepatan.',
+                  icon: Volume2,
                 },
                 {
-                  title: 'Personal & Cache Luring',
-                  desc: 'Markah ayat, 12 bahasa, 9 palet Material You, IndexedDB cache, dan cadangan JSON.',
-                  icon: Bookmark,
+                  title: isEn ? '30-Juz Qur’an & Custom Tahlil' : 'Al-Qur’an Luring & Tahlil Kustom',
+                  desc: isEn
+                    ? '30-juz Mushaf, Ringkas/Lengkap/Custom Tahlil builder, Qibla compass, & Community Majelis.'
+                    : 'Al-Qur’an 30 juz luring, Tahlil Ringkas/Lengkap/Kustom susunan bebas, kiblat, & Mode Majelis.',
+                  icon: BookOpen,
                 },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
                   <div
                     key={item.title}
-                    className="rounded-2xl border p-4 flex items-start gap-3"
+                    className="rounded-2xl border p-3.5 flex items-start gap-3"
                     style={{
                       backgroundColor: 'var(--nashira-surface)',
                       borderColor: 'var(--nashira-outline)',
@@ -408,8 +638,8 @@ export function SplashAndOnboardingModal({
                       <Icon className="w-5 h-5" />
                     </div>
                     <div>
-                      <div className="font-semibold text-sm">{item.title}</div>
-                      <div className="text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+                      <div className="font-semibold text-sm leading-snug">{item.title}</div>
+                      <div className="text-xs leading-relaxed mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
                         {item.desc}
                       </div>
                     </div>
@@ -420,68 +650,243 @@ export function SplashAndOnboardingModal({
           </div>
         )}
 
-        {/* SCR-004 — Onboarding 3: Reading Comfort & Offline Readiness */}
+        {/* SCR-004 — Stage 3: Mandatory GPS Location & Notification Permissions Activation */}
         {stage === 3 && (
-          <div className="space-y-5 w-full">
-            <div className="flex items-center justify-center gap-3">
-              <div
-                className="w-16 h-16 rounded-3xl flex items-center justify-center"
-                style={{
-                  backgroundColor: 'var(--nashira-primary-container)',
-                  color: 'var(--nashira-on-primary-container)',
-                }}
-              >
-                <Layers className="w-8 h-8" />
-              </div>
-              <div
-                className="w-16 h-16 rounded-3xl flex items-center justify-center"
-                style={{
-                  backgroundColor: 'var(--nashira-secondary-container)',
-                  color: 'var(--nashira-on-secondary-container)',
-                }}
-              >
-                <WifiOff className="w-8 h-8" />
-              </div>
-              <div
-                className="w-16 h-16 rounded-3xl flex items-center justify-center"
-                style={{
-                  backgroundColor: 'var(--nashira-primary-container)',
-                  color: 'var(--nashira-on-primary-container)',
-                }}
-              >
-                <Sparkles className="w-8 h-8" />
-              </div>
-            </div>
-            <div className="space-y-2">
+          <div className="space-y-4 w-full text-left">
+            <div className="text-center space-y-1.5">
               <p
                 className="text-xs font-semibold tracking-wide"
                 style={{ color: 'var(--nashira-primary)' }}
               >
-                {copy.stage3Eyebrow}
+                {isEn ? 'Required Permissions Setup' : isMs ? 'Kebenaran Wajib Aplikasi' : 'Aktivasi Izin Wajib Aplikasi'}
               </p>
               <h2 className="text-2xl font-bold tracking-tight" style={{ textWrap: 'balance' }}>
-                {copy.stage3Title}
+                {isEn
+                  ? 'Enable Location & Notifications'
+                  : isMs
+                    ? 'Aktifkan Lokasi GPS & Notifikasi'
+                    : 'Aktifkan Izin GPS & Notifikasi'}
               </h2>
-              <p className="text-sm leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
-                {copy.stage3Body}
+              <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+                {isEn
+                  ? 'NASHIRA needs GPS Location (for accurate prayer times & Qibla) and Notifications (for 10-minute prayer reminders, Adzan & wirid).'
+                  : 'Agar jadwal sholat Kemenag RI, kompas kiblat, pengingat 10 menit sebelum sholat, adzan, dan wirid pagi-sore berjalan akurat, aktifkan kedua izin di bawah terlebih dahulu.'}
               </p>
             </div>
+
+            {/* Permission Card 1: GPS Location */}
             <div
-              className="rounded-2xl border px-4 py-3.5 text-xs leading-relaxed"
+              className="rounded-3xl border p-4 space-y-3"
               style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
-                color: 'var(--nashira-text-muted)',
+                backgroundColor: gpsGranted
+                  ? 'var(--nashira-primary-container)'
+                  : 'var(--nashira-surface)',
+                borderColor: gpsGranted
+                  ? 'var(--nashira-primary)'
+                  : 'var(--nashira-outline)',
               }}
             >
-              {copy.stage3Tip}
+              <div className="flex items-start gap-3">
+                <div
+                  className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: gpsGranted
+                      ? 'var(--nashira-primary)'
+                      : 'var(--nashira-surface-container)',
+                    color: gpsGranted
+                      ? 'var(--nashira-on-primary)'
+                      : 'var(--nashira-primary)',
+                  }}
+                >
+                  {gpsGranted ? <CheckCircle2 className="w-5 h-5" /> : <MapPin className="w-5 h-5" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-sm font-bold">
+                      {isEn ? '1. GPS Location Access' : '1. Izin Lokasi GPS'}
+                    </div>
+                    <span
+                      className="text-[11px] font-bold"
+                      style={{
+                        color: gpsGranted
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-text-muted)',
+                      }}
+                    >
+                      {gpsGranted
+                        ? isEn
+                          ? 'Active'
+                          : 'Aktif'
+                        : gpsStatus.state === 'locating'
+                          ? isEn
+                            ? 'Locating…'
+                            : 'Mendeteksi…'
+                          : isEn
+                            ? 'Required'
+                            : 'Wajib Aktif'}
+                    </span>
+                  </div>
+                  <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {gpsGranted && gpsStatus.state === 'success'
+                      ? gpsStatus.message
+                      : gpsStatus.state === 'error'
+                        ? gpsStatus.message
+                        : isEn
+                          ? 'Determines your region coordinates for Kemenag RI prayer times & Qibla compass.'
+                          : 'Menentukan wilayah sholat Kemenag RI, zona waktu (WIB/WITA/WIT), dan arah kiblat akurat.'}
+                  </p>
+                </div>
+              </div>
+
+              {!gpsGranted && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void onDetectGps?.();
+                  }}
+                  disabled={gpsStatus.state === 'locating'}
+                  className="nashira-tap w-full min-h-[44px] px-4 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  {gpsStatus.state === 'locating' ? (
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <MapPin className="w-4 h-4" />
+                  )}
+                  <span>
+                    {locationPermission === 'denied' || gpsStatus.state === 'error'
+                      ? isEn
+                        ? 'Retry GPS Permission'
+                        : 'Coba Aktifkan GPS Lagi'
+                      : isEn
+                        ? 'Enable GPS Location'
+                        : 'Aktifkan Izin Lokasi (GPS)'}
+                  </span>
+                </button>
+              )}
             </div>
+
+            {/* Permission Card 2: Notifications */}
+            <div
+              className="rounded-3xl border p-4 space-y-3"
+              style={{
+                backgroundColor: notifGranted
+                  ? 'var(--nashira-primary-container)'
+                  : 'var(--nashira-surface)',
+                borderColor: notifGranted
+                  ? 'var(--nashira-primary)'
+                  : 'var(--nashira-outline)',
+              }}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: notifGranted
+                      ? 'var(--nashira-primary)'
+                      : 'var(--nashira-surface-container)',
+                    color: notifGranted
+                      ? 'var(--nashira-on-primary)'
+                      : 'var(--nashira-primary)',
+                  }}
+                >
+                  {notifGranted ? (
+                    <CheckCircle2 className="w-5 h-5" />
+                  ) : (
+                    <BellRing className="w-5 h-5" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-sm font-bold">
+                      {isEn ? '2. Notifications & Alerts' : '2. Izin Notifikasi Pengingat'}
+                    </div>
+                    <span
+                      className="text-[11px] font-bold"
+                      style={{
+                        color: notifGranted
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-text-muted)',
+                      }}
+                    >
+                      {notifGranted
+                        ? isEn
+                          ? 'Active'
+                          : 'Aktif'
+                        : requestingNotif
+                          ? isEn
+                            ? 'Requesting…'
+                            : 'Meminta…'
+                          : isEn
+                            ? 'Required'
+                            : 'Wajib Aktif'}
+                    </span>
+                  </div>
+                  <p className="text-xs mt-0.5 leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {notificationPermission === 'denied'
+                      ? isEn
+                        ? 'Notification permission is blocked in system/browser settings. Please allow Notifications for NASHIRA and tap Retry below.'
+                        : 'Izin notifikasi terblokir di pengaturan HP/browser. Izinkan Notifikasi untuk NASHIRA lalu ketuk tombol di bawah.'
+                      : isEn
+                        ? 'Sends 10-minute pre-prayer alerts, Adzan cues, and morning/evening wirid reminders.'
+                        : 'Mengirim notifikasi HP pengingat 10 menit sebelum sholat, adzan tepat waktu, dan wirid pagi-sore.'}
+                  </p>
+                </div>
+              </div>
+
+              {!notifGranted && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleActivateNotifications();
+                  }}
+                  disabled={requestingNotif}
+                  className="nashira-tap w-full min-h-[44px] px-4 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  <BellRing className="w-4 h-4" />
+                  <span>
+                    {notificationPermission === 'denied'
+                      ? isEn
+                        ? 'Recheck Notification Permission'
+                        : 'Periksa & Aktifkan Notifikasi'
+                      : isEn
+                        ? 'Enable Notifications'
+                        : 'Aktifkan Izin Notifikasi'}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {mandatory && !permissionsReady && (
+              <div
+                className="rounded-2xl border px-3.5 py-2.5 flex items-start gap-2 text-xs leading-relaxed"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                  color: 'var(--nashira-text-muted)',
+                }}
+              >
+                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
+                <span>
+                  {isEn
+                    ? 'Both GPS Location and Notification permissions must be enabled before entering Home.'
+                    : 'Aktifkan izin Lokasi GPS dan Notifikasi terlebih dahulu untuk masuk ke Beranda NASHIRA.'}
+                </span>
+              </div>
+            )}
           </div>
         )}
       </div>
 
       {/* Bottom Footer Controls */}
-      <div className="relative z-10 px-6 pb-8 pt-4 max-w-lg mx-auto w-full space-y-4">
+      <div className="relative z-10 px-6 pb-8 pt-3 max-w-xl mx-auto w-full space-y-3.5">
         <div className="flex items-center justify-center gap-2" aria-label="Indikator tahap pengenalan">
           {[0, 1, 2, 3].map((dot) => (
             <button
@@ -510,27 +915,12 @@ export function SplashAndOnboardingModal({
 
         <div className="flex items-center gap-3">
           {isSplash ? (
-            <>
+            mandatory ? (
               <button
                 type="button"
                 onClick={() => {
                   setAutoActive(false);
                   setStage(1);
-                }}
-                className="min-h-[48px] px-4 rounded-2xl text-sm font-medium border cursor-pointer whitespace-nowrap"
-                style={{
-                  backgroundColor: modeTokens.surfaceContainer,
-                  borderColor: modeTokens.outline,
-                  color: modeTokens.text,
-                }}
-              >
-                {copy.viewIntro}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAutoActive(false);
-                  onComplete();
                 }}
                 className="flex-1 min-h-[48px] px-5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 style={{
@@ -538,10 +928,43 @@ export function SplashAndOnboardingModal({
                   color: modeTokens.onPrimary,
                 }}
               >
-                <span>{copy.enterHome}</span>
+                <span>{copy.viewIntro}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-            </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoActive(false);
+                    setStage(1);
+                  }}
+                  className="min-h-[48px] px-4 rounded-2xl text-sm font-medium border cursor-pointer whitespace-nowrap"
+                  style={{
+                    backgroundColor: modeTokens.surfaceContainer,
+                    borderColor: modeTokens.outline,
+                    color: modeTokens.text,
+                  }}
+                >
+                  {copy.viewIntro}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoActive(false);
+                    onComplete();
+                  }}
+                  className="flex-1 min-h-[48px] px-5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                  style={{
+                    backgroundColor: modeTokens.primary,
+                    color: modeTokens.onPrimary,
+                  }}
+                >
+                  <span>{copy.enterHome}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </>
+            )
           ) : (
             <>
               <button
@@ -561,23 +984,22 @@ export function SplashAndOnboardingModal({
               </button>
               <button
                 type="button"
+                disabled={stage === 3 && !canComplete}
                 onClick={() => {
                   setLangMenuOpen(false);
                   if (stage < 3) {
                     setStage((stage + 1) as IntroStage);
-                  } else {
+                  } else if (canComplete) {
                     onComplete();
                   }
                 }}
-                className="flex-1 min-h-[48px] px-6 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 min-h-[48px] px-6 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{
                   backgroundColor: 'var(--nashira-primary)',
                   color: 'var(--nashira-on-primary)',
                 }}
               >
-                <span>
-                  {stage < 3 ? copy.next : copy.startApp}
-                </span>
+                <span>{stage < 3 ? copy.next : copy.startApp}</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </>
@@ -586,4 +1008,8 @@ export function SplashAndOnboardingModal({
       </div>
     </div>
   );
+}
+
+function getPaletteDisplayLabel(id: ThemePaletteId): string {
+  return PALETTE_LIST.find((p) => p.id === id)?.label ?? id;
 }

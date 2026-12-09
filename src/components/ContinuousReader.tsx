@@ -19,10 +19,7 @@ import { useAppStrings } from '../data/i18n';
 import type { AppLanguageCode } from '../data/languages';
 import {
   QARI_OPTIONS,
-  estimateTrackDurationMs,
-  getQariSpeechProfile,
   getReadingSectionCategory,
-  playGuidedCadenceCue,
   resolveMurottalTrackQueue,
   resolveValidQariId,
   stopAllAudioPlayback,
@@ -237,6 +234,7 @@ export function ContinuousReader({
   const [playingIdx, setPlayingIdx] = useState<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [karaokeProgress, setKaraokeProgress] = useState(0);
+  const [audioErrorMsg, setAudioErrorMsg] = useState<string | null>(null);
   const rawAudioRate = prefs.audioSpeed ?? 1;
   const audioRate: AudioRate = AUDIO_SPEED_OPTIONS.includes(rawAudioRate as AudioRate)
     ? (rawAudioRate as AudioRate)
@@ -359,6 +357,7 @@ export function ContinuousReader({
       setPlayingIdx(idx);
       setIsPaused(false);
       setKaraokeProgress(0);
+      setAudioErrorMsg(null);
       onSelectIndexRef.current(idx, target);
       if (autoFollowRef.current) {
         scrollVerseIntoView(target.id, 'center');
@@ -381,71 +380,25 @@ export function ContinuousReader({
       };
 
       const effectiveQari = qariOverride ?? activeQariIdRef.current;
+      const qariDisplayName =
+        QARI_OPTIONS.find((q) => q.id === effectiveQari)?.name ?? 'Qari Terpilih';
 
-      const startVisualCadencePlayback = () => {
+      const handleAudioUnavailable = () => {
         if (playbackSessionRef.current !== session) return;
-        const lang: 'ar' | 'id' = categoryKey === 'mc' ? 'id' : 'ar';
-        const baseTrackMeta = {
-          id: target.id,
-          sequence: target.sequence,
-          title: target.title,
-          arabic: target.arabic,
-          latin: target.latin,
-          lang: (lang === 'ar' ? 'ar-SA' : 'id-ID') as 'ar-SA' | 'id-ID',
-        };
-        const speechProfile = getQariSpeechProfile(effectiveQari);
-
-        let cadenceDone = false;
-        let accumulatedProgress = 0;
-        let lastTickAt = performance.now();
-        let pausedLocal = false;
-
-        const startTicking = () => {
-          if (timerIntervalRef.current !== null) {
-            window.clearInterval(timerIntervalRef.current);
-          }
-          lastTickAt = performance.now();
-          timerIntervalRef.current = window.setInterval(() => {
-            if (playbackSessionRef.current !== session || cadenceDone || pausedLocal) return;
-            const now = performance.now();
-            const dtMs = Math.max(0, now - lastTickAt);
-            lastTickAt = now;
-            const currentEstimatedMs = estimateTrackDurationMs(
-              baseTrackMeta,
-              audioRateRef.current * speechProfile.rateBias
-            );
-            accumulatedProgress = Math.min(1, accumulatedProgress + dtMs / currentEstimatedMs);
-            setKaraokeProgress((prev) => Math.max(prev, Math.min(0.99, accumulatedProgress)));
-            if (accumulatedProgress >= 1) {
-              cadenceDone = true;
-              finishAndAdvance();
-            }
-          }, 60);
-        };
-
-        pauseActionCallbackRef.current = () => {
-          if (pausedLocal || cadenceDone) return;
-          pausedLocal = true;
-          if (timerIntervalRef.current !== null) {
-            window.clearInterval(timerIntervalRef.current);
-            timerIntervalRef.current = null;
-          }
-        };
-
-        pauseResumeCallbackRef.current = () => {
-          if (!pausedLocal || cadenceDone) return;
-          pausedLocal = false;
-          startTicking();
-        };
-
-        playGuidedCadenceCue();
-        startTicking();
+        stopPlayback();
+        setAudioErrorMsg(
+          typeof navigator !== 'undefined' && navigator.onLine === false
+            ? `Audio ${qariDisplayName} membutuhkan koneksi internet. Aktifkan internet lalu ketuk Muat Ulang Audio.`
+            : `Audio ${qariDisplayName} gagal dimuat saat ini. Periksa jaringan lalu coba lagi.`
+        );
       };
 
-      const trackQueue =
-        typeof navigator !== 'undefined' && navigator.onLine === false
-          ? []
-          : resolveMurottalTrackQueue(categoryKey, target.sequence, target.id, effectiveQari);
+      const trackQueue = resolveMurottalTrackQueue(
+        categoryKey,
+        target.sequence,
+        target.id,
+        effectiveQari
+      );
 
       const playQueueItem = (qIdx: number, useMirror = false) => {
         if (playbackSessionRef.current !== session) return;
@@ -496,6 +449,7 @@ export function ContinuousReader({
 
           audio.onplay = () => {
             if (playbackSessionRef.current !== session) return;
+            setAudioErrorMsg(null);
             startProgressMonitor();
           };
           audio.onended = () => {
@@ -518,7 +472,7 @@ export function ContinuousReader({
               playQueueItem(qIdx + 1, false);
               return;
             }
-            startVisualCadencePlayback();
+            handleAudioUnavailable();
           };
 
           const playPromise = audio.play();
@@ -530,7 +484,7 @@ export function ContinuousReader({
                 playQueueItem(qIdx, true);
                 return;
               }
-              startVisualCadencePlayback();
+              handleAudioUnavailable();
             });
           }
         } catch {
@@ -538,23 +492,34 @@ export function ContinuousReader({
             playQueueItem(qIdx, true);
             return;
           }
-          startVisualCadencePlayback();
+          handleAudioUnavailable();
         }
       };
+
+      if (
+        typeof navigator !== 'undefined' &&
+        navigator.onLine === false
+      ) {
+        handleAudioUnavailable();
+        return;
+      }
 
       if (trackQueue.length > 0 && typeof Audio !== 'undefined') {
         playQueueItem(0, false);
         return;
       }
 
-      startVisualCadencePlayback();
+      handleAudioUnavailable();
     },
     [categoryKey, clearPlaybackTimers, scrollVerseIntoView, stopPlayback]
   );
 
-  // Trigger auto-start if opened via "Putar Audio" button on Shalawat list
+  const hasSyncedAudio = categoryKey === 'yasin';
+
+  // Trigger auto-start only when Yasin voice playback is supported
   const handledAutoTokenRef = useRef<number | undefined>(undefined);
   useEffect(() => {
+    if (!hasSyncedAudio) return;
     if (
       autoStartAudioToken &&
       autoStartAudioToken > 0 &&
@@ -563,18 +528,18 @@ export function ContinuousReader({
       handledAutoTokenRef.current = autoStartAudioToken;
       startPlaybackAt(0);
     }
-  }, [autoStartAudioToken, startPlaybackAt]);
+  }, [autoStartAudioToken, hasSyncedAudio, startPlaybackAt]);
 
   // Live Qari synchronization: changing global Qira'ah/Qari switches active recitation immediately
   const prevQariIdRef = useRef<QariId>(activeQariId);
   useEffect(() => {
     if (prevQariIdRef.current !== activeQariId) {
       prevQariIdRef.current = activeQariId;
-      if (playingIdx !== null) {
+      if (hasSyncedAudio && playingIdx !== null) {
         startPlaybackAt(playingIdx, activeQariId);
       }
     }
-  }, [activeQariId, playingIdx, startPlaybackAt]);
+  }, [activeQariId, hasSyncedAudio, playingIdx, startPlaybackAt]);
 
   // Background Scroll-Spy for Daftar Isi highlight
   useEffect(() => {
@@ -892,7 +857,11 @@ export function ContinuousReader({
           }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-bold">Pengaturan Cepat Huruf, Lapisan &amp; Qari</div>
+            <div className="text-xs font-bold">
+              {hasSyncedAudio
+                ? 'Pengaturan Cepat Huruf, Lapisan & Qari'
+                : 'Pengaturan Cepat Huruf & Lapisan'}
+            </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -991,72 +960,76 @@ export function ContinuousReader({
             </div>
           </div>
 
-          {/* Quick Audio Playback Speed Selector */}
-          <div className="pt-2 border-t space-y-2 text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
-            <div className="flex items-center justify-between font-semibold">
-              <span>{t.bacaan.prefsAudioSpeed}</span>
-              <span className="tabular-nums font-bold" style={{ color: 'var(--nashira-primary)' }}>
-                {audioRate}x
-              </span>
-            </div>
-            <div className="grid grid-cols-5 gap-1.5">
-              {AUDIO_SPEED_OPTIONS.map((spd) => {
-                const selected = audioRate === spd;
-                return (
-                  <button
-                    key={spd}
-                    type="button"
-                    onClick={() => handleChangeAudioRate(spd)}
-                    className="min-h-[34px] rounded-full border text-[11px] font-bold tabular-nums cursor-pointer nashira-tap"
-                    style={{
-                      backgroundColor: selected
-                        ? 'var(--nashira-primary)'
-                        : 'var(--nashira-surface-container)',
-                      borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                      color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
-                    }}
-                  >
-                    {spd}x
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {hasSyncedAudio && (
+            <>
+              {/* Quick Audio Playback Speed Selector */}
+              <div className="pt-2 border-t space-y-2 text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
+                <div className="flex items-center justify-between font-semibold">
+                  <span>{t.bacaan.prefsAudioSpeed}</span>
+                  <span className="tabular-nums font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                    {audioRate}x
+                  </span>
+                </div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {AUDIO_SPEED_OPTIONS.map((spd) => {
+                    const selected = audioRate === spd;
+                    return (
+                      <button
+                        key={spd}
+                        type="button"
+                        onClick={() => handleChangeAudioRate(spd)}
+                        className="min-h-[34px] rounded-full border text-[11px] font-bold tabular-nums cursor-pointer nashira-tap"
+                        style={{
+                          backgroundColor: selected
+                            ? 'var(--nashira-primary)'
+                            : 'var(--nashira-surface-container)',
+                          borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                          color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                        }}
+                      >
+                        {spd}x
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          {/* Quick Qira'ah / Qari Selector */}
-          <div className="pt-2 border-t space-y-2 text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
-            <div className="font-semibold flex items-center gap-1.5">
-              <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
-              <span>Qira’ah / Qari Audio Bacaan</span>
-            </div>
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
-              {QARI_OPTIONS.map((qari) => {
-                const selected = activeQariId === qari.id;
-                return (
-                  <button
-                    key={qari.id}
-                    type="button"
-                    onClick={() => {
-                      onUpdatePrefs({ ...prefs, qariId: qari.id });
-                      if (playingIdx !== null) {
-                        startPlaybackAt(playingIdx, qari.id);
-                      }
-                    }}
-                    className="px-3 py-1.5 rounded-full border text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer nashira-tap"
-                    style={{
-                      backgroundColor: selected
-                        ? 'var(--nashira-primary)'
-                        : 'var(--nashira-surface-container)',
-                      borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                      color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
-                    }}
-                  >
-                    {qari.name.replace('Syekh ', '')}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+              {/* Quick Qira'ah / Qari Selector */}
+              <div className="pt-2 border-t space-y-2 text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
+                <div className="font-semibold flex items-center gap-1.5">
+                  <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+                  <span>Qira’ah / Qari Audio Bacaan</span>
+                </div>
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {QARI_OPTIONS.map((qari) => {
+                    const selected = activeQariId === qari.id;
+                    return (
+                      <button
+                        key={qari.id}
+                        type="button"
+                        onClick={() => {
+                          onUpdatePrefs({ ...prefs, qariId: qari.id });
+                          if (playingIdx !== null) {
+                            startPlaybackAt(playingIdx, qari.id);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-full border text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer nashira-tap"
+                        style={{
+                          backgroundColor: selected
+                            ? 'var(--nashira-primary)'
+                            : 'var(--nashira-surface-container)',
+                          borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                          color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                        }}
+                      >
+                        {qari.name.replace('Syekh ', '')}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -1247,9 +1220,44 @@ export function ContinuousReader({
         })}
       </div>
 
-      {/* Slim Floating Audio Mini-Capsule (Raised cleanly above Bottom Dock, no blocking subtitle box) */}
+      {/* Slim Floating Navigation / Audio Mini-Capsule */}
       <div className="fixed bottom-[98px] md:bottom-6 left-1/2 -translate-x-1/2 z-25 pointer-events-none flex flex-col items-center gap-1.5 max-w-[92vw]">
-        {speedMenuOpen && (
+        {hasSyncedAudio && audioErrorMsg && (
+          <div
+            role="status"
+            className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-2xl border backdrop-blur-xl text-[11px] font-medium max-w-xs sm:max-w-sm"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
+              borderColor: 'var(--nashira-primary)',
+              boxShadow: 'var(--nashira-elevation-3)',
+              color: 'var(--nashira-text)',
+            }}
+          >
+            <span className="flex-1 leading-snug">{audioErrorMsg}</span>
+            <button
+              type="button"
+              onClick={() => startPlaybackAt(pillTargetIdx)}
+              className="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 cursor-pointer nashira-tap"
+              style={{
+                backgroundColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary)',
+              }}
+            >
+              Muat Ulang
+            </button>
+            <button
+              type="button"
+              onClick={() => setAudioErrorMsg(null)}
+              aria-label="Tutup pesan audio"
+              className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+              style={{ color: 'var(--nashira-text-muted)' }}
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+        )}
+
+        {hasSyncedAudio && speedMenuOpen && (
           <div
             className="pointer-events-auto inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full border backdrop-blur-xl nashira-view-enter"
             style={{
@@ -1294,7 +1302,7 @@ export function ContinuousReader({
             disabled={pillTargetIdx <= 0}
             onClick={() => {
               const prevIdx = Math.max(0, pillTargetIdx - 1);
-              if (playingIdx !== null) {
+              if (hasSyncedAudio && playingIdx !== null) {
                 startPlaybackAt(prevIdx);
               } else {
                 const prevItem = items[prevIdx];
@@ -1314,62 +1322,65 @@ export function ContinuousReader({
             <SkipBack className="w-3 h-3" />
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (playingIdx !== null && !isPaused) {
-                setIsPaused(true);
-                pauseActionCallbackRef.current?.();
-              } else if (playingIdx !== null && isPaused) {
-                setIsPaused(false);
-                pauseResumeCallbackRef.current?.();
-              } else {
-                startPlaybackAt(pillTargetIdx);
-              }
-            }}
-            aria-label={isPlaying ? t.bacaan.pauseAudio : t.bacaan.playAudio}
-            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap shrink-0"
-            style={{
-              backgroundColor: 'var(--nashira-primary)',
-              color: 'var(--nashira-on-primary)',
-            }}
-          >
-            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
-          </button>
+          {hasSyncedAudio && (
+            <button
+              type="button"
+              onClick={() => {
+                if (playingIdx !== null && !isPaused) {
+                  setIsPaused(true);
+                  pauseActionCallbackRef.current?.();
+                } else if (playingIdx !== null && isPaused) {
+                  setIsPaused(false);
+                  pauseResumeCallbackRef.current?.();
+                } else {
+                  startPlaybackAt(pillTargetIdx);
+                }
+              }}
+              aria-label={isPlaying ? t.bacaan.pauseAudio : t.bacaan.playAudio}
+              className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap shrink-0"
+              style={{
+                backgroundColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary)',
+              }}
+            >
+              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
+            </button>
+          )}
 
           <span
-            className="px-1.5 text-[11px] font-bold tabular-nums whitespace-nowrap"
-            title={activeQari.name}
+            className="px-2 text-[11px] font-bold tabular-nums whitespace-nowrap"
+            title={hasSyncedAudio ? activeQari.name : title}
           >
             {pillTargetItem?.sequence ?? 1}/{items.length}
           </span>
 
-          {/* Direct Playback Speed Chip (0.5x – 1.5x) */}
-          <button
-            type="button"
-            onClick={() => setSpeedMenuOpen((prev) => !prev)}
-            aria-label={`Kecepatan audio ${audioRate}x`}
-            title="Atur kecepatan bacaan"
-            className="h-6 px-2 rounded-full border text-[10px] font-bold tabular-nums cursor-pointer nashira-tap shrink-0"
-            style={{
-              backgroundColor: speedMenuOpen
-                ? 'var(--nashira-primary-container)'
-                : 'var(--nashira-surface-container)',
-              borderColor: speedMenuOpen ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-              color: speedMenuOpen
-                ? 'var(--nashira-on-primary-container)'
-                : 'var(--nashira-text)',
-            }}
-          >
-            {audioRate}x
-          </button>
+          {hasSyncedAudio && (
+            <button
+              type="button"
+              onClick={() => setSpeedMenuOpen((prev) => !prev)}
+              aria-label={`Kecepatan audio ${audioRate}x`}
+              title="Atur kecepatan bacaan"
+              className="h-6 px-2 rounded-full border text-[10px] font-bold tabular-nums cursor-pointer nashira-tap shrink-0"
+              style={{
+                backgroundColor: speedMenuOpen
+                  ? 'var(--nashira-primary-container)'
+                  : 'var(--nashira-surface-container)',
+                borderColor: speedMenuOpen ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                color: speedMenuOpen
+                  ? 'var(--nashira-on-primary-container)'
+                  : 'var(--nashira-text)',
+              }}
+            >
+              {audioRate}x
+            </button>
+          )}
 
           <button
             type="button"
             disabled={pillTargetIdx >= items.length - 1}
             onClick={() => {
               const nextIdx = Math.min(items.length - 1, pillTargetIdx + 1);
-              if (playingIdx !== null) {
+              if (hasSyncedAudio && playingIdx !== null) {
                 startPlaybackAt(nextIdx);
               } else {
                 const nextItem = items[nextIdx];
@@ -1389,7 +1400,7 @@ export function ContinuousReader({
             <SkipForward className="w-3 h-3" />
           </button>
 
-          {playingIdx !== null && (
+          {hasSyncedAudio && playingIdx !== null && (
             <button
               type="button"
               onClick={() => {
@@ -1407,7 +1418,7 @@ export function ContinuousReader({
             </button>
           )}
 
-          {playingIdx !== null && (
+          {hasSyncedAudio && playingIdx !== null && (
             <div
               aria-hidden="true"
               className="absolute bottom-0 left-3 right-3 h-[2px] rounded-full overflow-hidden"

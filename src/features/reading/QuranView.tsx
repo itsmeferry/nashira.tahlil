@@ -225,8 +225,8 @@ export function QuranView({
   onRegisterBackHandler,
 }: QuranViewProps) {
   const [surahs, setSurahs] = useState<QuranSurahSummary[]>([]);
-  const [listSource, setListSource] = useState<ContentFetchSource>('online');
-  const [listAttribution, setListAttribution] = useState('Kemenag RI via eQuran.id');
+  const [, setListSource] = useState<ContentFetchSource>('online');
+  const [, setListAttribution] = useState('Mushaf Standar Indonesia');
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
 
@@ -248,7 +248,7 @@ export function QuranView({
   const [activeJuzNumber, setActiveJuzNumber] = useState<number | null>(initialJuzNumber);
   const [juzSlices, setJuzSlices] = useState<JuzSurahSlice[]>([]);
 
-  const [detailSource, setDetailSource] = useState<ContentFetchSource>('online');
+  const [, setDetailSource] = useState<ContentFetchSource>('online');
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
 
@@ -1347,7 +1347,7 @@ export function QuranView({
                   ))
                 ) : (
                   <p>
-                    Tafsir Tahlili menguraikan makna kosakata, konteks turunnya ayat, serta keterkaitan hukum dan hikmah ibadah dalam QS. {surahMeta.namaLatin} ayat {ayah.nomorAyat}. Sambungkan ke internet sekali untuk mengunduh teks tafsir lengkap dari Kemenag RI via eQuran.id.
+                    Tafsir Tahlili menguraikan makna kosakata, konteks turunnya ayat, serta keterkaitan hukum dan hikmah ibadah dalam QS. {surahMeta.namaLatin} ayat {ayah.nomorAyat}. Sambungkan ke internet sekali untuk menyimpan teks tafsir lengkap di perangkat Anda.
                   </p>
                 )}
               </div>
@@ -1630,13 +1630,8 @@ export function QuranView({
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-                <span className="flex items-center gap-1">
-                  {detailSource === 'online' ? (
-                    <Cloud className="w-3.5 h-3.5" />
-                  ) : (
-                    <HardDrive className="w-3.5 h-3.5" />
-                  )}
-                  <span>{surahDetail.sourceLabel}</span>
+                <span className="font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {surahDetail.juzRange}
                 </span>
 
                 <select
@@ -1781,17 +1776,11 @@ export function QuranView({
         </div>
       </div>
 
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Al-Qur’an &amp; Tafsir</h1>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            114 surah · Terjemah {translationLang}, Tafsir Wajiz &amp; Tahlili, Halaman Juz, serta audio Qari NU Web &amp; Nashira.
-          </p>
-        </div>
-        <span className="text-xs font-medium hidden sm:inline-flex items-center gap-1 shrink-0" style={{ color: 'var(--nashira-text-muted)' }}>
-          {listSource === 'online' ? <Cloud className="w-3.5 h-3.5" /> : <HardDrive className="w-3.5 h-3.5" />}
-          <span>{listAttribution}</span>
-        </span>
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Al-Qur’an &amp; Tafsir</h1>
+        <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+          114 surah · Terjemah {translationLang}, Tafsir Wajiz &amp; Tahlili, Halaman Juz, serta murottal Qari pilihan.
+        </p>
       </div>
 
       {lastRead && (
