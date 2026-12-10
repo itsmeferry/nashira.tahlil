@@ -149,7 +149,10 @@ test('Recitation audio mapper, karaoke tokenizer, and Scroll-Spy categories beha
     resolveMurottalAudioUrl('tahlil', 3, 'tahlil_003_kursi'),
     'https://everyayah.com/data/Alafasy_128kbps/002001.mp3'
   );
-  assert.equal(resolveMurottalAudioUrl('mc', 1, 'mc_001'), null);
+  assert.equal(
+    resolveMurottalAudioUrl('mc', 1, 'mc_001', 'ar.husary'),
+    'https://everyayah.com/data/Husary_128kbps/001001.mp3'
+  );
 
   assert.ok(getReadingSectionCategory('yasin', 1).includes('1–12'));
   assert.ok(getReadingSectionCategory('yasin', 20).includes('13–32'));
@@ -281,8 +284,8 @@ test('0.0.7-beta features: localized countdown, atmospheric prayer scenes, and r
   assert.equal(visible[0].id, 'notif-3-new');
 });
 
-test('0.0.8-beta to 0.1.2-alpha features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta/alpha APK selector & version bump', () => {
-  assert.equal(NASHIRA_VERSION, '0.1.2-alpha');
+test('0.0.8-beta to 0.1.4-alpha features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta/alpha APK selector & version bump', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.4-alpha');
   assert.equal(QARI_OPTIONS.length, 12);
   assert.equal(resolveValidQariId('ar.minshawi'), 'ar.minshawi');
   assert.equal(resolveValidQariId('ar.hudhaify'), 'ar.hudhaify');

@@ -977,11 +977,11 @@ export function LainnyaView({
                 <ul className="space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--nashira-text)' }}>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Widget Pengingat Sholat 3 ukuran (2×1, 4×1, 4×2) untuk Beranda &amp; Layar Utama HP Android, disertai latar masjid &amp; ikon langit real-time.</span>
+                    <span>Onboarding wajib perdana lengkap pilihan 9 tema warna &amp; aktivasi izin GPS + Notifikasi, penandatanganan rilis konsisten anti-konflik pembaruan, serta keselarasan widget layar utama Android (2×1, 4×1, 4×2).</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Ikon peluncur resmi latar putih bersih (#FFFFFF) serta penyembunyian otomatis banner pasang PWA saat aplikasi terpasang.</span>
+                    <span>Latar kartu sholat animasi masjid &amp; gurun pasir real-time (Subuh hingga Malam), serta audio qari pilihan global di seluruh bacaan (Yasin, Tahlil 3 Versi, Doa, Shalawat, Maulid, Wirid &amp; Asmaul Husna).</span>
                   </li>
                 </ul>
                 <p className="text-[11px] pt-1 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>
@@ -1165,23 +1165,6 @@ export function LainnyaView({
             <div className="text-xs opacity-85 truncate">{OFFICIAL_TAGLINE}</div>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => onChangeMode(resolvedDark ? 'light' : 'dark')}
-          aria-label={resolvedDark ? t.nav.lightMode : t.nav.darkMode}
-          className="nashira-tap min-h-[42px] px-3.5 py-2 rounded-full border text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
-          style={{
-            backgroundColor: 'var(--nashira-surface)',
-            borderColor: 'var(--nashira-outline)',
-            color: 'var(--nashira-text)',
-          }}
-        >
-          {resolvedDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          <span className="hidden sm:inline">
-            {resolvedDark ? t.settings.themeLight : t.settings.themeDark}
-          </span>
-        </button>
       </div>
 
       <PWAInstallCard />

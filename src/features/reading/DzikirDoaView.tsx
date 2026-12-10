@@ -39,6 +39,7 @@ export type DzikirDoaTab = 'setelah-sholat' | 'pagi-petang' | 'doa-harian' | 'wi
 
 interface DzikirDoaViewProps {
   prefs: ReadingPreferences;
+  onUpdatePrefs?: (next: ReadingPreferences) => void;
   initialTab?: DzikirDoaTab;
   initialPagiPetangMode?: 'pagi' | 'petang' | null;
   initialCategoryId?: string | null;
@@ -71,6 +72,7 @@ function loadCompletedDoaSet(): Record<string, boolean> {
 
 export function DzikirDoaView({
   prefs,
+  onUpdatePrefs: _onUpdatePrefs,
   initialTab = 'setelah-sholat',
   initialPagiPetangMode = null,
   initialCategoryId = null,
@@ -88,7 +90,7 @@ export function DzikirDoaView({
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [completedMap, setCompletedMap] = useState<Record<string, boolean>>(loadCompletedDoaSet);
 
-  // NU 180 Doa + integrated EQuran catalog state
+  // 180 Doa Harian + katalog doa tambahan lokal/daring state
   const [doaCategoryId, setDoaCategoryId] = useState<string>(initialCategoryId || 'keseharian');
   const [needFilter, setNeedFilter] = useState<DoaNeedTag>('Semua');
   const [doaQuery, setDoaQuery] = useState('');
@@ -215,12 +217,12 @@ export function DzikirDoaView({
       results.push({
         id: `doa_eq_${item.id}`,
         categoryId: 'daring-equran',
-        categoryLabel: 'Doa Pilihan Daring',
+        categoryLabel: 'Doa Pilihan Tambahan',
         title: item.judul,
         arab: item.arab,
         latin: item.latin,
         translation: item.artinya,
-        sourceRef: item.sourceCategory || 'Koleksi Doa Harian (EQuran.id)',
+        sourceRef: item.sourceCategory || 'Pustaka Doa Harian NASHIRA',
         needTags: inferredTags,
       });
     }
@@ -238,9 +240,9 @@ export function DzikirDoaView({
       ...DOA_NU_CATEGORIES,
       {
         id: 'daring-equran',
-        label: 'Doa Pilihan Daring',
+        label: 'Doa Pilihan Tambahan',
         targetCount: normalizedOnlineDoaItems.length,
-        description: 'Katalog doa harian tambahan tersinkron otomatis dari EQuran.id',
+        description: 'Katalog doa harian tambahan tersimpan untuk akses luring.',
       },
     ];
   }, [normalizedOnlineDoaItems.length]);
@@ -547,41 +549,43 @@ export function DzikirDoaView({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-bold text-sm sm:text-base">{sec.title}</h3>
-                  {sec.repeatCount > 1 && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCounts((prev) => ({
-                            ...prev,
-                            [countKey]: Math.min(sec.repeatCount, (prev[countKey] ?? 0) + 1),
-                          }))
-                        }
-                        className="nashira-tap min-h-[38px] px-3.5 rounded-full text-xs font-bold tabular-nums cursor-pointer"
-                        style={{
-                          backgroundColor: done
-                            ? 'var(--nashira-primary)'
-                            : 'var(--nashira-primary-container)',
-                          color: done
-                            ? 'var(--nashira-on-primary)'
-                            : 'var(--nashira-on-primary-container)',
-                        }}
-                      >
-                        {cur} / {sec.repeatCount}×
-                      </button>
-                      {cur > 0 && (
+                  <div className="flex items-center gap-1.5">
+                    {sec.repeatCount > 1 && (
+                      <>
                         <button
                           type="button"
-                          onClick={() => setCounts((prev) => ({ ...prev, [countKey]: 0 }))}
-                          aria-label="Reset hitungan"
-                          className="min-h-[38px] min-w-[38px] rounded-full border flex items-center justify-center cursor-pointer"
-                          style={{ borderColor: 'var(--nashira-outline)' }}
+                          onClick={() =>
+                            setCounts((prev) => ({
+                              ...prev,
+                              [countKey]: Math.min(sec.repeatCount, (prev[countKey] ?? 0) + 1),
+                            }))
+                          }
+                          className="nashira-tap min-h-[38px] px-3.5 rounded-full text-xs font-bold tabular-nums cursor-pointer"
+                          style={{
+                            backgroundColor: done
+                              ? 'var(--nashira-primary)'
+                              : 'var(--nashira-primary-container)',
+                            color: done
+                              ? 'var(--nashira-on-primary)'
+                              : 'var(--nashira-on-primary-container)',
+                          }}
                         >
-                          <RotateCcw className="w-3.5 h-3.5" />
+                          {cur} / {sec.repeatCount}×
                         </button>
-                      )}
-                    </div>
-                  )}
+                        {cur > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setCounts((prev) => ({ ...prev, [countKey]: 0 }))}
+                            aria-label="Reset hitungan"
+                            className="min-h-[38px] min-w-[38px] rounded-full border flex items-center justify-center cursor-pointer"
+                            style={{ borderColor: 'var(--nashira-outline)' }}
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
 
                 {prefs.showArabic && (
@@ -982,7 +986,7 @@ export function DzikirDoaView({
               type="search"
               value={wiridQuery}
               onChange={(e) => setWiridQuery(e.target.value)}
-              placeholder="Cari dari 88 wirid (Wirdul Latif, Ratib al-Haddad, Hizib Nashr, Istighotsah)..."
+              placeholder="Cari dari 93 wirid (Wirdul Latif, Ratib al-Haddad, Hizib Nashr, Istighotsah)..."
               aria-label="Cari wirid"
               className="w-full min-h-[44px] pl-10 pr-4 rounded-2xl border text-sm"
               style={{

@@ -3,12 +3,14 @@ import {
   Bell,
   BookOpen,
   Calculator,
+  CalendarCheck,
   CalendarDays,
   ChevronRight,
   Clock,
   Compass,
   GraduationCap,
   HandHeart,
+  Landmark,
   LocateFixed,
   MapPin,
   MoonStar,
@@ -35,6 +37,9 @@ import { ZakatView } from '../islamic/ZakatView';
 import { WarisView } from '../islamic/WarisView';
 import { RamadhanView } from '../islamic/RamadhanView';
 import { KalenderHijriahView } from '../islamic/KalenderHijriahView';
+import { SelametanView } from '../islamic/SelametanView';
+import { AhliKuburView } from '../islamic/AhliKuburView';
+import { MasjidTerdekatView } from '../islamic/MasjidTerdekatView';
 
 export type IbadahSubTab =
   | 'jadwal'
@@ -46,7 +51,10 @@ export type IbadahSubTab =
   | 'zakat-info'
   | 'waris'
   | 'ramadhan'
-  | 'kalender';
+  | 'kalender'
+  | 'selametan'
+  | 'ahli-kubur'
+  | 'masjid-terdekat';
 
 const UNSELECTED_REGION_PICKER_FALLBACK: RegionSelection = {
   ...createDefaultRegionSelection(),
@@ -63,6 +71,7 @@ interface IbadahHubProps {
   onChangeTab: (tab: IbadahSubTab) => void;
   prayerTracker: ReturnType<typeof usePrayerTracker>;
   onOpenBacaan?: () => void;
+  onOpenTahlil?: () => void;
   onOpenQuran?: (surahNumber?: number | null) => void;
   onOpenDzikir?: (categoryId?: string | null) => void;
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
@@ -74,6 +83,7 @@ export function IbadahHub({
   onChangeTab,
   prayerTracker,
   onOpenBacaan,
+  onOpenTahlil,
   onOpenQuran: _onOpenQuran,
   onOpenDzikir: _onOpenDzikir,
   onRegisterBackHandler: _onRegisterBackHandler,
@@ -260,6 +270,9 @@ export function IbadahHub({
             { id: 'waris', label: t.ibadah.pillWaris, icon: Scale, match: (tab: IbadahSubTab) => tab === 'waris' },
             { id: 'ramadhan', label: t.ibadah.pillRamadhan, icon: MoonStar, match: (tab: IbadahSubTab) => tab === 'ramadhan' },
             { id: 'kalender', label: t.ibadah.pillKalender, icon: CalendarDays, match: (tab: IbadahSubTab) => tab === 'kalender' },
+            { id: 'selametan', label: t.ibadah.pillSelametan, icon: CalendarCheck, match: (tab: IbadahSubTab) => tab === 'selametan' },
+            { id: 'ahli-kubur', label: t.ibadah.pillAhliKubur, icon: HandHeart, match: (tab: IbadahSubTab) => tab === 'ahli-kubur' },
+            { id: 'masjid-terdekat', label: t.ibadah.pillMasjid, icon: Landmark, match: (tab: IbadahSubTab) => tab === 'masjid-terdekat' },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -338,6 +351,12 @@ export function IbadahHub({
         />
       ) : activeTab === 'kalender' ? (
         <KalenderHijriahView />
+      ) : activeTab === 'selametan' ? (
+        <SelametanView onOpenTahlil={onOpenTahlil} />
+      ) : activeTab === 'ahli-kubur' ? (
+        <AhliKuburView onOpenTahlil={onOpenTahlil} />
+      ) : activeTab === 'masjid-terdekat' ? (
+        <MasjidTerdekatView prayerTracker={prayerTracker} />
       ) : !hasConfiguredLocation ? (
         renderLocationSetupCard()
       ) : activeTab === 'pengingat' ? (

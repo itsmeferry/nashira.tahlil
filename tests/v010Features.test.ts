@@ -24,16 +24,32 @@ import {
   calculateSyafiiWaris,
 } from '../src/features/islamic/WarisView.tsx';
 import {
+  calculateWetonNeptu,
   getMomentsForDate,
   getPasaranJawa,
   gregorianToHijri,
   hijriToGregorian,
 } from '../src/features/islamic/KalenderHijriahView.tsx';
+import { calculateSelametanMilestones } from '../src/features/islamic/SelametanView.tsx';
+import {
+  buildKhususonPrayerText,
+  formatKhususonNama,
+} from '../src/features/islamic/AhliKuburView.tsx';
+import {
+  calculateDistanceKm,
+  formatBearingCompass,
+} from '../src/features/islamic/MasjidTerdekatView.tsx';
+import {
+  getWeatherAwareSkyGradient,
+  mapWmoWeatherCode,
+} from '../src/services/weatherService.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
   QARI_OPTIONS,
   buildMurottalTrackForSurahAyah,
+  resolveAsmaulHusnaTrackQueue,
+  resolveDzikirOrDoaTrackQueue,
   resolveMurottalTrackQueue,
   surahAyahToGlobalAyah,
 } from '../src/services/recitationPlayer.ts';
@@ -55,9 +71,9 @@ import {
 } from '../src/services/prayerWidgetService.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.1.2-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.1.2-alpha');
-  assert.equal(compareAppVersions('0.1.1-alpha', 'v0.1.2-alpha'), 1);
+test('v0.1.4-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.4-alpha');
+  assert.equal(compareAppVersions('0.1.3-alpha', 'v0.1.4-alpha'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -71,7 +87,7 @@ test('v0.1.2-alpha release metadata, Jakarta Pusat default sync & PNG notificati
   }
 });
 
-test('Wirid & Doa corpora: 180 Doa (16 categories), 88 Wirid (8 categories), 35 Shalawat, and clean references', () => {
+test('Wirid & Doa corpora: 180 Doa (16 categories), 93 Wirid (8 categories), 40 Shalawat, and clean references', () => {
   assert.equal(DOA_NU_CATEGORIES.length, 16);
   assert.equal(DOA_NU_ITEMS.length, 180);
 
@@ -84,14 +100,14 @@ test('Wirid & Doa corpora: 180 Doa (16 categories), 88 Wirid (8 categories), 35 
   }
 
   assert.equal(WIRID_NU_CATEGORIES.length, 8);
-  assert.equal(WIRID_NU_ENTRIES.length, 88);
+  assert.equal(WIRID_NU_ENTRIES.length, 93);
 
   for (const cat of WIRID_NU_CATEGORIES) {
     const entries = WIRID_NU_ENTRIES.filter((entry) => entry.categoryId === cat.id);
     assert.equal(entries.length, cat.targetCount, `Mismatch wirid count in ${cat.id}`);
   }
 
-  assert.equal(BUILTIN_SHALAWAT_LIST.length, 35);
+  assert.equal(BUILTIN_SHALAWAT_LIST.length, 40);
 
   for (const d of DZIKIR_ENTRIES) {
     assert.equal(d.sourceRef.includes('(review_required)'), false);
@@ -304,8 +320,8 @@ test('Global Qari sync, 9-tile Home grid, 21 Semua Menu catalog & extended Tahli
   assert.equal(qCustomYasin.length, 4);
   assert.ok(qCustomYasin[0].primaryUrl.includes('MaherAlMuaiqly128kbps/036001.mp3'));
 
-  // Home grid shows 9 primary daily items while Semua Menu modal hosts all 22 menus
-  assert.equal(ALL_APPROVED_MENUS.length, 22);
+  // Home grid shows 9 primary daily items while Semua Menu modal hosts all 25 menus
+  assert.equal(ALL_APPROVED_MENUS.length, 25);
   const berandaSrc = fs.readFileSync(
     path.join(process.cwd(), 'src/features/dashboard/BerandaView.tsx'),
     'utf8'
@@ -399,4 +415,129 @@ test('v0.1.2-alpha realtime sky atmosphere boundaries & multi-size Prayer Widget
   assert.ok(payload.cityName.includes('Jakarta Pusat'));
   assert.ok(payload.hijriDate.endsWith('H'));
 });
+
+test('v0.1.3-alpha all reading modules use selected-Qari MP3 queues without AI speech or beep fallback', () => {
+  const categories = [
+    ['mc', 1, 'mc_001'],
+    ['yasin', 36, 'yasin_036'],
+    ['tahlil', 5, 'tahlil_005'],
+    ['tahlil', 7, 'tahlil_007'],
+    ['tahlil', 15, 'tahlil_lengkap_ya_allah_biha'],
+    ['tahlil', 12, 'tahlil_lengkap_tahmid'],
+    ['doa', 3, 'doa_003'],
+    ['shalawat', 1, 'shl_01_nariyah_v1'],
+  ] as const;
+
+  for (const [cat, seq, id] of categories) {
+    const husary = resolveMurottalTrackQueue(cat, seq, id, 'ar.husary');
+    const minshawi = resolveMurottalTrackQueue(cat, seq, id, 'ar.minshawi');
+    assert.ok(husary.length >= 1, `Expected tracks for ${cat}:${id}`);
+    assert.ok(husary[0].primaryUrl.includes('Husary_128kbps'), `Expected Husary for ${cat}:${id}`);
+    assert.ok(minshawi[0].primaryUrl.includes('Minshawy_Murattal_128kbps'), `Expected Minshawi for ${cat}:${id}`);
+  }
+
+  const dzikirHusary = resolveDzikirOrDoaTrackQueue('dz_sholat_4 Tasbih', 4, 'ar.husary');
+  assert.ok(dzikirHusary.length >= 1 && dzikirHusary[0].primaryUrl.includes('Husary_128kbps'));
+
+  const asmaMaher = resolveAsmaulHusnaTrackQueue(1, 'ar.mahermuaiqly');
+  assert.ok(asmaMaher.length === 1 && asmaMaher[0].primaryUrl.includes('MaherAlMuaiqly128kbps'));
+
+  const playerSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/services/recitationPlayer.ts'),
+    'utf8'
+  );
+  assert.equal(playerSrc.includes('speechSynthesis'), false);
+  assert.equal(playerSrc.includes('playGuidedCadenceCue'), false);
+});
+
+test('v0.1.4-alpha weather sky, double-Adzan dedupe, Yasin-only audio gating, and Nusantara tools', () => {
+  assert.equal(mapWmoWeatherCode(0), 'clear');
+  assert.equal(mapWmoWeatherCode(3), 'cloudy');
+  assert.equal(mapWmoWeatherCode(45), 'mist');
+  assert.equal(mapWmoWeatherCode(63), 'rain');
+  assert.equal(mapWmoWeatherCode(95), 'storm');
+
+  const rainGradient = getWeatherAwareSkyGradient({
+    period: 'siang',
+    phase: 'siang-terik',
+    weather: 'rain',
+    resolvedDark: true,
+    baseGradient: 'linear-gradient(160deg, #000 0%, #111 100%)',
+  });
+  assert.ok(rainGradient.includes('linear-gradient'));
+
+  // Weton Neptu: Kamis (8) Wage (4) = 12 for 1970-01-01
+  const weton = calculateWetonNeptu(new Date(1970, 0, 1));
+  assert.equal(weton.hari, 'Kamis');
+  assert.equal(weton.pasaran, 'Wage');
+  assert.equal(weton.neptu, 12);
+
+  // Hitung Selametan 8 milestones (Geblag -> Nyewu 1000 hari)
+  const milestones = calculateSelametanMilestones(new Date(2026, 0, 1));
+  assert.equal(milestones.length, 8);
+  assert.equal(milestones[0].iso, '2026-01-01');
+  assert.equal(milestones[1].dayCountLabel, '3 Hari');
+  assert.equal(milestones[1].iso, '2026-01-03');
+  assert.equal(milestones[7].dayCountLabel, '1000 Hari');
+
+  // Ahli Kubur formatting
+  const formatted = formatKhususonNama({
+    nama: 'H. Ahmad',
+    relasiBin: 'bin',
+    namaOrangTua: 'Bpk. Hasan',
+  });
+  assert.equal(formatted, 'H. Ahmad bin Bpk. Hasan');
+  const prayerText = buildKhususonPrayerText([
+    {
+      id: '1',
+      nama: 'Hj. Siti',
+      relasiBin: 'binti',
+      namaOrangTua: 'Abdul',
+      catatan: '',
+      checked: true,
+      updatedAt: '',
+    },
+  ]);
+  assert.ok(prayerText.latinText.includes('Hj. Siti binti Abdul'));
+
+  // Masjid Terdekat distance & bearing
+  const distKm = calculateDistanceKm(-6.17017, 106.83139, -6.20073, 106.83232);
+  assert.ok(distKm > 3 && distKm < 4);
+  const bearing = formatBearingCompass(-6.2, 106.8, -6.1, 106.8);
+  assert.equal(bearing.compassLabel, 'Utara');
+
+  // Double-Adzan dedupe & Yasin-only audio UI checks
+  const berandaSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/dashboard/BerandaView.tsx'),
+    'utf8'
+  );
+  assert.ok(berandaSrc.includes('enableScheduler: false'));
+
+  const readerSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/ContinuousReader.tsx'),
+    'utf8'
+  );
+  assert.ok(readerSrc.includes("const hasSyncedAudio = categoryKey === 'yasin';"));
+
+  const notifServiceSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/services/prayerNotificationService.ts'),
+    'utf8'
+  );
+  assert.ok(notifServiceSrc.includes('DISPATCHED_IN_MEMORY'));
+  assert.ok(notifServiceSrc.includes('!isNativeRuntime'));
+
+  // No external attribution labels in UI
+  for (const relPath of [
+    'src/features/reading/QuranView.tsx',
+    'src/features/reading/DzikirDoaView.tsx',
+    'src/features/reading/AsmaulHusnaView.tsx',
+    'src/services/onlineContentService.ts',
+  ]) {
+    const content = fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
+    assert.equal(content.includes('MyQuran API'), false, `Found MyQuran API in ${relPath}`);
+    assert.equal(content.includes('Online & Cached'), false, `Found Online & Cached in ${relPath}`);
+    assert.equal(content.includes('AlQuran Cloud'), false, `Found AlQuran Cloud in ${relPath}`);
+  }
+});
+
 

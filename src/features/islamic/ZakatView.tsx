@@ -250,9 +250,9 @@ export function calculateZakatResult(params: {
 
 const ZAKAT_TABS: Array<{ id: ZakatCategoryId; label: string }> = [
   { id: 'perdagangan', label: 'Perdagangan' },
-  { id: 'pertanian', label: 'Pertanian' },
-  { id: 'emas-perak', label: 'Emas & Perak' },
-  { id: 'peternakan', label: 'Peternakan' },
+  { id: 'pertanian', label: 'Pertanian (Tani)' },
+  { id: 'emas-perak', label: 'Emas & Mal' },
+  { id: 'peternakan', label: 'Ternak' },
   { id: 'tambak', label: 'Tambak' },
   { id: 'perusahaan', label: 'Perusahaan' },
   { id: 'profesi', label: 'Profesi' },
@@ -391,7 +391,7 @@ export function ZakatView({ initialMode = 'calculator' }: ZakatViewProps) {
         <div>
           <h2 className="text-lg sm:text-xl font-bold tracking-tight">Zakat &amp; Sedekah</h2>
           <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            Kalkulator 8 jenis zakat berdasarkan harga emas terkini serta panduan infaq &amp; sedekah.
+            Kalkulator 8 jenis zakat (termasuk Zakat Tani &amp; Ternak serta Zakat Emas / Mal) berdasarkan harga emas terkini.
           </p>
         </div>
 

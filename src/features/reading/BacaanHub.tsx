@@ -570,6 +570,7 @@ export function BacaanHub({
     return (
       <DzikirDoaView
         prefs={prefs}
+        onUpdatePrefs={onUpdatePrefs}
         initialTab={subView.tab ?? 'setelah-sholat'}
         initialPagiPetangMode={subView.pagiPetangMode ?? null}
         initialCategoryId={subView.categoryId ?? null}
@@ -620,7 +621,13 @@ export function BacaanHub({
   }
 
   if (subView.type === 'asmaul-husna') {
-    return <AsmaulHusnaView onBack={() => onChangeSubView({ type: 'role-select' })} />;
+    return (
+      <AsmaulHusnaView
+        prefs={prefs}
+        onUpdatePrefs={onUpdatePrefs}
+        onBack={() => onChangeSubView({ type: 'role-select' })}
+      />
+    );
   }
 
   // Shalawat Library & Reader View

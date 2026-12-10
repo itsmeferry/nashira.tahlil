@@ -1,19 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Cloud, HardDrive, RefreshCw, Search, WifiOff } from 'lucide-react';
+import { RefreshCw, Search, WifiOff } from 'lucide-react';
+import type { ReadingPreferences } from '../../../shared/domain/models';
 import { Android17ProgressBar } from '../../components/Android17Controls';
 import {
   loadAsmaulHusnaCatalog,
   type AsmaulHusnaItem,
-  type ContentFetchSource,
 } from '../../services/onlineContentService';
 
 interface AsmaulHusnaViewProps {
+  prefs: ReadingPreferences;
+  onUpdatePrefs?: (next: ReadingPreferences) => void;
   onBack: () => void;
 }
 
-export function AsmaulHusnaView({ onBack: _onBack }: AsmaulHusnaViewProps) {
+export function AsmaulHusnaView({
+  prefs: _prefs,
+  onUpdatePrefs: _onUpdatePrefs,
+  onBack: _onBack,
+}: AsmaulHusnaViewProps) {
   const [items, setItems] = useState<AsmaulHusnaItem[]>([]);
-  const [source, setSource] = useState<ContentFetchSource>('online');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -24,7 +29,6 @@ export function AsmaulHusnaView({ onBack: _onBack }: AsmaulHusnaViewProps) {
     try {
       const res = await loadAsmaulHusnaCatalog();
       setItems(res.items);
-      setSource(res.source);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat Asmaul Husna.');
     } finally {
@@ -49,19 +53,6 @@ export function AsmaulHusnaView({ onBack: _onBack }: AsmaulHusnaViewProps) {
 
   return (
     <div className="space-y-4">
-      {items.length > 0 && (
-        <div className="flex justify-end">
-          <div className="text-xs font-medium flex items-center gap-1.5" style={{ color: 'var(--nashira-text-muted)' }}>
-            {source === 'online' ? (
-              <Cloud className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
-            ) : (
-              <HardDrive className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
-            )}
-            <span>MyQuran API · {source === 'online' ? 'Online & Cached' : 'Tersimpan di Perangkat'}</span>
-          </div>
-        </div>
-      )}
-
       <div>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight">99 Asmaul Husna</h1>
         <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -140,7 +131,7 @@ export function AsmaulHusnaView({ onBack: _onBack }: AsmaulHusnaViewProps) {
           {filtered.map((item) => (
             <div
               key={item.id}
-              className="rounded-2xl border p-4 flex items-center justify-between gap-3"
+              className="rounded-2xl border p-4 flex items-center justify-between gap-3 transition-colors"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
                 borderColor: 'var(--nashira-outline)',
@@ -173,3 +164,4 @@ export function AsmaulHusnaView({ onBack: _onBack }: AsmaulHusnaViewProps) {
     </div>
   );
 }
+

@@ -114,6 +114,45 @@ export function getPasaranJawa(date: Date): PasaranJawa {
   return PASARAN_JAWA[idx];
 }
 
+const HARI_JAWA_NEPTU: ReadonlyArray<{ hari: string; neptu: number }> = [
+  { hari: 'Minggu', neptu: 5 },
+  { hari: 'Senin', neptu: 4 },
+  { hari: 'Selasa', neptu: 3 },
+  { hari: 'Rabu', neptu: 7 },
+  { hari: 'Kamis', neptu: 8 },
+  { hari: 'Jumat', neptu: 6 },
+  { hari: 'Sabtu', neptu: 9 },
+];
+
+const PASARAN_NEPTU_MAP: Record<PasaranJawa, number> = {
+  Legi: 5,
+  Pahing: 9,
+  Pon: 7,
+  Wage: 4,
+  Kliwon: 8,
+};
+
+export interface WetonJawaInfo {
+  hari: string;
+  pasaran: PasaranJawa;
+  neptuHari: number;
+  neptuPasaran: number;
+  neptu: number;
+}
+
+export function calculateWetonNeptu(date: Date): WetonJawaInfo {
+  const dayInfo = HARI_JAWA_NEPTU[date.getDay()] ?? HARI_JAWA_NEPTU[0];
+  const pasaran = getPasaranJawa(date);
+  const neptuPasaran = PASARAN_NEPTU_MAP[pasaran];
+  return {
+    hari: dayInfo.hari,
+    pasaran,
+    neptuHari: dayInfo.neptu,
+    neptuPasaran,
+    neptu: dayInfo.neptu + neptuPasaran,
+  };
+}
+
 export interface CalendarMomentInfo {
   title: string;
   kind: 'islam' | 'nu' | 'nasional' | 'puasa';
@@ -241,7 +280,7 @@ export function KalenderHijriahView() {
     [daysInMonth, selectedDay, viewMonth, viewYear]
   );
   const selectedHijri = useMemo(() => gregorianToHijri(selectedDate), [selectedDate]);
-  const selectedPasaran = useMemo(() => getPasaranJawa(selectedDate), [selectedDate]);
+  const selectedWeton = useMemo(() => calculateWetonNeptu(selectedDate), [selectedDate]);
   const selectedMoments = useMemo(() => getMomentsForDate(selectedDate, selectedHijri), [selectedDate, selectedHijri]);
   const selectedIso = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`;
 
@@ -250,7 +289,7 @@ export function KalenderHijriahView() {
     if (Number.isNaN(parsed.getTime())) return null;
     return {
       hijri: gregorianToHijri(parsed),
-      pasaran: getPasaranJawa(parsed),
+      weton: calculateWetonNeptu(parsed),
     };
   }, [convGregorianStr]);
 
@@ -263,7 +302,7 @@ export function KalenderHijriahView() {
         month: 'long',
         year: 'numeric',
       }).format(d),
-      pasaran: getPasaranJawa(d),
+      weton: calculateWetonNeptu(d),
     };
   }, [convHDay, convHMonth, convHYear]);
 
@@ -290,9 +329,9 @@ export function KalenderHijriahView() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold tracking-tight">Kalender Hijriah &amp; Pasaran Jawa</h2>
+          <h2 className="text-lg sm:text-xl font-bold tracking-tight">Kalender Hijriah &amp; Weton Jawa</h2>
           <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            Penanggalan Masehi–Hijriah, hari pasaran Jawa, jadwal puasa sunnah, momen NU, dan konverter tanggal.
+            Penanggalan Masehi–Hijriah, Weton &amp; Neptu Jawa, jadwal puasa sunnah, momen NU, dan konverter tanggal.
           </p>
         </div>
 
@@ -431,15 +470,23 @@ export function KalenderHijriahView() {
           }}
         >
           <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="text-xs font-semibold" style={{ color: 'var(--nashira-primary)' }}>
-                {new Intl.DateTimeFormat('id-ID', { weekday: 'long' }).format(selectedDate)} {selectedPasaran}
+            <div className="space-y-1">
+              <div className="inline-flex flex-wrap items-center gap-1.5">
+                <span
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary-container)',
+                    color: 'var(--nashira-on-primary-container)',
+                  }}
+                >
+                  Weton Jawa: {selectedWeton.hari} {selectedWeton.pasaran} (Neptu {selectedWeton.neptu})
+                </span>
               </div>
               <h3 className="text-base font-bold">
                 {selectedDate.getDate()} {MONTH_NAMES_ID[selectedDate.getMonth()]} {selectedDate.getFullYear()}
               </h3>
               <div className="text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
-                {selectedHijri.day} {selectedHijri.monthName} {selectedHijri.year} H
+                {selectedHijri.day} {selectedHijri.monthName} {selectedHijri.year} H · Dino {selectedWeton.neptuHari} + Pasaran {selectedWeton.neptuPasaran}
               </div>
             </div>
             <CalendarIcon className="w-5 h-5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
@@ -538,8 +585,8 @@ export function KalenderHijriahView() {
             />
             {convHijriResult && (
               <div className="font-semibold pt-1" style={{ color: 'var(--nashira-primary)' }}>
-                {convHijriResult.hijri.day} {convHijriResult.hijri.monthName} {convHijriResult.hijri.year} H · Pasaran{' '}
-                {convHijriResult.pasaran}
+                {convHijriResult.hijri.day} {convHijriResult.hijri.monthName} {convHijriResult.hijri.year} H · Weton{' '}
+                {convHijriResult.weton.hari} {convHijriResult.weton.pasaran} (Neptu {convHijriResult.weton.neptu})
               </div>
             )}
           </div>
@@ -582,7 +629,7 @@ export function KalenderHijriahView() {
               />
             </div>
             <div className="font-semibold pt-1" style={{ color: 'var(--nashira-primary)' }}>
-              {convGregResult.dateStr} · {convGregResult.pasaran}
+              {convGregResult.dateStr} · Weton {convGregResult.weton.pasaran} (Neptu {convGregResult.weton.neptu})
             </div>
           </div>
         </div>
