@@ -191,15 +191,19 @@ export default function App() {
   const apkUpdater = useApkUpdater();
 
   const lastBackTimestampRef = useRef(0);
-  const exitPromptTimerRef = useRef<number | null>(null);
+  const backDebounceRef = useRef(0);
   const nestedBackHandlerRef = useRef<(() => boolean) | null>(null);
   const registerNestedBackHandler = useCallback((fn: (() => boolean) | null) => {
     nestedBackHandlerRef.current = fn;
   }, []);
 
+  const dismissApkPopupRef = useRef(apkUpdater.dismissPopup);
+  dismissApkPopupRef.current = apkUpdater.dismissPopup;
+
   const stateRef = useRef({
     activeNav,
     introModalOpen,
+    onboardingCompleted,
     notifOpen,
     apkPopupOpen: apkUpdater.popupOpen,
     readingFullscreen,
@@ -213,6 +217,7 @@ export default function App() {
   stateRef.current = {
     activeNav,
     introModalOpen,
+    onboardingCompleted,
     notifOpen,
     apkPopupOpen: apkUpdater.popupOpen,
     readingFullscreen,
@@ -751,20 +756,33 @@ export default function App() {
     }
   }, []);
 
+  const replaceHistoryGuard = useCallback((navId: PrimaryNavId) => {
+    if (typeof window === 'undefined') return;
+    try {
+      const targetHash = `#${navId}`;
+      window.history.replaceState({ nashiraGuard: true, navId }, '', targetHash);
+    } catch {
+      // Ignore history API restriction
+    }
+  }, []);
+
   const navigateTo = useCallback(
     (nextNav: PrimaryNavId, fromBeranda = false) => {
       setActiveNav(nextNav);
       setCanReturnToBeranda(nextNav !== 'beranda' && fromBeranda);
       setReadingFullscreen(false);
+      setExitPromptVisible(false);
+      lastBackTimestampRef.current = 0;
       if (typeof window !== 'undefined') {
-        const targetHash = `#${nextNav}`;
-        if (window.location.hash !== targetHash || !window.history.state?.nashiraGuard) {
+        if (!window.history.state?.nashiraGuard) {
           pushHistoryGuard(nextNav);
+        } else {
+          replaceHistoryGuard(nextNav);
         }
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
     },
-    [pushHistoryGuard]
+    [pushHistoryGuard, replaceHistoryGuard]
   );
 
   const handleSelectNav = useCallback(
@@ -896,74 +914,86 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Dedicated auto-hide timer so re-renders never cancel the 2-second exit toast timeout
+  useEffect(() => {
+    if (!exitPromptVisible || typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => {
+      setExitPromptVisible(false);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [exitPromptVisible]);
+
   // Multi-step back navigation & Android/Browser/Capacitor back button handler
-  const handleStepBack = useCallback(() => {
+  const handleStepBack = useCallback((): { handled: boolean; nextNav?: PrimaryNavId } => {
     if (typeof window !== 'undefined') {
       const overlayEv = new CustomEvent('nashira-handle-back', { cancelable: true });
       window.dispatchEvent(overlayEv);
       if (overlayEv.defaultPrevented) {
-        return true;
+        return { handled: true };
       }
     }
 
     const s = stateRef.current;
-    if (s.introModalOpen && onboardingCompleted) {
-      setIntroModalOpen(false);
-      return true;
+    if (s.introModalOpen) {
+      if (s.onboardingCompleted) {
+        setIntroModalOpen(false);
+      }
+      // Consume back press when onboarding is active so user cannot bypass mandatory onboarding
+      return { handled: true };
     }
     if (s.notifOpen) {
       setNotifOpen(false);
-      return true;
+      return { handled: true };
     }
     if (s.apkPopupOpen) {
-      apkUpdater.dismissPopup();
-      return true;
+      dismissApkPopupRef.current();
+      return { handled: true };
     }
     if (nestedBackHandlerRef.current && nestedBackHandlerRef.current()) {
-      return true;
+      return { handled: true };
     }
     if (s.activeNav === 'bacaan') {
       if (s.readingFullscreen) {
         setReadingFullscreen(false);
-        return true;
+        return { handled: true };
       }
       if (s.readingSubView.type !== 'role-select') {
         setReadingSubView({ type: 'role-select' });
-        return true;
+        return { handled: true };
       }
     }
     if (s.activeNav === 'ibadah' && s.ibadahTab !== 'jadwal') {
       setIbadahTab('jadwal');
-      return true;
+      return { handled: true };
     }
     if (s.activeNav === 'komunitas') {
       if (s.komunitasSection === 'jadwal' && s.jadwalSubView.type !== 'calendar') {
         setJadwalSubView({ type: 'calendar' });
-        return true;
+        return { handled: true };
       }
       if (s.komunitasSection === 'petugas' && s.petugasSubView.type !== 'roster') {
         setPetugasSubView({ type: 'roster' });
-        return true;
+        return { handled: true };
       }
     }
     if (s.activeNav === 'akun' && s.akunSubView !== 'menu') {
       setAkunSubView('menu');
-      return true;
+      return { handled: true };
     }
     if (s.activeNav !== 'beranda') {
       setActiveNav('beranda');
       setCanReturnToBeranda(false);
       setReadingFullscreen(false);
-      if (typeof window !== 'undefined') {
-        window.history.replaceState({ nashiraGuard: true, navId: 'beranda' }, '', '#beranda');
-      }
-      return true;
+      setExitPromptVisible(false);
+      replaceHistoryGuard('beranda');
+      return { handled: true, nextNav: 'beranda' };
     }
-    return false;
-  }, [apkUpdater, onboardingCompleted]);
+    return { handled: false };
+  }, [replaceHistoryGuard]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    let isMounted = true;
 
     // Seed initial history guard entry so browser/gesture Back never immediately exits the app
     if (!window.history.state?.nashiraGuard) {
@@ -982,21 +1012,26 @@ export default function App() {
     const triggerDoubleBackExitWarning = (): boolean => {
       const now = Date.now();
       if (now - lastBackTimestampRef.current < 2000) {
+        setExitPromptVisible(false);
         return true;
       }
       lastBackTimestampRef.current = now;
       setExitPromptVisible(true);
-      if (exitPromptTimerRef.current !== null) {
-        window.clearTimeout(exitPromptTimerRef.current);
-      }
-      exitPromptTimerRef.current = window.setTimeout(() => {
-        setExitPromptVisible(false);
-      }, 2000);
       return false;
     };
 
     const handleBackNavigation = () => {
-      if (handleStepBack()) return;
+      const now = Date.now();
+      // Prevent duplicate dispatches from simultaneous Capacitor backButton & MainActivity callback
+      if (now - backDebounceRef.current < 90) return;
+      backDebounceRef.current = now;
+
+      const step = handleStepBack();
+      if (step.handled) {
+        setExitPromptVisible(false);
+        lastBackTimestampRef.current = 0;
+        return;
+      }
 
       if (triggerDoubleBackExitWarning()) {
         const nativeBridge = window as unknown as {
@@ -1014,9 +1049,15 @@ export default function App() {
     };
 
     const handlePopState = () => {
-      const handled = handleStepBack();
-      if (handled) {
-        pushHistoryGuard(stateRef.current.activeNav);
+      const now = Date.now();
+      if (now - backDebounceRef.current < 90) return;
+      backDebounceRef.current = now;
+
+      const step = handleStepBack();
+      if (step.handled) {
+        setExitPromptVisible(false);
+        lastBackTimestampRef.current = 0;
+        pushHistoryGuard(step.nextNav ?? stateRef.current.activeNav);
         return;
       }
       const allowBrowserExit = triggerDoubleBackExitWarning();
@@ -1026,6 +1067,7 @@ export default function App() {
     };
 
     const nativeWin = window as unknown as {
+      NashiraAndroidBack?: { exitApp?: () => void };
       __nashiraOnNativeBack?: () => void;
       Capacitor?: {
         Plugins?: {
@@ -1044,12 +1086,17 @@ export default function App() {
 
     let removeCapacitorListener: (() => void) | null = null;
     const capApp = nativeWin.Capacitor?.Plugins?.App;
-    if (capApp?.addListener) {
+    // Only bind Capacitor backButton when MainActivity's custom bridge isn't already routing hardware back
+    if (capApp?.addListener && !nativeWin.NashiraAndroidBack?.exitApp) {
       try {
         const listener = capApp.addListener('backButton', handleBackNavigation);
         if (listener && typeof (listener as Promise<{ remove: () => void }>).then === 'function') {
           void (listener as Promise<{ remove: () => void }>).then((handle) => {
-            removeCapacitorListener = () => handle.remove();
+            if (!isMounted) {
+              handle.remove();
+            } else {
+              removeCapacitorListener = () => handle.remove();
+            }
           });
         } else if (listener && typeof (listener as { remove: () => void }).remove === 'function') {
           removeCapacitorListener = () => (listener as { remove: () => void }).remove();
@@ -1060,12 +1107,10 @@ export default function App() {
     }
 
     return () => {
+      isMounted = false;
       delete nativeWin.__nashiraOnNativeBack;
       window.removeEventListener('popstate', handlePopState);
       if (removeCapacitorListener) removeCapacitorListener();
-      if (exitPromptTimerRef.current !== null) {
-        window.clearTimeout(exitPromptTimerRef.current);
-      }
     };
   }, [handleStepBack, pushHistoryGuard]);
 

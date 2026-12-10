@@ -19,11 +19,14 @@ import type { BrowserNotificationPermission } from '../services/prayerNotificati
 import {
   ADZAN_TONE_OPTIONS,
   PRAYER_ORDER,
+  SUNNAH_PRAYER_LABELS,
+  SUNNAH_PRAYER_ORDER,
   type AdzanToneId,
   type ComputedPrayerSchedule,
   type PrayerKey,
   type PrayerReminderSettings,
   type RegionSelection,
+  type SunnahPrayerKey,
 } from '../services/prayerTimesService';
 
 interface ReminderCopy {
@@ -374,6 +377,29 @@ export function PrayerReminderPanel({
     });
   };
 
+  const toggleSunnahPrayer = (key: SunnahPrayerKey) => {
+    const prevSunnah = settings.sunnahEnabled ?? { tahajud: true, dhuha: true };
+    onUpdateSettings({
+      ...settings,
+      sunnahEnabled: {
+        ...prevSunnah,
+        [key]: !prevSunnah[key],
+      },
+    });
+  };
+
+  const isEn = language === 'EN';
+  const sunnahMeta: Record<SunnahPrayerKey, { title: string; subtitlePrefix: string }> = {
+    tahajud: {
+      title: isEn ? 'Tahajud Prayer (Sunnah)' : `Sholat Sunnah ${SUNNAH_PRAYER_LABELS.tahajud}`,
+      subtitlePrefix: isEn ? 'Last third of the night' : 'Sepertiga malam akhir',
+    },
+    dhuha: {
+      title: isEn ? 'Dhuha Prayer (Sunnah)' : `Sholat Sunnah ${SUNNAH_PRAYER_LABELS.dhuha}`,
+      subtitlePrefix: isEn ? 'Morning until before Dhuhr' : 'Pagi sebelum Dzuhur',
+    },
+  };
+
   const leadOptions = [
     { val: 0 as const, label: copy.leadOnTime },
     { val: 5 as const, label: copy.lead5m },
@@ -591,6 +617,59 @@ export function PrayerReminderPanel({
                 <div className="text-sm font-semibold">{prayerLabels[key]}</div>
                 <div className="text-xs tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
                   {copy.atPrefix} {slot?.timeFormatted ?? '--:--'} {regionSelection.region.timezone}
+                </div>
+              </div>
+              <MaterialSwitch checked={active && settings.masterEnabled} />
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 2A. Sholat Sunnah Switch List (Tahajud & Dhuha) */}
+      <div
+        className="rounded-3xl border divide-y overflow-hidden transition-opacity"
+        style={{
+          backgroundColor: 'var(--nashira-surface)',
+          borderColor: 'var(--nashira-outline)',
+          opacity: settings.masterEnabled ? 1 : 0.55,
+        }}
+      >
+        <div
+          className="px-4 py-2.5 flex items-center justify-between"
+          style={{
+            backgroundColor: 'var(--nashira-surface-container)',
+            borderColor: 'var(--nashira-outline)',
+          }}
+        >
+          <span
+            className="text-xs font-bold tracking-wide"
+            style={{ color: 'var(--nashira-primary)' }}
+          >
+            {isEn ? 'Sunnah Prayers' : 'Sholat Sunnah'}
+          </span>
+          <span className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+            {isEn ? 'Tahajud & Dhuha' : 'Tahajud & Dhuha'}
+          </span>
+        </div>
+        {SUNNAH_PRAYER_ORDER.map((key) => {
+          const slot = schedule.sunnahSlots.find((s) => s.key === key);
+          const active = settings.sunnahEnabled?.[key] ?? true;
+          return (
+            <button
+              key={key}
+              type="button"
+              role="switch"
+              aria-checked={active}
+              disabled={!settings.masterEnabled}
+              onClick={() => toggleSunnahPrayer(key)}
+              className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer disabled:cursor-not-allowed"
+              style={{ borderColor: 'var(--nashira-outline)' }}
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-semibold">{sunnahMeta[key].title}</div>
+                <div className="text-xs tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {copy.atPrefix} {slot?.timeFormatted ?? '--:--'} – {slot?.endTimeFormatted ?? '--:--'}{' '}
+                  {regionSelection.region.timezone} · {sunnahMeta[key].subtitlePrefix}
                 </div>
               </div>
               <MaterialSwitch checked={active && settings.masterEnabled} />

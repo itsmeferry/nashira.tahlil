@@ -2,6 +2,21 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.1.5-alpha] — 2026-12-10 (Sholat Sunnah Tahajud & Dhuha di Ibadah/Pengingat, Latar & Ikon Langit + Cuaca Benar-Benar Real-Time, Pembersihan Wirid Daring, Perbaikan Toast Tombol Back & Pembaruan Daftar Menu)
+
+### Penambahan Sholat Sunnah & Pembersihan Tampilan (`IbadahHub.tsx`, `PrayerReminderPanel.tsx`, `DzikirDoaView.tsx`)
+- **Sholat Sunnah Tahajud & Dhuha (`prayerTimesService.ts`, `IbadahHub.tsx`, `PrayerReminderPanel.tsx`, `prayerNotificationService.ts`, `.github/workflows/release-apk.yml`)**: Menghitung waktu anjuran harian **Sholat Sunnah Tahajud** (*sepertiga malam akhir* hingga Subuh memakai `SunnahTimes`) dan **Sholat Sunnah Dhuha** (*20 menit pasca Terbit* hingga menjelang Dzuhur), menampilkannya pada kartu jadwal **Tab Ibadah** serta menambahkan sakelar pengingat lembut terpisah pada panel **Pengingat Sholat & Adzan**—seraya menjaga kartu Sholat Beranda dan Widget Layar Utama tetap ringkas hanya menampilkan 5 waktu Fardhu.
+- **Penghapusan Label *"Tersinkron Daring"* (`DzikirDoaView.tsx`)**: Menghapus teks status *"Tersinkron Daring"* / *"Tersimpan Luring"* di atas judul **Wirid & Doa** agar antarmuka pembaca bersih dan konsisten mandiri.
+
+### Perbaikan Langit Real-Time, Animasi Ikon Suasana & Bug Tombol Back (`BerandaView.tsx`, `weatherService.ts`, `src/index.css`, `App.tsx`)
+- **Nuansa Langit & Cuaca Real-Time Beragam (`weatherService.ts`, `BerandaView.tsx`)**: Memperkaya `getWeatherAwareSkyGradient()` dan `getSkyPeriodBackdrop()` sehingga suasana *Subuh Fajar, Pagi Cerah, Siang Terik, Sore Ashar, Senja Maghrib,* dan *Malam Tenang* tidak lagi jatuh menjadi warna biru gelap datar ketika cuaca *Berawan*, *Hujan*, atau mode *Gelap* aktif, disertai klasifikasi telemetri awan/presipitasi langsung (`classifyLiveWeatherTelemetry`) dan penyegaran otomatis tiap 10 menit / saat aplikasi aktif kembali.
+- **Lencana Animasi Cuaca & Waktu Pojok Kanan Atas (`BerandaView.tsx`, `src/index.css`)**: Memperbarui `renderDynamicCelestialCorner()` agar menampilkan animasi SVG GPU-composited (*denyut matahari, putaran sinar, bulan melayang, awan melintas, tetes hujan jatuh, kilat petir,* serta *kabut bergerak*) dengan palet latar gradien yang berubah real-time mengikuti pasangan `(fase waktu, kondisi cuaca)`.
+- **Perbaikan Bug Toast *"Tekan kembali sekali lagi untuk keluar"* (`App.tsx`)**: Memisahkan timer otomatis `2000ms` ke dalam efek `[exitPromptVisible]` tersendiri, menstabilkan callback `handleStepBack` memakai referensi `stateRef`/`dismissApkPopupRef`, dan menambahkan *debounce* `90ms` untuk mencegah toast konfirmasi keluar tersangkut terus di layar.
+
+### Dokumentasi & Rilis (`README.md`, `CHANGELOG.md`, `tests/v010Features.test.ts` — `51 Tests Lulus`)
+- Menambahkan unit test `v0.1.5-alpha` untuk jadwal/pengingat Tahajud & Dhuha, isolasi 5 waktu di Beranda, kebersihan UI `Wirid & Doa`, gradien cuaca multi-fase, serta efek timer exit prompt.
+- Memperbarui **README.md** dengan galeri tangkapan layar terbaru dan **Daftar Lengkap 25 Menu Aplikasi** per kelompok tab.
+
 ## [0.1.4-alpha] — 2026-12-09 (Perbaikan Safe-Zone Ikon Peluncur, Kartu Sholat Ringkas + Cuaca Real-Time & Notifikasi HP, Anti-Double Adzan, Audio Terfokus Qur’an/Yasin, 40 Shalawat & Alat Islami Nusantara)
 
 ### Perbaikan UI Beranda, Ikon Peluncur & Pengaturan

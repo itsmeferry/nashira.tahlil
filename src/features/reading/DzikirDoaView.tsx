@@ -6,8 +6,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Cloud,
-  HardDrive,
   RefreshCw,
   RotateCcw,
   Search,
@@ -31,7 +29,6 @@ import {
 } from '../../data/wiridNuData';
 import {
   loadDailyDoaCatalog,
-  type ContentFetchSource,
   type OnlineDoaItem,
 } from '../../services/onlineContentService';
 
@@ -98,7 +95,6 @@ export function DzikirDoaView({
   const [sourceExpanded, setSourceExpanded] = useState(true);
 
   const [onlineDoaItems, setOnlineDoaItems] = useState<OnlineDoaItem[]>([]);
-  const [doaSource, setDoaSource] = useState<ContentFetchSource>('cached');
   const [doaLoading, setDoaLoading] = useState(false);
   const [doaError, setDoaError] = useState<string | null>(null);
 
@@ -147,7 +143,6 @@ export function DzikirDoaView({
     try {
       const res = await loadDailyDoaCatalog();
       setOnlineDoaItems(res.items);
-      setDoaSource(res.source);
     } catch (err) {
       setDoaError(err instanceof Error ? err.message : 'Gagal memuat katalog doa tambahan.');
     } finally {
@@ -624,19 +619,6 @@ export function DzikirDoaView({
 
   return (
     <div className="space-y-4">
-      {tab === 'doa-harian' && onlineDoaItems.length > 0 && (
-        <div className="flex justify-end">
-          <div className="text-xs font-medium flex items-center gap-1.5" style={{ color: 'var(--nashira-text-muted)' }}>
-            {doaSource === 'online' ? (
-              <Cloud className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
-            ) : (
-              <HardDrive className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
-            )}
-            <span>{doaSource === 'online' ? 'Tersinkron Daring' : 'Tersimpan Luring'}</span>
-          </div>
-        </div>
-      )}
-
       <div>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Wirid &amp; Doa</h1>
         <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>

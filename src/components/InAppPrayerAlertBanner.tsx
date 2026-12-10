@@ -65,13 +65,17 @@ export function InAppPrayerAlertBanner({ onOpenSchedule, onOpenWirid }: InAppPra
       ? 'subuh'
       : banner.prayerKey === 'wirid-sore'
         ? 'ashar'
-        : banner.prayerKey === 'subuh' ||
-            banner.prayerKey === 'dzuhur' ||
-            banner.prayerKey === 'ashar' ||
-            banner.prayerKey === 'maghrib' ||
-            banner.prayerKey === 'isya'
-          ? banner.prayerKey
-          : 'isya';
+        : banner.prayerKey === 'dhuha'
+          ? 'dzuhur'
+          : banner.prayerKey === 'tahajud'
+            ? 'isya'
+            : banner.prayerKey === 'subuh' ||
+                banner.prayerKey === 'dzuhur' ||
+                banner.prayerKey === 'ashar' ||
+                banner.prayerKey === 'maghrib' ||
+                banner.prayerKey === 'isya'
+              ? banner.prayerKey
+              : 'isya';
 
   const atmosphere = getPrayerAtmosphere(prayerKey);
 
