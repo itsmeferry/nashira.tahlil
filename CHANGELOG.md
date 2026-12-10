@@ -2,6 +2,22 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.1.6-alpha] — 2026-12-10 (Penghapusan Total Scrollbar, Notifikasi Adzan Sekilas + Audio Adzan Penuh Sampai Selesai di Notifbar HP, serta Widget Pengingat Sholat Atmosferik Masjid & Cuaca Real-Time)
+
+### Penghapusan Total Scrollbar Web & APK (`src/index.css`, `.github/workflows/release-apk.yml`)
+- **Zero Scrollbars Vertikal & Horizontal (`src/index.css`, `MainActivity.java`)**: Mengatur `scrollbar-width: none !important`, `-ms-overflow-style: none !important`, serta `::-webkit-scrollbar` tersembunyi di seluruh elemen CSS bersama penonaktifan scrollbar & overscroll WebView Android (`setVerticalScrollBarEnabled(false)`, `setHorizontalScrollBarEnabled(false)`, `OVER_SCROLL_NEVER`).
+
+### Notifikasi Adzan Sekilas, Pemutaran Penuh Sampai Selesai & Tetap di Notifbar HP (`InAppPrayerAlertBanner.tsx`, `prayerNotificationService.ts`, `.github/workflows/release-apk.yml`)
+- **Toast Pengingat Adzan Sekilas di Dalam Aplikasi (`InAppPrayerAlertBanner.tsx`)**: Mengganti overlay spanduk besar pada Beranda menjadi kapsul pengingat ringkas di bagian atas (`4,2 detik`) yang otomatis hilang tanpa menutupi kartu waktu sholat dan tanpa menghentikan audio atau notifikasi sistem HP.
+- **Layanan Audio Adzan Penuh & Notifbar Persisten (`NashiraAdzanService.java`, `NashiraNotificationBridge.java`, `prayerNotificationService.ts`)**: Menghapus batas pratinjau 45 detik pada pemicu adzan langsung web/PWA serta menambahkan `NashiraAdzanService` (`FOREGROUND_SERVICE_MEDIA_PLAYBACK` + `MediaPlayer` + `WakeLock` + saluran visual senyap `nashira_adzan_visual`) agar MP3 adzan resmi berputar **100% sampai selesai** sementara notifikasi visual bercuaca tetap tampil di *notifbar* HP hingga ditindaklanjuti pengguna.
+
+### Widget Pengingat Sholat Atmosferik Masjid & Cuaca Real-Time (`PrayerCardBackdropSvg.tsx`, `prayerWidgetService.ts`, `PrayerWidgetModal.tsx`, `BerandaView.tsx`, `.github/workflows/release-apk.yml`)
+- **Komponen Latar Atmosferik Bersama (`PrayerCardBackdropSvg.tsx`, `prayerWidgetService.ts`, `PrayerWidgetModal.tsx`)**: Mengekstrak komponen vektor langit, cuaca (*cerah, berawan, hujan, petir, kabut*), dan siluet masjid berkubah dengan *idPrefix* terisolasi agar **Widget `2×1`, `4×1`, dan `4×2`** tampil seragam seperti kartu waktu sholat Beranda.
+- **Widget Layar Utama Native Android (`NashiraWidgetHelper.java`, `widget_prayer_*.xml`)**: Merender latar atmosferik masjid + fase waktu + cuaca langsung via Android `Canvas` (`renderAtmosphericBackdropBitmap`) ke seluruh ukuran widget, menambahkan jam hidup `<TextClock>` dengan zona waktu `WIB`/`WITA`/`WIT`, serta menyegarkan layout ketika ukuran widget diubah di *One UI Home*.
+
+### Verifikasi & Pengujian (`52 Tests Lulus`)
+- Menambahkan unit test `v0.1.6-alpha` untuk validasi CSS/WebView bebas scrollbar, toast adzan ringkas tanpa memotong audio penuh, layanan `NashiraAdzanService`, serta sinkronisasi `weatherCondition` pada seluruh ukuran widget.
+
 ## [0.1.5-alpha] — 2026-12-10 (Sholat Sunnah Tahajud & Dhuha di Ibadah/Pengingat, Latar & Ikon Langit + Cuaca Benar-Benar Real-Time, Pembersihan Wirid Daring, Perbaikan Toast Tombol Back & Pembaruan Daftar Menu)
 
 ### Penambahan Sholat Sunnah & Pembersihan Tampilan (`IbadahHub.tsx`, `PrayerReminderPanel.tsx`, `DzikirDoaView.tsx`)

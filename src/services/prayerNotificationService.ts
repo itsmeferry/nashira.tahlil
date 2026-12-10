@@ -689,10 +689,10 @@ export async function dispatchPrayerNotification(
     }
   }
 
-  // Only play HTML5 WebView Adzan when running in pure Web/PWA (Android Native plays clean audio via NotificationChannel so sound never doubles!)
+  // Only play HTML5 WebView Adzan when running in pure Web/PWA (Android Native plays clean full-length audio via NashiraAdzanService so sound never doubles!)
   if (!isNativeRuntime) {
     if (payload.adzanEnabled && isForeground) {
-      void playAdzanSound(tone, { maxPreviewMs: 45000 });
+      void playAdzanSound(tone);
     } else if (payload.sound && isForeground) {
       playGentleChime();
     }

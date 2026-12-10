@@ -5,6 +5,10 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Cloud,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
   LayoutGrid,
   MapPin,
   Moon,
@@ -15,17 +19,28 @@ import {
   X,
 } from 'lucide-react';
 import type { AppLanguageCode } from '../data/languages';
-import type { ComputedPrayerSchedule, PrayerKey, RegionSelection } from '../services/prayerTimesService';
+import {
+  formatTimeInIndonesianZone,
+  type ComputedPrayerSchedule,
+  type PrayerKey,
+  type RegionSelection,
+} from '../services/prayerTimesService';
 import {
   buildWidgetStatePayload,
   hasNativeAndroidWidgetBridge,
   requestPinAndroidWidget,
+  resolveAtmosphericCardGradient,
   syncPrayerWidgetToNativeAndroid,
   type PrayerWidgetPreferences,
   type PrayerWidgetSize,
   type PrayerWidgetThemeStyle,
   type SkyPeriod,
 } from '../services/prayerWidgetService';
+import {
+  getActiveRealtimeWeatherCondition,
+  type RealtimeWeatherCondition,
+} from '../services/weatherService';
+import { PrayerCardBackdropSvg } from './PrayerCardBackdropSvg';
 
 interface PrayerWidgetModalProps {
   open: boolean;
@@ -39,31 +54,19 @@ interface PrayerWidgetModalProps {
   localizedPrayerNames: Record<PrayerKey, string>;
 }
 
-function resolveWidgetCardGradient(
-  style: PrayerWidgetThemeStyle,
-  skyPeriod: SkyPeriod,
-  resolvedDark: boolean
-): string {
-  if (style === 'dark-elegant') {
-    return 'linear-gradient(155deg, #0D182C 0%, #162642 58%, #1E3254 100%)';
-  }
-  if (style === 'material-you') {
-    return resolvedDark
-      ? 'linear-gradient(155deg, color-mix(in srgb, var(--nashira-primary-container) 78%, #0E1726) 0%, color-mix(in srgb, var(--nashira-secondary-container) 72%, #132236) 100%)'
-      : 'linear-gradient(155deg, var(--nashira-primary) 0%, color-mix(in srgb, var(--nashira-primary) 72%, var(--nashira-secondary)) 100%)';
-  }
-  // realtime-sky
-  switch (skyPeriod) {
-    case 'pagi':
-      return 'linear-gradient(155deg, #1E4E79 0%, #2C748C 52%, #C97A42 100%)';
-    case 'siang':
-      return 'linear-gradient(155deg, #0D5B94 0%, #1676B8 55%, #1E8C9E 100%)';
-    case 'sore':
-      return 'linear-gradient(155deg, #273D66 0%, #5B3B63 52%, #B85A3A 100%)';
-    case 'malam':
-    default:
-      return 'linear-gradient(155deg, #0B152C 0%, #14264A 56%, #1C2E5A 100%)';
-  }
+function WidgetCelestialBadgeIcon({
+  weather,
+  skyPeriod,
+}: {
+  weather: RealtimeWeatherCondition;
+  skyPeriod: SkyPeriod;
+}) {
+  if (weather === 'storm') return <CloudLightning className="w-4 h-4 text-amber-200" />;
+  if (weather === 'rain') return <CloudRain className="w-4 h-4 text-sky-200" />;
+  if (weather === 'cloudy') return <Cloud className="w-4 h-4 text-slate-100" />;
+  if (weather === 'mist') return <CloudFog className="w-4 h-4 text-slate-100" />;
+  if (skyPeriod === 'malam') return <Moon className="w-4 h-4 text-amber-200" />;
+  return <Sun className="w-4 h-4 text-amber-200" />;
 }
 
 export function PrayerWidgetModal({
@@ -79,12 +82,22 @@ export function PrayerWidgetModal({
 }: PrayerWidgetModalProps) {
   const [pinMessage, setPinMessage] = useState<string | null>(null);
   const [nowClock, setNowClock] = useState(() => new Date());
+  const [weatherCondition, setWeatherCondition] = useState<RealtimeWeatherCondition>(() =>
+    getActiveRealtimeWeatherCondition()
+  );
 
   useEffect(() => {
     if (!open) return;
     setPinMessage(null);
     setNowClock(new Date());
-    const id = window.setInterval(() => setNowClock(new Date()), 30_000);
+    setWeatherCondition(getActiveRealtimeWeatherCondition());
+    const id = window.setInterval(() => setNowClock(new Date()), 15_000);
+
+    const onWeatherUpdated = (ev: Event) => {
+      const cond = (ev as CustomEvent<RealtimeWeatherCondition>).detail;
+      if (cond) setWeatherCondition(cond);
+    };
+    window.addEventListener('nashira-weather-updated', onWeatherUpdated);
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -101,6 +114,7 @@ export function PrayerWidgetModal({
 
     return () => {
       window.clearInterval(id);
+      window.removeEventListener('nashira-weather-updated', onWeatherUpdated);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('nashira-handle-back', onBack);
       window.removeEventListener('keydown', onKeyDown);
@@ -115,16 +129,24 @@ export function PrayerWidgetModal({
         prefs,
         nowDate: nowClock,
         language,
+        weatherCondition,
         localizedPrayerNames,
       }),
-    [language, localizedPrayerNames, nowClock, prefs, regionSelection, schedule]
+    [language, localizedPrayerNames, nowClock, prefs, regionSelection, schedule, weatherCondition]
   );
 
   if (!open) return null;
 
   const isEn = language === 'EN';
   const nativeSupported = hasNativeAndroidWidgetBridge();
-  const cardBackground = resolveWidgetCardGradient(prefs.themeStyle, payload.skyPeriod, resolvedDark);
+  const liveClockHHMM = formatTimeInIndonesianZone(nowClock, regionSelection.region.timezone);
+  const cardBackground = resolveAtmosphericCardGradient({
+    period: payload.skyPeriod,
+    phase: payload.skyPhase,
+    weather: payload.weatherCondition,
+    themeStyle: prefs.themeStyle,
+    resolvedDark,
+  });
 
   const sizeOptions: Array<{
     id: PrayerWidgetSize;
@@ -136,21 +158,21 @@ export function PrayerWidgetModal({
       id: 'compact',
       title: isEn ? 'Compact' : 'Ringkas',
       dim: '2×1',
-      desc: isEn ? 'Next prayer, city & quick time pill' : 'Sholat berikutnya, kota & jam utama',
+      desc: isEn ? 'Mosque sky, live clock & next prayer' : 'Masjid, jam aktif & sholat berikutnya',
     },
     {
       id: 'medium',
       title: isEn ? 'Medium' : 'Sedang',
       dim: '4×1',
-      desc: isEn ? 'Next prayer + 5 daily prayer strip' : 'Sholat aktif + bar 5 waktu harian',
+      desc: isEn ? 'Atmospheric strip + 5 daily prayers' : 'Latar masjid + bar 5 waktu harian',
     },
     {
       id: 'large',
       title: isEn ? 'Full' : 'Lengkap',
       dim: '4×2',
       desc: isEn
-        ? 'Live sky, dates (Masehi/Hijri) & 5 times'
-        : 'Suasana langit real-time, tanggal & 5 waktu',
+        ? 'Full prayer card with weather, dates & 5 times'
+        : 'Kartu sholat utuh + masjid, cuaca & tanggal',
     },
   ];
 
@@ -192,6 +214,7 @@ export function PrayerWidgetModal({
         prefs: next,
         nowDate: nowClock,
         language,
+        weatherCondition,
         localizedPrayerNames,
       })
     );
@@ -238,8 +261,8 @@ export function PrayerWidgetModal({
               </h2>
               <p className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
                 {isEn
-                  ? '3 sizes (2×1, 4×1, 4×2) for Home & Android Home Screen'
-                  : 'Tersedia 3 ukuran (2×1, 4×1, 4×2) untuk Beranda & Layar Utama HP'}
+                  ? '3 sizes (2×1, 4×1, 4×2) matching the live mosque & weather card'
+                  : '3 ukuran (2×1, 4×1, 4×2) lengkap nuansa masjid & cuaca real-time'}
               </p>
             </div>
           </div>
@@ -352,13 +375,13 @@ export function PrayerWidgetModal({
             </div>
           )}
 
-          {/* Live Previews of All 3 Widget Sizes + Pin to Android Home Screen */}
+          {/* Live Previews of All 3 Atmospheric Widget Sizes + Pin to Android Home Screen */}
           <section className="space-y-3.5">
             <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--nashira-primary)' }}>
               {isEn ? 'Live Multi-Size Widget Previews' : 'Pratinjau Langsung 3 Ukuran Widget'}
             </h3>
 
-            {/* 1. Compact 2x1 */}
+            {/* 1. Compact 2x1 — Atmospheric Mosque + Clock + Next Prayer */}
             <div
               className="rounded-3xl border p-3.5 space-y-2.5"
               style={{
@@ -387,35 +410,61 @@ export function PrayerWidgetModal({
                 </button>
               </div>
 
-              <div className="max-w-[260px]">
+              <div className="max-w-[270px]">
                 <div
-                  className="rounded-[22px] p-3.5 text-white border flex items-center justify-between gap-3"
+                  data-widget-preview="compact"
+                  data-weather-condition={payload.weatherCondition}
+                  className="relative overflow-hidden rounded-[22px] p-3 text-white border space-y-2"
                   style={{
                     background: cardBackground,
-                    borderColor: 'rgba(255,255,255,0.2)',
-                    boxShadow: 'var(--nashira-elevation-1)',
+                    borderColor: 'rgba(255,255,255,0.24)',
+                    boxShadow: 'var(--nashira-elevation-2)',
                   }}
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1 text-[10px] text-white/80 truncate">
-                      <MapPin className="w-3 h-3 shrink-0" />
+                  <PrayerCardBackdropSvg
+                    skyPeriod={payload.skyPeriod}
+                    skyPhase={payload.skyPhase}
+                    weatherCondition={payload.weatherCondition}
+                    idPrefix="widget-compact"
+                  />
+
+                  <div className="relative z-10 flex items-center justify-between gap-2">
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold truncate max-w-[180px]"
+                      style={{ backgroundColor: 'rgba(8, 16, 36, 0.38)' }}
+                    >
+                      <MapPin className="w-2.5 h-2.5 shrink-0" />
                       <span className="truncate">{payload.cityName}</span>
-                    </div>
-                    <div className="text-xs font-bold text-white/95 mt-0.5 truncate">
-                      {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel}
+                    </span>
+                    <div className="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                      <WidgetCelestialBadgeIcon
+                        weather={payload.weatherCondition}
+                        skyPeriod={payload.skyPeriod}
+                      />
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <div className="font-display-clock text-xl font-extrabold tabular-nums leading-none">
-                      {payload.nextPrayerTime}
+
+                  <div className="relative z-10 flex items-end justify-between gap-2 pt-0.5">
+                    <div className="flex items-baseline gap-1 min-w-0">
+                      <span className="font-display-clock text-[1.45rem] font-extrabold tabular-nums leading-none">
+                        {liveClockHHMM}
+                      </span>
+                      <span className="text-[10px] font-semibold text-white/80">{payload.timezone}</span>
                     </div>
-                    <div className="text-[10px] font-semibold text-white/75">{payload.timezone}</div>
+                    <div className="text-right shrink-0">
+                      <div className="text-[10px] font-medium text-white/80 leading-tight">
+                        {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel}
+                      </div>
+                      <div className="font-display-clock text-sm font-extrabold tabular-nums leading-tight">
+                        {payload.nextPrayerTime}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* 2. Medium 4x1 */}
+            {/* 2. Medium 4x1 — Atmospheric Sky + Live Clock + 5 Prayer Strip */}
             <div
               className="rounded-3xl border p-3.5 space-y-2.5"
               style={{
@@ -445,34 +494,55 @@ export function PrayerWidgetModal({
               </div>
 
               <div
-                className="rounded-[24px] p-3.5 text-white border space-y-2.5"
+                data-widget-preview="medium"
+                data-weather-condition={payload.weatherCondition}
+                className="relative overflow-hidden rounded-[24px] p-3.5 text-white border space-y-2.5"
                 style={{
                   background: cardBackground,
-                  borderColor: 'rgba(255,255,255,0.2)',
-                  boxShadow: 'var(--nashira-elevation-1)',
+                  borderColor: 'rgba(255,255,255,0.24)',
+                  boxShadow: 'var(--nashira-elevation-2)',
                 }}
               >
-                <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-semibold flex items-center gap-1 truncate">
+                <PrayerCardBackdropSvg
+                  skyPeriod={payload.skyPeriod}
+                  skyPhase={payload.skyPhase}
+                  weatherCondition={payload.weatherCondition}
+                  idPrefix="widget-medium"
+                />
+
+                <div className="relative z-10 flex items-center justify-between gap-2 text-[11px]">
+                  <span
+                    className="font-semibold flex items-center gap-1 px-2.5 py-0.5 rounded-full truncate"
+                    style={{ backgroundColor: 'rgba(8, 16, 36, 0.36)' }}
+                  >
                     <MapPin className="w-3 h-3 shrink-0" />
                     <span className="truncate">
                       {payload.cityName} · {payload.timezone}
                     </span>
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-white/15 font-bold shrink-0">
-                    {payload.nextPrayerLabel} {payload.nextPrayerTime}
-                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="font-display-clock text-sm font-extrabold tabular-nums">
+                      {liveClockHHMM}
+                    </span>
+                    <span
+                      className="px-2 py-0.5 rounded-full font-bold"
+                      style={{ backgroundColor: 'rgba(8, 16, 36, 0.42)' }}
+                    >
+                      {payload.nextPrayerLabel} {payload.nextPrayerTime}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-5 gap-1.5 text-center">
+                <div className="relative z-10 grid grid-cols-5 gap-1.5 text-center">
                   {payload.slots.map((slot) => (
                     <div
                       key={slot.key}
-                      className="rounded-xl py-1.5 px-1"
+                      className="rounded-xl py-1.5 px-1 border"
                       style={{
                         backgroundColor: slot.isNext
                           ? 'rgba(255,255,255,0.95)'
-                          : 'rgba(255,255,255,0.1)',
+                          : 'rgba(8, 16, 36, 0.42)',
+                        borderColor: slot.isNext ? '#FFFFFF' : 'rgba(255,255,255,0.18)',
                         color: slot.isNext ? '#0B4B3A' : '#FFFFFF',
                       }}
                     >
@@ -484,7 +554,7 @@ export function PrayerWidgetModal({
               </div>
             </div>
 
-            {/* 3. Large 4x2 */}
+            {/* 3. Large 4x2 — Full Prayer Card Edition */}
             <div
               className="rounded-3xl border p-3.5 space-y-2.5"
               style={{
@@ -496,7 +566,7 @@ export function PrayerWidgetModal({
                 <div className="flex items-center gap-2 min-w-0">
                   <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
                   <span className="text-xs font-bold">
-                    {isEn ? 'Full Atmospheric Widget (4×2)' : 'Widget Lengkap Atmosferik (4×2)'}
+                    {isEn ? 'Full Prayer Card Widget (4×2)' : 'Widget Kartu Sholat Lengkap (4×2)'}
                   </span>
                 </div>
                 <button
@@ -514,42 +584,78 @@ export function PrayerWidgetModal({
               </div>
 
               <div
-                className="relative overflow-hidden rounded-[24px] p-4 text-white border space-y-3"
+                data-widget-preview="large"
+                data-weather-condition={payload.weatherCondition}
+                className="relative overflow-hidden rounded-[24px] p-4 text-white border space-y-2.5"
                 style={{
                   background: cardBackground,
-                  borderColor: 'rgba(255,255,255,0.2)',
+                  borderColor: 'rgba(255,255,255,0.24)',
                   boxShadow: 'var(--nashira-elevation-2)',
                 }}
               >
-                <div className="relative z-10 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-[11px] text-white/80 flex items-center gap-1">
-                      <MapPin className="w-3 h-3" />
-                      <span>
-                        {payload.cityName} · {payload.timezone}
-                      </span>
-                    </div>
-                    <div className="text-base font-extrabold mt-0.5">
-                      {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel} · {payload.nextPrayerTime}
-                    </div>
+                <PrayerCardBackdropSvg
+                  skyPeriod={payload.skyPeriod}
+                  skyPhase={payload.skyPhase}
+                  weatherCondition={payload.weatherCondition}
+                  idPrefix="widget-large"
+                />
+
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  <div
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold truncate max-w-[80%]"
+                    style={{ backgroundColor: 'rgba(8, 16, 36, 0.36)' }}
+                  >
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span className="truncate">
+                      {payload.cityName} · {payload.timezone}
+                    </span>
                   </div>
-                  <div className="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
-                    {payload.skyPeriod === 'malam' ? (
-                      <Moon className="w-4 h-4 text-amber-200" />
-                    ) : (
-                      <Sun className="w-4 h-4 text-amber-200" />
-                    )}
+                  <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                    <WidgetCelestialBadgeIcon
+                      weather={payload.weatherCondition}
+                      skyPeriod={payload.skyPeriod}
+                    />
+                  </div>
+                </div>
+
+                <div className="relative z-10 flex items-baseline justify-between gap-3">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="font-display-clock text-[1.9rem] font-extrabold tabular-nums leading-none">
+                      {liveClockHHMM}
+                    </span>
+                    <span className="text-[11px] font-semibold text-white/80">{payload.timezone}</span>
+                  </div>
+                  <div
+                    className="px-2.5 py-1 rounded-xl border text-xs font-bold truncate"
+                    style={{
+                      backgroundColor: 'rgba(8, 16, 36, 0.36)',
+                      borderColor: 'rgba(255,255,255,0.16)',
+                    }}
+                  >
+                    {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel} · {payload.nextPrayerTime}
                   </div>
                 </div>
 
                 <div className="relative z-10 grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="rounded-xl bg-white/10 px-2.5 py-1.5 flex items-center gap-1.5 truncate">
-                    <Calendar className="w-3.5 h-3.5 shrink-0 text-white/75" />
-                    <span className="truncate">{payload.masehiDate}</span>
+                  <div
+                    className="rounded-xl border px-2.5 py-1.5 flex items-center gap-1.5 truncate"
+                    style={{
+                      backgroundColor: 'rgba(8, 16, 36, 0.36)',
+                      borderColor: 'rgba(255,255,255,0.14)',
+                    }}
+                  >
+                    <Calendar className="w-3.5 h-3.5 shrink-0 text-white/80" />
+                    <span className="truncate font-semibold">{payload.masehiDate}</span>
                   </div>
-                  <div className="rounded-xl bg-white/10 px-2.5 py-1.5 flex items-center gap-1.5 truncate">
-                    <Moon className="w-3.5 h-3.5 shrink-0 text-white/75" />
-                    <span className="truncate">{payload.hijriDate}</span>
+                  <div
+                    className="rounded-xl border px-2.5 py-1.5 flex items-center gap-1.5 truncate"
+                    style={{
+                      backgroundColor: 'rgba(8, 16, 36, 0.36)',
+                      borderColor: 'rgba(255,255,255,0.14)',
+                    }}
+                  >
+                    <Moon className="w-3.5 h-3.5 shrink-0 text-white/80" />
+                    <span className="truncate font-semibold">{payload.hijriDate}</span>
                   </div>
                 </div>
 
@@ -557,11 +663,12 @@ export function PrayerWidgetModal({
                   {payload.slots.map((slot) => (
                     <div
                       key={slot.key}
-                      className="rounded-xl py-1.5 px-1"
+                      className="rounded-xl border py-1.5 px-1"
                       style={{
                         backgroundColor: slot.isNext
                           ? 'rgba(255,255,255,0.95)'
-                          : 'rgba(255,255,255,0.1)',
+                          : 'rgba(8, 16, 36, 0.42)',
+                        borderColor: slot.isNext ? '#FFFFFF' : 'rgba(255,255,255,0.18)',
                         color: slot.isNext ? '#0B4B3A' : '#FFFFFF',
                       }}
                     >

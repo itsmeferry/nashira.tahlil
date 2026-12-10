@@ -72,9 +72,9 @@ import {
 } from '../src/services/prayerWidgetService.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.1.5-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.1.5-alpha');
-  assert.equal(compareAppVersions('0.1.4-alpha', 'v0.1.5-alpha'), 1);
+test('v0.1.6-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.6-alpha');
+  assert.equal(compareAppVersions('0.1.5-alpha', 'v0.1.6-alpha'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -642,6 +642,76 @@ test('v0.1.5-alpha Sholat Sunnah Tahajud & Dhuha, clean Wirid UI, realtime weath
   const appSrc = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
   assert.ok(appSrc.includes('}, [exitPromptVisible]);'));
 });
+
+test('v0.1.6-alpha hidden scrollbars, brief Adzan toast, full-length Adzan service & atmospheric multi-size widgets', () => {
+  // 1. Global scrollbar hiding across CSS and Android native WebView
+  const cssSrc = fs.readFileSync(path.join(process.cwd(), 'src/index.css'), 'utf8');
+  assert.ok(cssSrc.includes('scrollbar-width: none !important;'));
+  assert.ok(cssSrc.includes('-ms-overflow-style: none !important;'));
+  assert.ok(cssSrc.includes('::-webkit-scrollbar'));
+  assert.ok(cssSrc.includes('display: none !important;'));
+
+  const workflowSrc = fs.readFileSync(
+    path.join(process.cwd(), '.github/workflows/release-apk.yml'),
+    'utf8'
+  );
+  assert.ok(workflowSrc.includes('webView.setVerticalScrollBarEnabled(false);'));
+  assert.ok(workflowSrc.includes('webView.setHorizontalScrollBarEnabled(false);'));
+
+  // 2. Streamlined brief Adzan toast (auto-dismiss without stopping audio) & full Adzan audio playback
+  const bannerSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/InAppPrayerAlertBanner.tsx'),
+    'utf8'
+  );
+  assert.ok(bannerSrc.includes('BRIEF_TOAST_DURATION_MS'));
+  assert.ok(bannerSrc.includes('data-prayer-toast="brief"'));
+  assert.equal(bannerSrc.includes('stopAdzanAudioPreview'), false);
+
+  const notifSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/services/prayerNotificationService.ts'),
+    'utf8'
+  );
+  assert.equal(notifSrc.includes('maxPreviewMs: 45000'), false);
+
+  // Android full-length foreground MediaPlayer Adzan + persistent notification bar after completion
+  assert.ok(workflowSrc.includes('class NashiraAdzanService extends Service'));
+  assert.ok(workflowSrc.includes('FOREGROUND_SERVICE_MEDIA_PLAYBACK'));
+  assert.ok(workflowSrc.includes('STOP_FOREGROUND_DETACH'));
+  assert.ok(workflowSrc.includes('NashiraNotificationBridge.VISUAL_CHANNEL_ID'));
+
+  // 3. Atmospheric mosque + weather widgets in all 3 sizes (2x1, 4x1, 4x2) on Web & Android
+  const widgetModalSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/PrayerWidgetModal.tsx'),
+    'utf8'
+  );
+  assert.ok(widgetModalSrc.includes('PrayerCardBackdropSvg'));
+  assert.ok(widgetModalSrc.includes('data-widget-preview="compact"'));
+  assert.ok(widgetModalSrc.includes('data-widget-preview="medium"'));
+  assert.ok(widgetModalSrc.includes('data-widget-preview="large"'));
+
+  const regionSel = createDefaultRegionSelection();
+  const eveningSchedule = calculateKemenagPrayerSchedule(
+    { latitude: regionSel.region.latitude, longitude: regionSel.region.longitude },
+    regionSel.region.timezone,
+    new Date('2026-12-10T10:50:00.000Z')
+  );
+  const rainPayload = buildWidgetStatePayload({
+    schedule: eveningSchedule,
+    regionSelection: regionSel,
+    prefs: DEFAULT_PRAYER_WIDGET_PREFS,
+    nowDate: new Date('2026-12-10T10:50:00.000Z'),
+    language: 'ID',
+    weatherCondition: 'rain',
+  });
+  assert.equal(rainPayload.weatherCondition, 'rain');
+  assert.equal(rainPayload.slots.length, 5);
+
+  assert.ok(workflowSrc.includes('renderAtmosphericBackdropBitmap'));
+  assert.ok(workflowSrc.includes('widget_backdrop_image'));
+  assert.ok(workflowSrc.includes('<TextClock'));
+  assert.ok(workflowSrc.includes('onAppWidgetOptionsChanged'));
+});
+
 
 
 

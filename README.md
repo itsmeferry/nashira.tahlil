@@ -1,7 +1,7 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.1.5-alpha" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.1.6-alpha" width="112" />
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.1.5--alpha-0E7C66?style=for-the-badge" alt="Version 0.1.5-alpha" />
+  <img src="https://img.shields.io/badge/Version-0.1.6--alpha-0E7C66?style=for-the-badge" alt="Version 0.1.6-alpha" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -21,21 +21,21 @@
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi (Ringkas, Lengkap & Kustom), 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sholat Sunnah (Tahajud & Dhuha), Kalkulator Zakat Tani/Ternak/Emas & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari, Daftar Ahli Kubur, Masjid Terdekat, Widget Pengingat Sholat 3 Ukuran, serta Pengelola Majelis Tahlil Warga.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.1.5-alpha" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.1.6-alpha" width="680" />
 </p>
 
 ---
 
-## Sorotan Pembaruan v0.1.5-alpha
+## Sorotan Pembaruan v0.1.6-alpha
 
-- **Sholat Sunnah Tahajud & Dhuha (`Ibadah` & `Pengingat Sholat`)**: Menambahkan jadwal otomatis **Sholat Sunnah Tahajud** (*sepertiga malam akhir* s.d. Subuh) dan **Sholat Sunnah Dhuha** (*pasca terbit* s.d. menjelang Dzuhur) lengkap dengan sakelar pengingat lembut di panel **Adzan / Pengingat Sholat** (tanpa memadati kartu sholat 5 waktu di Beranda).
-- **Latar Waktu Sholat & Ikon Langit Benar-Benar Real-Time**: Memperbaiki palet langit (*Subuh Fajar, Pagi Cerah, Siang Terik, Sore Ashar, Senja Maghrib, Malam Tenang*) agar setiap fase waktu dan kondisi cuaca nyata (*Cerah, Berawan, Hujan, Badai Petir, Berkabut*) tetap kontras dan berubah sinkron di latar kartu maupun lencana animasi cuaca pojok kanan atas Beranda.
-- **Pembersihan Label Sinkronisasi di `Wirid & Doa`**: Menghapus tulisan status *"Tersinkron Daring"* / *"Tersimpan Luring"* agar antarmuka pembaca terasa bersih dan mandiri.
-- **Perbaikan Bug Toast *"Tekan kembali sekali lagi untuk keluar"***: Mengisolasi timer pelepasan notifikasi tombol Back Android/Browser (`2 detik`) dan menstabilkan listener navigasi agar peringatan keluar tidak lagi tersangkut di layar.
+- **Penghapusan Total Scrollbar Vertikal & Horizontal (`src/index.css`, `MainActivity.java`)**: Menyembunyikan seluruh bilah gulir (*scrollbar*) baik vertikal maupun horizontal di seluruh tampilan Web PWA maupun WebView APK Android dengan tetap mempertahankan gulir sentuh yang mulus.
+- **Notifikasi Adzan Sekilas di Aplikasi, Penuh Sampai Selesai & Tetap di Notifbar HP (`InAppPrayerAlertBanner.tsx`, `prayerNotificationService.ts`, `NashiraAdzanService.java`)**: Mengubah banner adzan di dalam aplikasi menjadi kapsul pengingat ringkas selama ~4,2 detik agar tidak menutupi kartu waktu sholat, sembari memutar audio **Adzan penuh 100% hingga selesai** lewat `ForegroundService` MediaPlayer di Android dan mempertahankan notifikasi visual bercuaca di bilah notifikasi HP (*notifbar*).
+- **Widget Pengingat Sholat Atmosferik Masjid & Cuaca Real-Time (`PrayerCardBackdropSvg.tsx`, `PrayerWidgetModal.tsx`, `NashiraWidgetHelper.java`)**: Menyeragamkan seluruh ukuran widget (**Ringkas `2×1`**, **Sedang `4×1`**, dan **Lengkap `4×2`**) di aplikasi maupun *Home Screen* Android (One UI) dengan latar siluet masjid, fase langit & cuaca real-time, serta jam aktif `TextClock` proporsional tanpa ruang kosong berlebih.
+- **Pondasi v0.1.5-alpha Terjaga**: Tetap mempertahankan jadwal **Sholat Sunnah Tahajud & Dhuha** di tab `Ibadah` & panel pengingat (tanpa memenuhi Beranda), kebersihan UI `Wirid & Doa`, serta perbaikan toast keluar tombol Back.
 
-| Beranda Pagi Cerah (`v0.1.5-alpha`) | Beranda Sore Berawan (Real-Time) | Beranda Gelap Sore Hujan | Ibadah: Fardhu + Sunnah | Pengingat Tahajud & Dhuha |
+| Widget Sholat Atmosferik (`v0.1.6-alpha`) | Beranda Pagi Cerah | Beranda Sore Berawan | Ibadah: Fardhu + Sunnah | Pengingat Tahajud & Dhuha |
 | :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/01-beranda.png" alt="Beranda Pagi Cerah v0.1.5-alpha" width="160" /> | <img src="docs/screenshots/26-beranda-sore-berawan.png" alt="Beranda Sore Ashar Berawan" width="160" /> | <img src="docs/screenshots/11-beranda-dark-theme.png" alt="Beranda Gelap Sore Hujan" width="160" /> | <img src="docs/screenshots/07-ibadah-hub.png" alt="Tab Ibadah Jadwal Fardhu dan Sholat Sunnah Tahajud Dhuha" width="160" /> | <img src="docs/screenshots/25-pengingat-sunnah.png" alt="Pengaturan Sakelar Pengingat Sholat Sunnah Tahajud dan Dhuha" width="160" /> |
+| <img src="docs/screenshots/13-prayer-widget-modal.png" alt="Widget Pengingat Sholat Atmosferik 2x1 4x1 4x2 v0.1.6-alpha" width="160" /> | <img src="docs/screenshots/01-beranda.png" alt="Beranda Pagi Cerah" width="160" /> | <img src="docs/screenshots/26-beranda-sore-berawan.png" alt="Beranda Sore Ashar Berawan" width="160" /> | <img src="docs/screenshots/07-ibadah-hub.png" alt="Tab Ibadah Jadwal Fardhu dan Sholat Sunnah Tahajud Dhuha" width="160" /> | <img src="docs/screenshots/25-pengingat-sunnah.png" alt="Pengaturan Sakelar Pengingat Sholat Sunnah Tahajud dan Dhuha" width="160" /> |
 
 ---
 
@@ -147,9 +147,9 @@ NASHIRA disusun atas **5 tab utama** adaptif (kapsul navigasi bawah pada ponsel,
 | **Cadangan & Pulihkan JSON** | Ekspor cadangan penuh (`officers, schedules, rotationQueues, history, bookmarks, preferences`) dan impor dengan dialog pilih **Gabungkan (Merge)** atau **Timpa Semua (Replace)**. |
 | **Tentang Aplikasi & Updater APK** | Pemeriksaan rilis GitHub otomatis (`v*` APK), pengunduhan APK di dalam aplikasi Android dengan bilah progres Android 17, dan auto-hide kartu pemasangan PWA ketika sudah terpasang. |
 
-| Halaman Settings (`v0.1.5-alpha`) | 9 Palet Tema Material You | Tentang & Updater APK |
+| Halaman Settings (`v0.1.6-alpha`) | 9 Palet Tema Material You | Tentang & Updater APK |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/08-akun-settings.png" alt="Halaman Settings v0.1.5-alpha" width="185" /> | <img src="docs/screenshots/10-theme-palettes.png" alt="9 Palet Tema Material You" width="185" /> | <img src="docs/screenshots/09-about-updater.png" alt="Tentang NASHIRA & Updater APK" width="185" /> |
+| <img src="docs/screenshots/08-akun-settings.png" alt="Halaman Settings v0.1.6-alpha" width="185" /> | <img src="docs/screenshots/10-theme-palettes.png" alt="9 Palet Tema Material You" width="185" /> | <img src="docs/screenshots/09-about-updater.png" alt="Tentang NASHIRA & Updater APK" width="185" /> |
 
 ---
 
@@ -164,7 +164,7 @@ NASHIRA disusun atas **5 tab utama** adaptif (kapsul navigasi bawah pada ponsel,
 | Perhitungan sholat | Adhan (`Fajr 20°`, `Isha 18°`, `+2m ihtiyati`, `SunnahTimes`) |
 | Penyimpanan web | `localStorage`, `IndexedDB`, Cache API |
 | Animasi dan ikon | Motion, Lucide React |
-| Pengujian | Node.js test runner (`51` test cases via `tsx`), TypeScript |
+| Pengujian | Node.js test runner (`52` test cases via `tsx`), TypeScript |
 
 Dokumentasi teknis arsitektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -177,20 +177,20 @@ Dokumentasi teknis arsitektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ├── public/             # Ikon N-Ribbon safe-zone, aset dinamis tema, notif-scenes/*.png, audio adzan
 ├── shared/             # Kontrak domain (models.ts), skema JSON & design tokens
 ├── src/
-│   ├── components/     # Adaptive Shell, ContinuousReader, QariAudioBar, PrayerWidgetModal, SplashModal
+│   ├── components/     # Adaptive Shell, ContinuousReader, PrayerCardBackdropSvg, PrayerWidgetModal, SplashModal
 │   ├── data/           # Korpus Yasin, Tahlil (3 versi), Maulid (7 kitab), 180 Doa, 93 Wirid, 40 Shalawat, Khutbah, Tutorial, 12 Bahasa
 │   ├── design-system/  # Mesin tema Android 17 Material You (9 palet)
 │   ├── features/       # dashboard/, reading/, worship/, islamic/ (Zakat, Waris, Ramadhan, Kalender Weton, Selametan, Ahli Kubur, Masjid), community/, settings/
 │   ├── hooks/          # usePrayerTracker, useApkUpdater, usePWAInstall
 │   └── services/       # prayerTimesService, weatherService, prayerNotificationService, prayerWidgetService, recitationPlayer, apkUpdateService, appStorageService
-└── tests/              # Suite pengujian otomatis (51 test cases via node:test + tsx)
+└── tests/              # Suite pengujian otomatis (52 test cases via node:test + tsx)
 ```
 
 ## Menjalankan Secara Lokal & Rilis APK
 
 ```bash
 npm install
-npm test          # Menjalankan seluruh suite pengujian otomatis (51 tests)
+npm test          # Menjalankan seluruh suite pengujian otomatis (52 tests)
 npm run lint      # Pemeriksaan tipe TypeScript (tsc --noEmit)
 npm run dev       # Menjalankan server pengembangan Vite pada port 3000
 npm run build     # Membuat build produksi PWA ke folder dist/
@@ -199,8 +199,8 @@ npm run build     # Membuat build produksi PWA ke folder dist/
 Build APK dikelola otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
 
 ```bash
-git tag v0.1.5-alpha
-git push origin v0.1.5-alpha
+git tag v0.1.6-alpha
+git push origin v0.1.6-alpha
 ```
 
 Unduh APK dan lihat catatan versi melalui [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases) dan [CHANGELOG.md](CHANGELOG.md).
