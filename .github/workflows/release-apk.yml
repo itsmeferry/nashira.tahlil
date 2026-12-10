@@ -1666,17 +1666,17 @@ jobs:
 
           has_persistent = Path("android/app/nashira-signing.p12").exists()
           if has_persistent and "nashiraPersistent" not in text:
-              signing_block = """
-    signingConfigs {
-        nashiraPersistent {
-            storeFile file("nashira-signing.p12")
-            storeType "PKCS12"
-            storePassword System.getenv("SIGN_STORE_PASS")
-            keyAlias System.getenv("SIGN_KEY_ALIAS")
-            keyPassword System.getenv("SIGN_KEY_PASS")
-        }
-    }
-"""
+              signing_block = (
+                  "\n    signingConfigs {\n"
+                  "        nashiraPersistent {\n"
+                  '            storeFile file("nashira-signing.p12")\n'
+                  '            storeType "PKCS12"\n'
+                  '            storePassword System.getenv("SIGN_STORE_PASS")\n'
+                  '            keyAlias System.getenv("SIGN_KEY_ALIAS")\n'
+                  '            keyPassword System.getenv("SIGN_KEY_PASS")\n'
+                  "        }\n"
+                  "    }\n"
+              )
               text = text.replace("buildTypes {", signing_block + "\n    buildTypes {", 1)
               text = re.sub(
                   r"(buildTypes\s*\{[\s\S]*?release\s*\{)",
