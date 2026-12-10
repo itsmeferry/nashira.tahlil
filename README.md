@@ -5,15 +5,15 @@
 </p>
 
 <p align="center">
-  <strong>Pendamping Ibadah Harian, Al-Qur’an 30 Juz &amp; Tafsir, Wirid &amp; Doa, Tahlil 3 Versi, Alat Islami Nusantara, Widget Jadwal Sholat &amp; Majelis Warga dalam Desain Android 17 Material You</strong>
+  <strong>Pendamping ibadah harian, Al-Qur’an 30 Juz &amp; Tafsir, Wirid &amp; Doa, Tahlil 3 Versi, Alat Islami Nusantara, Widget Jadwal Sholat &amp; Majelis Warga dalam Desain Android 17 Material You</strong>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Version-0.1.4--alpha-0E7C66?style=for-the-badge" alt="Version 0.1.4-alpha" />
-  <img src="https://img.shields.io/badge/App%20ID-id.nashira.tahlil.fsw-1B6B52?style=for-the-badge" alt="App ID" />
-  <img src="https://img.shields.io/badge/Platform-Android%20APK%20%26%20PWA-0F766E?style=for-the-badge" alt="Platform Android APK & PWA" />
-  <img src="https://img.shields.io/badge/Design-Android%2017%20Material%20You-4A635D?style=for-the-badge" alt="Android 17 Material You" />
-  <img src="https://img.shields.io/badge/Languages-12%20Active-6B5B95?style=for-the-badge" alt="12 Languages Active" />
+  <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
+  <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
+  <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
+  <img src="https://img.shields.io/badge/License-Proprietary-6B5B95?style=for-the-badge" alt="Proprietary License" />
 </p>
 
 > **Your Islamic Companion**
@@ -21,14 +21,14 @@
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi (Ringkas, Lengkap & Kustom), 40 Shalawat, Khutbah, Kalkulator Zakat Tani/Ternak/Emas & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari, Daftar Ahli Kubur, Masjid Terdekat, Widget Pengingat Sholat 3 Ukuran, serta Pengelola Majelis Tahlil Warga.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Paket Ikon Peluncur Latar Putih Bersih & Splash Screen N-Ribbon NASHIRA v0.1.4-alpha" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.1.4-alpha" width="680" />
 </p>
 
 ---
 
 ## Sorotan Pembaruan v0.1.4-alpha
 
-- **Ikon Peluncur Proporsional & Safe-Zone Rapi**: Memperbaiki skala *safe-zone* (`inset 20%`) pada aset adaptif Android, ikon navigasi Beranda, serta ikon PWA agar pita **N** NASHIRA tampil utuh, proporsional, dan tidak pernah terpotong tepi lingkaran/kotak di berbagai peluncur HP.
+- **Ikon Peluncur Proporsional & Safe-Zone Rapi**: Memperbaiki skala *safe-zone* (`inset 20%`) pada aset adaptif Android, ikon navigasi Beranda, serta ikon PWA agar pita **N** NASHIRA tampil utuh, proporsional, dan tidak terpotong di berbagai peluncur HP.
 - **Kartu Waktu Sholat Ringkas + Latar Cuaca & Masjid Real-Time**: Memadatkan tinggi kartu jadwal sholat di Beranda agar `Menu Utama` langsung terlihat dalam satu layar, lengkap dengan animasi cuaca nyata (*Cerah, Berawan, Hujan, Badai Petir, Berkabut*) yang menyatu ke langit & siluet masjid (tanpa ikon cuaca tambahan di dekat jam) sekaligus dirender pada gambar `BigPictureStyle` notifikasi HP Android & Web Push.
 - **Bebas Double Adzan Saat Aplikasi Terbuka**: Menyatukan *scheduler* pengingat sholat di tingkat aplikasi utama dengan deduplikasi sinkron per waktu sholat dan merutekan audio Adzan di Android APK secara eksklusif melalui kanal notifikasi sistem agar suara Adzan tidak pernah berbunyi ganda bersamaan.
 - **Audio Murottal Fokus Pada Al-Qur’an & Surah Yasin + Pustaka Independen**: Menghapus pemutar suara dari menu *Wirid & Doa*, *Asmaul Husna*, *Tahlil*, *MC*, *Doa*, dan *Shalawat* sehingga suara Qari terfokus penuh pada **Al-Qur’an 30 Juz** dan **Surah Yasin**, serta meniadakan atribusi sumber API eksternal dari tampilan pengguna.
@@ -125,58 +125,72 @@ NASHIRA disusun atas **5 tab utama** adaptif (kapsul navigasi bawah pada ponsel,
 
 ---
 
-## Ringkasan Fitur Unggulan & Keamanan Sistem
+## Teknologi & Arsitektur
 
-- **Penandatanganan APK Konsisten (`versionCode 1040`)**: Pembaruan APK `v0.1.4-alpha` dapat langsung menimpa versi rilis bertanda tangan resmi sebelumnya tanpa error bentrok paket.
-- **Navigasi Tombol/Gestur Back Aman**: Tumpukan Back bertingkat (`App.tsx` + `OnBackPressedCallback` Android) menutup modal/menu aktif lalu mundur ke Beranda dan meminta ketuk 2× sebelum keluar aplikasi.
-- **Notifikasi Visual Bercuaca Identik (`BigPictureStyle`)**: Notifikasi sistem HP Android dan Web Push menampilkan adegan waktu sholat yang otomatis mengikuti cuaca terkini.
-- **Offline-First Storage**: Seluruh preferensi, daftar ahli kubur, catatan selametan, markah, jadwal, riwayat, dan korpus bacaan disimpan di `localStorage` + `IndexedDB` (`nashira_local_db`) serta ter-*precache* oleh Service Worker PWA.
-
----
-
-## Identitas & Struktur Proyek
-
-| Atribut | Keterangan |
+| Area | Teknologi |
 | --- | --- |
-| Aplikasi | **NASHIRA** (`Your Islamic Companion`) |
-| Application ID | `id.nashira.tahlil.fsw` |
-| Versi Terbaru | `0.1.4-alpha` |
-| Pemilik | `itsmefsw` ([Profil Portofolio](https://itsmefsw-portfolio.ai.studio/)) |
-| Repositori | https://github.com/itsmeferry/nashira.tahlil |
+| Antarmuka | React 19, TypeScript, Tailwind CSS v4 |
+| Build dan pengembangan | Vite 8 |
+| PWA | `vite-plugin-pwa`, Service Worker, Web App Manifest |
+| Android | Capacitor (`id.nashira.tahlil.fsw`), AppWidgets (`2×1`, `4×1`, `4×2`), AlarmManager & NotificationChannels |
+| Perhitungan sholat | Adhan (`Fajr 20°`, `Isha 18°`, `+2m ihtiyati`) |
+| Penyimpanan web | `localStorage`, `IndexedDB`, Cache API |
+| Animasi dan ikon | Motion, Lucide React |
+| Pengujian | Node.js test runner (`50` test cases via `tsx`), TypeScript |
+
+Dokumentasi teknis arsitektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Struktur Direktori
 
 ```text
-├── .github/workflows/
-│   ├── release-apk.yml                 # Build Web PWA + Capacitor Android + Widget & APK GitHub Release
-│   ├── npm-quality.yml                 # Cek lint, tes otomatis & build produksi pada PR
-│   └── secret-scan.yml                 # Pemindaian keamanan riwayat repositori (Gitleaks)
-├── docs/                               # Spesifikasi arsitektur, paket ikon peluncur & tangkapan layar
-├── public/                             # Ikon N-Ribbon safe-zone, aset dinamis tema, notif-scenes/*.png, audio adzan
-├── shared/                             # Kontrak domain (models.ts), JSON Schema & design tokens
+.
+├── .github/workflows/  # Otomasi build APK, cek kualitas kode, dan pemindaian secret
+├── docs/               # Spesifikasi arsitektur, paket ikon peluncur & tangkapan layar
+├── public/             # Ikon N-Ribbon safe-zone, aset dinamis tema, notif-scenes/*.png, audio adzan
+├── shared/             # Kontrak domain (models.ts), skema JSON & design tokens
 ├── src/
-│   ├── components/                     # Adaptive Shell, ContinuousReader, QariAudioBar, PrayerWidgetModal, SplashModal
-│   ├── data/                           # Korpus Yasin, Tahlil (3 versi), Maulid (7 kitab), 180 Doa, 93 Wirid, 40 Shalawat, Khutbah, Tutorial, 12 Bahasa
-│   ├── design-system/                  # Mesin tema Android 17 Material You (9 palet)
-│   ├── features/                       # dashboard/, reading/, worship/, islamic/ (Zakat, Waris, Ramadhan, Kalender Weton, Selametan, Ahli Kubur, Masjid), community/, settings/
-│   ├── hooks/                          # usePrayerTracker, useApkUpdater, usePWAInstall
-│   └── services/                       # prayerTimesService, weatherService, prayerNotificationService, prayerWidgetService, recitationPlayer, apkUpdateService, appStorageService
-└── tests/                              # Suite pengujian otomatis (50 test cases via tsx)
+│   ├── components/     # Adaptive Shell, ContinuousReader, QariAudioBar, PrayerWidgetModal, SplashModal
+│   ├── data/           # Korpus Yasin, Tahlil (3 versi), Maulid (7 kitab), 180 Doa, 93 Wirid, 40 Shalawat, Khutbah, Tutorial, 12 Bahasa
+│   ├── design-system/  # Mesin tema Android 17 Material You (9 palet)
+│   ├── features/       # dashboard/, reading/, worship/, islamic/ (Zakat, Waris, Ramadhan, Kalender Weton, Selametan, Ahli Kubur, Masjid), community/, settings/
+│   ├── hooks/          # usePrayerTracker, useApkUpdater, usePWAInstall
+│   └── services/       # prayerTimesService, weatherService, prayerNotificationService, prayerWidgetService, recitationPlayer, apkUpdateService, appStorageService
+└── tests/              # Suite pengujian otomatis (50 test cases via node:test + tsx)
 ```
-
----
 
 ## Menjalankan Secara Lokal & Rilis APK
 
 ```bash
 npm install
-npm test          # Menjalankan seluruh suite pengujian otomatis (50 tests via node:test + tsx)
+npm test          # Menjalankan seluruh suite pengujian otomatis (50 tests)
 npm run lint      # Pemeriksaan tipe TypeScript (tsc --noEmit)
-npm run dev       # Menjalankan server pengembangan Vite di http://localhost:3000
-npm run build     # Membangun bundel produksi PWA ke folder dist/
+npm run dev       # Menjalankan server pengembangan Vite pada port 3000
+npm run build     # Membuat build produksi PWA ke folder dist/
 ```
 
-Untuk merilis APK baru secara otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
+Build APK dikelola otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
 
 ```bash
 git tag v0.1.4-alpha
-git push origin main v0.1.4-alpha
+git push origin v0.1.4-alpha
 ```
+
+Unduh APK dan lihat catatan versi melalui [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases) dan [CHANGELOG.md](CHANGELOG.md).
+
+## Sumber Konten dan Atribusi
+
+NASHIRA menggunakan atau merujuk layanan, pustaka, dan sumber konten pihak ketiga. Setiap komponen pihak ketiga tetap tunduk pada lisensi, ketentuan penggunaan, dan atribusi pemiliknya. Lisensi NASHIRA tidak mengalihkan hak atas materi pihak ketiga.
+
+Fitur yang mengambil data tambahan dari layanan eksternal (mis. murottal audio streaming atau peta/direktori daring) memerlukan koneksi internet dan ketersediaannya bergantung pada penyedia masing-masing.
+
+## Lisensi dan Hak Cipta
+
+NASHIRA menggunakan lisensi **Proprietary — All Rights Reserved**. Kode sumber, desain, identitas merek, logo, dan aset orisinal proyek ini tidak boleh digunakan ulang, disalin, dimodifikasi, atau didistribusikan tanpa izin tertulis dari pemegang hak.
+
+Lihat [LICENSE](LICENSE) untuk ketentuan lengkap. Lisensi ini tidak menggantikan lisensi komponen pihak ketiga.
+
+## Pemilik dan Tautan
+
+- Pemilik proyek: [itsmefsw](https://itsmefsw-portfolio.ai.studio/)
+- Repositori: [itsmeferry/nashira.tahlil](https://github.com/itsmeferry/nashira.tahlil)
+- Rilis: [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases)
