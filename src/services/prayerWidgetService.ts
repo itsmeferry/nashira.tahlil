@@ -7,6 +7,11 @@ import {
   type PrayerKey,
   type RegionSelection,
 } from './prayerTimesService';
+import {
+  getActiveRealtimeWeatherCondition,
+  getWeatherAwareSkyGradient,
+  type RealtimeWeatherCondition,
+} from './weatherService';
 
 export const WIDGET_PREFS_KEY = 'nashira.prayer.widgetPrefs.v1';
 
@@ -55,6 +60,7 @@ export interface NativeWidgetStatePayload {
   hijriDate: string;
   skyPeriod: SkyPeriod;
   skyPhase: SkyAtmospherePhase;
+  weatherCondition: RealtimeWeatherCondition;
   themeStyle: PrayerWidgetThemeStyle;
   slots: NativeWidgetSlotPayload[];
   updatedAtIso: string;
@@ -123,6 +129,79 @@ export function resolveRealtimeAtmosphere(
   return { skyPeriod: 'malam', skyPhase: 'malam-berbintang' };
 }
 
+export function getSkyPhaseBaseGradient(
+  phase: SkyAtmospherePhase,
+  themeStyle: PrayerWidgetThemeStyle,
+  resolvedDark: boolean
+): string {
+  if (themeStyle === 'dark-elegant') {
+    return 'linear-gradient(158deg, #0C172B 0%, #162643 56%, #1D3156 100%)';
+  }
+  if (themeStyle === 'material-you') {
+    return resolvedDark
+      ? 'linear-gradient(158deg, color-mix(in srgb, var(--nashira-primary-container) 78%, #0E1728) 0%, color-mix(in srgb, var(--nashira-secondary-container) 70%, #14223B) 100%)'
+      : 'linear-gradient(158deg, var(--nashira-primary) 0%, color-mix(in srgb, var(--nashira-primary) 72%, var(--nashira-secondary)) 100%)';
+  }
+
+  if (resolvedDark) {
+    switch (phase) {
+      case 'subuh-fajar':
+        return 'linear-gradient(160deg, #132042 0%, #393B6E 54%, #9E5968 100%)';
+      case 'pagi-cerah':
+        return 'linear-gradient(160deg, #12567D 0%, #1D7E9E 54%, #CF873E 100%)';
+      case 'siang-terik':
+        return 'linear-gradient(160deg, #0E548C 0%, #1576B8 55%, #1D90AD 100%)';
+      case 'sore-ashar':
+        return 'linear-gradient(160deg, #1E3E73 0%, #614275 52%, #C96432 100%)';
+      case 'senja-maghrib':
+        return 'linear-gradient(160deg, #211E4D 0%, #732E57 52%, #D95334 100%)';
+      case 'malam-berbintang':
+      default:
+        return 'linear-gradient(160deg, #071024 0%, #101F3E 56%, #182C54 100%)';
+    }
+  }
+
+  switch (phase) {
+    case 'subuh-fajar':
+      return 'linear-gradient(160deg, #1B3766 0%, #494E82 54%, #BD6B65 100%)';
+    case 'pagi-cerah':
+      return 'linear-gradient(160deg, #126CA1 0%, #2692AB 54%, #DE9245 100%)';
+    case 'siang-terik':
+      return 'linear-gradient(160deg, #0B69AD 0%, #1687CC 56%, #2096BD 100%)';
+    case 'sore-ashar':
+      return 'linear-gradient(160deg, #21497A 0%, #684978 54%, #D9723B 100%)';
+    case 'senja-maghrib':
+      return 'linear-gradient(160deg, #262559 0%, #803460 54%, #E35D36 100%)';
+    case 'malam-berbintang':
+    default:
+      return 'linear-gradient(160deg, #0B1733 0%, #15284D 58%, #1C3059 100%)';
+  }
+}
+
+export function resolveAtmosphericCardGradient(params: {
+  period: SkyPeriod;
+  phase: SkyAtmospherePhase;
+  weather: RealtimeWeatherCondition;
+  themeStyle: PrayerWidgetThemeStyle;
+  resolvedDark: boolean;
+}): string {
+  const baseGradient = getSkyPhaseBaseGradient(
+    params.phase,
+    params.themeStyle,
+    params.resolvedDark
+  );
+  if (params.themeStyle !== 'realtime-sky') {
+    return baseGradient;
+  }
+  return getWeatherAwareSkyGradient({
+    period: params.period,
+    phase: params.phase,
+    weather: params.weather,
+    resolvedDark: params.resolvedDark,
+    baseGradient,
+  });
+}
+
 export function loadPrayerWidgetPrefs(): PrayerWidgetPreferences {
   if (typeof window === 'undefined') return DEFAULT_PRAYER_WIDGET_PREFS;
   try {
@@ -169,6 +248,7 @@ export function buildWidgetStatePayload(params: {
   nowDate?: Date;
   language?: AppLanguageCode;
   localizedPrayerNames?: Partial<Record<PrayerKey, string>>;
+  weatherCondition?: RealtimeWeatherCondition;
 }): NativeWidgetStatePayload {
   const nowDate = params.nowDate ?? new Date();
   const { skyPeriod, skyPhase } = resolveRealtimeAtmosphere(
@@ -192,6 +272,7 @@ export function buildWidgetStatePayload(params: {
   }
   const h = gregorianToHijri(nowDate);
   const hijriDate = `${h.day} ${h.monthName} ${h.year} H`;
+  const weatherCondition = params.weatherCondition ?? getActiveRealtimeWeatherCondition();
 
   return {
     cityName: params.regionSelection.region.name,
@@ -205,6 +286,7 @@ export function buildWidgetStatePayload(params: {
     hijriDate,
     skyPeriod,
     skyPhase,
+    weatherCondition,
     themeStyle: params.prefs.themeStyle,
     slots: params.schedule.slots.map((slot) => ({
       key: slot.key,
