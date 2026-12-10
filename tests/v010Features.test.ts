@@ -40,6 +40,7 @@ import {
   formatBearingCompass,
 } from '../src/features/islamic/MasjidTerdekatView.tsx';
 import {
+  classifyLiveWeatherTelemetry,
   getWeatherAwareSkyGradient,
   mapWmoWeatherCode,
 } from '../src/services/weatherService.ts';
@@ -71,9 +72,9 @@ import {
 } from '../src/services/prayerWidgetService.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.1.4-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.1.4-alpha');
-  assert.equal(compareAppVersions('0.1.3-alpha', 'v0.1.4-alpha'), 1);
+test('v0.1.5-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.5-alpha');
+  assert.equal(compareAppVersions('0.1.4-alpha', 'v0.1.5-alpha'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -539,5 +540,108 @@ test('v0.1.4-alpha weather sky, double-Adzan dedupe, Yasin-only audio gating, an
     assert.equal(content.includes('AlQuran Cloud'), false, `Found AlQuran Cloud in ${relPath}`);
   }
 });
+
+test('v0.1.5-alpha Sholat Sunnah Tahajud & Dhuha, clean Wirid UI, realtime weather gradients & exit prompt fix', () => {
+  const regionSel = createDefaultRegionSelection();
+  const sampleNow = new Date('2026-12-10T09:47:00.000Z'); // 16:47 WIB (sore-ashar)
+  const schedule = calculateKemenagPrayerSchedule(
+    { latitude: regionSel.region.latitude, longitude: regionSel.region.longitude },
+    regionSel.region.timezone,
+    sampleNow
+  );
+
+  // Beranda & widget slots remain strictly 5 fardhu prayers
+  assert.equal(schedule.slots.length, 5);
+  assert.equal(schedule.sunnahSlots.length, 2);
+  assert.deepEqual(
+    schedule.sunnahSlots.map((s) => s.key),
+    ['tahajud', 'dhuha']
+  );
+  assert.ok(schedule.sunnahSlots[0].upcomingTimestampMs > sampleNow.getTime());
+  assert.ok(schedule.sunnahSlots[1].upcomingTimestampMs > sampleNow.getTime());
+
+  // Notifications emit Tahajud & Dhuha gentle reminders when enabled, and omit when disabled
+  const withSunnah = buildUpcomingReminderItems(
+    schedule,
+    regionSel,
+    {
+      ...DEFAULT_REMINDER_SETTINGS,
+      sunnahEnabled: { tahajud: true, dhuha: true },
+    },
+    sampleNow
+  );
+  assert.ok(withSunnah.some((item) => item.kind === 'sunnah' && item.prayerKey === 'tahajud'));
+  assert.ok(withSunnah.some((item) => item.kind === 'sunnah' && item.prayerKey === 'dhuha'));
+
+  const withoutSunnah = buildUpcomingReminderItems(
+    schedule,
+    regionSel,
+    {
+      ...DEFAULT_REMINDER_SETTINGS,
+      sunnahEnabled: { tahajud: false, dhuha: false },
+    },
+    sampleNow
+  );
+  assert.equal(withoutSunnah.some((item) => item.kind === 'sunnah'), false);
+
+  // Beranda home prayer card only renders 5 fardhu slots (never sunnahSlots)
+  const berandaSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/dashboard/BerandaView.tsx'),
+    'utf8'
+  );
+  assert.equal(berandaSrc.includes('sunnahSlots'), false);
+
+  // Ibadah & Reminder settings host Tahajud & Dhuha
+  const ibadahSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/worship/IbadahHub.tsx'),
+    'utf8'
+  );
+  const reminderSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/PrayerReminderPanel.tsx'),
+    'utf8'
+  );
+  assert.ok(ibadahSrc.includes('sunnahSlots'));
+  assert.ok(reminderSrc.includes('SUNNAH_PRAYER_ORDER'));
+
+  // DzikirDoaView cleanly removes "Tersinkron Daring" / "Tersimpan Luring"
+  const dzikirSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/reading/DzikirDoaView.tsx'),
+    'utf8'
+  );
+  assert.equal(dzikirSrc.includes('Tersinkron Daring'), false);
+  assert.equal(dzikirSrc.includes('Tersimpan Luring'), false);
+
+  // Live weather telemetry classification + distinct phase sky palettes under rain & cloud
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 1, cloudCover: 78 }), 'cloudy');
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 2, rain: 0.4 }), 'rain');
+  const pagiRain = getWeatherAwareSkyGradient({
+    period: 'pagi',
+    phase: 'pagi-cerah',
+    weather: 'rain',
+    resolvedDark: false,
+    baseGradient: 'base',
+  });
+  const soreRain = getWeatherAwareSkyGradient({
+    period: 'sore',
+    phase: 'sore-ashar',
+    weather: 'rain',
+    resolvedDark: true,
+    baseGradient: 'base',
+  });
+  const malamRain = getWeatherAwareSkyGradient({
+    period: 'malam',
+    phase: 'malam-berbintang',
+    weather: 'rain',
+    resolvedDark: true,
+    baseGradient: 'base',
+  });
+  assert.notEqual(pagiRain, soreRain);
+  assert.notEqual(soreRain, malamRain);
+
+  // App.tsx uses isolated [exitPromptVisible] timeout so re-renders never trap the exit toast
+  const appSrc = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes('}, [exitPromptVisible]);'));
+});
+
 
 

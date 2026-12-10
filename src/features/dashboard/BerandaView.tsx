@@ -71,6 +71,7 @@ import {
   fetchRealtimeWeather,
   getActiveRealtimeWeatherCondition,
   getWeatherAwareSkyGradient,
+  getWeatherDisplayLabel,
   type RealtimeWeatherCondition,
 } from '../../services/weatherService';
 import {
@@ -104,35 +105,35 @@ function getSkyPeriodBackdrop(
   if (resolvedDark) {
     switch (phase) {
       case 'subuh-fajar':
-        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 48%, #152544) 0%, color-mix(in srgb, var(--nashira-secondary-container) 42%, #2D355C) 54%, color-mix(in srgb, var(--nashira-primary-container) 36%, #614358) 100%)';
+        return 'linear-gradient(160deg, #132042 0%, #393B6E 54%, #9E5968 100%)';
       case 'pagi-cerah':
-        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 54%, #153D5E) 0%, color-mix(in srgb, var(--nashira-secondary-container) 46%, #235870) 56%, color-mix(in srgb, var(--nashira-primary-container) 38%, #635339) 100%)';
+        return 'linear-gradient(160deg, #12567D 0%, #1D7E9E 54%, #CF873E 100%)';
       case 'siang-terik':
-        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 58%, #0F3961) 0%, color-mix(in srgb, var(--nashira-secondary-container) 50%, #18517C) 56%, color-mix(in srgb, var(--nashira-primary-container) 44%, #1C6487) 100%)';
+        return 'linear-gradient(160deg, #0E548C 0%, #1576B8 55%, #1D90AD 100%)';
       case 'sore-ashar':
-        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 48%, #1C3559) 0%, color-mix(in srgb, var(--nashira-secondary-container) 42%, #473A63) 56%, color-mix(in srgb, var(--nashira-primary-container) 36%, #7D4D38) 100%)';
+        return 'linear-gradient(160deg, #1E3E73 0%, #614275 52%, #C96432 100%)';
       case 'senja-maghrib':
-        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 44%, #21244B) 0%, color-mix(in srgb, var(--nashira-secondary-container) 40%, #582F52) 56%, color-mix(in srgb, var(--nashira-primary-container) 36%, #944432) 100%)';
+        return 'linear-gradient(160deg, #211E4D 0%, #732E57 52%, #D95334 100%)';
       case 'malam-berbintang':
       default:
-        return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary-container) 58%, #0A1429) 0%, color-mix(in srgb, var(--nashira-secondary-container) 48%, #122140) 58%, color-mix(in srgb, var(--nashira-primary-container) 42%, #192C52) 100%)';
+        return 'linear-gradient(160deg, #071024 0%, #101F3E 56%, #182C54 100%)';
     }
   }
 
   switch (phase) {
     case 'subuh-fajar':
-      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 64%, #1E3D6B) 0%, color-mix(in srgb, var(--nashira-primary) 52%, #4B5382) 54%, color-mix(in srgb, var(--nashira-secondary) 46%, #B46A63) 100%)';
+      return 'linear-gradient(160deg, #1B3766 0%, #494E82 54%, #BD6B65 100%)';
     case 'pagi-cerah':
-      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 68%, #176A96) 0%, color-mix(in srgb, var(--nashira-primary) 54%, #2B8AA1) 54%, color-mix(in srgb, var(--nashira-secondary) 48%, #C98242) 100%)';
+      return 'linear-gradient(160deg, #126CA1 0%, #2692AB 54%, #DE9245 100%)';
     case 'siang-terik':
-      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 72%, #0F67A8) 0%, color-mix(in srgb, var(--nashira-primary) 58%, #1882C2) 56%, color-mix(in srgb, var(--nashira-secondary) 56%, #2088B0) 100%)';
+      return 'linear-gradient(160deg, #0B69AD 0%, #1687CC 56%, #2096BD 100%)';
     case 'sore-ashar':
-      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 62%, #234770) 0%, color-mix(in srgb, var(--nashira-primary) 52%, #59446E) 56%, color-mix(in srgb, var(--nashira-secondary) 48%, #BD6B3E) 100%)';
+      return 'linear-gradient(160deg, #21497A 0%, #684978 54%, #D9723B 100%)';
     case 'senja-maghrib':
-      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 56%, #282B59) 0%, color-mix(in srgb, var(--nashira-primary) 48%, #73345C) 55%, color-mix(in srgb, var(--nashira-secondary) 48%, #CC5835) 100%)';
+      return 'linear-gradient(160deg, #262559 0%, #803460 54%, #E35D36 100%)';
     case 'malam-berbintang':
     default:
-      return 'linear-gradient(160deg, color-mix(in srgb, var(--nashira-primary) 64%, #0D1936) 0%, color-mix(in srgb, var(--nashira-primary) 54%, #16294F) 58%, color-mix(in srgb, var(--nashira-secondary) 48%, #1C2E57) 100%)';
+      return 'linear-gradient(160deg, #0B1733 0%, #15284D 58%, #1C3059 100%)';
   }
 }
 
@@ -155,50 +156,280 @@ function getSkyPhaseDisplayLabel(phase: SkyAtmospherePhase, language: AppLanguag
   }
 }
 
+function resolveCelestialBadgeGradient(
+  phase: SkyAtmospherePhase,
+  weather: RealtimeWeatherCondition,
+  resolvedDark: boolean
+): string {
+  if (weather === 'storm') {
+    return resolvedDark
+      ? 'linear-gradient(145deg, rgba(15,23,42,0.92) 0%, rgba(51,65,85,0.75) 100%)'
+      : 'linear-gradient(145deg, rgba(203,213,225,0.95) 0%, rgba(148,163,184,0.9) 100%)';
+  }
+  if (weather === 'rain') {
+    if (phase === 'sore-ashar' || phase === 'senja-maghrib') {
+      return resolvedDark
+        ? 'linear-gradient(145deg, rgba(30,58,95,0.84) 0%, rgba(124,69,62,0.68) 100%)'
+        : 'linear-gradient(145deg, rgba(219,234,254,0.95) 0%, rgba(254,215,170,0.88) 100%)';
+    }
+    if (phase === 'malam-berbintang') {
+      return resolvedDark
+        ? 'linear-gradient(145deg, rgba(10,20,40,0.92) 0%, rgba(29,53,89,0.78) 100%)'
+        : 'linear-gradient(145deg, rgba(203,213,225,0.95) 0%, rgba(191,219,254,0.92) 100%)';
+    }
+    return resolvedDark
+      ? 'linear-gradient(145deg, rgba(23,63,99,0.84) 0%, rgba(56,105,145,0.72) 100%)'
+      : 'linear-gradient(145deg, rgba(224,242,254,0.96) 0%, rgba(191,219,254,0.92) 100%)';
+  }
+  if (weather === 'cloudy' || weather === 'mist') {
+    if (phase === 'sore-ashar' || phase === 'senja-maghrib') {
+      return resolvedDark
+        ? 'linear-gradient(145deg, rgba(44,78,120,0.78) 0%, rgba(173,120,94,0.65) 100%)'
+        : 'linear-gradient(145deg, rgba(241,245,249,0.95) 0%, rgba(254,215,170,0.9) 100%)';
+    }
+    if (phase === 'malam-berbintang') {
+      return resolvedDark
+        ? 'linear-gradient(145deg, rgba(15,23,42,0.88) 0%, rgba(41,61,97,0.72) 100%)'
+        : 'linear-gradient(145deg, rgba(226,232,240,0.94) 0%, rgba(203,213,225,0.92) 100%)';
+    }
+    return resolvedDark
+      ? 'linear-gradient(145deg, rgba(31,99,150,0.78) 0%, rgba(71,130,173,0.66) 100%)'
+      : 'linear-gradient(145deg, rgba(240,249,255,0.96) 0%, rgba(203,213,225,0.92) 100%)';
+  }
+
+  // Clear sky gradients per phase
+  switch (phase) {
+    case 'subuh-fajar':
+      return resolvedDark
+        ? 'linear-gradient(145deg, rgba(24,36,74,0.85) 0%, rgba(158,89,104,0.58) 100%)'
+        : 'linear-gradient(145deg, rgba(224,231,255,0.96) 0%, rgba(254,205,211,0.92) 100%)';
+    case 'pagi-cerah':
+      return resolvedDark
+        ? 'linear-gradient(145deg, rgba(18,86,125,0.78) 0%, rgba(207,135,62,0.58) 100%)'
+        : 'linear-gradient(145deg, rgba(224,242,254,0.98) 0%, rgba(254,243,199,0.95) 100%)';
+    case 'siang-terik':
+      return resolvedDark
+        ? 'linear-gradient(145deg, rgba(14,116,144,0.68) 0%, rgba(37,99,235,0.56) 100%)'
+        : 'linear-gradient(145deg, rgba(224,242,254,0.98) 0%, rgba(186,230,253,0.95) 100%)';
+    case 'sore-ashar':
+      return resolvedDark
+        ? 'linear-gradient(145deg, rgba(46,56,112,0.76) 0%, rgba(217,108,52,0.62) 100%)'
+        : 'linear-gradient(145deg, rgba(254,243,199,0.98) 0%, rgba(254,215,170,0.95) 100%)';
+    case 'senja-maghrib':
+      return resolvedDark
+        ? 'linear-gradient(145deg, rgba(49,33,89,0.84) 0%, rgba(217,83,52,0.64) 100%)'
+        : 'linear-gradient(145deg, rgba(254,226,226,0.96) 0%, rgba(253,186,116,0.94) 100%)';
+    case 'malam-berbintang':
+    default:
+      return resolvedDark
+        ? 'linear-gradient(145deg, rgba(11,21,46,0.9) 0%, rgba(30,58,138,0.64) 100%)'
+        : 'linear-gradient(145deg, rgba(226,232,240,0.94) 0%, rgba(199,210,254,0.92) 100%)';
+  }
+}
+
 function renderDynamicCelestialCorner(
   period: SkyPeriod,
   phase: SkyAtmospherePhase,
+  weather: RealtimeWeatherCondition,
   resolvedDark: boolean,
   language: AppLanguageCode
 ) {
-  const label = getSkyPhaseDisplayLabel(phase, language);
+  const phaseLabel = getSkyPhaseDisplayLabel(phase, language);
+  const weatherLabel = getWeatherDisplayLabel(weather, language === 'EN');
+  const label = `${phaseLabel} · ${weatherLabel}`;
+  const isNightOrb = period === 'malam' || phase === 'subuh-fajar';
+  const isSunsetOrb = phase === 'sore-ashar' || phase === 'senja-maghrib';
 
-  const badgeGradient =
-    period === 'pagi'
-      ? resolvedDark
-        ? 'linear-gradient(145deg, rgba(30,78,121,0.58) 0%, rgba(217,119,6,0.34) 100%)'
-        : 'linear-gradient(145deg, rgba(224,242,254,0.95) 0%, rgba(254,243,199,0.95) 100%)'
-      : period === 'siang'
-        ? resolvedDark
-          ? 'linear-gradient(145deg, rgba(14,116,144,0.52) 0%, rgba(37,99,235,0.38) 100%)'
-          : 'linear-gradient(145deg, rgba(224,242,254,0.95) 0%, rgba(186,230,253,0.9) 100%)'
-        : period === 'sore'
-          ? resolvedDark
-            ? 'linear-gradient(145deg, rgba(91,33,182,0.42) 0%, rgba(234,88,12,0.42) 100%)'
-            : 'linear-gradient(145deg, rgba(254,243,199,0.96) 0%, rgba(254,215,170,0.94) 100%)'
-          : resolvedDark
-            ? 'linear-gradient(145deg, rgba(15,23,42,0.86) 0%, rgba(30,58,138,0.58) 100%)'
-            : 'linear-gradient(145deg, rgba(226,232,240,0.92) 0%, rgba(199,210,254,0.9) 100%)';
+  const badgeGradient = resolveCelestialBadgeGradient(phase, weather, resolvedDark);
 
   const borderGlow =
-    period === 'sore'
-      ? 'color-mix(in srgb, #FB923C 42%, var(--nashira-outline))'
-      : period === 'malam'
-        ? 'color-mix(in srgb, #93C5FD 38%, var(--nashira-outline))'
-        : 'color-mix(in srgb, var(--nashira-primary) 34%, var(--nashira-outline))';
+    weather === 'storm' || weather === 'rain'
+      ? 'color-mix(in srgb, #60A5FA 42%, var(--nashira-outline))'
+      : period === 'sore'
+        ? 'color-mix(in srgb, #FB923C 48%, var(--nashira-outline))'
+        : period === 'malam'
+          ? 'color-mix(in srgb, #93C5FD 42%, var(--nashira-outline))'
+          : 'color-mix(in srgb, var(--nashira-primary) 38%, var(--nashira-outline))';
 
   return (
     <div
       title={label}
       aria-label={label}
-      className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-[20px] border flex items-center justify-center shrink-0 overflow-hidden shadow-xs"
+      data-sky-period={period}
+      data-sky-phase={phase}
+      data-weather-condition={weather}
+      className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-[20px] border flex items-center justify-center shrink-0 overflow-hidden shadow-xs transition-all duration-500"
       style={{
         background: badgeGradient,
         borderColor: borderGlow,
       }}
     >
-      {period === 'pagi' && (
-        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14">
+      {/* 1. RAIN WEATHER SCENE (Realtime for Pagi/Siang/Sore/Malam) */}
+      {weather === 'rain' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14 overflow-visible">
+          <defs>
+            <linearGradient id="celRainCloud" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={period === 'malam' ? '#94A3B8' : '#F8FAFC'} />
+              <stop offset="100%" stopColor={period === 'malam' ? '#475569' : '#CBD5E1'} />
+            </linearGradient>
+          </defs>
+          {isNightOrb ? (
+            <path
+              d="M44 12 C38 12 33 17 33 23 C33 29 38 34 44 34 C46.5 34 49 33 50.8 31.3 C45.5 31 41.5 26.8 41.5 21.5 C41.5 17.2 44.3 13.5 48.2 12.2 C46.8 12 45.4 12 44 12 Z"
+              fill="#FDE047"
+              fillOpacity="0.82"
+              className="nashira-cel-moon-float"
+            />
+          ) : (
+            <circle
+              cx="45"
+              cy="20"
+              r="7.5"
+              fill={isSunsetOrb ? '#FB923C' : '#FCD34D'}
+              fillOpacity="0.82"
+              className="nashira-cel-sun-pulse"
+            />
+          )}
+          <g className="nashira-cel-cloud-drift">
+            <path
+              d="M13 38 C13 32.5 17.5 28.5 23 29 C25.5 24 31.8 23 36 26.8 C39.2 25.5 43.8 27 44.8 31 C48.4 31.5 51 34.5 51 38.2 C51 41.4 48.3 43.8 45 43.8 L18.5 43.8 C15.2 43.8 13 41.2 13 38 Z"
+              fill="url(#celRainCloud)"
+            />
+          </g>
+          <g stroke={resolvedDark ? '#BAE6FD' : '#0284C7'} strokeWidth="2.1" strokeLinecap="round">
+            <line x1="21" y1="45" x2="18.5" y2="51.5" className="nashira-cel-rain-drop" />
+            <line x1="29" y1="46" x2="26.5" y2="52.5" className="nashira-cel-rain-drop" style={{ animationDelay: '0.28s' }} />
+            <line x1="37" y1="45" x2="34.5" y2="51.5" className="nashira-cel-rain-drop" style={{ animationDelay: '0.56s' }} />
+            <line x1="45" y1="46" x2="42.5" y2="52.5" className="nashira-cel-rain-drop" style={{ animationDelay: '0.82s' }} />
+          </g>
+        </svg>
+      )}
+
+      {/* 2. THUNDERSTORM WEATHER SCENE */}
+      {weather === 'storm' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14 overflow-visible">
+          <defs>
+            <linearGradient id="celStormCloud" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#94A3B8" />
+              <stop offset="100%" stopColor="#334155" />
+            </linearGradient>
+          </defs>
+          <g className="nashira-cel-cloud-drift">
+            <path
+              d="M12 36 C12 30.2 16.8 26 22.5 26.5 C25.2 21.2 31.8 20.2 36.4 24.2 C39.8 22.8 44.8 24.5 45.8 28.6 C49.6 29.2 52 32.4 52 36.2 C52 39.5 49.2 42 45.6 42 L17.8 42 C14.5 42 12 39.4 12 36 Z"
+              fill="url(#celStormCloud)"
+            />
+          </g>
+          <polygon
+            points="33,38 26.5,48.5 31.5,48.5 29.2,57 38,45.5 33,45.5"
+            fill="#FACC15"
+            className="nashira-cel-bolt-flash"
+          />
+          <g stroke="#7DD3FC" strokeWidth="1.9" strokeLinecap="round">
+            <line x1="19" y1="44" x2="16.8" y2="50" className="nashira-cel-rain-drop" />
+            <line x1="44" y1="44" x2="41.8" y2="50" className="nashira-cel-rain-drop" style={{ animationDelay: '0.42s' }} />
+          </g>
+        </svg>
+      )}
+
+      {/* 3. CLOUDY WEATHER SCENE (Sun or Moon behind two drifting clouds) */}
+      {weather === 'cloudy' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14 overflow-visible">
+          <defs>
+            <linearGradient id="celCloudyOrb" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor={isSunsetOrb ? '#FDE68A' : '#FFFBEB'} />
+              <stop offset="55%" stopColor={isSunsetOrb ? '#FB923C' : '#FCD34D'} />
+              <stop offset="100%" stopColor={isSunsetOrb ? '#EA580C' : '#F59E0B'} />
+            </linearGradient>
+            <linearGradient id="celCloudFront" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#CBD5E1" />
+            </linearGradient>
+          </defs>
+          {isNightOrb ? (
+            <path
+              d="M42 12 C34.5 12 28.5 18 28.5 25.5 C28.5 33 34.5 39 42 39 C45 39 47.8 38 50 36.2 C43.5 35.8 38.5 30.8 38.5 24.4 C38.5 19.2 42 14.8 46.8 13 C45.3 12.3 43.7 12 42 12 Z"
+              fill="#FDE047"
+              className="nashira-cel-moon-float"
+            />
+          ) : (
+            <g className="nashira-cel-sun-pulse">
+              <circle cx="40" cy="24" r="10.5" fill="url(#celCloudyOrb)" />
+            </g>
+          )}
+          <g className="nashira-cel-cloud-drift-alt" opacity="0.82">
+            <path
+              d="M28 33 C28 29.5 31 27 34.5 27.3 C36.2 24.4 40.5 24 43 26.3 C45.4 25.7 48.2 27.1 48.6 29.6 C50.8 30 52 31.8 52 34 C52 36 50.3 37.5 48.2 37.5 L31.2 37.5 C29.4 37.5 28 35.6 28 33 Z"
+              fill="#E2E8F0"
+            />
+          </g>
+          <g className="nashira-cel-cloud-drift">
+            <path
+              d="M12 45 C12 39.2 16.8 35.2 22.5 35.6 C24.8 31 30.8 30 34.8 33.4 C37.8 32.2 42.4 33.6 43.2 37.4 C46.8 37.9 49.4 40.8 49.4 44.5 C49.4 47.6 46.8 50 43.5 50 L17.5 50 C14.2 50 12 47.8 12 45 Z"
+              fill="url(#celCloudFront)"
+            />
+          </g>
+        </svg>
+      )}
+
+      {/* 4. MIST / FOG WEATHER SCENE */}
+      {weather === 'mist' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14 overflow-visible">
+          {isNightOrb ? (
+            <path
+              d="M36 14 C27.5 14 21 20.5 21 29 C21 37.5 27.5 44 36 44 C39.5 44 42.6 42.8 45.2 40.8 C38.2 40.3 32.8 34.8 32.8 27.8 C32.8 22 36.8 17 42.2 15.2 C40.2 14.4 38.2 14 36 14 Z"
+              fill="#FDE68A"
+              fillOpacity="0.88"
+              className="nashira-cel-moon-float"
+            />
+          ) : (
+            <circle
+              cx="32"
+              cy="28"
+              r="11.5"
+              fill={isSunsetOrb ? '#FB923C' : '#FCD34D'}
+              fillOpacity="0.9"
+              className="nashira-cel-sun-pulse"
+            />
+          )}
+          <g className="nashira-cel-mist-slide" stroke={resolvedDark ? '#E2E8F0' : '#475569'} strokeWidth="3.2" strokeLinecap="round">
+            <line x1="14" y1="36" x2="46" y2="36" strokeOpacity="0.85" />
+            <line x1="18" y1="43" x2="50" y2="43" strokeOpacity="0.72" />
+            <line x1="14" y1="50" x2="44" y2="50" strokeOpacity="0.62" />
+          </g>
+        </svg>
+      )}
+
+      {/* 5. CLEAR WEATHER SCENES BY REAL-TIME PHASE */}
+      {weather === 'clear' && phase === 'subuh-fajar' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14 overflow-visible">
+          <defs>
+            <linearGradient id="celDawnSun" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FEF08A" />
+              <stop offset="55%" stopColor="#FB923C" />
+              <stop offset="100%" stopColor="#F43F5E" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M46 13 L47.4 16.4 L50.8 17.8 L47.4 19.2 L46 22.6 L44.6 19.2 L41.2 17.8 L44.6 16.4 Z"
+            fill={resolvedDark ? '#FDE68A' : '#E11D48'}
+            className="nashira-star-twinkle"
+          />
+          <circle cx="20" cy="18" r="1.4" fill="#FFFFFF" className="nashira-star-twinkle-slow" />
+          <g className="nashira-cel-sun-pulse">
+            <path d="M18 44 A14 14 0 0 1 46 44 Z" fill="url(#celDawnSun)" />
+            <g stroke="#FBBF24" strokeWidth="2.1" strokeLinecap="round">
+              <line x1="32" y1="22" x2="32" y2="26" />
+              <line x1="20" y1="28" x2="23" y2="30.8" />
+              <line x1="44" y1="28" x2="41" y2="30.8" />
+            </g>
+          </g>
+          <line x1="13" y1="47" x2="51" y2="47" stroke={resolvedDark ? '#FDA4AF' : '#BE123C'} strokeWidth="2.2" strokeLinecap="round" strokeOpacity="0.6" />
+        </svg>
+      )}
+
+      {weather === 'clear' && phase === 'pagi-cerah' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14 overflow-visible">
           <defs>
             <linearGradient id="celSunPagi" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#FFFBEB" />
@@ -210,22 +441,28 @@ function renderDynamicCelestialCorner(
               <stop offset="100%" stopColor="#E2E8F0" />
             </linearGradient>
           </defs>
-          <circle cx="38" cy="26" r="11" fill="url(#celSunPagi)" />
-          <g stroke="#FBBF24" strokeWidth="2" strokeLinecap="round" opacity="0.85">
-            <line x1="38" y1="9" x2="38" y2="12" />
-            <line x1="51" y1="14" x2="48.5" y2="16.5" />
-            <line x1="55" y1="26" x2="52" y2="26" />
-            <line x1="25" y1="14" x2="27.5" y2="16.5" />
+          <g className="nashira-cel-rays-spin" stroke="#FBBF24" strokeWidth="2.2" strokeLinecap="round" opacity="0.92">
+            <line x1="37" y1="8.5" x2="37" y2="12.5" />
+            <line x1="37" y1="39.5" x2="37" y2="43.5" />
+            <line x1="19.5" y1="26" x2="23.5" y2="26" />
+            <line x1="50.5" y1="26" x2="54.5" y2="26" />
+            <line x1="24.5" y1="13.5" x2="27.5" y2="16.5" />
+            <line x1="46.5" y1="35.5" x2="49.5" y2="38.5" />
+            <line x1="49.5" y1="13.5" x2="46.5" y2="16.5" />
+            <line x1="27.5" y1="35.5" x2="24.5" y2="38.5" />
           </g>
-          <path
-            d="M14 45 C14 39.5 18.5 35.5 24 36 C26.2 31.8 31.8 30.8 35.5 34 C38 32.8 42.5 34.2 43.2 38 C46.8 38.4 49 41.2 49 45 C49 48 46.5 50 43.5 50 L19.5 50 C16.2 50 14 47.8 14 45 Z"
-            fill="url(#celCloudPagi)"
-          />
+          <circle cx="37" cy="26" r="10.5" fill="url(#celSunPagi)" className="nashira-cel-sun-pulse" />
+          <g className="nashira-cel-cloud-drift">
+            <path
+              d="M14 46 C14 41.2 18.2 37.6 23.2 38 C25.2 34.4 30.2 33.6 33.4 36.4 C35.8 35.4 39.8 36.6 40.4 40 C43.6 40.4 45.6 42.8 45.6 46 C45.6 48.6 43.4 50.4 40.6 50.4 L19 50.4 C16 50.4 14 48.4 14 46 Z"
+              fill="url(#celCloudPagi)"
+            />
+          </g>
         </svg>
       )}
 
-      {period === 'siang' && (
-        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14">
+      {weather === 'clear' && phase === 'siang-terik' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14 overflow-visible">
           <defs>
             <radialGradient id="celSunSiang" cx="38%" cy="34%" r="65%">
               <stop offset="0%" stopColor="#FFFBEB" />
@@ -233,32 +470,28 @@ function renderDynamicCelestialCorner(
               <stop offset="100%" stopColor="#F59E0B" />
             </radialGradient>
           </defs>
-          <g stroke="#FACC15" strokeWidth="2.4" strokeLinecap="round">
-            <line x1="32" y1="10" x2="32" y2="14.5" />
-            <line x1="32" y1="49.5" x2="32" y2="54" />
-            <line x1="10" y1="32" x2="14.5" y2="32" />
-            <line x1="49.5" y1="32" x2="54" y2="32" />
-            <line x1="16.5" y1="16.5" x2="19.8" y2="19.8" />
-            <line x1="44.2" y1="44.2" x2="47.5" y2="47.5" />
-            <line x1="16.5" y1="47.5" x2="19.8" y2="44.2" />
-            <line x1="44.2" y1="19.8" x2="47.5" y2="16.5" />
+          <circle cx="32" cy="32" r="17" fill="#FDE047" fillOpacity="0.24" className="nashira-cel-sun-pulse" />
+          <g className="nashira-cel-rays-spin" stroke="#FACC15" strokeWidth="2.5" strokeLinecap="round">
+            <line x1="32" y1="9" x2="32" y2="14" />
+            <line x1="32" y1="50" x2="32" y2="55" />
+            <line x1="9" y1="32" x2="14" y2="32" />
+            <line x1="50" y1="32" x2="55" y2="32" />
+            <line x1="15.8" y1="15.8" x2="19.3" y2="19.3" />
+            <line x1="44.7" y1="44.7" x2="48.2" y2="48.2" />
+            <line x1="15.8" y1="48.2" x2="19.3" y2="44.7" />
+            <line x1="44.7" y1="19.3" x2="48.2" y2="15.8" />
           </g>
-          <circle cx="32" cy="32" r="12.5" fill="url(#celSunSiang)" />
-          <path
-            d="M27 48.5 C27 45 30 42.5 33.8 43 C35.5 40.5 39.5 40.2 41.8 42.4 C44.5 42.6 46.5 44.6 46.5 47.4 C46.5 49.4 44.8 51 42.5 51 L30.2 51 C28.2 51 27 49.9 27 48.5 Z"
-            fill="#FFFFFF"
-            fillOpacity="0.92"
-          />
+          <circle cx="32" cy="32" r="12.5" fill="url(#celSunSiang)" className="nashira-cel-sun-pulse" />
         </svg>
       )}
 
-      {period === 'sore' && (
-        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14">
+      {weather === 'clear' && (phase === 'sore-ashar' || phase === 'senja-maghrib') && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14 overflow-visible">
           <defs>
             <linearGradient id="celSunSore" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#FDE68A" />
-              <stop offset="52%" stopColor="#FB923C" />
-              <stop offset="100%" stopColor="#EA580C" />
+              <stop offset="50%" stopColor={phase === 'senja-maghrib' ? '#F97316' : '#FB923C'} />
+              <stop offset="100%" stopColor={phase === 'senja-maghrib' ? '#DC2626' : '#EA580C'} />
             </linearGradient>
             <linearGradient id="celCloudSore" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#FFF7ED" />
@@ -266,15 +499,20 @@ function renderDynamicCelestialCorner(
             </linearGradient>
           </defs>
           <path
-            d="M46 13 L47.4 16.4 L50.8 17.8 L47.4 19.2 L46 22.6 L44.6 19.2 L41.2 17.8 L44.6 16.4 Z"
+            d="M46 12 L47.5 15.6 L51 17 L47.5 18.4 L46 22 L44.5 18.4 L41 17 L44.5 15.6 Z"
             fill={resolvedDark ? '#FDE68A' : '#EA580C'}
-            fillOpacity="0.9"
+            className="nashira-star-twinkle"
           />
-          <circle cx="30" cy="34" r="12" fill="url(#celSunSore)" />
-          <path
-            d="M13 46 C13 41.2 17.2 37.8 22 38.2 C24.4 34.4 29.8 33.8 33.2 36.8 C36.2 35.8 40.4 37.2 41.2 40.4 C44.5 40.8 47 43.2 47 46.2 C47 48.8 44.8 50.5 42 50.5 L18 50.5 C15 50.5 13 48.6 13 46 Z"
-            fill="url(#celCloudSore)"
-          />
+          <g className="nashira-cel-sun-pulse">
+            <circle cx="30" cy="32" r="15" fill="#FB923C" fillOpacity="0.22" />
+            <circle cx="30" cy="32" r="11.5" fill="url(#celSunSore)" />
+          </g>
+          <g className="nashira-cel-cloud-drift">
+            <path
+              d="M13 46 C13 41.2 17.2 37.8 22 38.2 C24.4 34.4 29.8 33.8 33.2 36.8 C36.2 35.8 40.4 37.2 41.2 40.4 C44.5 40.8 47 43.2 47 46.2 C47 48.8 44.8 50.5 42 50.5 L18 50.5 C15 50.5 13 48.6 13 46 Z"
+              fill="url(#celCloudSore)"
+            />
+          </g>
           <line
             x1="15"
             y1="54"
@@ -283,13 +521,13 @@ function renderDynamicCelestialCorner(
             stroke={resolvedDark ? '#FDBA74' : '#C2410C'}
             strokeWidth="2"
             strokeLinecap="round"
-            strokeOpacity="0.45"
+            strokeOpacity="0.55"
           />
         </svg>
       )}
 
-      {period === 'malam' && (
-        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14">
+      {weather === 'clear' && phase === 'malam-berbintang' && (
+        <svg aria-hidden="true" viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14 overflow-visible">
           <defs>
             <linearGradient id="celMoonMalam" x1="16" y1="14" x2="48" y2="52" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#FEF9C3" />
@@ -298,15 +536,17 @@ function renderDynamicCelestialCorner(
             </linearGradient>
           </defs>
           <path
-            d="M37.5 14 C26.2 14 17 22.8 17 34 C17 45.2 26.2 54 37.5 54 C42 54 46.2 52.4 49.5 49.6 C40.2 49.2 33 41.8 33 32.5 C33 24.4 38.5 17.6 46 15.2 C43.4 14.4 40.5 14 37.5 14 Z"
+            d="M36.5 14 C25.8 14 17 22.8 17 34 C17 45.2 25.8 54 36.5 54 C41 54 45.2 52.4 48.5 49.6 C39.5 49.2 32.5 41.8 32.5 32.5 C32.5 24.4 38 17.6 45.2 15.2 C42.6 14.4 39.6 14 36.5 14 Z"
             fill="url(#celMoonMalam)"
+            className="nashira-cel-moon-float"
           />
           <path
-            d="M45 21 L46.6 25 L50.6 26.4 L47 29.2 L48.2 33.2 L45 30.8 L41.8 33.2 L43 29.2 L39.4 26.4 L43.4 25 Z"
+            d="M45 20 L46.6 24 L50.6 25.4 L47 28.2 L48.2 32.2 L45 29.8 L41.8 32.2 L43 28.2 L39.4 25.4 L43.4 24 Z"
             fill={resolvedDark ? '#FEF3C7' : '#D97706'}
+            className="nashira-star-twinkle"
           />
-          <circle cx="19" cy="18" r="1.5" fill={resolvedDark ? '#E2E8F0' : '#475569'} fillOpacity="0.8" />
-          <circle cx="51" cy="41" r="1.3" fill={resolvedDark ? '#FDE68A' : '#D97706'} fillOpacity="0.8" />
+          <circle cx="18" cy="18" r="1.5" fill={resolvedDark ? '#E2E8F0' : '#475569'} className="nashira-star-twinkle-slow" />
+          <circle cx="51" cy="41" r="1.4" fill={resolvedDark ? '#FDE68A' : '#D97706'} className="nashira-star-twinkle" />
         </svg>
       )}
     </div>
@@ -453,8 +693,18 @@ export function BerandaView({
   }, [prayerTracker]);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNowClock(new Date()), 30_000);
-    return () => window.clearInterval(id);
+    const refreshClock = () => setNowClock(new Date());
+    const id = window.setInterval(refreshClock, 15_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        refreshClock();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -498,25 +748,47 @@ export function BerandaView({
   useEffect(() => {
     if (prevGpsStateRef.current === 'locating' && gpsStatus.state === 'success') {
       setSuccessMessage(gpsStatus.message);
+      void fetchRealtimeWeather(
+        regionSelection.region.latitude,
+        regionSelection.region.longitude,
+        { forceRefresh: true }
+      ).then(setWeatherCondition);
     }
     prevGpsStateRef.current = gpsStatus.state;
-  }, [gpsStatus]);
+  }, [gpsStatus, regionSelection.region.latitude, regionSelection.region.longitude]);
 
   useEffect(() => {
     const lat = regionSelection.region.latitude;
     const lon = regionSelection.region.longitude;
     let cancelled = false;
-    const loadWeather = async () => {
-      const cond = await fetchRealtimeWeather(lat, lon);
+    const loadWeather = async (forceRefresh = false) => {
+      const cond = await fetchRealtimeWeather(lat, lon, { forceRefresh });
       if (!cancelled) setWeatherCondition(cond);
     };
-    void loadWeather();
+    void loadWeather(false);
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void loadWeather(false);
+      }
+    };
+    const onWeatherUpdated = (ev: Event) => {
+      const cond = (ev as CustomEvent<RealtimeWeatherCondition>).detail;
+      if (!cancelled && cond) {
+        setWeatherCondition(cond);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('nashira-weather-updated', onWeatherUpdated);
+
     const timer = window.setInterval(() => {
-      void loadWeather();
-    }, 30 * 60 * 1000);
+      void loadWeather(true);
+    }, 10 * 60 * 1000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('nashira-weather-updated', onWeatherUpdated);
     };
   }, [regionSelection.region.latitude, regionSelection.region.longitude]);
 
@@ -977,7 +1249,13 @@ export function BerandaView({
         </div>
 
         <div className="shrink-0 scale-90 sm:scale-100 origin-right">
-          {renderDynamicCelestialCorner(skyPeriod, skyPhase, resolvedDark, language)}
+          {renderDynamicCelestialCorner(
+            skyPeriod,
+            skyPhase,
+            weatherCondition,
+            resolvedDark,
+            language
+          )}
         </div>
       </section>
 
@@ -1014,21 +1292,23 @@ export function BerandaView({
               <stop
                 offset="0%"
                 stopColor={
-                  weatherCondition === 'storm' || weatherCondition === 'rain'
-                    ? '#64748B'
-                    : skyPhase === 'subuh-fajar'
-                      ? '#F9A8D4'
-                      : skyPhase === 'pagi-cerah'
-                        ? '#FDE68A'
-                        : skyPhase === 'siang-terik'
-                          ? '#BAE6FD'
-                          : skyPhase === 'sore-ashar'
-                            ? '#FDBA74'
-                            : skyPhase === 'senja-maghrib'
-                              ? '#FB923C'
-                              : '#818CF8'
+                  skyPhase === 'subuh-fajar'
+                    ? '#F9A8D4'
+                    : skyPhase === 'pagi-cerah'
+                      ? weatherCondition === 'rain' || weatherCondition === 'storm'
+                        ? '#93C5FD'
+                        : '#FDE68A'
+                      : skyPhase === 'siang-terik'
+                        ? weatherCondition === 'rain' || weatherCondition === 'storm'
+                          ? '#7DD3FC'
+                          : '#BAE6FD'
+                        : skyPhase === 'sore-ashar'
+                          ? '#FDBA74'
+                          : skyPhase === 'senja-maghrib'
+                            ? '#FB923C'
+                            : '#818CF8'
                 }
-                stopOpacity={weatherCondition === 'rain' || weatherCondition === 'storm' ? '0.18' : '0.32'}
+                stopOpacity={weatherCondition === 'rain' || weatherCondition === 'storm' ? '0.24' : '0.36'}
               />
               <stop offset="100%" stopColor="#000000" stopOpacity="0" />
             </radialGradient>
@@ -1057,9 +1337,9 @@ export function BerandaView({
             </linearGradient>
 
             <linearGradient id={`nashiraTextScrim-${skyPhase}`} x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#040918" stopOpacity="0.28" />
-              <stop offset="55%" stopColor="#040918" stopOpacity="0.14" />
-              <stop offset="100%" stopColor="#040918" stopOpacity="0.34" />
+              <stop offset="0%" stopColor="#040918" stopOpacity={skyPeriod === 'pagi' || skyPeriod === 'siang' ? '0.16' : '0.24'} />
+              <stop offset="55%" stopColor="#040918" stopOpacity={skyPeriod === 'pagi' || skyPeriod === 'siang' ? '0.08' : '0.14'} />
+              <stop offset="100%" stopColor="#040918" stopOpacity="0.30" />
             </linearGradient>
           </defs>
 
@@ -1073,6 +1353,7 @@ export function BerandaView({
                   d="M356 18 C346 18 338 26 338 36 C338 46 346 54 356 54 C361 54 365 52 368 49 C359 49 352 43 352 34 C352 27 357 21 365 19 C362 18.4 359 18 356 18 Z"
                   fill="#FDE68A"
                   fillOpacity="0.72"
+                  className="nashira-cel-moon-float"
                 />
                 <circle cx="64" cy="28" r="1.2" fill="#FFFFFF" className="nashira-star-twinkle-slow" />
                 <circle cx="148" cy="20" r="1.1" fill="#E2E8F0" className="nashira-star-twinkle" />
@@ -1081,33 +1362,34 @@ export function BerandaView({
               </g>
             )}
 
-          {/* Clear Daylight Warm Sunbeams */}
+          {/* Clear Daylight & Golden Hour Sunbeams */}
           {weatherCondition === 'clear' &&
             (skyPhase === 'pagi-cerah' || skyPhase === 'siang-terik' || skyPhase === 'sore-ashar') && (
               <g>
                 <circle
                   cx="362"
-                  cy="34"
-                  r={skyPhase === 'sore-ashar' ? '17' : '14'}
-                  fill={skyPhase === 'sore-ashar' ? '#FDBA74' : '#FEF08A'}
-                  fillOpacity="0.32"
+                  cy="36"
+                  r={skyPhase === 'sore-ashar' ? '22' : '16'}
+                  fill={skyPhase === 'sore-ashar' ? '#FB923C' : '#FEF08A'}
+                  fillOpacity="0.34"
+                  className="nashira-cel-sun-pulse"
                 />
                 <circle
                   cx="362"
-                  cy="34"
-                  r="8"
-                  fill={skyPhase === 'sore-ashar' ? '#FB923C' : '#FEF9C3'}
-                  fillOpacity="0.58"
+                  cy="36"
+                  r="9"
+                  fill={skyPhase === 'sore-ashar' ? '#FDBA74' : '#FEF9C3'}
+                  fillOpacity="0.65"
                 />
                 <polygon
-                  points="360,34 260,180 315,180"
-                  fill="#FEF9C3"
-                  fillOpacity="0.06"
+                  points="360,36 250,188 318,188"
+                  fill={skyPhase === 'sore-ashar' ? '#FDBA74' : '#FEF9C3'}
+                  fillOpacity="0.08"
                 />
                 <polygon
-                  points="360,34 195,180 238,180"
-                  fill="#FEF9C3"
-                  fillOpacity="0.04"
+                  points="360,36 188,188 238,188"
+                  fill={skyPhase === 'sore-ashar' ? '#FDBA74' : '#FEF9C3'}
+                  fillOpacity="0.05"
                 />
               </g>
             )}
@@ -1118,17 +1400,17 @@ export function BerandaView({
               <path
                 d="M24 54 C36 40 62 39 74 49 C88 42 110 47 115 59 C125 60 132 67 132 75 L16 75 C16 64 19 58 24 54 Z"
                 fill={weatherCondition === 'storm' ? '#334155' : '#E2E8F0'}
-                fillOpacity={weatherCondition === 'storm' ? '0.48' : '0.24'}
+                fillOpacity={weatherCondition === 'storm' ? '0.48' : '0.28'}
               />
               <path
                 d="M236 44 C252 27 284 26 300 38 C318 30 344 37 350 51 C364 52 374 61 374 71 L226 71 C226 57 230 49 236 44 Z"
                 fill={weatherCondition === 'storm' ? '#1E293B' : '#F8FAFC'}
-                fillOpacity={weatherCondition === 'storm' ? '0.56' : '0.26'}
+                fillOpacity={weatherCondition === 'storm' ? '0.56' : '0.3'}
               />
               <path
                 d="M128 74 C142 62 168 62 180 71 C194 65 212 70 216 80 L122 80 C122 77 124 75 128 74 Z"
                 fill="#CBD5E1"
-                fillOpacity="0.16"
+                fillOpacity="0.2"
               />
             </g>
           )}
@@ -1158,8 +1440,8 @@ export function BerandaView({
                   y1={drop.y}
                   x2={drop.x - 7}
                   y2={drop.y + drop.len}
-                  strokeWidth={weatherCondition === 'storm' ? '1.6' : '1.2'}
-                  strokeOpacity={weatherCondition === 'storm' ? '0.56' : '0.42'}
+                  strokeWidth={weatherCondition === 'storm' ? '1.8' : '1.45'}
+                  strokeOpacity={weatherCondition === 'storm' ? '0.68' : '0.58'}
                   className="nashira-rain-streak"
                   style={{ animationDelay: drop.delay, animationDuration: drop.dur }}
                 />

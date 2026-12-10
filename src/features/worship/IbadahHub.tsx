@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Scale,
   ShieldAlert,
+  Sun,
 } from 'lucide-react';
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
@@ -499,6 +500,68 @@ export function IbadahHub({
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            {/* Sholat Sunnah (Tahajud & Dhuha) — tampil khusus di menu Ibadah & Pengingat */}
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between px-0.5">
+                <span
+                  className="text-xs font-bold tracking-wide"
+                  style={{ color: 'var(--nashira-primary)' }}
+                >
+                  {language === 'EN' ? 'Sunnah Prayers' : 'Sholat Sunnah'}
+                </span>
+                <span className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {language === 'EN' ? 'Recommended daily times' : 'Waktu anjuran harian'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {schedule.sunnahSlots.map((sunnah) => {
+                  const isTahajud = sunnah.key === 'tahajud';
+                  return (
+                    <div
+                      key={sunnah.key}
+                      className="rounded-2xl border py-3 px-3.5 space-y-1.5"
+                      style={{
+                        backgroundColor: 'var(--nashira-surface-container-low)',
+                        borderColor: 'var(--nashira-outline)',
+                        color: 'var(--nashira-text)',
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {isTahajud ? (
+                            <MoonStar className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+                          ) : (
+                            <Sun className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+                          )}
+                          <span className="text-xs sm:text-sm font-semibold">{sunnah.label}</span>
+                        </div>
+                        <span className="text-base font-bold tabular-nums shrink-0">
+                          {sunnah.timeFormatted}
+                        </span>
+                      </div>
+                      <div
+                        className="flex items-center justify-between gap-2 text-[11px]"
+                        style={{ color: 'var(--nashira-text-muted)' }}
+                      >
+                        <span>
+                          {isTahajud
+                            ? language === 'EN'
+                              ? 'Last third of night'
+                              : 'Sepertiga malam akhir'
+                            : language === 'EN'
+                              ? 'Morning before Dhuhr'
+                              : 'Pagi sebelum Dzuhur'}
+                        </span>
+                        <span className="tabular-nums shrink-0">
+                          {sunnah.timeFormatted} – {sunnah.endTimeFormatted}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

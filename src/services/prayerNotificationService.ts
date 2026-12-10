@@ -1,12 +1,14 @@
 import {
   ADZAN_TONE_OPTIONS,
   PRAYER_LABELS,
+  SUNNAH_PRAYER_LABELS,
   getZoneCalendarParts,
   type AdzanToneId,
   type ComputedPrayerSchedule,
   type PrayerKey,
   type PrayerReminderSettings,
   type RegionSelection,
+  type SunnahPrayerKey,
 } from './prayerTimesService';
 import {
   getActiveRealtimeWeatherCondition,
@@ -548,6 +550,7 @@ function playGentleChime(): void {
 
 export type ReminderPrayerOrRoutineKey =
   | PrayerKey
+  | SunnahPrayerKey
   | 'wirid-pagi'
   | 'wirid-sore'
   | 'test'
@@ -855,8 +858,8 @@ export async function dispatchPrayerNotification(
 
 export interface ScheduledReminderSyncItem {
   id: string;
-  prayerKey: PrayerKey | 'wirid-pagi' | 'wirid-sore';
-  kind?: 'prayer' | 'pre-prayer' | 'wirid';
+  prayerKey: PrayerKey | SunnahPrayerKey | 'wirid-pagi' | 'wirid-sore';
+  kind?: 'prayer' | 'pre-prayer' | 'wirid' | 'sunnah';
   routeTarget?: NotificationRouteTarget;
   title: string;
   body: string;
@@ -991,10 +994,35 @@ export function buildUpcomingReminderItems(
     });
   }
 
+  for (const sunnah of schedule.sunnahSlots) {
+    const enabled = settings.sunnahEnabled?.[sunnah.key] ?? true;
+    if (!enabled) continue;
+    const isTahajud = sunnah.key === 'tahajud';
+    items.push({
+      id: `${dateStamp}:sunnah:${sunnah.key}`,
+      prayerKey: sunnah.key,
+      kind: 'sunnah',
+      routeTarget: 'ibadah',
+      title: isTahajud
+        ? `Waktu Sholat Sunnah ${SUNNAH_PRAYER_LABELS.tahajud} (${sunnah.timeFormatted} ${regionSelection.region.timezone})`
+        : `Waktu Sholat Sunnah ${SUNNAH_PRAYER_LABELS.dhuha} (${sunnah.timeFormatted} ${regionSelection.region.timezone})`,
+      body: isTahajud
+        ? `Sepertiga malam akhir hingga Subuh · Bangun sejenak bermunajat di ${regionLabel}.`
+        : `Waktu Dhuha hingga sebelum Dzuhur · Raih keberkahan pagi di ${regionLabel}.`,
+      image: isTahajud ? '/notif-scenes/isya.png' : '/notif-scenes/dzuhur.png',
+      triggerAtMs: sunnah.upcomingTimestampMs,
+      sound: settings.soundEnabled,
+      vibrate: settings.vibrateEnabled,
+    });
+  }
+
   return items;
 }
 
-const NATIVE_PRAYER_NOTIFICATION_IDS: Record<PrayerKey | 'wirid-pagi' | 'wirid-sore', number> = {
+const NATIVE_PRAYER_NOTIFICATION_IDS: Record<
+  PrayerKey | SunnahPrayerKey | 'wirid-pagi' | 'wirid-sore',
+  number
+> = {
   subuh: 1001,
   dzuhur: 1002,
   ashar: 1003,
@@ -1002,6 +1030,8 @@ const NATIVE_PRAYER_NOTIFICATION_IDS: Record<PrayerKey | 'wirid-pagi' | 'wirid-s
   isya: 1005,
   'wirid-pagi': 1006,
   'wirid-sore': 1007,
+  tahajud: 1008,
+  dhuha: 1009,
 };
 
 function getNativeSyncId(item: ScheduledReminderSyncItem): number {

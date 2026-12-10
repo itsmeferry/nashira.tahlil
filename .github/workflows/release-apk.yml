@@ -486,6 +486,12 @@ jobs:
               if ("wirid-sore".equals(clean)) {
                 return "notif_scene_ashar";
               }
+              if ("tahajud".equals(clean)) {
+                return "notif_scene_isya";
+              }
+              if ("dhuha".equals(clean)) {
+                return "notif_scene_dzuhur";
+              }
               return null;
             }
 
@@ -685,7 +691,7 @@ jobs:
                 AlarmManager am = (AlarmManager) activity.getSystemService(Context.ALARM_SERVICE);
                 if (am == null) return false;
 
-                int[] knownIds = new int[]{1001, 1002, 1003, 1004, 1005, 1006, 1007, 1011, 1012, 1013, 1014, 1015};
+                int[] knownIds = new int[]{1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1011, 1012, 1013, 1014, 1015};
                 int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
                 for (int id : knownIds) {
                   Intent cancelIntent = new Intent(activity, NashiraPrayerAlarmReceiver.class);
@@ -1631,7 +1637,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.4-alpha}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.5-alpha}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -1649,7 +1655,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.1.4-alpha"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.1.5-alpha"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -1657,7 +1663,7 @@ jobs:
               pre = m.group(4) or ""
               version_code = major * 100000 + minor * 1000 + patch * 10 + (0 if pre else 5)
           else:
-              version_code = 1040
+              version_code = 1050
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -1707,7 +1713,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.4-alpha}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.5-alpha}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon

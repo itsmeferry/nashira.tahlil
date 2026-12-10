@@ -4,6 +4,7 @@ import {
   Coordinates,
   Madhab,
   PrayerTimes,
+  SunnahTimes,
 } from 'adhan';
 import {
   DEFAULT_INDONESIA_REGION,
@@ -13,6 +14,7 @@ import {
 } from '../data/indonesiaRegions';
 
 export type PrayerKey = 'subuh' | 'dzuhur' | 'ashar' | 'maghrib' | 'isya';
+export type SunnahPrayerKey = 'tahajud' | 'dhuha';
 
 export const PRAYER_LABELS: Record<PrayerKey, string> = {
   subuh: 'Subuh',
@@ -22,7 +24,13 @@ export const PRAYER_LABELS: Record<PrayerKey, string> = {
   isya: 'Isya',
 };
 
+export const SUNNAH_PRAYER_LABELS: Record<SunnahPrayerKey, string> = {
+  tahajud: 'Tahajud',
+  dhuha: 'Dhuha',
+};
+
 export const PRAYER_ORDER: PrayerKey[] = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+export const SUNNAH_PRAYER_ORDER: SunnahPrayerKey[] = ['tahajud', 'dhuha'];
 
 export interface RegionSelection {
   mode: 'gps' | 'manual';
@@ -84,6 +92,7 @@ export const ADZAN_TONE_OPTIONS: AdzanToneOption[] = [
 export interface PrayerReminderSettings {
   masterEnabled: boolean;
   enabled: Record<PrayerKey, boolean>;
+  sunnahEnabled?: Record<SunnahPrayerKey, boolean>;
   leadMinutes: 0 | 5 | 10;
   adzanEnabled: boolean;
   adzanTone: AdzanToneId;
@@ -101,12 +110,24 @@ export interface PrayerSlot {
   isNext: boolean;
 }
 
+export interface SunnahPrayerSlot {
+  key: SunnahPrayerKey;
+  label: string;
+  timeFormatted: string;
+  endTimeFormatted: string;
+  timestampMs: number;
+  endTimestampMs: number;
+  upcomingTimestampMs: number;
+  note: string;
+}
+
 export interface ComputedPrayerSchedule {
   imsakFormatted: string;
   terbitFormatted: string;
   imsakTimestampMs: number;
   terbitTimestampMs: number;
   slots: PrayerSlot[];
+  sunnahSlots: SunnahPrayerSlot[];
   nextPrayerKey: PrayerKey;
   nextPrayerLabel: string;
   nextPrayerTimeFormatted: string;
@@ -132,6 +153,10 @@ export const DEFAULT_REMINDER_SETTINGS: PrayerReminderSettings = {
     ashar: true,
     maghrib: true,
     isya: true,
+  },
+  sunnahEnabled: {
+    tahajud: true,
+    dhuha: true,
   },
   leadMinutes: 0,
   adzanEnabled: true,
@@ -304,6 +329,10 @@ export function loadSavedReminderSettings(): PrayerReminderSettings {
         ashar: parsed.enabled?.ashar ?? true,
         maghrib: parsed.enabled?.maghrib ?? true,
         isya: parsed.enabled?.isya ?? true,
+      },
+      sunnahEnabled: {
+        tahajud: parsed.sunnahEnabled?.tahajud ?? true,
+        dhuha: parsed.sunnahEnabled?.dhuha ?? true,
       },
       leadMinutes:
         parsed.leadMinutes === 5 || parsed.leadMinutes === 10 ? parsed.leadMinutes : 0,
@@ -538,6 +567,43 @@ export function calculateKemenagPrayerSchedule(
     isNext: key === nextPrayerKey,
   }));
 
+  const prevSunnah = new SunnahTimes(prevTimes);
+  const todaySunnah = new SunnahTimes(todayTimes);
+  const tahajudStartDate = prevSunnah.lastThirdOfTheNight;
+  const tahajudEndDate = todayTimes.fajr;
+  const nextNightTahajudDate = todaySunnah.lastThirdOfTheNight;
+  const upcomingTahajudMs =
+    tahajudStartDate.getTime() > nowMs ? tahajudStartDate.getTime() : nextNightTahajudDate.getTime();
+
+  const dhuhaStartDate = new Date(todayTimes.sunrise.getTime() + 20 * 60 * 1000);
+  const dhuhaEndDate = new Date(todayTimes.dhuhr.getTime() - 10 * 60 * 1000);
+  const tomorrowDhuhaStartMs = tomorrowTimes.sunrise.getTime() + 20 * 60 * 1000;
+  const upcomingDhuhaMs =
+    dhuhaStartDate.getTime() > nowMs ? dhuhaStartDate.getTime() : tomorrowDhuhaStartMs;
+
+  const sunnahSlots: SunnahPrayerSlot[] = [
+    {
+      key: 'tahajud',
+      label: SUNNAH_PRAYER_LABELS.tahajud,
+      timeFormatted: formatTimeInIndonesianZone(tahajudStartDate, timezone),
+      endTimeFormatted: formatTimeInIndonesianZone(tahajudEndDate, timezone),
+      timestampMs: tahajudStartDate.getTime(),
+      endTimestampMs: tahajudEndDate.getTime(),
+      upcomingTimestampMs: upcomingTahajudMs,
+      note: 'Sepertiga malam akhir',
+    },
+    {
+      key: 'dhuha',
+      label: SUNNAH_PRAYER_LABELS.dhuha,
+      timeFormatted: formatTimeInIndonesianZone(dhuhaStartDate, timezone),
+      endTimeFormatted: formatTimeInIndonesianZone(dhuhaEndDate, timezone),
+      timestampMs: dhuhaStartDate.getTime(),
+      endTimestampMs: dhuhaEndDate.getTime(),
+      upcomingTimestampMs: upcomingDhuhaMs,
+      note: 'Pagi sebelum Dzuhur',
+    },
+  ];
+
   const nextPrayerTimeFormatted = isTomorrowNextPrayer
     ? formatTimeInIndonesianZone(tomorrowTimes.fajr, timezone)
     : formatTimeInIndonesianZone(rawMap[nextPrayerKey], timezone);
@@ -562,6 +628,7 @@ export function calculateKemenagPrayerSchedule(
     imsakTimestampMs: imsakDate.getTime(),
     terbitTimestampMs: terbitDate.getTime(),
     slots,
+    sunnahSlots,
     nextPrayerKey,
     nextPrayerLabel: PRAYER_LABELS[nextPrayerKey],
     nextPrayerTimeFormatted,

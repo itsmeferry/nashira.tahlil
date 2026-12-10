@@ -382,6 +382,149 @@
   will-change: opacity;
 }
 
+/* Celestial Corner Real-Time Weather & Time Animations */
+@keyframes nashiraCelSunPulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes nashiraCelRaysSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nashiraCelMoonFloat {
+  0%, 100% {
+    transform: translate3d(0, 1px, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0) rotate(3deg);
+  }
+}
+
+@keyframes nashiraCelCloudDrift {
+  0%, 100% {
+    transform: translate3d(-2.5px, 0, 0);
+  }
+  50% {
+    transform: translate3d(3.5px, -1px, 0);
+  }
+}
+
+@keyframes nashiraCelCloudDriftAlt {
+  0%, 100% {
+    transform: translate3d(3px, 0, 0);
+  }
+  50% {
+    transform: translate3d(-3px, 1px, 0);
+  }
+}
+
+@keyframes nashiraCelRainDrop {
+  0% {
+    transform: translate3d(2px, -4px, 0);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-4px, 14px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes nashiraCelBoltFlash {
+  0%, 72%, 100% {
+    opacity: 0.2;
+    transform: scale(0.94);
+  }
+  76% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  81% {
+    opacity: 0.25;
+    transform: scale(0.96);
+  }
+  85% {
+    opacity: 0.95;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes nashiraCelMistSlide {
+  0%, 100% {
+    transform: translate3d(-4px, 0, 0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(4px, 0, 0);
+    opacity: 0.9;
+  }
+}
+
+.nashira-cel-sun-pulse {
+  animation: nashiraCelSunPulse 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.nashira-cel-rays-spin {
+  animation: nashiraCelRaysSpin 22s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.nashira-cel-moon-float {
+  animation: nashiraCelMoonFloat 4.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.nashira-cel-cloud-drift {
+  animation: nashiraCelCloudDrift 5.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.nashira-cel-cloud-drift-alt {
+  animation: nashiraCelCloudDriftAlt 6.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.nashira-cel-rain-drop {
+  animation: nashiraCelRainDrop 1.05s linear infinite;
+  will-change: transform, opacity;
+}
+
+.nashira-cel-bolt-flash {
+  animation: nashiraCelBoltFlash 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: opacity, transform;
+}
+
+.nashira-cel-mist-slide {
+  animation: nashiraCelMistSlide 4.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nashira-tap,
   .nashira-view-enter,
@@ -394,6 +537,14 @@
   .nashira-cloud-drift,
   .nashira-mist-float,
   .nashira-lightning-flash,
+  .nashira-cel-sun-pulse,
+  .nashira-cel-rays-spin,
+  .nashira-cel-moon-float,
+  .nashira-cel-cloud-drift,
+  .nashira-cel-cloud-drift-alt,
+  .nashira-cel-rain-drop,
+  .nashira-cel-bolt-flash,
+  .nashira-cel-mist-slide,
   .nashira-ribbon-camera-wrapper,
   .nashira-splash-glow,
   .nashira-divider,
