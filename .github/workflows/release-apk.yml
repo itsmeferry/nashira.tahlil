@@ -1491,11 +1491,28 @@ jobs:
           anim_dir = Path("android/app/src/main/res/anim")
           xml_dir = Path("android/app/src/main/res/xml")
           xml_v31_dir = Path("android/app/src/main/res/xml-v31")
+          values_dir = Path("android/app/src/main/res/values")
           drawable_dir.mkdir(parents=True, exist_ok=True)
           layout_dir.mkdir(parents=True, exist_ok=True)
           anim_dir.mkdir(parents=True, exist_ok=True)
           xml_dir.mkdir(parents=True, exist_ok=True)
           xml_v31_dir.mkdir(parents=True, exist_ok=True)
+          values_dir.mkdir(parents=True, exist_ok=True)
+
+          shortcut_strings_xml = "\n".join([
+              '<?xml version="1.0" encoding="utf-8"?>',
+              '<resources>',
+              '    <string name="shortcut_quran_short">Al-Qur&#39;an</string>',
+              '    <string name="shortcut_quran_long">Baca Al-Qur&#39;an 30 Juz</string>',
+              '    <string name="shortcut_kiblat_short">Kompas Kiblat</string>',
+              '    <string name="shortcut_kiblat_long">Cek Arah Kiblat</string>',
+              '    <string name="shortcut_tasbih_short">Tasbih Digital</string>',
+              '    <string name="shortcut_tasbih_long">Buka Tasbih Digital</string>',
+              '    <string name="shortcut_jadwal_short">Jadwal Sholat</string>',
+              '    <string name="shortcut_jadwal_long">Lihat Jadwal Sholat</string>',
+              '</resources>',
+          ]) + "\n"
+          (values_dir / "shortcut_strings.xml").write_text(shortcut_strings_xml, encoding="utf-8")
 
           widget_anims = {
               "nashira_widget_fade_in.xml": '''<?xml version="1.0" encoding="utf-8"?>
@@ -2387,8 +2404,8 @@ jobs:
                   android:shortcutId="nashira_quran"
                   android:enabled="true"
                   android:icon="@drawable/ic_shortcut_quran"
-                  android:shortcutShortLabel="Al-Qur'an"
-                  android:shortcutLongLabel="Baca Al-Qur'an 30 Juz">
+                  android:shortcutShortLabel="@string/shortcut_quran_short"
+                  android:shortcutLongLabel="@string/shortcut_quran_long">
                   <intent
                       android:action="android.intent.action.VIEW"
                       android:targetPackage="id.nashira.tahlil.fsw"
@@ -2400,8 +2417,8 @@ jobs:
                   android:shortcutId="nashira_kiblat"
                   android:enabled="true"
                   android:icon="@drawable/ic_shortcut_kiblat"
-                  android:shortcutShortLabel="Kompas Kiblat"
-                  android:shortcutLongLabel="Cek Arah Kiblat">
+                  android:shortcutShortLabel="@string/shortcut_kiblat_short"
+                  android:shortcutLongLabel="@string/shortcut_kiblat_long">
                   <intent
                       android:action="android.intent.action.VIEW"
                       android:targetPackage="id.nashira.tahlil.fsw"
@@ -2413,8 +2430,8 @@ jobs:
                   android:shortcutId="nashira_tasbih"
                   android:enabled="true"
                   android:icon="@drawable/ic_shortcut_tasbih"
-                  android:shortcutShortLabel="Tasbih Digital"
-                  android:shortcutLongLabel="Buka Tasbih Digital">
+                  android:shortcutShortLabel="@string/shortcut_tasbih_short"
+                  android:shortcutLongLabel="@string/shortcut_tasbih_long">
                   <intent
                       android:action="android.intent.action.VIEW"
                       android:targetPackage="id.nashira.tahlil.fsw"
@@ -2426,8 +2443,8 @@ jobs:
                   android:shortcutId="nashira_jadwal"
                   android:enabled="true"
                   android:icon="@drawable/ic_shortcut_jadwal"
-                  android:shortcutShortLabel="Jadwal Sholat"
-                  android:shortcutLongLabel="Lihat Jadwal Sholat">
+                  android:shortcutShortLabel="@string/shortcut_jadwal_short"
+                  android:shortcutLongLabel="@string/shortcut_jadwal_long">
                   <intent
                       android:action="android.intent.action.VIEW"
                       android:targetPackage="id.nashira.tahlil.fsw"
