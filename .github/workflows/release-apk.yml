@@ -1502,8 +1502,8 @@ jobs:
           shortcut_strings_xml = "\n".join([
               '<?xml version="1.0" encoding="utf-8"?>',
               '<resources>',
-              '    <string name="shortcut_quran_short">Al-Qur&#39;an</string>',
-              '    <string name="shortcut_quran_long">Baca Al-Qur&#39;an 30 Juz</string>',
+              '    <string name="shortcut_quran_short">Al-Qur’an</string>',
+              '    <string name="shortcut_quran_long">Baca Al-Qur’an 30 Juz</string>',
               '    <string name="shortcut_kiblat_short">Kompas Kiblat</string>',
               '    <string name="shortcut_kiblat_long">Cek Arah Kiblat</string>',
               '    <string name="shortcut_tasbih_short">Tasbih Digital</string>',
