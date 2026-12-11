@@ -455,11 +455,43 @@ export function hasNativeAndroidWidgetBridge(): boolean {
   return Boolean(getAndroidWidgetBridge()?.syncWidgetState);
 }
 
-export function syncPrayerWidgetToNativeAndroid(payload: NativeWidgetStatePayload): boolean {
+export function computeWidgetSyncFingerprint(payload: NativeWidgetStatePayload): string {
+  const slotsSig = payload.slots.map((s) => `${s.key}:${s.label}:${s.time}:${s.isNext ? 1 : 0}`).join('|');
+  return [
+    payload.cityName,
+    payload.timezone,
+    payload.nextPrayerKey,
+    payload.nextPrayerLabel,
+    payload.nextPrayerTime,
+    payload.nextPrayerTimestampMs,
+    payload.masehiDate,
+    payload.hijriDate,
+    payload.skyPeriod,
+    payload.skyPhase,
+    payload.hourlyIndex,
+    payload.weatherCondition,
+    payload.themeStyle,
+    payload.paletteId,
+    payload.resolvedDark ? 1 : 0,
+    slotsSig,
+  ].join('::');
+}
+
+let lastSyncedWidgetFingerprint = '';
+
+export function syncPrayerWidgetToNativeAndroid(
+  payload: NativeWidgetStatePayload,
+  force = false
+): boolean {
   const bridge = getAndroidWidgetBridge();
   if (!bridge?.syncWidgetState) return false;
+  const fingerprint = computeWidgetSyncFingerprint(payload);
+  if (!force && fingerprint === lastSyncedWidgetFingerprint) {
+    return false;
+  }
   try {
     bridge.syncWidgetState(JSON.stringify(payload));
+    lastSyncedWidgetFingerprint = fingerprint;
     return true;
   } catch {
     return false;

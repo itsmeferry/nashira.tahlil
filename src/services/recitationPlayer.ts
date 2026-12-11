@@ -888,3 +888,106 @@ export function getQariSpeechProfile(qariId?: string | null): { pitch: number; r
   };
 }
 
+export interface GlobalAudioControlHandlers {
+  onTogglePause?: () => void;
+  onStop?: () => void;
+  onJumpToPlayer?: () => void;
+}
+
+export interface GlobalPlaybackSnapshot {
+  active: boolean;
+  isPlaying: boolean;
+  isPaused: boolean;
+  source: 'quran' | 'reader';
+  title: string;
+  subtitle: string;
+  qariName: string;
+  progressRatio: number;
+  routeTarget: string;
+}
+
+const INITIAL_GLOBAL_PLAYBACK: GlobalPlaybackSnapshot = {
+  active: false,
+  isPlaying: false,
+  isPaused: false,
+  source: 'reader',
+  title: '',
+  subtitle: '',
+  qariName: '',
+  progressRatio: 0,
+  routeTarget: 'bacaan',
+};
+
+let globalPlaybackSnapshot: GlobalPlaybackSnapshot = { ...INITIAL_GLOBAL_PLAYBACK };
+let globalAudioControls: GlobalAudioControlHandlers = {};
+const globalPlaybackListeners = new Set<(snap: GlobalPlaybackSnapshot) => void>();
+
+function notifyGlobalPlaybackListeners(): void {
+  for (const listener of globalPlaybackListeners) {
+    try {
+      listener(globalPlaybackSnapshot);
+    } catch {
+      // Ignore subscriber error
+    }
+  }
+}
+
+export function getGlobalPlaybackSnapshot(): GlobalPlaybackSnapshot {
+  return globalPlaybackSnapshot;
+}
+
+export function subscribeGlobalPlayback(
+  listener: (snap: GlobalPlaybackSnapshot) => void
+): () => void {
+  globalPlaybackListeners.add(listener);
+  return () => {
+    globalPlaybackListeners.delete(listener);
+  };
+}
+
+export function updateGlobalPlaybackSnapshot(
+  patch: Partial<GlobalPlaybackSnapshot>,
+  controls?: GlobalAudioControlHandlers
+): void {
+  if (controls) {
+    globalAudioControls = controls;
+  }
+  const next: GlobalPlaybackSnapshot = { ...globalPlaybackSnapshot, ...patch };
+  const changed =
+    next.active !== globalPlaybackSnapshot.active ||
+    next.isPlaying !== globalPlaybackSnapshot.isPlaying ||
+    next.isPaused !== globalPlaybackSnapshot.isPaused ||
+    next.title !== globalPlaybackSnapshot.title ||
+    next.subtitle !== globalPlaybackSnapshot.subtitle ||
+    next.qariName !== globalPlaybackSnapshot.qariName ||
+    Math.abs(next.progressRatio - globalPlaybackSnapshot.progressRatio) >= 0.01 ||
+    next.routeTarget !== globalPlaybackSnapshot.routeTarget;
+  globalPlaybackSnapshot = next;
+  if (changed) {
+    notifyGlobalPlaybackListeners();
+  }
+}
+
+export function clearGlobalPlayback(source?: 'quran' | 'reader'): void {
+  if (source && globalPlaybackSnapshot.active && globalPlaybackSnapshot.source !== source) {
+    return;
+  }
+  globalAudioControls = {};
+  if (!globalPlaybackSnapshot.active) return;
+  globalPlaybackSnapshot = { ...INITIAL_GLOBAL_PLAYBACK };
+  notifyGlobalPlaybackListeners();
+}
+
+export function triggerGlobalPlaybackToggle(): void {
+  globalAudioControls.onTogglePause?.();
+}
+
+export function triggerGlobalPlaybackStop(): void {
+  globalAudioControls.onStop?.();
+  clearGlobalPlayback();
+}
+
+export function triggerGlobalPlaybackJump(): void {
+  globalAudioControls.onJumpToPlayer?.();
+}
+

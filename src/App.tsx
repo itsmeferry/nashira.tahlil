@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Moon, Sun } from 'lucide-react';
 import {
   NASHIRA_APP_ID,
@@ -14,6 +14,7 @@ import {
   type TahlilSchedule,
 } from '../shared/domain/models';
 import { ApkUpdateModal } from './components/ApkUpdateModal';
+import { GlobalMiniAudioBar } from './components/GlobalMiniAudioBar';
 import { InAppPrayerAlertBanner } from './components/InAppPrayerAlertBanner';
 import {
   NotificationCenterModal,
@@ -35,15 +36,44 @@ import { useAppStrings } from './data/i18n';
 import type { AppLanguageCode } from './data/languages';
 import type { ShalawatItem } from './data/shalawatData';
 import { useNashiraTheme } from './design-system/themeEngine';
-import { KomunitasHub, type KomunitasSection } from './features/community/KomunitasHub';
+import type { KomunitasSection } from './features/community/KomunitasHub';
 import { BerandaView } from './features/dashboard/BerandaView';
 import { type JadwalSubView } from './features/schedule/JadwalView';
 import { type PetugasSubView } from './features/officers/PetugasView';
-import { BacaanHub, type ReadingSubView } from './features/reading/BacaanHub';
-import { LainnyaView, type LainnyaSubView } from './features/settings/LainnyaView';
-import { IbadahHub, type IbadahSubTab } from './features/worship/IbadahHub';
+import type { ReadingSubView } from './features/reading/BacaanHub';
+import type { LainnyaSubView } from './features/settings/LainnyaView';
+import type { IbadahSubTab } from './features/worship/IbadahHub';
 import { useApkUpdater } from './hooks/useApkUpdater';
 import { usePrayerTracker } from './hooks/usePrayerTracker';
+import { triggerHaptic } from './services/hapticService';
+
+const BacaanHub = lazy(() =>
+  import('./features/reading/BacaanHub').then((m) => ({ default: m.BacaanHub }))
+);
+const IbadahHub = lazy(() =>
+  import('./features/worship/IbadahHub').then((m) => ({ default: m.IbadahHub }))
+);
+const KomunitasHub = lazy(() =>
+  import('./features/community/KomunitasHub').then((m) => ({ default: m.KomunitasHub }))
+);
+const LainnyaView = lazy(() =>
+  import('./features/settings/LainnyaView').then((m) => ({ default: m.LainnyaView }))
+);
+
+function TabSuspenseFallback() {
+  return (
+    <div className="space-y-3 py-2 animate-pulse" aria-busy="true">
+      <div
+        className="h-28 rounded-3xl"
+        style={{ backgroundColor: 'var(--nashira-surface-container)' }}
+      />
+      <div
+        className="h-44 rounded-3xl"
+        style={{ backgroundColor: 'var(--nashira-surface-container)' }}
+      />
+    </div>
+  );
+}
 import {
   NOTIF_CLEARED_IDS_KEY,
   NOTIF_READ_IDS_KEY,
@@ -122,6 +152,10 @@ export default function App() {
   const [introModalOpen, setIntroModalOpen] = useState<boolean>(() => !loadOnboardingCompleted());
 
   const [activeNav, setActiveNav] = useState<PrimaryNavId>(readInitialNavFromHash);
+  const [mountedNavs, setMountedNavs] = useState<Set<PrimaryNavId>>(
+    () => new Set([readInitialNavFromHash()])
+  );
+  const tabScrollRef = useRef<Partial<Record<PrimaryNavId, number>>>({});
   const [canReturnToBeranda, setCanReturnToBeranda] = useState(false);
   const [exitPromptVisible, setExitPromptVisible] = useState(false);
 
@@ -770,6 +804,16 @@ export default function App() {
 
   const navigateTo = useCallback(
     (nextNav: PrimaryNavId, fromBeranda = false) => {
+      const prevNav = stateRef.current.activeNav;
+      if (typeof window !== 'undefined' && prevNav !== nextNav) {
+        tabScrollRef.current[prevNav] = window.scrollY;
+      }
+      setMountedNavs((prev) => {
+        if (prev.has(nextNav)) return prev;
+        const next = new Set(prev);
+        next.add(nextNav);
+        return next;
+      });
       setActiveNav(nextNav);
       setCanReturnToBeranda(nextNav !== 'beranda' && fromBeranda);
       setReadingFullscreen(false);
@@ -781,7 +825,10 @@ export default function App() {
         } else {
           replaceHistoryGuard(nextNav);
         }
-        window.scrollTo({ top: 0, behavior: 'auto' });
+        const targetY = fromBeranda ? 0 : (tabScrollRef.current[nextNav] ?? 0);
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: targetY, behavior: 'auto' });
+        });
       }
     },
     [pushHistoryGuard, replaceHistoryGuard]
@@ -824,6 +871,12 @@ export default function App() {
           setReadingSubView({ type: 'dzikir-doa', tab: 'doa-harian' });
         } else if (contextLabel === 'Wirid') {
           setReadingSubView({ type: 'dzikir-doa', tab: 'wirid' });
+        } else if (contextLabel === 'Wirid Pagi' || contextLabel === 'Wirid Petang') {
+          setReadingSubView({
+            type: 'dzikir-doa',
+            tab: 'pagi-petang',
+            pagiPetangMode: contextLabel === 'Wirid Petang' ? 'petang' : 'pagi',
+          });
         } else if (contextLabel === 'Tahlil' || contextLabel.includes('(Tahlil)')) {
           setReadingSubView({ type: 'tahlil' });
         } else if (contextLabel === 'Khutbah') {
@@ -912,6 +965,12 @@ export default function App() {
     if (typeof window === 'undefined') return;
     const onHashChange = () => {
       const next = readInitialNavFromHash();
+      setMountedNavs((prev) => {
+        if (prev.has(next)) return prev;
+        const set = new Set(prev);
+        set.add(next);
+        return set;
+      });
       setActiveNav(next);
     };
     window.addEventListener('hashchange', onHashChange);
@@ -985,11 +1044,24 @@ export default function App() {
       return { handled: true };
     }
     if (s.activeNav !== 'beranda') {
+      if (typeof window !== 'undefined') {
+        tabScrollRef.current[s.activeNav] = window.scrollY;
+      }
+      setMountedNavs((prev) => {
+        if (prev.has('beranda')) return prev;
+        const next = new Set(prev);
+        next.add('beranda');
+        return next;
+      });
       setActiveNav('beranda');
       setCanReturnToBeranda(false);
       setReadingFullscreen(false);
       setExitPromptVisible(false);
       replaceHistoryGuard('beranda');
+      if (typeof window !== 'undefined') {
+        const y = tabScrollRef.current.beranda ?? 0;
+        window.requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'auto' }));
+      }
       return { handled: true, nextNav: 'beranda' };
     }
     return { handled: false };
@@ -1239,6 +1311,18 @@ export default function App() {
           pagiPetangMode: target === 'wirid-petang' ? 'petang' : 'pagi',
         });
         navigateTo('bacaan', false);
+      } else if (target === 'quran') {
+        setReadingSubView({ type: 'quran' });
+        navigateTo('bacaan', true);
+      } else if (target === 'kiblat') {
+        setIbadahTab('kiblat');
+        navigateTo('ibadah', true);
+      } else if (target === 'tasbih') {
+        setIbadahTab('tasbih');
+        navigateTo('ibadah', true);
+      } else if (target === 'jadwal') {
+        setIbadahTab('jadwal');
+        navigateTo('ibadah', true);
       } else if (target === 'ibadah') {
         setIbadahTab('pengingat');
         navigateTo('ibadah', false);
@@ -1312,7 +1396,10 @@ export default function App() {
     <div className="flex items-center gap-2">
       <button
         type="button"
-        onClick={() => setNotifOpen(true)}
+        onClick={() => {
+          triggerHaptic('light');
+          setNotifOpen(true);
+        }}
         aria-label={t.notifications.title}
         title={t.notifications.title}
         className="relative nashira-tap min-h-[44px] min-w-[44px] rounded-full border flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[var(--nashira-surface-high)]"
@@ -1339,7 +1426,10 @@ export default function App() {
 
       <button
         type="button"
-        onClick={() => setMode(resolvedDark ? 'light' : 'dark')}
+        onClick={() => {
+          triggerHaptic('light');
+          setMode(resolvedDark ? 'light' : 'dark');
+        }}
         aria-label={resolvedDark ? t.nav.lightMode : t.nav.darkMode}
         title={resolvedDark ? 'Mode Terang' : 'Mode Gelap'}
         className="nashira-tap min-h-[44px] min-w-[44px] rounded-full border flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[var(--nashira-surface-high)]"
@@ -1374,6 +1464,7 @@ export default function App() {
         pageTitle={localizedPageTitle}
         canGoBack={hasNestedBack}
         onBack={() => {
+          triggerHaptic('light');
           void handleStepBack();
         }}
         backLabel={t.nav.back}
@@ -1384,134 +1475,167 @@ export default function App() {
         hideTopBar={activeNav === 'bacaan' && continuousReaderActive}
         secondaryPane={<NeutralSecondaryPane item={activeItem} />}
       >
-        <div key={activeNav} className="nashira-view-enter">
-          {activeNav === 'beranda' && (
+        {/* Keep-Alive Mounted Primary Tabs with Smooth Entry & Scroll Preservation */}
+        {mountedNavs.has('beranda') && (
+          <div
+            className={activeNav === 'beranda' ? 'nashira-view-enter' : 'hidden'}
+            aria-hidden={activeNav !== 'beranda'}
+          >
             <BerandaView
               palette={palette}
               resolvedDark={resolvedDark}
               language={language}
+              prayerTracker={prayerTracker}
               onNavigateRoute={handleDashboardRoute}
             />
-          )}
+          </div>
+        )}
 
-          {activeNav === 'bacaan' && (
-            <BacaanHub
-              language={language}
-              subView={readingSubView}
-              onChangeSubView={setReadingSubView}
-              indices={readingIndices}
-              onSelectIndex={handleSelectReadingIndex}
-              prefs={readingPrefs}
-              onUpdatePrefs={handleUpdateReadingPrefs}
-              bookmarks={bookmarks}
-              onToggleBookmark={handleToggleBookmark}
-              onToggleGenericBookmark={handleToggleGenericBookmark}
-              shalawatList={shalawatList}
-              onAddShalawat={handleAddShalawat}
-              onDeleteCustomShalawat={handleDeleteCustomShalawat}
-              fullscreen={readingFullscreen}
-              onToggleFullscreen={setReadingFullscreen}
-              isDarkTheme={resolvedDark}
-              onToggleDarkTheme={() => setMode(resolvedDark ? 'light' : 'dark')}
-              onRegisterBackHandler={registerNestedBackHandler}
-              onContinuousReaderActiveChange={setContinuousReaderActive}
-            />
-          )}
+        {mountedNavs.has('bacaan') && (
+          <div
+            className={activeNav === 'bacaan' ? 'nashira-view-enter' : 'hidden'}
+            aria-hidden={activeNav !== 'bacaan'}
+          >
+            <Suspense fallback={<TabSuspenseFallback />}>
+              <BacaanHub
+                language={language}
+                subView={readingSubView}
+                onChangeSubView={setReadingSubView}
+                indices={readingIndices}
+                onSelectIndex={handleSelectReadingIndex}
+                prefs={readingPrefs}
+                onUpdatePrefs={handleUpdateReadingPrefs}
+                bookmarks={bookmarks}
+                onToggleBookmark={handleToggleBookmark}
+                onToggleGenericBookmark={handleToggleGenericBookmark}
+                shalawatList={shalawatList}
+                onAddShalawat={handleAddShalawat}
+                onDeleteCustomShalawat={handleDeleteCustomShalawat}
+                fullscreen={readingFullscreen}
+                onToggleFullscreen={setReadingFullscreen}
+                isDarkTheme={resolvedDark}
+                onToggleDarkTheme={() => setMode(resolvedDark ? 'light' : 'dark')}
+                onRegisterBackHandler={registerNestedBackHandler}
+                onContinuousReaderActiveChange={setContinuousReaderActive}
+              />
+            </Suspense>
+          </div>
+        )}
 
-          {activeNav === 'ibadah' && (
-            <IbadahHub
-              language={language}
-              activeTab={ibadahTab}
-              onChangeTab={setIbadahTab}
-              prayerTracker={prayerTracker}
-              onOpenBacaan={() => {
-                setReadingSubView({ type: 'role-select' });
-                navigateTo('bacaan', false);
-              }}
-              onOpenTahlil={() => {
-                setReadingSubView({ type: 'tahlil' });
-                navigateTo('bacaan', false);
-              }}
-              onOpenQuran={(surahNo) => {
-                setReadingSubView({ type: 'quran', surahNumber: surahNo ?? null });
-                navigateTo('bacaan', false);
-              }}
-              onOpenDzikir={(categoryId) => {
-                setReadingSubView({ type: 'dzikir-doa', tab: 'doa-harian', categoryId });
-                navigateTo('bacaan', false);
-              }}
-              onRegisterBackHandler={registerNestedBackHandler}
-            />
-          )}
+        {mountedNavs.has('ibadah') && (
+          <div
+            className={activeNav === 'ibadah' ? 'nashira-view-enter' : 'hidden'}
+            aria-hidden={activeNav !== 'ibadah'}
+          >
+            <Suspense fallback={<TabSuspenseFallback />}>
+              <IbadahHub
+                language={language}
+                activeTab={ibadahTab}
+                onChangeTab={setIbadahTab}
+                prayerTracker={prayerTracker}
+                onOpenBacaan={() => {
+                  setReadingSubView({ type: 'role-select' });
+                  navigateTo('bacaan', false);
+                }}
+                onOpenTahlil={() => {
+                  setReadingSubView({ type: 'tahlil' });
+                  navigateTo('bacaan', false);
+                }}
+                onOpenQuran={(surahNo) => {
+                  setReadingSubView({ type: 'quran', surahNumber: surahNo ?? null });
+                  navigateTo('bacaan', false);
+                }}
+                onOpenDzikir={(categoryId) => {
+                  setReadingSubView({ type: 'dzikir-doa', tab: 'doa-harian', categoryId });
+                  navigateTo('bacaan', false);
+                }}
+                onRegisterBackHandler={registerNestedBackHandler}
+              />
+            </Suspense>
+          </div>
+        )}
 
-          {activeNav === 'komunitas' && (
-            <KomunitasHub
-              language={language}
-              activeSection={komunitasSection}
-              onChangeSection={setKomunitasSection}
-              workspaceStore={workspaceStore}
-              onSelectWorkspace={handleSelectWorkspace}
-              onCreateWorkspace={handleCreateWorkspace}
-              onLoadSampleWorkspace={handleLoadSampleWorkspace}
-              jadwalSubView={jadwalSubView}
-              onChangeJadwalSubView={setJadwalSubView}
-              petugasSubView={petugasSubView}
-              onChangePetugasSubView={setPetugasSubView}
-              schedules={schedules}
-              history={history}
-              officers={officers}
-              queues={queues}
-              onSaveSchedule={handleSaveSchedule}
-              onUpdateScheduleStatus={handleUpdateScheduleStatus}
-              onDeleteSchedule={handleDeleteSchedule}
-              onOpenManualAssign={handleOpenManualAssign}
-              onSaveOfficer={handleSaveOfficer}
-              onDeleteOfficer={handleDeleteOfficer}
-              onToggleOfficerActive={handleToggleOfficerActive}
-              onReorderQueue={handleReorderQueue}
-              onToggleSkipOfficer={handleToggleSkipOfficer}
-              onAdvanceRotationPreview={handleAdvanceRotationPreview}
-              onAssignOfficer={handleAssignOfficer}
-              onOpenOfficerGuides={() => {
-                setReadingSubView({ type: 'role-select' });
-                navigateTo('bacaan', false);
-              }}
-            />
-          )}
+        {mountedNavs.has('komunitas') && (
+          <div
+            className={activeNav === 'komunitas' ? 'nashira-view-enter' : 'hidden'}
+            aria-hidden={activeNav !== 'komunitas'}
+          >
+            <Suspense fallback={<TabSuspenseFallback />}>
+              <KomunitasHub
+                language={language}
+                activeSection={komunitasSection}
+                onChangeSection={setKomunitasSection}
+                workspaceStore={workspaceStore}
+                onSelectWorkspace={handleSelectWorkspace}
+                onCreateWorkspace={handleCreateWorkspace}
+                onLoadSampleWorkspace={handleLoadSampleWorkspace}
+                jadwalSubView={jadwalSubView}
+                onChangeJadwalSubView={setJadwalSubView}
+                petugasSubView={petugasSubView}
+                onChangePetugasSubView={setPetugasSubView}
+                schedules={schedules}
+                history={history}
+                officers={officers}
+                queues={queues}
+                onSaveSchedule={handleSaveSchedule}
+                onUpdateScheduleStatus={handleUpdateScheduleStatus}
+                onDeleteSchedule={handleDeleteSchedule}
+                onOpenManualAssign={handleOpenManualAssign}
+                onSaveOfficer={handleSaveOfficer}
+                onDeleteOfficer={handleDeleteOfficer}
+                onToggleOfficerActive={handleToggleOfficerActive}
+                onReorderQueue={handleReorderQueue}
+                onToggleSkipOfficer={handleToggleSkipOfficer}
+                onAdvanceRotationPreview={handleAdvanceRotationPreview}
+                onAssignOfficer={handleAssignOfficer}
+                onOpenOfficerGuides={() => {
+                  setReadingSubView({ type: 'role-select' });
+                  navigateTo('bacaan', false);
+                }}
+              />
+            </Suspense>
+          </div>
+        )}
 
-          {activeNav === 'akun' && (
-            <LainnyaView
-              subView={akunSubView}
-              onChangeSubView={setAkunSubView}
-              palette={palette}
-              onChangePalette={setPalette}
-              mode={mode}
-              onChangeMode={setMode}
-              dynamicColor={dynamicColor}
-              onChangeDynamicColor={setDynamicColor}
-              systemDynamicColorAvailable={systemDynamicColorAvailable}
-              resolvedDark={resolvedDark}
-              language={language}
-              onChangeLanguage={handleChangeLanguage}
-              prayerTracker={prayerTracker}
-              apkUpdater={apkUpdater}
-              onOpenReadingPreferences={() => {
-                setReadingSubView({ type: 'preferences' });
-                navigateTo('bacaan', false);
-              }}
-              onReplayOnboarding={() => setIntroModalOpen(true)}
-              onExportBackupJson={handleExportBackupJson}
-              onImportBackupJson={handleImportBackupJson}
-              backupSummary={{
-                officersCount: officers.length,
-                schedulesCount: schedules.length,
-                historyCount: history.length,
-                bookmarksCount: bookmarks.length,
-                customShalawatCount,
-              }}
-            />
-          )}
-        </div>
+        {mountedNavs.has('akun') && (
+          <div
+            className={activeNav === 'akun' ? 'nashira-view-enter' : 'hidden'}
+            aria-hidden={activeNav !== 'akun'}
+          >
+            <Suspense fallback={<TabSuspenseFallback />}>
+              <LainnyaView
+                subView={akunSubView}
+                onChangeSubView={setAkunSubView}
+                palette={palette}
+                onChangePalette={setPalette}
+                mode={mode}
+                onChangeMode={setMode}
+                dynamicColor={dynamicColor}
+                onChangeDynamicColor={setDynamicColor}
+                systemDynamicColorAvailable={systemDynamicColorAvailable}
+                resolvedDark={resolvedDark}
+                language={language}
+                onChangeLanguage={handleChangeLanguage}
+                prayerTracker={prayerTracker}
+                apkUpdater={apkUpdater}
+                onOpenReadingPreferences={() => {
+                  setReadingSubView({ type: 'preferences' });
+                  navigateTo('bacaan', false);
+                }}
+                onReplayOnboarding={() => setIntroModalOpen(true)}
+                onExportBackupJson={handleExportBackupJson}
+                onImportBackupJson={handleImportBackupJson}
+                backupSummary={{
+                  officersCount: officers.length,
+                  schedulesCount: schedules.length,
+                  historyCount: history.length,
+                  bookmarksCount: bookmarks.length,
+                  customShalawatCount,
+                }}
+              />
+            </Suspense>
+          </div>
+        )}
       </AppShell>
 
       {introModalOpen && (
@@ -1534,6 +1658,29 @@ export default function App() {
           onComplete={handleCompleteOnboarding}
         />
       )}
+
+      <GlobalMiniAudioBar
+        hidden={activeNav === 'bacaan' && readingFullscreen}
+        onNavigateToPlayer={(routeTarget) => {
+          if (routeTarget.startsWith('quran:')) {
+            const parts = routeTarget.slice('quran:'.length).split(':');
+            const surahNo = Number(parts[0]);
+            const ayahNo = parts[1] ? Number(parts[1]) : undefined;
+            setReadingSubView({
+              type: 'quran',
+              surahNumber: Number.isFinite(surahNo) ? surahNo : undefined,
+              ayahNumber: ayahNo && Number.isFinite(ayahNo) ? ayahNo : undefined,
+            });
+            navigateTo('bacaan', true);
+          } else if (routeTarget === 'tahlil') {
+            setReadingSubView({ type: 'tahlil' });
+            navigateTo('bacaan', true);
+          } else if (routeTarget === 'yasin' || routeTarget === 'mc' || routeTarget === 'doa') {
+            setReadingSubView({ type: 'reader', category: routeTarget });
+            navigateTo('bacaan', true);
+          }
+        }}
+      />
 
       {!(activeNav === 'bacaan' && readingFullscreen) && <OfflineIndicator />}
 

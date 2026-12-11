@@ -19,12 +19,16 @@ import { useAppStrings } from '../data/i18n';
 import type { AppLanguageCode } from '../data/languages';
 import {
   QARI_OPTIONS,
+  clearGlobalPlayback,
   getReadingSectionCategory,
   resolveMurottalTrackQueue,
   resolveValidQariId,
   stopAllAudioPlayback,
+  updateGlobalPlaybackSnapshot,
   type QariId,
 } from '../services/recitationPlayer';
+import { triggerHaptic } from '../services/hapticService';
+import { useKeepScreenOn } from '../services/wakeLockService';
 import { Android17Slider } from './Android17Controls';
 
 export interface ReadableSectionItem {
@@ -289,6 +293,7 @@ export function ContinuousReader({
   const transPx = Math.round(14.5 * prefs.translationScale);
 
   const handleBackAction = onBackFromShalawat ?? onBack;
+  const hasSyncedAudio = categoryKey === 'yasin';
 
   const clearPlaybackTimers = useCallback(() => {
     if (speechTickerRef.current !== null) {
@@ -315,7 +320,41 @@ export function ContinuousReader({
     setPlayingIdx(null);
     setIsPaused(false);
     setKaraokeProgress(0);
+    clearGlobalPlayback('reader');
   }, [clearPlaybackTimers]);
+
+  useKeepScreenOn(prefs.keepScreenOn !== false);
+
+  useEffect(() => {
+    if (playingIdx === null || !hasSyncedAudio) return;
+    const item = itemsRef.current[playingIdx];
+    if (!item) return;
+    updateGlobalPlaybackSnapshot(
+      {
+        active: true,
+        isPlaying: !isPaused,
+        isPaused,
+        source: 'reader',
+        title: `${title} · ${item.title}`,
+        subtitle: subtitle,
+        qariName: activeQari.name,
+        progressRatio: karaokeProgress,
+        routeTarget: categoryKey,
+      },
+      {
+        onTogglePause: () => {
+          if (isPaused) {
+            pauseResumeCallbackRef.current?.();
+            setIsPaused(false);
+          } else {
+            pauseActionCallbackRef.current?.();
+            setIsPaused(true);
+          }
+        },
+        onStop: () => stopPlayback(),
+      }
+    );
+  }, [activeQari.name, categoryKey, hasSyncedAudio, isPaused, karaokeProgress, playingIdx, stopPlayback, subtitle, title]);
 
   useEffect(() => {
     return () => {
@@ -354,6 +393,7 @@ export function ContinuousReader({
       stopAllAudioPlayback(audioRef.current);
       audioRef.current = null;
 
+      triggerHaptic('light');
       setPlayingIdx(idx);
       setIsPaused(false);
       setKaraokeProgress(0);
@@ -513,8 +553,6 @@ export function ContinuousReader({
     },
     [categoryKey, clearPlaybackTimers, scrollVerseIntoView, stopPlayback]
   );
-
-  const hasSyncedAudio = categoryKey === 'yasin';
 
   // Trigger auto-start only when Yasin voice playback is supported
   const handledAutoTokenRef = useRef<number | undefined>(undefined);

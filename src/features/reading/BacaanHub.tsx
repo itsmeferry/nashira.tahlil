@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
   BookOpen,
@@ -27,6 +27,7 @@ import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import { PREVIEW_READING_CONTENT } from '../../data/readingContent';
 import type { ShalawatItem } from '../../data/shalawatData';
+import { triggerHaptic } from '../../services/hapticService';
 import {
   QARI_OPTIONS,
   getReadingSectionCategory,
@@ -35,14 +36,36 @@ import {
   stopQariPreview,
   type QariId,
 } from '../../services/recitationPlayer';
-import { ShalawatView } from './ShalawatView';
-import { QuranView } from './QuranView';
-import { DzikirDoaView } from './DzikirDoaView';
-import { AsmaulHusnaView } from './AsmaulHusnaView';
-import { MaulidView } from './MaulidView';
-import { CariAyatView } from './CariAyatView';
-import { TahlilView } from './TahlilView';
-import { KhutbahView } from './KhutbahView';
+
+const ShalawatView = lazy(() => import('./ShalawatView').then((m) => ({ default: m.ShalawatView })));
+const QuranView = lazy(() => import('./QuranView').then((m) => ({ default: m.QuranView })));
+const DzikirDoaView = lazy(() => import('./DzikirDoaView').then((m) => ({ default: m.DzikirDoaView })));
+const AsmaulHusnaView = lazy(() => import('./AsmaulHusnaView').then((m) => ({ default: m.AsmaulHusnaView })));
+const MaulidView = lazy(() => import('./MaulidView').then((m) => ({ default: m.MaulidView })));
+const CariAyatView = lazy(() => import('./CariAyatView').then((m) => ({ default: m.CariAyatView })));
+const TahlilView = lazy(() => import('./TahlilView').then((m) => ({ default: m.TahlilView })));
+const KhutbahView = lazy(() => import('./KhutbahView').then((m) => ({ default: m.KhutbahView })));
+
+function BacaanViewFallback() {
+  return (
+    <div className="space-y-4 py-4 animate-pulse" aria-busy="true" aria-label="Memuat bacaan">
+      <div
+        className="h-24 rounded-3xl border"
+        style={{
+          backgroundColor: 'var(--nashira-surface-container)',
+          borderColor: 'var(--nashira-outline)',
+        }}
+      />
+      <div
+        className="h-44 rounded-3xl border"
+        style={{
+          backgroundColor: 'var(--nashira-surface)',
+          borderColor: 'var(--nashira-outline)',
+        }}
+      />
+    </div>
+  );
+}
 
 export type ReadingSubView =
   | { type: 'role-select' }
@@ -513,147 +536,163 @@ export function BacaanHub({
 
   if (subView.type === 'quran') {
     return (
-      <QuranView
-        prefs={prefs}
-        onUpdatePrefs={onUpdatePrefs}
-        isDarkTheme={isDarkTheme}
-        onToggleDarkTheme={onToggleDarkTheme}
-        bookmarks={bookmarks}
-        onToggleBookmark={(payload) => onToggleGenericBookmark(payload)}
-        initialSurahNumber={subView.surahNumber ?? null}
-        initialAyahNumber={subView.ayahNumber ?? null}
-        initialJuzNumber={subView.juzNumber ?? null}
-        onOpenCariAyat={() => onChangeSubView({ type: 'cari-ayat' })}
-        onBack={() => onChangeSubView({ type: 'role-select' })}
-        onRegisterBackHandler={onRegisterBackHandler}
-      />
+      <Suspense fallback={<BacaanViewFallback />}>
+        <QuranView
+          prefs={prefs}
+          onUpdatePrefs={onUpdatePrefs}
+          isDarkTheme={isDarkTheme}
+          onToggleDarkTheme={onToggleDarkTheme}
+          bookmarks={bookmarks}
+          onToggleBookmark={(payload) => onToggleGenericBookmark(payload)}
+          initialSurahNumber={subView.surahNumber ?? null}
+          initialAyahNumber={subView.ayahNumber ?? null}
+          initialJuzNumber={subView.juzNumber ?? null}
+          onOpenCariAyat={() => onChangeSubView({ type: 'cari-ayat' })}
+          onBack={() => onChangeSubView({ type: 'role-select' })}
+          onRegisterBackHandler={onRegisterBackHandler}
+        />
+      </Suspense>
     );
   }
 
   if (subView.type === 'cari-ayat') {
     return (
-      <CariAyatView
-        onOpenQuranAyah={(surahNumber, ayahNumber) =>
-          onChangeSubView({ type: 'quran', surahNumber, ayahNumber: ayahNumber ?? null })
-        }
-        onOpenJuz={(juzNumber) =>
-          onChangeSubView({ type: 'quran', surahNumber: null, juzNumber })
-        }
-        onOpenMaulidBook={(bookId) => onChangeSubView({ type: 'maulid', bookId })}
-        onOpenDzikirTab={() => onChangeSubView({ type: 'dzikir-doa', tab: 'doa-harian' })}
-        onBack={() => onChangeSubView({ type: 'role-select' })}
-      />
+      <Suspense fallback={<BacaanViewFallback />}>
+        <CariAyatView
+          onOpenQuranAyah={(surahNumber, ayahNumber) =>
+            onChangeSubView({ type: 'quran', surahNumber, ayahNumber: ayahNumber ?? null })
+          }
+          onOpenJuz={(juzNumber) =>
+            onChangeSubView({ type: 'quran', surahNumber: null, juzNumber })
+          }
+          onOpenMaulidBook={(bookId) => onChangeSubView({ type: 'maulid', bookId })}
+          onOpenDzikirTab={() => onChangeSubView({ type: 'dzikir-doa', tab: 'doa-harian' })}
+          onBack={() => onChangeSubView({ type: 'role-select' })}
+        />
+      </Suspense>
     );
   }
 
   if (subView.type === 'maulid') {
     return (
-      <MaulidView
-        language={language}
-        prefs={prefs}
-        onUpdatePrefs={onUpdatePrefs}
-        bookmarks={bookmarks}
-        onToggleBookmark={(payload) => onToggleGenericBookmark(payload)}
-        onOpenPreferences={() => onChangeSubView({ type: 'preferences' })}
-        fullscreen={fullscreen}
-        onToggleFullscreen={onToggleFullscreen}
-        initialBookId={subView.bookId ?? null}
-        onBack={() => onChangeSubView({ type: 'role-select' })}
-        onOpenShalawat={() => onChangeSubView({ type: 'shalawat', selectedId: null })}
-        onRegisterBackHandler={onRegisterBackHandler}
-        onReaderHeaderActiveChange={setMaulidReaderActive}
-      />
+      <Suspense fallback={<BacaanViewFallback />}>
+        <MaulidView
+          language={language}
+          prefs={prefs}
+          onUpdatePrefs={onUpdatePrefs}
+          bookmarks={bookmarks}
+          onToggleBookmark={(payload) => onToggleGenericBookmark(payload)}
+          onOpenPreferences={() => onChangeSubView({ type: 'preferences' })}
+          fullscreen={fullscreen}
+          onToggleFullscreen={onToggleFullscreen}
+          initialBookId={subView.bookId ?? null}
+          onBack={() => onChangeSubView({ type: 'role-select' })}
+          onOpenShalawat={() => onChangeSubView({ type: 'shalawat', selectedId: null })}
+          onRegisterBackHandler={onRegisterBackHandler}
+          onReaderHeaderActiveChange={setMaulidReaderActive}
+        />
+      </Suspense>
     );
   }
 
   if (subView.type === 'dzikir-doa') {
     return (
-      <DzikirDoaView
-        prefs={prefs}
-        onUpdatePrefs={onUpdatePrefs}
-        initialTab={subView.tab ?? 'setelah-sholat'}
-        initialPagiPetangMode={subView.pagiPetangMode ?? null}
-        initialCategoryId={subView.categoryId ?? null}
-        initialItemId={subView.itemId ?? null}
-        bookmarks={bookmarks}
-        onToggleBookmark={onToggleGenericBookmark}
-        onOpenQuranSurah={(surahNo) => onChangeSubView({ type: 'quran', surahNumber: surahNo })}
-        onOpenShalawatItem={(shalawatId) =>
-          onChangeSubView({ type: 'shalawat', selectedId: shalawatId })
-        }
-        onBack={() => onChangeSubView({ type: 'role-select' })}
-        onRegisterBackHandler={onRegisterBackHandler}
-      />
+      <Suspense fallback={<BacaanViewFallback />}>
+        <DzikirDoaView
+          prefs={prefs}
+          onUpdatePrefs={onUpdatePrefs}
+          initialTab={subView.tab ?? 'setelah-sholat'}
+          initialPagiPetangMode={subView.pagiPetangMode ?? null}
+          initialCategoryId={subView.categoryId ?? null}
+          initialItemId={subView.itemId ?? null}
+          bookmarks={bookmarks}
+          onToggleBookmark={onToggleGenericBookmark}
+          onOpenQuranSurah={(surahNo) => onChangeSubView({ type: 'quran', surahNumber: surahNo })}
+          onOpenShalawatItem={(shalawatId) =>
+            onChangeSubView({ type: 'shalawat', selectedId: shalawatId })
+          }
+          onBack={() => onChangeSubView({ type: 'role-select' })}
+          onRegisterBackHandler={onRegisterBackHandler}
+        />
+      </Suspense>
     );
   }
 
   if (subView.type === 'tahlil') {
     return (
-      <TahlilView
-        initialVersion={subView.initialVersion}
-        prefs={prefs}
-        onUpdatePrefs={onUpdatePrefs}
-        bookmarks={bookmarks}
-        onToggleGenericBookmark={(payload) => onToggleGenericBookmark(payload)}
-        onOpenPreferences={() => onChangeSubView({ type: 'preferences' })}
-        fullscreen={fullscreen}
-        onToggleFullscreen={onToggleFullscreen}
-        language={language}
-        onBack={() => onChangeSubView({ type: 'role-select' })}
-        onRegisterBackHandler={onRegisterBackHandler}
-        onReaderHeaderActiveChange={setTahlilReaderActive}
-      />
+      <Suspense fallback={<BacaanViewFallback />}>
+        <TahlilView
+          initialVersion={subView.initialVersion}
+          prefs={prefs}
+          onUpdatePrefs={onUpdatePrefs}
+          bookmarks={bookmarks}
+          onToggleGenericBookmark={(payload) => onToggleGenericBookmark(payload)}
+          onOpenPreferences={() => onChangeSubView({ type: 'preferences' })}
+          fullscreen={fullscreen}
+          onToggleFullscreen={onToggleFullscreen}
+          language={language}
+          onBack={() => onChangeSubView({ type: 'role-select' })}
+          onRegisterBackHandler={onRegisterBackHandler}
+          onReaderHeaderActiveChange={setTahlilReaderActive}
+        />
+      </Suspense>
     );
   }
 
   if (subView.type === 'khutbah') {
     return (
-      <KhutbahView
-        prefs={prefs}
-        initialCategory={subView.category ?? 'jumat'}
-        initialKhutbahId={subView.khutbahId ?? null}
-        bookmarks={bookmarks}
-        onToggleBookmark={(payload) => onToggleGenericBookmark(payload)}
-        onBack={() => onChangeSubView({ type: 'role-select' })}
-        onRegisterBackHandler={onRegisterBackHandler}
-      />
+      <Suspense fallback={<BacaanViewFallback />}>
+        <KhutbahView
+          prefs={prefs}
+          initialCategory={subView.category ?? 'jumat'}
+          initialKhutbahId={subView.khutbahId ?? null}
+          bookmarks={bookmarks}
+          onToggleBookmark={(payload) => onToggleGenericBookmark(payload)}
+          onBack={() => onChangeSubView({ type: 'role-select' })}
+          onRegisterBackHandler={onRegisterBackHandler}
+        />
+      </Suspense>
     );
   }
 
   if (subView.type === 'asmaul-husna') {
     return (
-      <AsmaulHusnaView
-        prefs={prefs}
-        onUpdatePrefs={onUpdatePrefs}
-        onBack={() => onChangeSubView({ type: 'role-select' })}
-      />
+      <Suspense fallback={<BacaanViewFallback />}>
+        <AsmaulHusnaView
+          prefs={prefs}
+          onUpdatePrefs={onUpdatePrefs}
+          onBack={() => onChangeSubView({ type: 'role-select' })}
+        />
+      </Suspense>
     );
   }
 
   // Shalawat Library & Reader View
   if (subView.type === 'shalawat') {
     return (
-      <ShalawatView
-        items={shalawatList}
-        onAddShalawat={onAddShalawat}
-        onDeleteCustomShalawat={onDeleteCustomShalawat}
-        selectedShalawatId={subView.selectedId}
-        onSelectShalawat={(id) => onChangeSubView({ type: 'shalawat', selectedId: id })}
-        prefs={prefs}
-        onUpdatePrefs={onUpdatePrefs}
-        bookmarks={bookmarks}
-        onToggleBookmark={(item, parentTitle) =>
-          onToggleGenericBookmark({
-            id: item.id,
-            category: 'doa',
-            title: `${parentTitle} · ${item.title}`,
-          })
-        }
-        onOpenPreferences={() => onChangeSubView({ type: 'preferences' })}
-        fullscreen={fullscreen}
-        onToggleFullscreen={onToggleFullscreen}
-        language={language}
-      />
+      <Suspense fallback={<BacaanViewFallback />}>
+        <ShalawatView
+          items={shalawatList}
+          onAddShalawat={onAddShalawat}
+          onDeleteCustomShalawat={onDeleteCustomShalawat}
+          selectedShalawatId={subView.selectedId}
+          onSelectShalawat={(id) => onChangeSubView({ type: 'shalawat', selectedId: id })}
+          prefs={prefs}
+          onUpdatePrefs={onUpdatePrefs}
+          bookmarks={bookmarks}
+          onToggleBookmark={(item, parentTitle) =>
+            onToggleGenericBookmark({
+              id: item.id,
+              category: 'doa',
+              title: `${parentTitle} · ${item.title}`,
+            })
+          }
+          onOpenPreferences={() => onChangeSubView({ type: 'preferences' })}
+          fullscreen={fullscreen}
+          onToggleFullscreen={onToggleFullscreen}
+          language={language}
+        />
+      </Suspense>
     );
   }
 
@@ -960,7 +999,10 @@ export function BacaanHub({
               type="button"
               role="switch"
               aria-checked={currentAutoFollow}
-              onClick={() => onUpdatePrefs({ ...prefs, autoFollow: !currentAutoFollow })}
+              onClick={() => {
+                triggerHaptic('light');
+                onUpdatePrefs({ ...prefs, autoFollow: !currentAutoFollow });
+              }}
               className="w-full flex items-center justify-between gap-3 pt-1 text-left cursor-pointer nashira-tap"
             >
               <span className="text-xs font-medium">{t.bacaan.prefsAutoFollow}</span>
@@ -980,6 +1022,48 @@ export function BacaanHub({
                     backgroundColor: currentAutoFollow
                       ? 'var(--nashira-on-primary)'
                       : 'var(--nashira-text-muted)',
+                  }}
+                />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={prefs.keepScreenOn !== false}
+              onClick={() => {
+                triggerHaptic('light');
+                onUpdatePrefs({ ...prefs, keepScreenOn: !(prefs.keepScreenOn !== false) });
+              }}
+              className="w-full flex items-center justify-between gap-3 pt-1 text-left cursor-pointer nashira-tap"
+            >
+              <div>
+                <div className="text-xs font-medium">Layar Tetap Menyala Saat Membaca</div>
+                <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Mencegah layar mati otomatis saat membaca Al-Qur’an, Yasin, dan Tahlil
+                </div>
+              </div>
+              <span
+                className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200"
+                style={{
+                  backgroundColor:
+                    prefs.keepScreenOn !== false
+                      ? 'var(--nashira-primary)'
+                      : 'var(--nashira-surface-high)',
+                  borderColor:
+                    prefs.keepScreenOn !== false
+                      ? 'var(--nashira-primary)'
+                      : 'var(--nashira-outline)',
+                }}
+              >
+                <span
+                  className="inline-block h-5 w-5 rounded-full transition-transform duration-200"
+                  style={{
+                    transform: prefs.keepScreenOn !== false ? 'translateX(22px)' : 'translateX(3px)',
+                    backgroundColor:
+                      prefs.keepScreenOn !== false
+                        ? 'var(--nashira-on-primary)'
+                        : 'var(--nashira-text-muted)',
                   }}
                 />
               </span>

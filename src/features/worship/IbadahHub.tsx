@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import {
   Bell,
   BookOpen,
@@ -24,6 +24,7 @@ import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import type { IndonesiaRegion } from '../../data/indonesiaRegions';
 import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
+import { triggerHaptic } from '../../services/hapticService';
 import {
   createDefaultRegionSelection,
   type PrayerKey,
@@ -32,17 +33,61 @@ import {
 import { PrayerCountdownTicker } from '../../components/PrayerCountdownTicker';
 import { PrayerReminderPanel } from '../../components/PrayerReminderPanel';
 import { RegionPickerModal } from '../../components/RegionPickerModal';
-import { QiblaCompassView } from './QiblaCompassView';
-import { TasbihView } from './TasbihView';
-import { TutorialIbadahView } from '../islamic/TutorialIbadahView';
-import { ZakatView } from '../islamic/ZakatView';
-import { WarisView } from '../islamic/WarisView';
-import { RamadhanView } from '../islamic/RamadhanView';
-import { KalenderHijriahView } from '../islamic/KalenderHijriahView';
-import { SelametanView } from '../islamic/SelametanView';
-import { AhliKuburView } from '../islamic/AhliKuburView';
-import { MasjidTerdekatView } from '../islamic/MasjidTerdekatView';
-import { PanduanSholatView } from './PanduanSholatView';
+
+const QiblaCompassView = lazy(() =>
+  import('./QiblaCompassView').then((m) => ({ default: m.QiblaCompassView }))
+);
+const TasbihView = lazy(() =>
+  import('./TasbihView').then((m) => ({ default: m.TasbihView }))
+);
+const TutorialIbadahView = lazy(() =>
+  import('../islamic/TutorialIbadahView').then((m) => ({ default: m.TutorialIbadahView }))
+);
+const ZakatView = lazy(() =>
+  import('../islamic/ZakatView').then((m) => ({ default: m.ZakatView }))
+);
+const WarisView = lazy(() =>
+  import('../islamic/WarisView').then((m) => ({ default: m.WarisView }))
+);
+const RamadhanView = lazy(() =>
+  import('../islamic/RamadhanView').then((m) => ({ default: m.RamadhanView }))
+);
+const KalenderHijriahView = lazy(() =>
+  import('../islamic/KalenderHijriahView').then((m) => ({ default: m.KalenderHijriahView }))
+);
+const SelametanView = lazy(() =>
+  import('../islamic/SelametanView').then((m) => ({ default: m.SelametanView }))
+);
+const AhliKuburView = lazy(() =>
+  import('../islamic/AhliKuburView').then((m) => ({ default: m.AhliKuburView }))
+);
+const MasjidTerdekatView = lazy(() =>
+  import('../islamic/MasjidTerdekatView').then((m) => ({ default: m.MasjidTerdekatView }))
+);
+const PanduanSholatView = lazy(() =>
+  import('./PanduanSholatView').then((m) => ({ default: m.PanduanSholatView }))
+);
+
+function IbadahTabSkeleton() {
+  return (
+    <div className="space-y-4 py-3 animate-pulse" aria-busy="true" aria-label="Memuat layanan ibadah">
+      <div
+        className="h-24 rounded-3xl border"
+        style={{
+          backgroundColor: 'var(--nashira-surface-container)',
+          borderColor: 'var(--nashira-outline)',
+        }}
+      />
+      <div
+        className="h-44 rounded-3xl border"
+        style={{
+          backgroundColor: 'var(--nashira-surface)',
+          borderColor: 'var(--nashira-outline)',
+        }}
+      />
+    </div>
+  );
+}
 
 export type IbadahSubTab =
   | 'jadwal'
@@ -250,7 +295,10 @@ export function IbadahHub({
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => onChangeTab(tab.id)}
+                onClick={() => {
+                  triggerHaptic('light');
+                  onChangeTab(tab.id);
+                }}
                 className="nashira-tap min-h-[36px] px-2 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
                 style={{
                   backgroundColor: active ? 'var(--nashira-primary)' : 'transparent',
@@ -286,7 +334,10 @@ export function IbadahHub({
             <button
               key={item.id}
               type="button"
-              onClick={() => onChangeTab(item.id)}
+              onClick={() => {
+                triggerHaptic('light');
+                onChangeTab(item.id);
+              }}
               className="nashira-tap min-h-[34px] px-3 py-1 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
               style={{
                 backgroundColor: active
@@ -326,44 +377,59 @@ export function IbadahHub({
         </div>
       )}
 
-      {activeTab === 'tasbih' ? (
-        <TasbihView />
-      ) : activeTab === 'kiblat' ? (
-        <QiblaCompassView
-          prayerTracker={prayerTracker}
-          onOpenRegionPicker={() => setRegionModalOpen(true)}
-        />
-      ) : activeTab === 'panduan-sholat' ? (
-        <PanduanSholatView />
-      ) : activeTab === 'tutorial' ? (
-        <TutorialIbadahView
-          onOpenZakatCalculator={() => onChangeTab('zakat')}
-          onOpenDoaCategory={(catId) => _onOpenDzikir?.(catId)}
-        />
-      ) : activeTab === 'zakat' || activeTab === 'zakat-info' ? (
-        <ZakatView
-          key={activeTab}
-          initialMode={activeTab === 'zakat-info' ? 'info' : 'calculator'}
-        />
-      ) : activeTab === 'waris' ? (
-        <WarisView />
-      ) : activeTab === 'ramadhan' ? (
-        <RamadhanView
-          prayerTracker={prayerTracker}
-          onOpenRegionPicker={() => setRegionModalOpen(true)}
-          onOpenQuran={() => _onOpenQuran?.(null)}
-          onOpenKalender={() => onChangeTab('kalender')}
-          onOpenZakat={() => onChangeTab('zakat')}
-          onOpenTutorialPuasa={() => onChangeTab('tutorial')}
-        />
-      ) : activeTab === 'kalender' ? (
-        <KalenderHijriahView />
-      ) : activeTab === 'selametan' ? (
-        <SelametanView onOpenTahlil={onOpenTahlil} />
-      ) : activeTab === 'ahli-kubur' ? (
-        <AhliKuburView onOpenTahlil={onOpenTahlil} />
-      ) : activeTab === 'masjid-terdekat' ? (
-        <MasjidTerdekatView prayerTracker={prayerTracker} />
+      {activeTab === 'tasbih' ||
+      activeTab === 'kiblat' ||
+      activeTab === 'panduan-sholat' ||
+      activeTab === 'tutorial' ||
+      activeTab === 'zakat' ||
+      activeTab === 'zakat-info' ||
+      activeTab === 'waris' ||
+      activeTab === 'ramadhan' ||
+      activeTab === 'kalender' ||
+      activeTab === 'selametan' ||
+      activeTab === 'ahli-kubur' ||
+      activeTab === 'masjid-terdekat' ? (
+        <Suspense fallback={<IbadahTabSkeleton />}>
+          {activeTab === 'tasbih' ? (
+            <TasbihView />
+          ) : activeTab === 'kiblat' ? (
+            <QiblaCompassView
+              prayerTracker={prayerTracker}
+              onOpenRegionPicker={() => setRegionModalOpen(true)}
+            />
+          ) : activeTab === 'panduan-sholat' ? (
+            <PanduanSholatView />
+          ) : activeTab === 'tutorial' ? (
+            <TutorialIbadahView
+              onOpenZakatCalculator={() => onChangeTab('zakat')}
+              onOpenDoaCategory={(catId) => _onOpenDzikir?.(catId)}
+            />
+          ) : activeTab === 'zakat' || activeTab === 'zakat-info' ? (
+            <ZakatView
+              key={activeTab}
+              initialMode={activeTab === 'zakat-info' ? 'info' : 'calculator'}
+            />
+          ) : activeTab === 'waris' ? (
+            <WarisView />
+          ) : activeTab === 'ramadhan' ? (
+            <RamadhanView
+              prayerTracker={prayerTracker}
+              onOpenRegionPicker={() => setRegionModalOpen(true)}
+              onOpenQuran={() => _onOpenQuran?.(null)}
+              onOpenKalender={() => onChangeTab('kalender')}
+              onOpenZakat={() => onChangeTab('zakat')}
+              onOpenTutorialPuasa={() => onChangeTab('tutorial')}
+            />
+          ) : activeTab === 'kalender' ? (
+            <KalenderHijriahView />
+          ) : activeTab === 'selametan' ? (
+            <SelametanView onOpenTahlil={onOpenTahlil} />
+          ) : activeTab === 'ahli-kubur' ? (
+            <AhliKuburView onOpenTahlil={onOpenTahlil} />
+          ) : (
+            <MasjidTerdekatView prayerTracker={prayerTracker} />
+          )}
+        </Suspense>
       ) : !hasConfiguredLocation ? (
         renderLocationSetupCard()
       ) : activeTab === 'pengingat' ? (

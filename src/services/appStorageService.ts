@@ -83,6 +83,7 @@ export const ALL_PERSISTED_KEYS: readonly string[] = [
   'nashira.tahlil.versionProgress.v1',
   'nashira.beranda.menuUtamaConfig.v1',
   'nashira.prayer.widgetPrefs.v1',
+  'nashira.ibadah.dailyMutabaah.v1',
 ];
 
 export const MENU_UTAMA_CONFIG_KEY = 'nashira.beranda.menuUtamaConfig.v1';
@@ -135,6 +136,7 @@ export const DEFAULT_READING_PREFS: ReadingPreferences = {
   scrollSpeed: 1,
   autoFollow: true,
   autoScrollEnabled: false,
+  keepScreenOn: true,
   qariId: 'ar.alafasy',
 };
 
