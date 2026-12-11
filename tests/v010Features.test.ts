@@ -64,17 +64,24 @@ import {
   createDefaultRegionSelection,
   loadSavedRegionSelection,
 } from '../src/services/prayerTimesService.ts';
-import { compareAppVersions } from '../src/services/apkUpdateService.ts';
+import {
+  APK_UPDATE_CACHE_KEY,
+  compareAppVersions,
+  extractReleaseFeatureBullets,
+  formatCleanReleaseNotes,
+  loadCachedApkCheck,
+} from '../src/services/apkUpdateService.ts';
 import {
   DEFAULT_PRAYER_WIDGET_PREFS,
   buildWidgetStatePayload,
+  resolveAtmosphericWidgetColors,
   resolveRealtimeAtmosphere,
 } from '../src/services/prayerWidgetService.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.1.6-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.1.6-alpha');
-  assert.equal(compareAppVersions('0.1.5-alpha', 'v0.1.6-alpha'), 1);
+test('v0.1.7-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.7-alpha');
+  assert.equal(compareAppVersions('0.1.6-alpha', 'v0.1.7-alpha'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -711,6 +718,117 @@ test('v0.1.6-alpha hidden scrollbars, brief Adzan toast, full-length Adzan servi
   assert.ok(workflowSrc.includes('<TextClock'));
   assert.ok(workflowSrc.includes('onAppWidgetOptionsChanged'));
 });
+
+test('v0.1.7-alpha widget parity, clean Indonesian release notes, notification routing & post-update cache reconciliation', () => {
+  // 1. Clean release notes strip raw GitHub PR/changelog links while keeping crisp bullets
+  const rawGitHubBody = [
+    "## What's Changed",
+    '* Release v0.1.7-alpha by @itsmeferry in https://github.com/itsmeferry/nashira.tahlil/pull/42',
+    '- **Keselarasan 1:1 Widget**: Tampilan dan pratinjau widget 2x1, 4x1, dan 4x2 kini konsisten di Beranda & One UI.',
+    '- Notifikasi real-time pembaruan APK berbahasa Indonesia.',
+    '**Full Changelog**: https://github.com/itsmeferry/nashira.tahlil/compare/v0.1.6-alpha...v0.1.7-alpha',
+  ].join('\n');
+  const bullets = extractReleaseFeatureBullets(rawGitHubBody, '0.1.7-alpha');
+  assert.equal(bullets.length, 2);
+  assert.ok(bullets.every((line) => !/https?:\/\/|github\.com|what's changed|full changelog/i.test(line)));
+  assert.ok(formatCleanReleaseNotes(rawGitHubBody, '0.1.7-alpha').includes('• Keselarasan 1:1 Widget'));
+
+  // 2. Stale cached 'update-available' auto-downgrades to 'up-to-date' once installedVersion matches
+  const prevWindow = (globalThis as Record<string, unknown>).window;
+  const mockStore = new Map<string, string>();
+  mockStore.set(
+    APK_UPDATE_CACHE_KEY,
+    JSON.stringify({
+      status: 'update-available',
+      checkedAt: '2026-12-11T00:00:00.000Z',
+      release: {
+        version: '0.1.7-alpha',
+        tagName: 'v0.1.7-alpha',
+        title: 'NASHIRA v0.1.7-alpha',
+        releaseNotes: rawGitHubBody,
+        publishedAt: '2026-12-11T00:00:00.000Z',
+        htmlUrl: 'https://github.com/itsmeferry/nashira.tahlil/releases/tag/v0.1.7-alpha',
+        apkName: 'nashira-v0.1.7-alpha.apk',
+        apkDownloadUrl: 'https://example.com/nashira-v0.1.7-alpha.apk',
+        apkSizeBytes: 12000000,
+      },
+    })
+  );
+  (globalThis as Record<string, unknown>).window = {
+    localStorage: {
+      getItem: (key: string) => mockStore.get(key) ?? null,
+      setItem: (key: string, val: string) => mockStore.set(key, val),
+    },
+  };
+  try {
+    const reconciled = loadCachedApkCheck('0.1.7-alpha');
+    assert.ok(reconciled);
+    assert.equal(reconciled.status, 'up-to-date');
+    assert.equal(reconciled.release?.releaseNotes.includes('https://'), false);
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as Record<string, unknown>).window;
+    } else {
+      (globalThis as Record<string, unknown>).window = prevWindow;
+    }
+  }
+
+  // 3. Atmospheric widget colors reflect active Material You palette + dark-elegant contrast
+  const regionSel = createDefaultRegionSelection();
+  const noonSchedule = calculateKemenagPrayerSchedule(
+    { latitude: regionSel.region.latitude, longitude: regionSel.region.longitude },
+    regionSel.region.timezone,
+    new Date('2026-12-11T05:00:00.000Z')
+  );
+  const samudraColors = resolveAtmosphericWidgetColors({
+    period: 'siang',
+    phase: 'siang-terik',
+    weather: 'clear',
+    themeStyle: 'material-you',
+    palette: 'samudra-blue',
+    resolvedDark: false,
+  });
+  const greenColors = resolveAtmosphericWidgetColors({
+    period: 'siang',
+    phase: 'siang-terik',
+    weather: 'clear',
+    themeStyle: 'material-you',
+    palette: 'nashira-green',
+    resolvedDark: false,
+  });
+  assert.notEqual(samudraColors.bgTopColor, greenColors.bgTopColor);
+  assert.notEqual(samudraColors.activeSlotTextColor, greenColors.activeSlotTextColor);
+
+  const widgetPayload = buildWidgetStatePayload({
+    schedule: noonSchedule,
+    regionSelection: regionSel,
+    prefs: { ...DEFAULT_PRAYER_WIDGET_PREFS, themeStyle: 'dark-elegant' },
+    nowDate: new Date('2026-12-11T05:00:00.000Z'),
+    palette: 'samudra-blue',
+    resolvedDark: true,
+  });
+  assert.equal(widgetPayload.paletteId, 'samudra-blue');
+  assert.equal(widgetPayload.activeSlotTextColor, '#0C172B');
+  assert.match(widgetPayload.bgTopColor, /^#[0-9A-F]{6}$/);
+
+  // 4. Native Android workflow + web runtime guarantees
+  const workflowSrc = fs.readFileSync(
+    path.join(process.cwd(), '.github/workflows/release-apk.yml'),
+    'utf8'
+  );
+  assert.ok(workflowSrc.includes('res/xml-v31'));
+  assert.ok(workflowSrc.includes('widget_preview_compact'));
+  assert.ok(workflowSrc.includes('widget_preview_medium'));
+  assert.ok(workflowSrc.includes('widget_preview_large'));
+  assert.ok(workflowSrc.includes('EXTRA_APPWIDGET_PREVIEW'));
+  assert.ok(workflowSrc.includes('getInstalledVersionName'));
+  assert.ok(workflowSrc.includes('webView.clearCache(true)'));
+  assert.ok(workflowSrc.includes('body_path: release-notes.md'));
+  assert.ok(
+    fs.existsSync(path.join(process.cwd(), 'docs/android-widget-previews/widget_preview_large.png'))
+  );
+});
+
 
 
 

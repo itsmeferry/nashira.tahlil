@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { CheckCircle2, Download, ExternalLink, RefreshCw, Sparkles, X } from 'lucide-react';
-import { NASHIRA_VERSION } from '../../shared/domain/models';
 import {
+  extractReleaseFeatureBullets,
   formatBytesMb,
   formatTransferSpeed,
+  getEffectiveInstalledVersion,
   triggerApkInstall,
   type ApkCheckResult,
   type ApkDownloadProgress,
@@ -50,20 +51,23 @@ export function ApkUpdateModal({
 
   if (!open) return null;
 
+  const installedVersion = getEffectiveInstalledVersion();
   const release = checkResult.release;
   const isUpdateAvailable = checkResult.status === 'update-available' && Boolean(release);
+  const releaseHighlights = release
+    ? extractReleaseFeatureBullets(release.releaseNotes, release.version)
+    : [];
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Pembaruan Aplikasi NASHIRA"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
-      style={{ backgroundColor: 'rgba(0,0,0,0.56)' }}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/55 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] border overflow-hidden"
+        className="w-full sm:max-w-md max-h-[88dvh] rounded-t-[28px] sm:rounded-[28px] border flex flex-col overflow-hidden"
         style={{
           backgroundColor: 'var(--nashira-surface)',
           borderColor: 'var(--nashira-outline)',
@@ -73,7 +77,7 @@ export function ApkUpdateModal({
       >
         {/* Header */}
         <div
-          className="px-5 py-4 border-b flex items-center justify-between gap-3"
+          className="px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0"
           style={{ borderColor: 'var(--nashira-outline)' }}
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -91,7 +95,7 @@ export function ApkUpdateModal({
                 {isUpdateAvailable ? `Pembaruan v${release?.version} Tersedia` : 'Pembaruan Aplikasi APK'}
               </h2>
               <p className="text-xs truncate tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
-                Versi terpasang: v{NASHIRA_VERSION}
+                Versi terpasang: v{installedVersion}
               </p>
             </div>
           </div>
@@ -110,27 +114,42 @@ export function ApkUpdateModal({
           </button>
         </div>
 
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 overflow-y-auto flex-1">
           {isUpdateAvailable && release ? (
             <>
               <div
-                className="rounded-2xl border p-4 space-y-2.5"
+                className="rounded-2xl border p-4 space-y-3"
                 style={{
                   backgroundColor: 'var(--nashira-surface-container)',
                   borderColor: 'var(--nashira-primary)',
                 }}
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-bold" style={{ color: 'var(--nashira-primary)' }}>
-                    {release.title} (v{release.version})
+                  <span className="font-bold truncate" style={{ color: 'var(--nashira-primary)' }}>
+                    Apa yang Baru · v{release.version}
                   </span>
-                  <span className="tabular-nums font-semibold" style={{ color: 'var(--nashira-text)' }}>
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[11px] tabular-nums font-bold shrink-0"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary-container)',
+                      color: 'var(--nashira-on-primary-container)',
+                    }}
+                  >
                     {release.apkSizeBytes > 0 ? formatBytesMb(release.apkSizeBytes) : 'APK Android'}
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: 'var(--nashira-text)' }}>
-                  {release.releaseNotes}
-                </p>
+
+                <ul className="space-y-2 text-xs leading-relaxed" style={{ color: 'var(--nashira-text)' }}>
+                  {releaseHighlights.map((highlight, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <CheckCircle2
+                        className="w-3.5 h-3.5 shrink-0 mt-0.5"
+                        style={{ color: 'var(--nashira-primary)' }}
+                      />
+                      <span>{highlight}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
               {/* Android 17 Progress Bar */}
@@ -258,7 +277,7 @@ export function ApkUpdateModal({
                 </div>
                 <p>
                   {checkResult.errorMessage ||
-                    `Saat ini Anda menggunakan NASHIRA v${NASHIRA_VERSION}. Rilis resmi dipantau dari repositori GitHub itsmeferry/nashira.tahlil.`}
+                    `Anda sudah menjalankan NASHIRA versi terbaru (v${installedVersion}).`}
                 </p>
               </div>
 
@@ -273,7 +292,7 @@ export function ApkUpdateModal({
                 }}
               >
                 <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
-                <span>{checking ? 'Memeriksa GitHub Releases…' : 'Cek Pembaruan Sekarang'}</span>
+                <span>{checking ? 'Memeriksa Pembaruan…' : 'Cek Pembaruan Sekarang'}</span>
               </button>
             </div>
           )}

@@ -557,7 +557,7 @@ export type ReminderPrayerOrRoutineKey =
   | 'apk-update'
   | 'event';
 
-export type NotificationRouteTarget = 'ibadah' | 'wirid-pagi' | 'wirid-petang';
+export type NotificationRouteTarget = 'ibadah' | 'wirid-pagi' | 'wirid-petang' | 'apk-update';
 
 export interface PrayerNotificationPayload {
   title: string;
@@ -722,9 +722,11 @@ export async function dispatchPrayerNotification(
   const targetChannelId = useAdzanChannel ? adzanChannelIdForTone(tone) : 'nashira_general';
   const isTestTag = payload.tag.startsWith('nashira-test-');
   const mappedPrayerId =
-    !isTestTag && payload.prayerKey && payload.prayerKey in NATIVE_PRAYER_NOTIFICATION_IDS
-      ? NATIVE_PRAYER_NOTIFICATION_IDS[payload.prayerKey as PrayerKey]
-      : null;
+    !isTestTag && payload.prayerKey === 'apk-update'
+      ? 1090
+      : !isTestTag && payload.prayerKey && payload.prayerKey in NATIVE_PRAYER_NOTIFICATION_IDS
+        ? NATIVE_PRAYER_NOTIFICATION_IDS[payload.prayerKey as PrayerKey]
+        : null;
 
   if (nativeNotifier?.showNow) {
     try {

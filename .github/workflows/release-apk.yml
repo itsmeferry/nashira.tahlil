@@ -74,14 +74,19 @@ jobs:
           cp -f dist/audio/adzan_madinah.mp3 android/app/src/main/res/raw/adzan_madinah.mp3
           cp -f dist/audio/adzan_mishary.mp3 android/app/src/main/res/raw/adzan_mishary.mp3
 
-          # Copy atmospheric prayer notification PNG banners for NotificationCompat.BigPictureStyle parity
+          # Copy atmospheric prayer notification PNG banners & widget previews
           mkdir -p android/app/src/main/res/drawable
           for pkey in subuh dzuhur ashar maghrib isya; do
             if [ -f "public/notif-scenes/${pkey}.png" ]; then
               cp -f "public/notif-scenes/${pkey}.png" "android/app/src/main/res/drawable/notif_scene_${pkey}.png"
             fi
           done
-          ls -lh android/app/src/main/res/raw/ android/app/src/main/res/drawable/notif_scene_*.png dist/audio/
+          for sz in compact medium large; do
+            if [ -f "docs/android-widget-previews/widget_preview_${sz}.png" ]; then
+              cp -f "docs/android-widget-previews/widget_preview_${sz}.png" "android/app/src/main/res/drawable/widget_preview_${sz}.png"
+            fi
+          done
+          ls -lh android/app/src/main/res/raw/ android/app/src/main/res/drawable/notif_scene_*.png android/app/src/main/res/drawable/widget_preview_*.png dist/audio/
 
           python3 - << 'PYEOF'
           from pathlib import Path
@@ -199,6 +204,7 @@ jobs:
 
           import android.content.Context;
           import android.content.Intent;
+          import android.content.pm.PackageInfo;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Handler;
@@ -226,6 +232,30 @@ jobs:
             public NashiraUpdaterBridge(Context context, WebView webView) {
               this.context = context;
               this.webView = webView;
+            }
+
+            @JavascriptInterface
+            public String getInstalledVersionName() {
+              try {
+                PackageInfo pInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+                return (pInfo != null && pInfo.versionName != null) ? pInfo.versionName : "";
+              } catch (Exception ex) {
+                return "";
+              }
+            }
+
+            @JavascriptInterface
+            @SuppressWarnings("deprecation")
+            public long getInstalledVersionCode() {
+              try {
+                PackageInfo pInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+                if (pInfo == null) return 0L;
+                return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? pInfo.getLongVersionCode()
+                    : (long) pInfo.versionCode;
+              } catch (Exception ex) {
+                return 0L;
+              }
             }
 
             private void emitProgress(String jsonPayload) {
@@ -603,13 +633,14 @@ jobs:
                 } catch (Throwable ignored) {}
               }
 
+              boolean isApkUpdate = "apk-update".equals(prayerKey) || "apk-update".equals(routeTarget);
               NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
                   .setSmallIcon(iconRes)
                   .setColor(Color.parseColor("#176B55"))
                   .setContentTitle(title)
                   .setContentText(body)
                   .setPriority(NotificationCompat.PRIORITY_MAX)
-                  .setCategory(NotificationCompat.CATEGORY_ALARM)
+                  .setCategory(isApkUpdate ? NotificationCompat.CATEGORY_RECOMMENDATION : NotificationCompat.CATEGORY_ALARM)
                   .setAutoCancel(true)
                   .setOnlyAlertOnce(onlyAlertOnce)
                   .setContentIntent(contentIntent);
@@ -754,6 +785,7 @@ jobs:
               String target = "ibadah";
               if ("wirid-pagi".equals(prayerKey)) target = "wirid-pagi";
               else if ("wirid-sore".equals(prayerKey)) target = "wirid-petang";
+              else if ("apk-update".equals(prayerKey)) target = "apk-update";
               return postNotification(
                   activity,
                   title != null ? title : "NASHIRA",
@@ -1050,6 +1082,9 @@ jobs:
           main_java = r"""package id.nashira.tahlil.fsw;
 
           import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageInfo;
+          import android.os.Build;
           import android.os.Bundle;
           import android.view.View;
           import android.webkit.WebView;
@@ -1073,19 +1108,40 @@ jobs:
               WebView webView = (this.bridge != null) ? this.bridge.getWebView() : null;
               if (webView == null) return;
               final String safeTarget = target.replace("'", "");
+              final String jsImmediate = "window.__nashiraPendingNotificationRoute='" + safeTarget + "';"
+                  + "window.dispatchEvent(new CustomEvent('nashira-notification-route',{detail:{routeTarget:'" + safeTarget + "'}}));";
+              webView.post(() -> webView.evaluateJavascript(jsImmediate, null));
               webView.postDelayed(() -> webView.evaluateJavascript(
-                  "window.dispatchEvent(new CustomEvent('nashira-notification-route',{detail:{routeTarget:'" + safeTarget + "'}}));",
+                  "if(window.__nashiraPendingNotificationRoute==='" + safeTarget + "'){"
+                  + "window.dispatchEvent(new CustomEvent('nashira-notification-route',{detail:{routeTarget:'" + safeTarget + "'}}));}",
                   null
-              ), 350);
+              ), 500);
             }
 
             @Override
+            @SuppressWarnings("deprecation")
             public void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
               NashiraNotificationBridge.ensureAllChannels(this);
 
               if (this.bridge != null && this.bridge.getWebView() != null) {
                 WebView webView = this.bridge.getWebView();
+                long currentVerCode = 0L;
+                try {
+                  PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                  if (pi != null) {
+                    currentVerCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                        ? pi.getLongVersionCode()
+                        : (long) pi.versionCode;
+                  }
+                } catch (Throwable ignored) {}
+                SharedPreferences metaPrefs = getSharedPreferences("nashira_app_meta", MODE_PRIVATE);
+                long lastVerCode = metaPrefs.getLong("last_webview_version_code", -1L);
+                if (currentVerCode > 0L && currentVerCode != lastVerCode) {
+                  webView.clearCache(true);
+                  metaPrefs.edit().putLong("last_webview_version_code", currentVerCode).apply();
+                }
+
                 webView.setVerticalScrollBarEnabled(false);
                 webView.setHorizontalScrollBarEnabled(false);
                 webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
@@ -1152,9 +1208,11 @@ jobs:
           drawable_dir = Path("android/app/src/main/res/drawable")
           layout_dir = Path("android/app/src/main/res/layout")
           xml_dir = Path("android/app/src/main/res/xml")
+          xml_v31_dir = Path("android/app/src/main/res/xml-v31")
           drawable_dir.mkdir(parents=True, exist_ok=True)
           layout_dir.mkdir(parents=True, exist_ok=True)
           xml_dir.mkdir(parents=True, exist_ok=True)
+          xml_v31_dir.mkdir(parents=True, exist_ok=True)
 
           widget_drawables = {
               "widget_bg_pagi.xml": '''<?xml version="1.0" encoding="utf-8"?>
@@ -1273,6 +1331,20 @@ jobs:
               <path android:fillColor="#00000000" android:strokeColor="#E2E8F0" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4,14.899A7,7 0,1 1,15.71 8h1.79a4.5,4.5 0,0 1,2.5 8.242M16,17H7M17,21H9" />
           </vector>
           ''',
+              "widget_mosque_preview.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="420dp"
+              android:height="220dp"
+              android:viewportWidth="420"
+              android:viewportHeight="220">
+              <path android:fillColor="#180F2942" android:pathData="M24,138h5v62h-5zM22,138l4.5,-14l4.5,14zM40,200v-22c0,-14 28,-14 28,0v22zM348,200v-24c0,-14 28,-14 28,0v24zM386,136h5v64h-5zM384,136l4.5,-14l4.5,14z" />
+              <path android:fillColor="#96070D19" android:pathData="M112,128h9v84h-9zM109,144h15v3h-15zM110.5,128c0,-9 6,-15 6,-20c0,5 6,11 6,20zM299,112h11v100h-11zM296,130h17v3.2h-17zM297,162h15v2.8h-15zM297.5,112c0,-10 7,-18 7,-24c0,6 7,14 7,24z" />
+              <path android:fillColor="#AA070D19" android:pathData="M134,176c-2,-14 9,-24 16,-29c7,5 18,15 16,29zM130,176h40v40h-40zM254,176c-2,-14 9,-24 16,-29c7,5 18,15 16,29zM250,176h40v40h-40zM174,166c-6,-24 18,-40 36,-54c18,14 42,30 36,54zM171,166h78v54h-78z" />
+              <path android:fillColor="#48FDE68A" android:pathData="M356,18c-10,0 -18,8 -18,18s8,18 18,18c5,0 9,-2 12,-5c-9,0 -16,-6 -16,-15c0,-7 5,-13 13,-15c-3,-0.6 -6,-1 -9,-1z" />
+              <path android:fillColor="#44F59E0B" android:pathData="M201,214v-18c0,-7 9,-12 9,-12s9,5 9,12v18z" />
+              <path android:fillColor="#AA040813" android:pathData="M0,198c80,-10 156,-2 220,4c72,6 136,-12 200,-6v24H0z" />
+          </vector>
+          ''',
           }
           for name, content in widget_drawables.items():
               (drawable_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
@@ -1290,6 +1362,7 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
                   android:scaleType="fitXY"
+                  android:src="@drawable/widget_mosque_preview"
                   android:contentDescription="@null" />
 
               <LinearLayout
@@ -1303,35 +1376,38 @@ jobs:
                       android:layout_height="wrap_content"
                       android:gravity="center_vertical"
                       android:orientation="horizontal">
-                      <LinearLayout
+                      <FrameLayout
                           android:layout_width="0dp"
                           android:layout_height="wrap_content"
                           android:layout_weight="1"
-                          android:layout_marginEnd="6dp"
-                          android:background="@drawable/widget_pill_bg"
-                          android:gravity="center_vertical"
-                          android:orientation="horizontal"
-                          android:paddingStart="8dp"
-                          android:paddingTop="3dp"
-                          android:paddingEnd="8dp"
-                          android:paddingBottom="3dp">
-                          <ImageView
-                              android:layout_width="10dp"
-                              android:layout_height="10dp"
-                              android:layout_marginEnd="4dp"
-                              android:src="@drawable/ic_widget_pin" />
-                          <TextView
-                              android:id="@+id/widget_city"
-                              android:layout_width="0dp"
+                          android:layout_marginEnd="6dp">
+                          <LinearLayout
+                              android:layout_width="wrap_content"
                               android:layout_height="wrap_content"
-                              android:layout_weight="1"
-                              android:ellipsize="end"
-                              android:maxLines="1"
-                              android:text="Jakarta Pusat"
-                              android:textColor="#F2FFFFFF"
-                              android:textSize="9.5sp"
-                              android:textStyle="bold" />
-                      </LinearLayout>
+                              android:background="@drawable/widget_pill_bg"
+                              android:gravity="center_vertical"
+                              android:orientation="horizontal"
+                              android:paddingStart="8dp"
+                              android:paddingTop="3dp"
+                              android:paddingEnd="8dp"
+                              android:paddingBottom="3dp">
+                              <ImageView
+                                  android:layout_width="10dp"
+                                  android:layout_height="10dp"
+                                  android:layout_marginEnd="4dp"
+                                  android:src="@drawable/ic_widget_pin" />
+                              <TextView
+                                  android:id="@+id/widget_city"
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:ellipsize="end"
+                                  android:maxLines="1"
+                                  android:text="Jakarta Pusat"
+                                  android:textColor="#F2FFFFFF"
+                                  android:textSize="9.5sp"
+                                  android:textStyle="bold" />
+                          </LinearLayout>
+                      </FrameLayout>
 
                       <ImageView
                           android:id="@+id/widget_sky_icon"
@@ -1413,51 +1489,56 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
                   android:scaleType="fitXY"
+                  android:src="@drawable/widget_mosque_preview"
                   android:contentDescription="@null" />
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
+                  android:gravity="center_vertical"
                   android:orientation="vertical"
                   android:paddingStart="11dp"
-                  android:paddingTop="10dp"
+                  android:paddingTop="8dp"
                   android:paddingEnd="11dp"
-                  android:paddingBottom="10dp">
+                  android:paddingBottom="8dp">
 
                   <LinearLayout
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
                       android:gravity="center_vertical"
                       android:orientation="horizontal">
-                      <LinearLayout
+                      <FrameLayout
                           android:layout_width="0dp"
                           android:layout_height="wrap_content"
                           android:layout_weight="1"
-                          android:layout_marginEnd="6dp"
-                          android:background="@drawable/widget_pill_bg"
-                          android:gravity="center_vertical"
-                          android:orientation="horizontal"
-                          android:paddingStart="8dp"
-                          android:paddingTop="3dp"
-                          android:paddingEnd="8dp"
-                          android:paddingBottom="3dp">
-                          <ImageView
-                              android:layout_width="11dp"
-                              android:layout_height="11dp"
-                              android:layout_marginEnd="4dp"
-                              android:src="@drawable/ic_widget_pin" />
-                          <TextView
-                              android:id="@+id/widget_city"
-                              android:layout_width="0dp"
+                          android:layout_marginEnd="6dp">
+                          <LinearLayout
+                              android:layout_width="wrap_content"
                               android:layout_height="wrap_content"
-                              android:layout_weight="1"
-                              android:ellipsize="end"
-                              android:maxLines="1"
-                              android:text="Jakarta Pusat · WIB"
-                              android:textColor="#F2FFFFFF"
-                              android:textSize="10sp"
-                              android:textStyle="bold" />
-                      </LinearLayout>
+                              android:background="@drawable/widget_pill_bg"
+                              android:gravity="center_vertical"
+                              android:orientation="horizontal"
+                              android:paddingStart="8dp"
+                              android:paddingTop="3dp"
+                              android:paddingEnd="8dp"
+                              android:paddingBottom="3dp">
+                              <ImageView
+                                  android:layout_width="11dp"
+                                  android:layout_height="11dp"
+                                  android:layout_marginEnd="4dp"
+                                  android:src="@drawable/ic_widget_pin" />
+                              <TextView
+                                  android:id="@+id/widget_city"
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:ellipsize="end"
+                                  android:maxLines="1"
+                                  android:text="Jakarta Pusat · WIB"
+                                  android:textColor="#F2FFFFFF"
+                                  android:textSize="10sp"
+                                  android:textStyle="bold" />
+                          </LinearLayout>
+                      </FrameLayout>
 
                       <TextClock
                           android:id="@+id/widget_clock"
@@ -1487,9 +1568,8 @@ jobs:
 
                   <LinearLayout
                       android:layout_width="match_parent"
-                      android:layout_height="0dp"
-                      android:layout_weight="1"
-                      android:gravity="bottom"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="7dp"
                       android:orientation="horizontal">
                       <LinearLayout
                           android:id="@+id/slot_box_0"
@@ -1586,11 +1666,13 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
                   android:scaleType="fitXY"
+                  android:src="@drawable/widget_mosque_preview"
                   android:contentDescription="@null" />
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
+                  android:gravity="center_vertical"
                   android:orientation="vertical"
                   android:padding="13dp">
 
@@ -1599,42 +1681,45 @@ jobs:
                       android:layout_height="wrap_content"
                       android:gravity="center_vertical"
                       android:orientation="horizontal">
-                      <LinearLayout
+                      <FrameLayout
                           android:layout_width="0dp"
                           android:layout_height="wrap_content"
                           android:layout_weight="1"
-                          android:layout_marginEnd="8dp"
-                          android:background="@drawable/widget_pill_bg"
-                          android:gravity="center_vertical"
-                          android:orientation="horizontal"
-                          android:paddingStart="9dp"
-                          android:paddingTop="4dp"
-                          android:paddingEnd="9dp"
-                          android:paddingBottom="4dp">
-                          <ImageView
-                              android:layout_width="11dp"
-                              android:layout_height="11dp"
-                              android:layout_marginEnd="5dp"
-                              android:src="@drawable/ic_widget_pin" />
-                          <TextView
-                              android:id="@+id/widget_city"
-                              android:layout_width="0dp"
+                          android:layout_marginEnd="8dp">
+                          <LinearLayout
+                              android:layout_width="wrap_content"
                               android:layout_height="wrap_content"
-                              android:layout_weight="1"
-                              android:ellipsize="end"
-                              android:maxLines="1"
-                              android:text="Jakarta Pusat · WIB"
-                              android:textColor="#F2FFFFFF"
-                              android:textSize="10.5sp"
-                              android:textStyle="bold" />
-                      </LinearLayout>
+                              android:background="@drawable/widget_pill_bg"
+                              android:gravity="center_vertical"
+                              android:orientation="horizontal"
+                              android:paddingStart="9dp"
+                              android:paddingTop="4dp"
+                              android:paddingEnd="9dp"
+                              android:paddingBottom="4dp">
+                              <ImageView
+                                  android:layout_width="11dp"
+                                  android:layout_height="11dp"
+                                  android:layout_marginEnd="5dp"
+                                  android:src="@drawable/ic_widget_pin" />
+                              <TextView
+                                  android:id="@+id/widget_city"
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:ellipsize="end"
+                                  android:maxLines="1"
+                                  android:text="Jakarta Pusat · WIB"
+                                  android:textColor="#F2FFFFFF"
+                                  android:textSize="10.5sp"
+                                  android:textStyle="bold" />
+                          </LinearLayout>
+                      </FrameLayout>
 
                       <ImageView
                           android:id="@+id/widget_sky_icon"
-                          android:layout_width="32dp"
-                          android:layout_height="32dp"
+                          android:layout_width="30dp"
+                          android:layout_height="30dp"
                           android:background="@drawable/widget_badge_box"
-                          android:padding="7dp"
+                          android:padding="6dp"
                           android:scaleType="centerInside"
                           android:src="@drawable/ic_widget_sun" />
                   </LinearLayout>
@@ -1642,7 +1727,7 @@ jobs:
                   <LinearLayout
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:layout_marginTop="5dp"
+                      android:layout_marginTop="7dp"
                       android:gravity="center_vertical"
                       android:orientation="horizontal">
                       <LinearLayout
@@ -1691,7 +1776,7 @@ jobs:
                   <LinearLayout
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:layout_marginTop="6dp"
+                      android:layout_marginTop="8dp"
                       android:orientation="horizontal">
                       <LinearLayout
                           android:layout_width="0dp"
@@ -1752,9 +1837,8 @@ jobs:
 
                   <LinearLayout
                       android:layout_width="match_parent"
-                      android:layout_height="0dp"
-                      android:layout_weight="1"
-                      android:gravity="bottom"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="9dp"
                       android:orientation="horizontal">
                       <LinearLayout
                           android:id="@+id/slot_box_0"
@@ -1765,8 +1849,8 @@ jobs:
                           android:background="@drawable/widget_slot_bg"
                           android:gravity="center"
                           android:orientation="vertical"
-                          android:paddingTop="5dp"
-                          android:paddingBottom="5dp"
+                          android:paddingTop="6dp"
+                          android:paddingBottom="6dp"
                           android:paddingStart="3dp"
                           android:paddingEnd="3dp">
                           <TextView android:id="@+id/slot_label_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="Subuh" android:textColor="#E6FFFFFF" android:textSize="9.5sp" />
@@ -1781,8 +1865,8 @@ jobs:
                           android:background="@drawable/widget_slot_bg"
                           android:gravity="center"
                           android:orientation="vertical"
-                          android:paddingTop="5dp"
-                          android:paddingBottom="5dp"
+                          android:paddingTop="6dp"
+                          android:paddingBottom="6dp"
                           android:paddingStart="3dp"
                           android:paddingEnd="3dp">
                           <TextView android:id="@+id/slot_label_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="Dzuhur" android:textColor="#E6FFFFFF" android:textSize="9.5sp" />
@@ -1797,8 +1881,8 @@ jobs:
                           android:background="@drawable/widget_slot_bg"
                           android:gravity="center"
                           android:orientation="vertical"
-                          android:paddingTop="5dp"
-                          android:paddingBottom="5dp"
+                          android:paddingTop="6dp"
+                          android:paddingBottom="6dp"
                           android:paddingStart="3dp"
                           android:paddingEnd="3dp">
                           <TextView android:id="@+id/slot_label_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="Ashar" android:textColor="#E6FFFFFF" android:textSize="9.5sp" />
@@ -1813,8 +1897,8 @@ jobs:
                           android:background="@drawable/widget_slot_active_bg"
                           android:gravity="center"
                           android:orientation="vertical"
-                          android:paddingTop="5dp"
-                          android:paddingBottom="5dp"
+                          android:paddingTop="6dp"
+                          android:paddingBottom="6dp"
                           android:paddingStart="3dp"
                           android:paddingEnd="3dp">
                           <TextView android:id="@+id/slot_label_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="Maghrib" android:textColor="#0B4B3A" android:textSize="9.5sp" android:textStyle="bold" />
@@ -1828,8 +1912,8 @@ jobs:
                           android:background="@drawable/widget_slot_bg"
                           android:gravity="center"
                           android:orientation="vertical"
-                          android:paddingTop="5dp"
-                          android:paddingBottom="5dp"
+                          android:paddingTop="6dp"
+                          android:paddingBottom="6dp"
                           android:paddingStart="3dp"
                           android:paddingEnd="3dp">
                           <TextView android:id="@+id/slot_label_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="Isya" android:textColor="#E6FFFFFF" android:textSize="9.5sp" />
@@ -1847,8 +1931,53 @@ jobs:
               "widget_prayer_compact_info.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:initialLayout="@layout/widget_prayer_compact"
-              android:minWidth="120dp"
-              android:minHeight="68dp"
+              android:previewImage="@drawable/widget_preview_compact"
+              android:minWidth="110dp"
+              android:minHeight="48dp"
+              android:minResizeWidth="110dp"
+              android:minResizeHeight="44dp"
+              android:resizeMode="horizontal|vertical"
+              android:updatePeriodMillis="1800000"
+              android:widgetCategory="home_screen" />
+          ''',
+              "widget_prayer_medium_info.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:initialLayout="@layout/widget_prayer_medium"
+              android:previewImage="@drawable/widget_preview_medium"
+              android:minWidth="250dp"
+              android:minHeight="48dp"
+              android:minResizeWidth="220dp"
+              android:minResizeHeight="44dp"
+              android:resizeMode="horizontal|vertical"
+              android:updatePeriodMillis="1800000"
+              android:widgetCategory="home_screen" />
+          ''',
+              "widget_prayer_large_info.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:initialLayout="@layout/widget_prayer_large"
+              android:previewImage="@drawable/widget_preview_large"
+              android:minWidth="250dp"
+              android:minHeight="118dp"
+              android:minResizeWidth="220dp"
+              android:minResizeHeight="110dp"
+              android:resizeMode="horizontal|vertical"
+              android:updatePeriodMillis="1800000"
+              android:widgetCategory="home_screen" />
+          ''',
+          }
+          for name, content in widget_infos.items():
+              (xml_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
+
+          widget_infos_v31 = {
+              "widget_prayer_compact_info.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:initialLayout="@layout/widget_prayer_compact"
+              android:previewImage="@drawable/widget_preview_compact"
+              android:previewLayout="@layout/widget_prayer_compact"
+              android:minWidth="110dp"
+              android:minHeight="48dp"
+              android:minResizeWidth="110dp"
+              android:minResizeHeight="44dp"
               android:targetCellWidth="2"
               android:targetCellHeight="1"
               android:resizeMode="horizontal|vertical"
@@ -1858,8 +1987,12 @@ jobs:
               "widget_prayer_medium_info.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:initialLayout="@layout/widget_prayer_medium"
+              android:previewImage="@drawable/widget_preview_medium"
+              android:previewLayout="@layout/widget_prayer_medium"
               android:minWidth="250dp"
-              android:minHeight="82dp"
+              android:minHeight="48dp"
+              android:minResizeWidth="220dp"
+              android:minResizeHeight="44dp"
               android:targetCellWidth="4"
               android:targetCellHeight="1"
               android:resizeMode="horizontal|vertical"
@@ -1869,8 +2002,12 @@ jobs:
               "widget_prayer_large_info.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:initialLayout="@layout/widget_prayer_large"
+              android:previewImage="@drawable/widget_preview_large"
+              android:previewLayout="@layout/widget_prayer_large"
               android:minWidth="250dp"
-              android:minHeight="152dp"
+              android:minHeight="118dp"
+              android:minResizeWidth="220dp"
+              android:minResizeHeight="110dp"
               android:targetCellWidth="4"
               android:targetCellHeight="2"
               android:resizeMode="horizontal|vertical"
@@ -1878,8 +2015,8 @@ jobs:
               android:widgetCategory="home_screen" />
           ''',
           }
-          for name, content in widget_infos.items():
-              (xml_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
+          for name, content in widget_infos_v31.items():
+              (xml_v31_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
 
           widget_helper_java = r"""package id.nashira.tahlil.fsw;
 
@@ -1975,21 +2112,33 @@ jobs:
               return context.getResources().getIdentifier(iconName, "drawable", context.getPackageName());
             }
 
+            private static int safeParseColor(String hex, int fallback) {
+              if (hex == null || hex.isEmpty()) return fallback;
+              try {
+                return Color.parseColor(hex.trim());
+              } catch (Throwable ignored) {
+                return fallback;
+              }
+            }
+
             public static Bitmap renderAtmosphericBackdropBitmap(
                 int widthPx,
                 int heightPx,
                 String themeStyle,
                 String skyPeriod,
                 String skyPhase,
-                String weatherCondition
+                String weatherCondition,
+                String customTopHex,
+                String customMidHex,
+                String customBotHex
             ) {
-              int w = Math.max(240, widthPx);
-              int h = Math.max(120, heightPx);
+              int w = Math.max(220, Math.min(560, widthPx));
+              int h = Math.max(110, Math.min(300, heightPx));
               Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
               Canvas c = new Canvas(bmp);
 
               float radius = Math.min(w, h) * 0.14f;
-              radius = Math.max(24f, Math.min(48f, radius));
+              radius = Math.max(20f, Math.min(44f, radius));
               Path clip = new Path();
               clip.addRoundRect(new RectF(0f, 0f, w, h), radius, radius, Path.Direction.CW);
               c.save();
@@ -2009,31 +2158,31 @@ jobs:
                 cBot = Color.parseColor("#0F4D3D");
               } else if ("rain".equals(weatherCondition)) {
                 if ("pagi".equals(skyPeriod)) {
-                  cTop = Color.parseColor("#2A445C"); cMid = Color.parseColor("#476278"); cBot = Color.parseColor("#617B8C");
+                  cTop = Color.parseColor("#215175"); cMid = Color.parseColor("#386F91"); cBot = Color.parseColor("#5A869E");
                 } else if ("siang".equals(skyPeriod)) {
-                  cTop = Color.parseColor("#244969"); cMid = Color.parseColor("#356180"); cBot = Color.parseColor("#4B748F");
+                  cTop = Color.parseColor("#1B4E78"); cMid = Color.parseColor("#306A94"); cBot = Color.parseColor("#487F9E");
                 } else if ("sore".equals(skyPeriod)) {
-                  cTop = Color.parseColor("#1D2E47"); cMid = Color.parseColor("#38425B"); cBot = Color.parseColor("#544A5E");
+                  cTop = Color.parseColor("#233E63"); cMid = Color.parseColor("#484C6E"); cBot = Color.parseColor("#7E5B58");
                 } else {
-                  cTop = Color.parseColor("#060D1C"); cMid = Color.parseColor("#102038"); cBot = Color.parseColor("#19304E");
+                  cTop = Color.parseColor("#081224"); cMid = Color.parseColor("#142847"); cBot = Color.parseColor("#1D3559");
                 }
               } else if ("storm".equals(weatherCondition)) {
                 if ("pagi".equals(skyPeriod) || "siang".equals(skyPeriod)) {
-                  cTop = Color.parseColor("#1E2C3E"); cMid = Color.parseColor("#2D4259"); cBot = Color.parseColor("#3C526B");
+                  cTop = Color.parseColor("#1E324A"); cMid = Color.parseColor("#31475E"); cBot = Color.parseColor("#40556B");
                 } else if ("sore".equals(skyPeriod)) {
-                  cTop = Color.parseColor("#181E30"); cMid = Color.parseColor("#2B2A42"); cBot = Color.parseColor("#40314A");
+                  cTop = Color.parseColor("#1B243B"); cMid = Color.parseColor("#353754"); cBot = Color.parseColor("#57414C");
                 } else {
-                  cTop = Color.parseColor("#050A17"); cMid = Color.parseColor("#0C172C"); cBot = Color.parseColor("#142340");
+                  cTop = Color.parseColor("#060B17"); cMid = Color.parseColor("#111C33"); cBot = Color.parseColor("#1B2742");
                 }
               } else if ("cloudy".equals(weatherCondition) || "mist".equals(weatherCondition)) {
                 if ("pagi".equals(skyPeriod)) {
-                  cTop = Color.parseColor("#3E6282"); cMid = Color.parseColor("#5C7F99"); cBot = Color.parseColor("#8D979E");
+                  cTop = Color.parseColor("#216694"); cMid = Color.parseColor("#438BB0"); cBot = Color.parseColor("#80A8B8");
                 } else if ("siang".equals(skyPeriod)) {
-                  cTop = Color.parseColor("#2B628F"); cMid = Color.parseColor("#4A7CA6"); cBot = Color.parseColor("#6A92AE");
+                  cTop = Color.parseColor("#1F6396"); cMid = Color.parseColor("#3E84B3"); cBot = Color.parseColor("#659BB8");
                 } else if ("sore".equals(skyPeriod)) {
-                  cTop = Color.parseColor("#303F63"); cMid = Color.parseColor("#5E506E"); cBot = Color.parseColor("#8D6769");
+                  cTop = Color.parseColor("#2C4E78"); cMid = Color.parseColor("#5E5A82"); cBot = Color.parseColor("#AD785E");
                 } else {
-                  cTop = Color.parseColor("#0D172B"); cMid = Color.parseColor("#1B2C4A"); cBot = Color.parseColor("#293E61");
+                  cTop = Color.parseColor("#0C162B"); cMid = Color.parseColor("#1B2D4D"); cBot = Color.parseColor("#293D61");
                 }
               } else {
                 if ("subuh-fajar".equals(skyPhase)) {
@@ -2049,132 +2198,180 @@ jobs:
                 }
               }
 
+              cTop = safeParseColor(customTopHex, cTop);
+              cMid = safeParseColor(customMidHex, cMid);
+              cBot = safeParseColor(customBotHex, cBot);
+
               Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
               bgPaint.setShader(new LinearGradient(0f, 0f, w * 0.35f, h, new int[]{cTop, cMid, cBot}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
               c.drawRect(0f, 0f, w, h, bgPaint);
 
-              // Horizon radial glow
-              int glowColor = ("malam".equals(skyPeriod)) ? Color.argb(65, 96, 165, 250) : Color.argb(120, 253, 186, 116);
+              // Subtle horizon radial glow matching SVG PrayerCardBackdropSvg
+              int glowColor = ("malam".equals(skyPeriod)) ? Color.argb(62, 129, 140, 248) : Color.argb(85, 253, 186, 116);
               if ("rain".equals(weatherCondition) || "storm".equals(weatherCondition)) {
-                glowColor = Color.argb(45, 148, 163, 184);
+                glowColor = Color.argb(52, 125, 211, 252);
               }
               Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-              glowPaint.setShader(new RadialGradient(w * 0.5f, h * 0.85f, Math.max(w, h) * 0.6f, glowColor, Color.TRANSPARENT, Shader.TileMode.CLAMP));
+              glowPaint.setShader(new RadialGradient(w * 0.5f, h * 0.84f, Math.max(w, h) * 0.58f, glowColor, Color.TRANSPARENT, Shader.TileMode.CLAMP));
               c.drawRect(0f, 0f, w, h, glowPaint);
 
               boolean clearSky = "clear".equals(weatherCondition);
-              if (clearSky && ("malam".equals(skyPeriod) || "subuh-fajar".equals(skyPhase))) {
+              if (!"storm".equals(weatherCondition) && ("malam".equals(skyPeriod) || "subuh-fajar".equals(skyPhase) || "senja-maghrib".equals(skyPhase))) {
                 Paint starPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                starPaint.setColor(Color.argb(200, 255, 255, 255));
-                float[][] stars = {{0.12f, 0.16f}, {0.26f, 0.24f}, {0.41f, 0.12f}, {0.58f, 0.22f}, {0.72f, 0.14f}, {0.88f, 0.26f}, {0.19f, 0.36f}, {0.66f, 0.34f}};
+                starPaint.setColor(clearSky ? Color.argb(190, 255, 255, 255) : Color.argb(80, 255, 255, 255));
+                float[][] stars = {{0.15f, 0.14f}, {0.35f, 0.10f}, {0.54f, 0.16f}, {0.74f, 0.12f}, {0.22f, 0.28f}, {0.64f, 0.24f}};
                 for (float[] st : stars) {
-                  c.drawCircle(w * st[0], h * st[1], Math.max(1.5f, h * 0.009f), starPaint);
+                  c.drawCircle(w * st[0], h * st[1], Math.max(1.2f, h * 0.007f), starPaint);
                 }
-                // Moon glow
                 Paint moonPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                moonPaint.setColor(Color.argb(215, 254, 243, 199));
-                float mx = w * 0.82f;
-                float my = h * 0.24f;
-                float mr = Math.max(10f, h * 0.08f);
+                moonPaint.setColor(clearSky ? Color.argb(185, 253, 230, 138) : Color.argb(90, 253, 230, 138));
+                float mx = w * 0.85f;
+                float my = h * 0.18f;
+                float mr = Math.max(8f, Math.min(18f, h * 0.08f));
                 c.drawCircle(mx, my, mr, moonPaint);
                 Paint cutout = new Paint(Paint.ANTI_ALIAS_FLAG);
                 cutout.setColor(cTop);
-                c.drawCircle(mx + mr * 0.42f, my - mr * 0.18f, mr * 0.86f, cutout);
+                c.drawCircle(mx + mr * 0.42f, my - mr * 0.18f, mr * 0.85f, cutout);
               } else if (clearSky) {
-                float sx = ("sore".equals(skyPeriod)) ? w * 0.78f : w * 0.8f;
-                float sy = ("siang".equals(skyPeriod)) ? h * 0.2f : h * 0.32f;
-                float sr = Math.max(14f, h * 0.11f);
+                float sx = ("sore".equals(skyPeriod)) ? w * 0.84f : w * 0.86f;
+                float sy = ("siang".equals(skyPeriod)) ? h * 0.18f : h * 0.24f;
+                float sr = Math.max(12f, Math.min(20f, h * 0.09f));
                 Paint sunGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
-                sunGlow.setShader(new RadialGradient(sx, sy, sr * 2.5f, Color.argb(140, 254, 240, 138), Color.TRANSPARENT, Shader.TileMode.CLAMP));
-                c.drawCircle(sx, sy, sr * 2.5f, sunGlow);
+                sunGlow.setShader(new RadialGradient(sx, sy, sr * 2.4f, Color.argb(92, 254, 240, 138), Color.TRANSPARENT, Shader.TileMode.CLAMP));
+                c.drawCircle(sx, sy, sr * 2.4f, sunGlow);
                 Paint sunCore = new Paint(Paint.ANTI_ALIAS_FLAG);
-                sunCore.setColor(Color.argb(230, 254, 249, 195));
-                c.drawCircle(sx, sy, sr * 0.65f, sunCore);
+                sunCore.setColor(Color.argb(170, 254, 249, 195));
+                c.drawCircle(sx, sy, sr * 0.56f, sunCore);
               }
 
-              // Clouds for cloudy/rain/storm
+              // Smooth curved puffy clouds (never flat ovals)
               if ("cloudy".equals(weatherCondition) || "rain".equals(weatherCondition) || "storm".equals(weatherCondition)) {
                 Paint cloudPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                cloudPaint.setColor("storm".equals(weatherCondition) ? Color.argb(115, 15, 23, 42) : Color.argb(72, 241, 245, 249));
-                c.drawOval(new RectF(w * 0.08f, h * 0.08f, w * 0.46f, h * 0.32f), cloudPaint);
-                c.drawOval(new RectF(w * 0.54f, h * 0.06f, w * 0.94f, h * 0.34f), cloudPaint);
+                cloudPaint.setColor("storm".equals(weatherCondition) ? Color.argb(110, 30, 41, 59) : Color.argb(72, 248, 250, 252));
+
+                Path cloudLeft = new Path();
+                cloudLeft.moveTo(w * 0.04f, h * 0.34f);
+                cloudLeft.cubicTo(w * 0.07f, h * 0.24f, w * 0.15f, h * 0.23f, w * 0.19f, h * 0.28f);
+                cloudLeft.cubicTo(w * 0.23f, h * 0.23f, w * 0.31f, h * 0.26f, w * 0.33f, h * 0.34f);
+                cloudLeft.close();
+                c.drawPath(cloudLeft, cloudPaint);
+
+                Path cloudRight = new Path();
+                cloudRight.moveTo(w * 0.55f, h * 0.32f);
+                cloudRight.cubicTo(w * 0.60f, h * 0.17f, w * 0.72f, h * 0.16f, w * 0.78f, h * 0.24f);
+                cloudRight.cubicTo(w * 0.84f, h * 0.19f, w * 0.93f, h * 0.24f, w * 0.96f, h * 0.32f);
+                cloudRight.close();
+                c.drawPath(cloudRight, cloudPaint);
               }
 
-              // Rain streaks + storm flash
+              // Delicate rain streaks
               if ("rain".equals(weatherCondition) || "storm".equals(weatherCondition)) {
                 Paint rainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                rainPaint.setColor("storm".equals(weatherCondition) ? Color.argb(150, 186, 230, 253) : Color.argb(135, 224, 242, 254));
-                rainPaint.setStrokeWidth(Math.max(2f, w * 0.003f));
+                rainPaint.setColor("storm".equals(weatherCondition) ? Color.argb(140, 186, 230, 253) : Color.argb(120, 224, 242, 254));
+                rainPaint.setStrokeWidth(Math.max(1.5f, w * 0.0025f));
                 rainPaint.setStrokeCap(Paint.Cap.ROUND);
-                for (int i = 0; i < 32; i++) {
-                  float rx = ((i * 31 + 11) % 100) * (w / 100f);
-                  float ry = ((i * 23 + 7) % 75) * (h / 100f);
-                  c.drawLine(rx, ry, rx - w * 0.018f, ry + h * 0.14f, rainPaint);
+                for (int i = 0; i < 24; i++) {
+                  float rx = ((i * 37 + 13) % 96 + 2) * (w / 100f);
+                  float ry = ((i * 29 + 5) % 68 + 6) * (h / 100f);
+                  c.drawLine(rx, ry, rx - w * 0.015f, ry + h * 0.10f, rainPaint);
                 }
               }
 
-              // Central Mosque + Twin Minarets silhouette anchored at bottom
-              Paint mosquePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-              mosquePaint.setColor(Color.argb(215, 6, 13, 30));
+              // Refined Mosque + Twin Onion-Spire Minarets anchored on horizon
+              Paint distantPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+              distantPaint.setColor(Color.argb(72, 10, 25, 48));
               float baseY = h;
-              float mh = Math.min(h * 0.66f, w * 0.32f);
+              float mh = Math.min(h * 0.68f, w * 0.32f);
               float cx = w * 0.5f;
 
-              // Base & prayer hall
-              c.drawRect(0f, baseY - mh * 0.14f, w, baseY, mosquePaint);
-              c.drawRect(cx - w * 0.17f, baseY - mh * 0.46f, cx + w * 0.17f, baseY, mosquePaint);
+              c.drawRect(w * 0.055f, baseY - mh * 0.58f, w * 0.068f, baseY, distantPaint);
+              c.drawRect(w * 0.922f, baseY - mh * 0.60f, w * 0.935f, baseY, distantPaint);
 
-              // Central grand dome
+              Paint mosquePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+              mosquePaint.setColor(Color.argb(178, 8, 18, 38));
+
+              // Left and right minarets with smooth onion caps + balconies (matches SVG)
+              float leftM = cx - w * 0.22f;
+              float rightM = cx + w * 0.23f;
+              float lmw = Math.max(7f, w * 0.021f);
+              float rmw = Math.max(8f, w * 0.025f);
+              c.drawRect(leftM - lmw * 0.5f, baseY - mh * 0.72f, leftM + lmw * 0.5f, baseY, mosquePaint);
+              c.drawRect(leftM - lmw * 0.8f, baseY - mh * 0.60f, leftM + lmw * 0.8f, baseY - mh * 0.57f, mosquePaint);
+              Path lCap = new Path();
+              lCap.moveTo(leftM - lmw * 0.65f, baseY - mh * 0.72f);
+              lCap.cubicTo(leftM - lmw * 0.65f, baseY - mh * 0.82f, leftM, baseY - mh * 0.88f, leftM, baseY - mh * 0.92f);
+              lCap.cubicTo(leftM, baseY - mh * 0.88f, leftM + lmw * 0.65f, baseY - mh * 0.82f, leftM + lmw * 0.65f, baseY - mh * 0.72f);
+              lCap.close();
+              c.drawPath(lCap, mosquePaint);
+
+              c.drawRect(rightM - rmw * 0.5f, baseY - mh * 0.86f, rightM + rmw * 0.5f, baseY, mosquePaint);
+              c.drawRect(rightM - rmw * 0.8f, baseY - mh * 0.72f, rightM + rmw * 0.8f, baseY - mh * 0.69f, mosquePaint);
+              Path rCap = new Path();
+              rCap.moveTo(rightM - rmw * 0.65f, baseY - mh * 0.86f);
+              rCap.cubicTo(rightM - rmw * 0.65f, baseY - mh * 0.97f, rightM, baseY - mh * 1.03f, rightM, baseY - mh * 1.07f);
+              rCap.cubicTo(rightM, baseY - mh * 1.03f, rightM + rmw * 0.65f, baseY - mh * 0.97f, rightM + rmw * 0.65f, baseY - mh * 0.86f);
+              rCap.close();
+              c.drawPath(rCap, mosquePaint);
+
+              // Flanking wing halls & onion domes
+              c.drawRect(cx - w * 0.19f, baseY - mh * 0.34f, cx - w * 0.095f, baseY, mosquePaint);
+              c.drawRect(cx + w * 0.095f, baseY - mh * 0.34f, cx + w * 0.19f, baseY, mosquePaint);
+              Path wLeftDome = new Path();
+              wLeftDome.moveTo(cx - w * 0.18f, baseY - mh * 0.34f);
+              wLeftDome.cubicTo(cx - w * 0.185f, baseY - mh * 0.48f, cx - w * 0.155f, baseY - mh * 0.55f, cx - w * 0.142f, baseY - mh * 0.58f);
+              wLeftDome.cubicTo(cx - w * 0.13f, baseY - mh * 0.55f, cx - w * 0.10f, baseY - mh * 0.48f, cx - w * 0.105f, baseY - mh * 0.34f);
+              wLeftDome.close();
+              c.drawPath(wLeftDome, mosquePaint);
+
+              Path wRightDome = new Path();
+              wRightDome.moveTo(cx + w * 0.105f, baseY - mh * 0.34f);
+              wRightDome.cubicTo(cx + w * 0.10f, baseY - mh * 0.48f, cx + w * 0.13f, baseY - mh * 0.55f, cx + w * 0.142f, baseY - mh * 0.58f);
+              wRightDome.cubicTo(cx + w * 0.155f, baseY - mh * 0.55f, cx + w * 0.185f, baseY - mh * 0.48f, cx + w * 0.18f, baseY - mh * 0.34f);
+              wRightDome.close();
+              c.drawPath(wRightDome, mosquePaint);
+
+              // Central grand onion dome + prayer hall
+              c.drawRect(cx - w * 0.092f, baseY - mh * 0.42f, cx + w * 0.092f, baseY, mosquePaint);
               Path dome = new Path();
-              dome.moveTo(cx - w * 0.135f, baseY - mh * 0.46f);
-              dome.cubicTo(cx - w * 0.135f, baseY - mh * 0.86f, cx - w * 0.04f, baseY - mh * 0.95f, cx, baseY - mh * 1.0f);
-              dome.cubicTo(cx + w * 0.04f, baseY - mh * 0.95f, cx + w * 0.135f, baseY - mh * 0.86f, cx + w * 0.135f, baseY - mh * 0.46f);
+              dome.moveTo(cx - w * 0.086f, baseY - mh * 0.42f);
+              dome.cubicTo(cx - w * 0.10f, baseY - mh * 0.66f, cx - w * 0.036f, baseY - mh * 0.78f, cx, baseY - mh * 0.88f);
+              dome.cubicTo(cx + w * 0.036f, baseY - mh * 0.78f, cx + w * 0.10f, baseY - mh * 0.66f, cx + w * 0.086f, baseY - mh * 0.42f);
               dome.close();
               c.drawPath(dome, mosquePaint);
+              c.drawRect(cx - 1f, baseY - mh * 0.98f, cx + 1f, baseY - mh * 0.87f, mosquePaint);
 
-              // Flanking side domes
-              c.drawOval(new RectF(cx - w * 0.24f, baseY - mh * 0.62f, cx - w * 0.12f, baseY - mh * 0.36f), mosquePaint);
-              c.drawOval(new RectF(cx + w * 0.12f, baseY - mh * 0.62f, cx + w * 0.24f, baseY - mh * 0.36f), mosquePaint);
-
-              // Left & right minarets
-              float leftM = cx - w * 0.29f;
-              float rightM = cx + w * 0.29f;
-              float mw = Math.max(10f, w * 0.032f);
-              c.drawRect(leftM - mw * 0.5f, baseY - mh * 0.88f, leftM + mw * 0.5f, baseY, mosquePaint);
-              c.drawRect(rightM - mw * 0.5f, baseY - mh * 0.88f, rightM + mw * 0.5f, baseY, mosquePaint);
-              Path lTop = new Path();
-              lTop.moveTo(leftM - mw * 0.65f, baseY - mh * 0.88f);
-              lTop.lineTo(leftM, baseY - mh * 1.08f);
-              lTop.lineTo(leftM + mw * 0.65f, baseY - mh * 0.88f);
-              lTop.close();
-              c.drawPath(lTop, mosquePaint);
-              Path rTop = new Path();
-              rTop.moveTo(rightM - mw * 0.65f, baseY - mh * 0.88f);
-              rTop.lineTo(rightM, baseY - mh * 1.08f);
-              rTop.lineTo(rightM + mw * 0.65f, baseY - mh * 0.88f);
-              rTop.close();
-              c.drawPath(rTop, mosquePaint);
-
-              // Glowing warm arched windows inside mosque hall
+              // Subtle dimmed warm portal arches (soft contrast, never bright yellow bars)
               Paint winPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-              winPaint.setColor(Color.argb(190, 253, 211, 108));
-              float winW = Math.max(5f, w * 0.018f);
-              float winH = Math.max(9f, mh * 0.18f);
+              winPaint.setColor("siang".equals(skyPeriod) ? Color.argb(55, 254, 243, 199) : Color.argb(85, 245, 192, 95));
+              float winW = Math.max(4f, w * 0.013f);
+              float winH = Math.max(7f, mh * 0.11f);
               for (int k = -2; k <= 2; k++) {
-                float wx = cx + k * w * 0.045f - winW * 0.5f;
-                float wy = baseY - mh * 0.34f;
+                float wx = cx + k * w * 0.03f - winW * 0.5f;
+                float wy = baseY - mh * 0.24f;
                 c.drawRoundRect(new RectF(wx, wy, wx + winW, wy + winH), winW * 0.5f, winW * 0.5f, winPaint);
               }
 
-              // Readability scrim over lower half + border highlight
+              // Horizon contour & readability scrim
+              Paint contourPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+              contourPaint.setColor(Color.argb(185, 4, 8, 19));
+              Path contour = new Path();
+              contour.moveTo(0f, baseY - mh * 0.12f);
+              contour.cubicTo(w * 0.30f, baseY - mh * 0.18f, w * 0.65f, baseY - mh * 0.06f, w, baseY - mh * 0.13f);
+              contour.lineTo(w, baseY);
+              contour.lineTo(0f, baseY);
+              contour.close();
+              c.drawPath(contour, contourPaint);
+
               Paint scrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-              scrimPaint.setShader(new LinearGradient(0f, h * 0.32f, 0f, h, Color.TRANSPARENT, Color.argb(120, 6, 12, 28), Shader.TileMode.CLAMP));
+              scrimPaint.setShader(new LinearGradient(0f, 0f, 0f, h,
+                  new int[]{Color.argb(46, 4, 9, 24), Color.argb(24, 4, 9, 24), Color.argb(92, 4, 9, 24)},
+                  new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
               c.drawRect(0f, 0f, w, h, scrimPaint);
 
               Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
               borderPaint.setStyle(Paint.Style.STROKE);
               borderPaint.setStrokeWidth(Math.max(2f, h * 0.01f));
-              borderPaint.setColor(Color.argb(66, 255, 255, 255));
+              borderPaint.setColor(Color.argb(62, 255, 255, 255));
               c.drawRoundRect(new RectF(1f, 1f, w - 1f, h - 1f), radius, radius, borderPaint);
 
               c.restore();
@@ -2206,6 +2403,10 @@ jobs:
               String skyPhase = resolveFallbackPhase(skyPeriod);
               String weatherCondition = "clear";
               String themeStyle = "realtime-sky";
+              String bgTopColor = "";
+              String bgMidColor = "";
+              String bgBotColor = "";
+              String activeSlotTextColor = "#0B4B3A";
               JSONArray slots = new JSONArray();
 
               try {
@@ -2221,6 +2422,10 @@ jobs:
                   skyPhase = obj.optString("skyPhase", skyPhase);
                   weatherCondition = obj.optString("weatherCondition", weatherCondition);
                   themeStyle = obj.optString("themeStyle", themeStyle);
+                  bgTopColor = obj.optString("bgTopColor", "");
+                  bgMidColor = obj.optString("bgMidColor", "");
+                  bgBotColor = obj.optString("bgBotColor", "");
+                  activeSlotTextColor = obj.optString("activeSlotTextColor", activeSlotTextColor);
                   JSONArray parsedSlots = obj.optJSONArray("slots");
                   if (parsedSlots != null) slots = parsedSlots;
                 }
@@ -2230,8 +2435,9 @@ jobs:
               int bgRes = resolveBackgroundRes(context, themeStyle, skyPeriod);
               views.setInt(rootId, "setBackgroundResource", bgRes);
 
-              int bmpW = "compact".equals(sizeKind) ? 440 : 720;
-              int bmpH = "large".equals(sizeKind) ? 360 : ("medium".equals(sizeKind) ? 200 : 210);
+              // Keep RemoteViews bitmaps <= 560x300 (~672 KB) to prevent Android Binder 1MB TransactionTooLargeException
+              int bmpW = "compact".equals(sizeKind) ? 360 : 540;
+              int bmpH = "large".equals(sizeKind) ? 280 : ("medium".equals(sizeKind) ? 160 : 180);
               if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 try {
                   Bundle opts = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId);
@@ -2239,8 +2445,8 @@ jobs:
                     int maxW = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0);
                     int minH = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
                     if (maxW > 40 && minH > 40) {
-                      bmpW = Math.min(960, Math.max(240, maxW * 2));
-                      bmpH = Math.min(640, Math.max(120, minH * 2));
+                      bmpW = Math.min(560, Math.max(220, (maxW * 3) / 2));
+                      bmpH = Math.min(300, Math.max(110, (minH * 3) / 2));
                     }
                   }
                 } catch (Throwable ignored) {}
@@ -2254,7 +2460,10 @@ jobs:
                     themeStyle,
                     skyPeriod,
                     skyPhase,
-                    weatherCondition
+                    weatherCondition,
+                    bgTopColor,
+                    bgMidColor,
+                    bgBotColor
                 );
                 views.setImageViewBitmap(backdropId, backdropBmp);
               }
@@ -2306,6 +2515,7 @@ jobs:
 
               int normalBg = context.getResources().getIdentifier("widget_slot_bg", "drawable", context.getPackageName());
               int activeBg = context.getResources().getIdentifier("widget_slot_active_bg", "drawable", context.getPackageName());
+              int activeTxtColor = safeParseColor(activeSlotTextColor, Color.parseColor("#0B4B3A"));
 
               String[] defLabels = new String[]{"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
               String[] defTimes = new String[]{"04:30", "11:55", "15:18", "18:01", "19:10"};
@@ -2329,8 +2539,8 @@ jobs:
                 int lblId = context.getResources().getIdentifier("slot_label_" + i, "id", context.getPackageName());
                 int tmId = context.getResources().getIdentifier("slot_time_" + i, "id", context.getPackageName());
                 if (boxId != 0) views.setInt(boxId, "setBackgroundResource", isNext ? activeBg : normalBg);
-                if (lblId != 0) views.setTextColor(lblId, isNext ? Color.parseColor("#0B4B3A") : Color.parseColor("#E6FFFFFF"));
-                if (tmId != 0) views.setTextColor(tmId, isNext ? Color.parseColor("#0B4B3A") : Color.parseColor("#FFFFFF"));
+                if (lblId != 0) views.setTextColor(lblId, isNext ? activeTxtColor : Color.parseColor("#E6FFFFFF"));
+                if (tmId != 0) views.setTextColor(tmId, isNext ? activeTxtColor : Color.parseColor("#FFFFFF"));
               }
               return views;
             }
@@ -2385,7 +2595,9 @@ jobs:
           import android.appwidget.AppWidgetManager;
           import android.content.ComponentName;
           import android.os.Build;
+          import android.os.Bundle;
           import android.webkit.JavascriptInterface;
+          import android.widget.RemoteViews;
 
           public class NashiraWidgetBridge {
             private final Activity activity;
@@ -2411,10 +2623,24 @@ jobs:
               if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false;
               AppWidgetManager mgr = AppWidgetManager.getInstance(activity);
               if (mgr == null || !mgr.isRequestPinAppWidgetSupported()) return false;
+              String safeSize = "large";
               Class<?> provider = NashiraPrayerWidgetLargeProvider.class;
-              if ("compact".equals(size)) provider = NashiraPrayerWidgetCompactProvider.class;
-              else if ("medium".equals(size)) provider = NashiraPrayerWidgetMediumProvider.class;
-              return mgr.requestPinAppWidget(new ComponentName(activity, provider), null, null);
+              if ("compact".equals(size)) {
+                safeSize = "compact";
+                provider = NashiraPrayerWidgetCompactProvider.class;
+              } else if ("medium".equals(size)) {
+                safeSize = "medium";
+                provider = NashiraPrayerWidgetMediumProvider.class;
+              }
+              ComponentName component = new ComponentName(activity, provider);
+              try {
+                RemoteViews preview = NashiraWidgetHelper.buildRemoteViews(activity, safeSize);
+                Bundle extras = new Bundle();
+                extras.putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, preview);
+                return mgr.requestPinAppWidget(component, extras, null);
+              } catch (Throwable ignored) {
+                return mgr.requestPinAppWidget(component, null, null);
+              }
             }
           }
           """
@@ -2428,7 +2654,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.6-alpha}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.7-alpha}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -2446,7 +2672,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.1.6-alpha"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.1.7-alpha"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -2454,7 +2680,7 @@ jobs:
               pre = m.group(4) or ""
               version_code = major * 100000 + minor * 1000 + patch * 10 + (0 if pre else 5)
           else:
-              version_code = 1060
+              version_code = 1070
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -2504,7 +2730,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.6-alpha}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.7-alpha}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -2512,6 +2738,48 @@ jobs:
           mkdir -p release-output
           cp android/app/build/outputs/apk/debug/app-debug.apk "release-output/nashira-${VERSION_TAG}.apk"
           ls -lh "release-output/nashira-${VERSION_TAG}.apk"
+
+      - name: Prepare Clean Indonesian Release Notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          python3 - << 'PYEOF'
+          import os, re
+          from pathlib import Path
+
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.1.7-alpha").strip()
+          clean_ver = tag.lstrip("v")
+          changelog_path = Path("CHANGELOG.md")
+          notes = ""
+          if changelog_path.exists():
+              text = changelog_path.read_text(encoding="utf-8")
+              pattern = rf"(?ms)^## \[(?:v)?{re.escape(clean_ver)}\][^\n]*\n(.*?)(?=\n## \[|\Z)"
+              m = re.search(pattern, text)
+              if m:
+                  body_lines = []
+                  for raw in m.group(1).splitlines():
+                      s = raw.strip()
+                      if not s:
+                          continue
+                      if s.startswith("### "):
+                          continue
+                      s = re.sub(r"\s*\([^)]*github[^)]*\)", "", s, flags=re.IGNORECASE)
+                      s = re.sub(r"https?://\S+", "", s).strip()
+                      if s:
+                          body_lines.append(s)
+                  if body_lines:
+                      notes = "### Apa yang Baru di NASHIRA " + tag + "\n\n" + "\n".join(body_lines)
+
+          if not notes:
+              notes = (
+                  f"### Apa yang Baru di NASHIRA {tag}\n\n"
+                  "- Keselarasan 1:1 tampilan & pratinjau widget pengingat sholat (2×1, 4×1, 4×2) lengkap nuansa masjid dan cuaca real-time.\n"
+                  "- Catatan fitur pembaruan APK berbahasa Indonesia yang jelas beserta notifikasi status bar HP real-time.\n"
+                  "- Perbaikan deteksi versi APK terpasang agar pembaruan yang sudah terpasang tidak muncul berulang."
+              )
+
+          Path("release-notes.md").write_text(notes.strip() + "\n", encoding="utf-8")
+          print(Path("release-notes.md").read_text(encoding="utf-8"))
+          PYEOF
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -2524,5 +2792,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: release-output/*.apk
-          generate_release_notes: true
+          body_path: release-notes.md
+          generate_release_notes: false
           prerelease: true

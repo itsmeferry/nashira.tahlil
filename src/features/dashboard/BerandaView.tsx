@@ -39,6 +39,7 @@ import { PrayerReminderModal } from '../../components/PrayerReminderPanel';
 import { PrayerWidgetModal } from '../../components/PrayerWidgetModal';
 import { RegionPickerModal } from '../../components/RegionPickerModal';
 import { ALL_APPROVED_MENUS, SemuaMenuModal } from '../../components/SemuaMenuModal';
+import type { ThemePaletteId } from '../../../shared/domain/models';
 import type { PrimaryNavId } from '../../components/shell/navigationConfig';
 import type { IndonesiaRegion } from '../../data/indonesiaRegions';
 import { useAppStrings } from '../../data/i18n';
@@ -60,7 +61,7 @@ import {
 import {
   buildWidgetStatePayload,
   loadPrayerWidgetPrefs,
-  resolveAtmosphericCardGradient,
+  resolveAtmosphericWidgetColors,
   resolveRealtimeAtmosphere,
   savePrayerWidgetPrefs,
   syncPrayerWidgetToNativeAndroid,
@@ -556,6 +557,7 @@ function formatDateByLang(dateISO: string, language: AppLanguageCode): string {
 }
 
 export interface BerandaViewProps {
+  palette?: ThemePaletteId;
   resolvedDark: boolean;
   language?: AppLanguageCode;
   onNavigateRoute: (route: PrimaryNavId, contextLabel?: string) => void;
@@ -570,6 +572,7 @@ export interface BerandaViewProps {
  * - Sections 4–5: My Community (optional) & Recent Activity
  */
 export function BerandaView({
+  palette = 'nashira-green',
   resolvedDark,
   language = 'ID',
   onNavigateRoute,
@@ -752,13 +755,15 @@ export function BerandaView({
     regionSelection.region.timezone,
     nowClock
   );
-  const skyBackdrop = resolveAtmosphericCardGradient({
+  const resolvedWidgetColors = resolveAtmosphericWidgetColors({
     period: skyPeriod,
     phase: skyPhase,
     weather: weatherCondition,
     themeStyle: widgetPrefs.themeStyle,
+    palette,
     resolvedDark,
   });
+  const skyBackdrop = resolvedWidgetColors.gradientCss;
   const hasStorageError = storageState.storageError || regionStorageError;
   const isLocationDenied =
     locationPermission === 'denied' ||
@@ -796,6 +801,8 @@ export function BerandaView({
       nowDate: nowClock,
       language,
       weatherCondition,
+      palette,
+      resolvedDark,
       localizedPrayerNames: {
         subuh: t.beranda.prayerSubuh,
         dzuhur: t.beranda.prayerDzuhur,
@@ -809,7 +816,9 @@ export function BerandaView({
     hasConfiguredLocation,
     language,
     nowClock,
+    palette,
     regionSelection,
+    resolvedDark,
     schedule,
     t.beranda.prayerAshar,
     t.beranda.prayerDzuhur,
@@ -1438,9 +1447,7 @@ export function BerandaView({
                         ? '#FFFFFF'
                         : 'rgba(255,255,255,0.18)',
                       color: slot.isNext
-                        ? resolvedDark
-                          ? 'var(--nashira-primary-container)'
-                          : 'var(--nashira-primary)'
+                        ? resolvedWidgetColors.activeSlotTextColor
                         : '#FFFFFF',
                     }}
                   >
@@ -2326,6 +2333,7 @@ export function BerandaView({
         open={widgetModalOpen}
         onClose={() => setWidgetModalOpen(false)}
         language={language}
+        palette={palette}
         resolvedDark={resolvedDark}
         schedule={schedule}
         regionSelection={regionSelection}

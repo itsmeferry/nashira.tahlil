@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import {
   NASHIRA_APP_ID,
-  NASHIRA_VERSION,
   type ThemeMode,
   type ThemePaletteId,
 } from '../../../shared/domain/models';
@@ -44,8 +43,10 @@ import { DYNAMIC_COLOR_POLICY, PALETTE_LIST } from '../../design-system/tokens';
 import type { useApkUpdater } from '../../hooks/useApkUpdater';
 import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
 import {
+  extractReleaseFeatureBullets,
   formatBytesMb,
   formatTransferSpeed,
+  getEffectiveInstalledVersion,
   triggerApkInstall,
 } from '../../services/apkUpdateService';
 import {
@@ -158,6 +159,7 @@ export function LainnyaView({
 
   const activePaletteMeta = PALETTE_LIST.find((p) => p.id === palette) ?? PALETTE_LIST[0];
   const activeLanguageMeta = getLanguageOption(language);
+  const installedVersion = getEffectiveInstalledVersion();
 
   // 1. Prayer Time Notifications & Location Screen
   if (subView === 'prayer-notifications') {
@@ -783,7 +785,7 @@ export function LainnyaView({
               <span style={{ color: 'var(--nashira-text-muted)' }}>
                 {t.settings.aboutVersionLabel}
               </span>
-              <span className="font-medium text-right tabular-nums">{NASHIRA_VERSION}</span>
+              <span className="font-medium text-right tabular-nums">{installedVersion}</span>
             </div>
 
             <div
@@ -841,7 +843,7 @@ export function LainnyaView({
                     {t.apkUpdate.rowTitle}
                   </div>
                   <div className="text-xs font-medium tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
-                    Versi terpasang: <span style={{ color: 'var(--nashira-text)' }}>v{NASHIRA_VERSION}</span>
+                    Versi terpasang: <span style={{ color: 'var(--nashira-text)' }}>v{installedVersion}</span>
                   </div>
                   <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
                     {t.apkUpdate.lastCheckedPrefix}: {formatCheckedAt(checkResult.checkedAt)}
@@ -880,9 +882,19 @@ export function LainnyaView({
                     {release.apkSizeBytes > 0 ? formatBytesMb(release.apkSizeBytes) : 'APK Android'}
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed whitespace-pre-line" style={{ color: 'var(--nashira-text)' }}>
-                  {release.releaseNotes}
-                </p>
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--nashira-primary)' }}>
+                    Apa yang Baru
+                  </div>
+                  <ul className="space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--nashira-text)' }}>
+                    {extractReleaseFeatureBullets(release.releaseNotes, release.version).map((bullet, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
                 {(downloadProgress.phase === 'downloading' || downloadProgress.phase === 'ready') && (
                   <div className="space-y-2 pt-1">
@@ -972,21 +984,21 @@ export function LainnyaView({
                 }}
               >
                 <div className="text-xs font-bold" style={{ color: 'var(--nashira-primary)' }}>
-                  Ringkasan Pembaruan Terbaru (v{NASHIRA_VERSION})
+                  Ringkasan Pembaruan Terbaru (v{installedVersion})
                 </div>
                 <ul className="space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--nashira-text)' }}>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Onboarding wajib perdana lengkap pilihan 9 tema warna &amp; aktivasi izin GPS + Notifikasi, penandatanganan rilis konsisten anti-konflik pembaruan, serta keselarasan widget layar utama Android (2×1, 4×1, 4×2).</span>
+                    <span>Konsistensi tampilan widget layar utama &amp; pratinjau langsung (2×1, 4×1, 4×2) lengkap nuansa masjid dan cuaca real-time.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Latar kartu sholat animasi masjid &amp; gurun pasir real-time (Subuh hingga Malam), serta audio qari pilihan global di seluruh bacaan (Yasin, Tahlil 3 Versi, Doa, Shalawat, Maulid, Wirid &amp; Asmaul Husna).</span>
+                    <span>Pembaruan APK real-time dengan notifikasi langsung di bilah HP, daftar fitur Apa yang Baru, serta deteksi versi terpasang yang akurat.</span>
                   </li>
                 </ul>
                 <p className="text-[11px] pt-1 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>
                   {checkResult.errorMessage ||
-                    `Repositori resmi: itsmeferry/nashira.tahlil · Terpasang NASHIRA v${NASHIRA_VERSION}.`}
+                    `Repositori resmi: itsmeferry/nashira.tahlil · Terpasang NASHIRA v${installedVersion}.`}
                 </p>
               </div>
             )}
@@ -1118,7 +1130,7 @@ export function LainnyaView({
     },
     {
       title: t.settings.rowAboutTitle,
-      subtitle: `${t.settings.aboutVersionLabel} ${NASHIRA_VERSION} · ${NASHIRA_APP_ID}`,
+      subtitle: `${t.settings.aboutVersionLabel} ${installedVersion} · ${NASHIRA_APP_ID}`,
       badge: hasApkUpdate ? 'Update' : undefined,
       badgeHighlight: hasApkUpdate,
       iconBg: hasApkUpdate ? 'var(--nashira-primary)' : 'var(--nashira-secondary-container)',
@@ -1159,7 +1171,7 @@ export function LainnyaView({
                   color: 'var(--nashira-on-primary)',
                 }}
               >
-                v{NASHIRA_VERSION}
+                v{installedVersion}
               </span>
             </div>
             <div className="text-xs opacity-85 truncate">{OFFICIAL_TAGLINE}</div>
@@ -1230,6 +1242,7 @@ export function LainnyaView({
         open={widgetModalOpen}
         onClose={() => setWidgetModalOpen(false)}
         language={language}
+        palette={palette}
         resolvedDark={resolvedDark}
         schedule={prayerTracker.schedule}
         regionSelection={prayerTracker.regionSelection}

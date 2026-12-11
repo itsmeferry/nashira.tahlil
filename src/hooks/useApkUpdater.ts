@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { NASHIRA_VERSION } from '../../shared/domain/models';
 import {
   checkForLatestApkRelease,
+  compareAppVersions,
   downloadApkWithProgress,
+  extractReleaseFeatureBullets,
+  getEffectiveInstalledVersion,
   hasNativeAndroidApkUpdater,
   loadCachedApkCheck,
   startNativeAndroidApkUpdate,
@@ -14,11 +16,15 @@ import {
 import { dispatchPrayerNotification } from '../services/prayerNotificationService';
 
 const DISMISSED_VERSION_KEY = 'nashira_apk_dismissed_tag_v1';
+const NOTIFIED_VERSION_KEY = 'nashira_apk_notified_tag_v1';
+const AUTO_CHECK_MIN_INTERVAL_MS = 2 * 60 * 1000;
+const REALTIME_POLL_INTERVAL_MS = 15 * 60 * 1000;
 
 export function useApkUpdater() {
+  const [installedVersion] = useState<string>(() => getEffectiveInstalledVersion());
   const [checkResult, setCheckResult] = useState<ApkCheckResult>(() => {
     return (
-      loadCachedApkCheck() ?? {
+      loadCachedApkCheck(installedVersion) ?? {
         status: 'idle',
         release: null,
         checkedAt: '',
@@ -37,6 +43,7 @@ export function useApkUpdater() {
 
   const abortRef = useRef<AbortController | null>(null);
   const autoCheckedRef = useRef(false);
+  const lastCheckAtRef = useRef(0);
 
   // Listen to native Android APK downloader & FileProvider installer events
   useEffect(() => {
@@ -63,43 +70,97 @@ export function useApkUpdater() {
     };
   }, [checkResult.release?.apkDownloadUrl]);
 
-  const runCheck = useCallback(async (opts?: { isAuto?: boolean }) => {
-    setChecking(true);
-    const res = await checkForLatestApkRelease(NASHIRA_VERSION);
-    setCheckResult(res);
-    setChecking(false);
+  const runCheck = useCallback(
+    async (opts?: { isAuto?: boolean; force?: boolean }) => {
+      const now = Date.now();
+      if (opts?.isAuto && !opts?.force && now - lastCheckAtRef.current < AUTO_CHECK_MIN_INTERVAL_MS) {
+        return checkResult;
+      }
+      lastCheckAtRef.current = now;
 
-    if (res.status === 'update-available' && res.release) {
-      let dismissedTag: string | null = null;
-      try {
-        dismissedTag = window.localStorage.getItem(DISMISSED_VERSION_KEY);
-      } catch {
-        // Ignore storage errors
+      const currentInstalled = getEffectiveInstalledVersion();
+      setChecking(true);
+      const res = await checkForLatestApkRelease(currentInstalled);
+      setCheckResult(res);
+      setChecking(false);
+
+      const trulyNewer =
+        res.status === 'update-available' &&
+        Boolean(res.release) &&
+        compareAppVersions(currentInstalled, res.release!.version) === 1;
+
+      if (trulyNewer && res.release) {
+        let dismissedTag: string | null = null;
+        let lastNotifiedTag: string | null = null;
+        try {
+          dismissedTag = window.localStorage.getItem(DISMISSED_VERSION_KEY);
+          lastNotifiedTag = window.localStorage.getItem(NOTIFIED_VERSION_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+
+        const shouldOpenPopup = !opts?.isAuto || dismissedTag !== res.release.tagName;
+        if (shouldOpenPopup) {
+          setPopupOpen(true);
+        }
+
+        // Push real-time notification directly to HP status bar once per newly discovered tag
+        if (lastNotifiedTag !== res.release.tagName) {
+          try {
+            window.localStorage.setItem(NOTIFIED_VERSION_KEY, res.release.tagName);
+          } catch {
+            // Ignore storage errors
+          }
+          const highlights = extractReleaseFeatureBullets(
+            res.release.releaseNotes,
+            res.release.version
+          );
+          const highlightPreview = highlights[0] ?? 'Fitur & perbaikan terbaru tersedia.';
+          void dispatchPrayerNotification({
+            title: `Pembaruan NASHIRA v${res.release.version} Tersedia`,
+            body: `${highlightPreview} Ketuk untuk memperbarui APK sekarang.`,
+            tag: `apk-update-${res.release.tagName}`,
+            prayerKey: 'apk-update',
+            routeTarget: 'apk-update',
+            sound: true,
+            vibrate: true,
+            emitInAppBanner: !shouldOpenPopup,
+          });
+        }
       }
 
-      if (!opts?.isAuto || dismissedTag !== res.release.tagName) {
-        setPopupOpen(true);
-      }
+      return res;
+    },
+    [checkResult]
+  );
 
-      if (opts?.isAuto) {
-        void dispatchPrayerNotification({
-          title: `Pembaruan NASHIRA v${res.release.version} Tersedia`,
-          body: 'Ketuk untuk mengunduh dan memasang APK versi terbaru langsung di aplikasi.',
-          tag: `apk-update-${res.release.tagName}`,
-          prayerKey: 'apk-update',
-          sound: false,
-          vibrate: false,
-        });
-      }
+  // Real-time update watcher: on app launch, foreground resume, online reconnect, and periodic polling
+  useEffect(() => {
+    if (!autoCheckedRef.current) {
+      autoCheckedRef.current = true;
+      void runCheck({ isAuto: true, force: true });
     }
 
-    return res;
-  }, []);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void runCheck({ isAuto: true });
+      }
+    };
+    const onOnline = () => {
+      void runCheck({ isAuto: true, force: true });
+    };
 
-  useEffect(() => {
-    if (autoCheckedRef.current) return;
-    autoCheckedRef.current = true;
-    void runCheck({ isAuto: true });
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
+    const intervalId = window.setInterval(() => {
+      void runCheck({ isAuto: true });
+    }, REALTIME_POLL_INTERVAL_MS);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
+      window.clearInterval(intervalId);
+    };
   }, [runCheck]);
 
   const dismissPopup = useCallback(() => {
@@ -130,7 +191,6 @@ export function useApkUpdater() {
       filename: release.apkName,
     });
 
-    // 1. Inside Android APK: use native Capacitor bridge + FileProvider installer (no CORS, zero external browser hop)
     if (
       hasNativeAndroidApkUpdater() &&
       startNativeAndroidApkUpdate(release.apkDownloadUrl, release.apkName)
@@ -142,7 +202,6 @@ export function useApkUpdater() {
       return;
     }
 
-    // 2. Web / PWA: try streaming progress; if GitHub CDN blocks CORS fetch, start direct HTTPS download cleanly
     try {
       const { objectUrl, filename } = await downloadApkWithProgress(
         release.apkDownloadUrl,
@@ -173,9 +232,11 @@ export function useApkUpdater() {
         return;
       }
 
-      // GitHub release-assets CDN omits Access-Control-Allow-Origin -> fall back seamlessly to direct HTTPS APK download
       const fallbackMode = triggerApkInstall(release.apkDownloadUrl, release.apkName);
-      if (err instanceof TypeError || /cors|failed to fetch|network/i.test(err instanceof Error ? err.message : '')) {
+      if (
+        err instanceof TypeError ||
+        /cors|failed to fetch|network/i.test(err instanceof Error ? err.message : '')
+      ) {
         setDownloadProgress({
           phase: 'ready',
           percent: 100,
@@ -208,13 +269,14 @@ export function useApkUpdater() {
   }, []);
 
   return {
+    installedVersion,
     checkResult,
     checking,
     popupOpen,
     setPopupOpen,
     dismissPopup,
     downloadProgress,
-    manualCheckForUpdates: () => runCheck({ isAuto: false }),
+    manualCheckForUpdates: () => runCheck({ isAuto: false, force: true }),
     startDownloadAndInstall,
     cancelDownload,
   };

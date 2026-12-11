@@ -18,6 +18,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import type { ThemePaletteId } from '../../shared/domain/models';
 import type { AppLanguageCode } from '../data/languages';
 import {
   formatTimeInIndonesianZone,
@@ -46,6 +47,7 @@ interface PrayerWidgetModalProps {
   open: boolean;
   onClose: () => void;
   language?: AppLanguageCode;
+  palette?: ThemePaletteId;
   resolvedDark: boolean;
   schedule: ComputedPrayerSchedule;
   regionSelection: RegionSelection;
@@ -73,6 +75,7 @@ export function PrayerWidgetModal({
   open,
   onClose,
   language = 'ID',
+  palette = 'nashira-green',
   resolvedDark,
   schedule,
   regionSelection,
@@ -131,8 +134,20 @@ export function PrayerWidgetModal({
         language,
         weatherCondition,
         localizedPrayerNames,
+        palette,
+        resolvedDark,
       }),
-    [language, localizedPrayerNames, nowClock, prefs, regionSelection, schedule, weatherCondition]
+    [
+      language,
+      localizedPrayerNames,
+      nowClock,
+      palette,
+      prefs,
+      regionSelection,
+      resolvedDark,
+      schedule,
+      weatherCondition,
+    ]
   );
 
   if (!open) return null;
@@ -145,6 +160,7 @@ export function PrayerWidgetModal({
     phase: payload.skyPhase,
     weather: payload.weatherCondition,
     themeStyle: prefs.themeStyle,
+    palette,
     resolvedDark,
   });
 
@@ -216,6 +232,8 @@ export function PrayerWidgetModal({
         language,
         weatherCondition,
         localizedPrayerNames,
+        palette,
+        resolvedDark,
       })
     );
   };
@@ -543,7 +561,7 @@ export function PrayerWidgetModal({
                           ? 'rgba(255,255,255,0.95)'
                           : 'rgba(8, 16, 36, 0.42)',
                         borderColor: slot.isNext ? '#FFFFFF' : 'rgba(255,255,255,0.18)',
-                        color: slot.isNext ? '#0B4B3A' : '#FFFFFF',
+                        color: slot.isNext ? payload.activeSlotTextColor : '#FFFFFF',
                       }}
                     >
                       <div className="text-[10px] font-medium truncate opacity-85">{slot.label}</div>
@@ -669,7 +687,7 @@ export function PrayerWidgetModal({
                           ? 'rgba(255,255,255,0.95)'
                           : 'rgba(8, 16, 36, 0.42)',
                         borderColor: slot.isNext ? '#FFFFFF' : 'rgba(255,255,255,0.18)',
-                        color: slot.isNext ? '#0B4B3A' : '#FFFFFF',
+                        color: slot.isNext ? payload.activeSlotTextColor : '#FFFFFF',
                       }}
                     >
                       <div className="text-[10px] font-medium truncate opacity-85">{slot.label}</div>
