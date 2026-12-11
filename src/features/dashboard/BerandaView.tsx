@@ -1244,6 +1244,7 @@ export function BerandaView({
           skyPeriod={skyPeriod}
           skyPhase={skyPhase}
           weatherCondition={weatherCondition}
+          timezone={regionSelection.region.timezone}
           idPrefix="beranda"
         />
 

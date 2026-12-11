@@ -74,14 +74,16 @@ import {
 import {
   DEFAULT_PRAYER_WIDGET_PREFS,
   buildWidgetStatePayload,
+  getHourlyBackdropUrl,
   resolveAtmosphericWidgetColors,
   resolveRealtimeAtmosphere,
 } from '../src/services/prayerWidgetService.ts';
+import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.1.7-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.1.7-alpha');
-  assert.equal(compareAppVersions('0.1.6-alpha', 'v0.1.7-alpha'), 1);
+test('v0.1.8-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.8-alpha');
+  assert.equal(compareAppVersions('0.1.7-alpha', 'v0.1.8-alpha'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -328,8 +330,9 @@ test('Global Qari sync, 9-tile Home grid, 21 Semua Menu catalog & extended Tahli
   assert.equal(qCustomYasin.length, 4);
   assert.ok(qCustomYasin[0].primaryUrl.includes('MaherAlMuaiqly128kbps/036001.mp3'));
 
-  // Home grid shows 9 primary daily items while Semua Menu modal hosts all 25 menus
-  assert.equal(ALL_APPROVED_MENUS.length, 25);
+  // Home grid shows 9 primary daily items while Semua Menu modal hosts all 26 menus including Panduan Sholat
+  assert.equal(ALL_APPROVED_MENUS.length, 26);
+  assert.ok(ALL_APPROVED_MENUS.some((m) => m.id === 'panduan-sholat'));
   const berandaSrc = fs.readFileSync(
     path.join(process.cwd(), 'src/features/dashboard/BerandaView.tsx'),
     'utf8'
@@ -828,6 +831,95 @@ test('v0.1.7-alpha widget parity, clean Indonesian release notes, notification r
     fs.existsSync(path.join(process.cwd(), 'docs/android-widget-previews/widget_preview_large.png'))
   );
 });
+
+test('v0.1.8-alpha Panduan Sholat Wajib/Sunnah, 24h backdrop + Image-6 clouds, 7 notif scenes, concise APK notes & Tasbih/Masjid fixes', () => {
+  // 1. Panduan Sholat completeness (Wajib vs Sunnah + Sendiri/Imam/Makmum variants)
+  const wajibItems = PANDUAN_SHOLAT_ITEMS.filter((i) => i.hukumGroup === 'wajib');
+  const sunnahItems = PANDUAN_SHOLAT_ITEMS.filter((i) => i.hukumGroup === 'sunnah');
+  assert.ok(wajibItems.length >= 6);
+  assert.ok(sunnahItems.length >= 10);
+  const subuhGuide = wajibItems.find((i) => i.id === 'wajib-subuh');
+  assert.ok(subuhGuide);
+  assert.ok(subuhGuide.variants.some((v) => v.role === 'sendiri'));
+  assert.ok(subuhGuide.variants.some((v) => v.role === 'imam'));
+  assert.ok(subuhGuide.variants.some((v) => v.role === 'makmum'));
+
+  // 2. Clean Sholat Wajib / Sholat Sunnah reminder card headers & simplified labels
+  const reminderSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/PrayerReminderPanel.tsx'),
+    'utf8'
+  );
+  assert.ok(reminderSrc.includes('Sholat Wajib'));
+  assert.ok(reminderSrc.includes('Sholat Sunnah'));
+  assert.equal(reminderSrc.includes('Tahajud &amp; Dhuha'), false);
+  assert.equal(reminderSrc.includes('Tahajud & Dhuha'), false);
+
+  // 3. 24-hour real-time backdrops + 6 cloud PNGs + 7 prayer notification scenes
+  const jamUrl = getHourlyBackdropUrl('WIB', new Date('2026-12-11T08:00:00.000Z')); // 15:00 WIB -> jam_15
+  assert.equal(jamUrl, '/backdrops/jam_15.webp');
+  for (let h = 0; h < 24; h++) {
+    const filePath = path.join(
+      process.cwd(),
+      'public/backdrops',
+      `jam_${String(h).padStart(2, '0')}.webp`
+    );
+    assert.ok(fs.existsSync(filePath), `Missing backdrop asset ${filePath}`);
+  }
+  for (let c = 1; c <= 6; c++) {
+    assert.ok(
+      fs.existsSync(path.join(process.cwd(), 'public/weather-clouds', `cloud_${c}.png`)),
+      `Missing cloud_${c}.png`
+    );
+  }
+  for (const key of ['tahajud', 'subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya']) {
+    assert.ok(
+      fs.existsSync(path.join(process.cwd(), 'public/notif-scenes', `${key}.png`)),
+      `Missing notif-scenes/${key}.png`
+    );
+  }
+
+  // 4. Concise APK release notes strip parenthesized file lists and cap at 4 bullets <= 112 chars
+  const noisyNotes = [
+    '- **Menu Baru `Panduan Sholat` (`panduanSholatData.ts`, `PanduanSholatView.tsx`)**: Menyediakan panduan lengkap sholat Wajib dan Sunnah beserta bacaan niat Sendiri, Imam, dan Makmum lengkap.',
+    '- Bullet kedua sangat penting untuk pengguna aplikasi Android sehari-hari.',
+    '- Bullet ketiga tentang cuaca real-time dan widget dinamis.',
+    '- Bullet keempat tentang perbaikan getar Tasbih.',
+    '- Bullet kelima yang tidak perlu tampil agar tetap ringkas.',
+  ].join('\n');
+  const conciseBullets = extractReleaseFeatureBullets(noisyNotes, '0.1.8-alpha');
+  assert.equal(conciseBullets.length, 4);
+  assert.equal(conciseBullets[0].includes('panduanSholatData.ts'), false);
+  assert.ok(conciseBullets.every((b) => b.length <= 112));
+
+  // 5. Synchronous Tasbih haptics & strict GPS-based Masjid Terdekat without synthetic offline cities
+  const tasbihSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/worship/TasbihView.tsx'),
+    'utf8'
+  );
+  assert.ok(tasbihSrc.includes('NashiraAndroidHaptic'));
+  assert.ok(tasbihSrc.includes('vibrateTick'));
+  assert.ok(tasbihSrc.includes('navigator.vibrate'));
+
+  const masjidSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/islamic/MasjidTerdekatView.tsx'),
+    'utf8'
+  );
+  assert.equal(masjidSrc.includes('OFFLINE_INDONESIA_MOSQUES'), false);
+  assert.ok(masjidSrc.includes('NashiraAndroidLocation'));
+
+  // 6. Native Android animated weather ViewFlipper + dynamic resize + bridges in workflow
+  const workflowSrc = fs.readFileSync(
+    path.join(process.cwd(), '.github/workflows/release-apk.yml'),
+    'utf8'
+  );
+  assert.ok(workflowSrc.includes('widget_weather_flipper'));
+  assert.ok(workflowSrc.includes('renderWeatherAnimFrameBitmap'));
+  assert.ok(workflowSrc.includes('applyDynamicLayoutMetrics'));
+  assert.ok(workflowSrc.includes('NashiraHapticBridge'));
+  assert.ok(workflowSrc.includes('NashiraLocationBridge'));
+  assert.ok(workflowSrc.includes('public/backdrops/jam_'));
+});
+
 
 
 

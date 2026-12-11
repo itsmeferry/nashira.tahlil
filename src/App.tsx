@@ -869,6 +869,8 @@ export default function App() {
           setIbadahTab('tasbih');
         } else if (contextLabel === 'Pengingat') {
           setIbadahTab('pengingat');
+        } else if (contextLabel === 'Panduan Sholat') {
+          setIbadahTab('panduan-sholat');
         } else if (contextLabel === 'Tutorial Ibadah') {
           setIbadahTab('tutorial');
         } else if (contextLabel === 'Kalkulator Zakat' || contextLabel === 'Zakat') {

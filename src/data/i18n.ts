@@ -194,6 +194,7 @@ export interface AppStrings {
     tabAdzan: string;
     tabKiblat: string;
     tabTasbih: string;
+    pillPanduanSholat: string;
     pillTutorial: string;
     pillZakat: string;
     pillWaris: string;
@@ -410,6 +411,10 @@ const ID_MENU_ITEMS: Record<string, { label: string; subtitle: string }> = {
   bookmarks: {
     label: 'Markah Tersimpan',
     subtitle: 'Daftar ayat, fasal, maulid, khutbah & doa favorit',
+  },
+  'panduan-sholat': {
+    label: 'Panduan Sholat',
+    subtitle: 'Kumpulan lengkap niat sholat Wajib & Sunnah (Sendiri, Imam & Makmum)',
   },
   tutorial: {
     label: 'Tutorial Ibadah',
@@ -674,6 +679,7 @@ const ID_STRINGS: AppStrings = {
     tabAdzan: 'Adzan',
     tabKiblat: 'Kiblat',
     tabTasbih: 'Tasbih',
+    pillPanduanSholat: 'Panduan Sholat',
     pillTutorial: 'Tutorial',
     pillZakat: 'Zakat',
     pillWaris: 'Waris',
@@ -1125,6 +1131,7 @@ const EN_STRINGS: AppStrings = mergeStrings({
     tabAdzan: 'Adhan',
     tabKiblat: 'Qibla',
     tabTasbih: 'Tasbih',
+    pillPanduanSholat: 'Prayer Guide',
     pillTutorial: 'Guides',
     pillZakat: 'Zakat',
     pillWaris: 'Faraid',
@@ -1183,6 +1190,10 @@ const EN_STRINGS: AppStrings = mergeStrings({
       shalawat: { label: 'Shalawat Collection', subtitle: '40 renowned shalawat + custom import' },
       husna: { label: 'Asmaul Husna', subtitle: '99 Names of Allah with meanings & virtues' },
       bookmarks: { label: 'Saved Bookmarks', subtitle: 'Saved verses, sections, maulid & duas' },
+      'panduan-sholat': {
+        label: 'Prayer Guide',
+        subtitle: 'Complete Wajib & Sunnah prayer intentions (Individual, Imam & Makmum)',
+      },
       tutorial: { label: 'Worship Guides', subtitle: 'Purification, prayer, fasting & checklists' },
       khutbah: { label: 'Khutbah Scripts', subtitle: 'Friday, Eid al-Fitr & Eid al-Adha sermons' },
       'zakat-calc': { label: 'Zakat Calculator', subtitle: '8 zakat types: Gold, Income, Trade, Farming' },
@@ -1490,6 +1501,7 @@ const MS_STRINGS: AppStrings = mergeStrings({
     tabAdzan: 'Azan',
     tabKiblat: 'Kiblat',
     tabTasbih: 'Tasbih',
+    pillPanduanSholat: 'Panduan Solat',
     pillTutorial: 'Panduan',
     pillZakat: 'Zakat',
     pillWaris: 'Faraid',

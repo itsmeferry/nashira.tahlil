@@ -62,6 +62,7 @@ export interface NativeWidgetStatePayload {
   hijriDate: string;
   skyPeriod: SkyPeriod;
   skyPhase: SkyAtmospherePhase;
+  hourlyIndex: number;
   weatherCondition: RealtimeWeatherCondition;
   themeStyle: PrayerWidgetThemeStyle;
   paletteId: ThemePaletteId;
@@ -72,6 +73,22 @@ export interface NativeWidgetStatePayload {
   activeSlotTextColor: string;
   slots: NativeWidgetSlotPayload[];
   updatedAtIso: string;
+}
+
+export function getHourlyBackdropIndex(
+  timezone: RegionSelection['region']['timezone'],
+  nowDate: Date = new Date()
+): number {
+  const parts = getZoneCalendarParts(nowDate, timezone);
+  return Math.max(0, Math.min(23, parts.hour));
+}
+
+export function getHourlyBackdropUrl(
+  timezone: RegionSelection['region']['timezone'],
+  nowDate: Date = new Date()
+): string {
+  const hour = getHourlyBackdropIndex(timezone, nowDate);
+  return `/backdrops/jam_${String(hour).padStart(2, '0')}.webp`;
 }
 
 function parseHexRgb(hex: string): [number, number, number] {
@@ -389,6 +406,8 @@ export function buildWidgetStatePayload(params: {
     resolvedDark,
   });
 
+  const hourlyIndex = getHourlyBackdropIndex(params.regionSelection.region.timezone, nowDate);
+
   return {
     cityName: params.regionSelection.region.name,
     timezone: params.regionSelection.region.timezone,
@@ -401,6 +420,7 @@ export function buildWidgetStatePayload(params: {
     hijriDate,
     skyPeriod,
     skyPhase,
+    hourlyIndex,
     weatherCondition,
     themeStyle: params.prefs.themeStyle,
     paletteId,

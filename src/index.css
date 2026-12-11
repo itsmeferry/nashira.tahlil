@@ -346,6 +346,15 @@ body::-webkit-scrollbar,
   }
 }
 
+@keyframes nashiraCloudDriftAlt {
+  0%, 100% {
+    transform: translate3d(10px, 0, 0);
+  }
+  50% {
+    transform: translate3d(-12px, 2px, 0);
+  }
+}
+
 @keyframes nashiraMistFloat {
   0%, 100% {
     transform: translate3d(-10px, 0, 0);
@@ -382,6 +391,11 @@ body::-webkit-scrollbar,
 
 .nashira-cloud-drift {
   animation: nashiraCloudDrift 12s ease-in-out infinite;
+  will-change: transform;
+}
+
+.nashira-cloud-drift-alt {
+  animation: nashiraCloudDriftAlt 15s ease-in-out infinite;
   will-change: transform;
 }
 
@@ -548,6 +562,7 @@ body::-webkit-scrollbar,
   .nashira-portal-glow,
   .nashira-rain-streak,
   .nashira-cloud-drift,
+  .nashira-cloud-drift-alt,
   .nashira-mist-float,
   .nashira-lightning-flash,
   .nashira-cel-sun-pulse,

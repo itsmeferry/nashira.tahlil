@@ -443,6 +443,8 @@ export function PrayerWidgetModal({
                     skyPeriod={payload.skyPeriod}
                     skyPhase={payload.skyPhase}
                     weatherCondition={payload.weatherCondition}
+                    timezone={regionSelection.region.timezone}
+                    hourlyIndex={payload.hourlyIndex}
                     idPrefix="widget-compact"
                   />
 
@@ -525,6 +527,8 @@ export function PrayerWidgetModal({
                   skyPeriod={payload.skyPeriod}
                   skyPhase={payload.skyPhase}
                   weatherCondition={payload.weatherCondition}
+                  timezone={regionSelection.region.timezone}
+                  hourlyIndex={payload.hourlyIndex}
                   idPrefix="widget-medium"
                 />
 
@@ -615,6 +619,8 @@ export function PrayerWidgetModal({
                   skyPeriod={payload.skyPeriod}
                   skyPhase={payload.skyPhase}
                   weatherCondition={payload.weatherCondition}
+                  timezone={regionSelection.region.timezone}
+                  hourlyIndex={payload.hourlyIndex}
                   idPrefix="widget-large"
                 />
 

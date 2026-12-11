@@ -75,7 +75,8 @@ async function showPrayerSystemNotification(payload: {
   sound?: boolean;
 }) {
   const fallbackScene =
-    payload.prayerKey && ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'].includes(payload.prayerKey)
+    payload.prayerKey &&
+    ['tahajud', 'subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya'].includes(payload.prayerKey)
       ? `/notif-scenes/${payload.prayerKey}.png`
       : payload.prayerKey === 'wirid-pagi'
         ? '/notif-scenes/subuh.png'

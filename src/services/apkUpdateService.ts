@@ -77,14 +77,14 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Konsistensi tampilan widget layar utama (2×1, 4×1, 4×2) dan pratinjau langsung.',
-  'Catatan fitur terbaru langsung di aplikasi lengkap notifikasi pembaruan real-time.',
-  'Pembaruan stabilitas jadwal sholat Kemenag RI dan deteksi versi APK otomatis.',
+  'Menu baru Panduan Sholat Wajib & Sunnah lengkap niat Sendiri, Imam, dan Makmum.',
+  'Latar masjid 24 jam, animasi cuaca real-time, dan widget fleksibel yang selaras.',
+  'Perbaikan getar Tasbih Digital serta akurasi GPS Masjid Terdekat.',
 ];
 
 /**
  * Extracts crisp, human-friendly feature bullet points from raw GitHub release notes
- * while stripping PR boilerplate, author handles, and raw GitHub links.
+ * while stripping PR boilerplate, code filenames, author handles, and raw GitHub links.
  */
 export function extractReleaseFeatureBullets(rawBody: string, version?: string): string[] {
   const cleanedLines: string[] = [];
@@ -94,8 +94,10 @@ export function extractReleaseFeatureBullets(rawBody: string, version?: string):
     let line = originalLine.trim();
     if (!line) continue;
 
-    // Skip raw GitHub auto-generated headers & compare footers
-    if (/^#{1,6}\s*(what['’]?s changed|full changelog|changelog)/i.test(line)) continue;
+    // Skip raw GitHub auto-generated headers, markdown sub-headers & compare footers
+    if (/^#{1,6}\s*(what['’]?s changed|full changelog|changelog|verifikasi|pengujian)/i.test(line)) {
+      continue;
+    }
     if (/^\*{0,2}full changelog\*{0,2}\s*:/i.test(line)) continue;
     if (/^[-*•]\s*release\s+v?\d+\.\d+\.\d+.*\bby\s+@\S+/i.test(line)) continue;
     if (/^https?:\/\/\S+$/i.test(line)) continue;
@@ -104,22 +106,33 @@ export function extractReleaseFeatureBullets(rawBody: string, version?: string):
     line = line.replace(/^#{1,6}\s*/, '');
     line = line.replace(/^[-*•]+\s*/, '');
 
-    // Remove inline PR/commit URLs and markdown link wrappers [text](url) -> text
+    // Remove inline PR/commit URLs, markdown link wrappers [text](url), and parenthesized code filenames
     line = line.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/gi, '$1');
     line = line.replace(/\s*\(?\bin\s+https?:\/\/github\.com\/\S+\)?/gi, '');
     line = line.replace(/https?:\/\/github\.com\/\S+/gi, '');
     line = line.replace(/https?:\/\/\S+/gi, '');
     line = line.replace(/\s*\bby\s+@[a-z0-9_-]+/gi, '');
+    line = line.replace(
+      /\s*\([^)]*(?:\.(?:tsx?|jsx?|java|xml|ya?ml|json|css|md|png|webp|svg)|\/)[^)]*\)/gi,
+      ''
+    );
     line = line.replace(/\*\*([^*]+)\*\*/g, '$1');
     line = line.replace(/`([^`]+)`/g, '$1');
     line = line.replace(/\s{2,}/g, ' ').trim();
 
     if (line.length < 8) continue;
     if (/^apa yang baru/i.test(line)) continue;
+
+    if (line.length > 112) {
+      const cut = line.slice(0, 109);
+      const lastSpace = cut.lastIndexOf(' ');
+      line = `${(lastSpace > 48 ? cut.slice(0, lastSpace) : cut).trim()}…`;
+    }
+
     if (!cleanedLines.includes(line)) {
       cleanedLines.push(line);
     }
-    if (cleanedLines.length >= 6) break;
+    if (cleanedLines.length >= 4) break;
   }
 
   if (cleanedLines.length > 0) {
@@ -128,7 +141,7 @@ export function extractReleaseFeatureBullets(rawBody: string, version?: string):
 
   if (version) {
     return [
-      `Peningkatan stabilitas & penyempurnaan fitur pada rilis v${normalizeVersionTag(version)}.`,
+      `Pembaruan fitur & stabilitas pada NASHIRA v${normalizeVersionTag(version)}.`,
       ...DEFAULT_RELEASE_HIGHLIGHTS.slice(0, 2),
     ];
   }
