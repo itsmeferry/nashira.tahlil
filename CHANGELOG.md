@@ -2,6 +2,21 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.1.9-alpha] — 2026-12-11 (Performa & Code-Splitting, Keep-Alive Tab + Mini Audio Player, Mutaba'ah Ibadah Harian, Wake Lock Baca & Widget Alarm/Shortcuts)
+
+### Optimasi Performa, Bundle Ringan & Widget Anti-Boros Baterai
+- Menghentikan pembaruan ulang widget layar utama setiap 15 detik melalui sidik jari status widget & penjadwalan alarm otomatis tepat pada pergantian jam dan waktu sholat berikutnya.
+- Menyatukan pelacak waktu sholat menjadi sumber tunggal di akar aplikasi serta menerapkan *code-splitting* (`React.lazy` & `Suspense`) untuk memuat modul Bacaan, Ibadah, Komunitas, dan Pengaturan sesuai kebutuhan.
+- Menambahkan *precaching* luring latar 24 jam (`.webp`) serta memangkas berkas pratinjau non-produksi dari paket rilis APK.
+
+### Navigasi Halus, Crossfade Cuaca, Mini Audio Bar & Tarik-untuk-Segarkan
+- Menjaga status tampilan & posisi gulir (*scroll*) tiap tab saat berpindah antar menu, memperhalus animasi *crossfade* perubahan cuaca di Beranda maupun widget (`ViewFlipper`), serta menambahkan gestur **Tarik untuk Segarkan** di Beranda dan tata letak responsif ponsel hingga tablet.
+- Menambahkan **Pemutar Audio Mengambang (Mini Audio Bar)** yang terhubung ke murottal Al-Qur'an, Yasin, Tahlil, MC, dan Doa dari mana saja.
+
+### Fitur Ibadah Harian, Layar Tetap Menyala, Haptik & Pintasan Ikon Aplikasi
+- Menambahkan kartu **Mutaba’ah Ibadah Harian** di Beranda lengkap pelacak **5 Sholat Wajib + Tahajud & Dhuha**, penghitung **Tilawah**, penanda **Wirid Pagi/Petang**, pergantian hari lokal otomatis, serta penghitung **Streak** harian.
+- Menambahkan fitur **Layar Tetap Menyala Saat Membaca** (*Wake Lock* native Android & Web) pada pembaca Al-Qur'an dan Tahlil/Yasin, umpan balik getar halus terpadu (*micro-haptics*), serta **Pintasan Cepat Ikon Aplikasi** (tekan lama ikon untuk lompat ke *Al-Qur'an, Kompas Kiblat, Tasbih Digital,* atau *Jadwal Sholat*).
+
 ## [0.1.8-alpha] — 2026-12-11 (Panduan Sholat Wajib & Sunnah, Latar Masjid 24 Jam + Awan Real-Time, Widget Dinamis Animasi & Perbaikan Tasbih/Masjid GPS)
 
 ### Menu Baru Panduan Sholat & Penataan Kartu Pengingat Sholat

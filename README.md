@@ -1,15 +1,15 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.1.8-alpha" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.1.9-alpha" width="112" />
 </p>
 
 <p align="center">
-  <strong>Pendamping ibadah harian, Al-Qur’an 30 Juz &amp; Tafsir, Panduan Sholat Wajib &amp; Sunnah, Wirid &amp; Doa, Tahlil 3 Versi, Alat Islami Nusantara, Jadwal Sholat Real-Time 24 Jam, Widget Dinamis &amp; Majelis Warga dalam Desain Android 17 Material You</strong>
+  <strong>Pendamping ibadah harian, Al-Qur’an 30 Juz &amp; Tafsir, Panduan Sholat Wajib &amp; Sunnah, Mutaba’ah Ibadah Harian, Wirid &amp; Doa, Tahlil 3 Versi, Alat Islami Nusantara, Jadwal Sholat Real-Time 24 Jam, Widget Dinamis &amp; Majelis Warga dalam Desain Android 17 Material You</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.1.8--alpha-0E7C66?style=for-the-badge" alt="Version 0.1.8-alpha" />
+  <img src="https://img.shields.io/badge/Version-0.1.9--alpha-0E7C66?style=for-the-badge" alt="Version 0.1.9-alpha" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -18,13 +18,20 @@
 
 > **Your Islamic Companion**
 >
-> *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi (Ringkas, Lengkap & Kustom), 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sholat Sunnah (Tahajud & Dhuha), Kalkulator Zakat Tani/Ternak/Emas & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari, Daftar Ahli Kubur, Masjid Terdekat GPS, Widget Pengingat Sholat Dinamis Animasi, serta Pengelola Majelis Tahlil Warga.*
+> *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi (Ringkas, Lengkap & Kustom), 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sholat Sunnah (Tahajud & Dhuha), Kalkulator Zakat Tani/Ternak/Emas & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari, Daftar Ahli Kubur, Masjid Terdekat GPS, Widget Pengingat Sholat Dinamis Animasi, Pemutar Audio Mengambang, serta Pengelola Majelis Tahlil Warga.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.1.8-alpha" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.1.9-alpha" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v0.1.9-alpha
+
+- **Mutaba’ah Ibadah Harian & Streak (`DailyIbadahTrackerCard.tsx`, `dailyIbadahService.ts`)**: Kartu pelacak ibadah harian langsung di Beranda mencakup **5 Sholat Wajib + Tahajud & Dhuha**, penghitung **Tilawah**, penanda **Wirid Pagi/Petang**, reset otomatis sesuai zona waktu lokal, dan lencana **Streak** harian.
+- **Pemutar Audio Mengambang (Mini Audio Bar) & Layar Tetap Menyala Saat Membaca (`GlobalMiniAudioBar.tsx`, `wakeLockService.ts`, `NashiraWakeLockBridge.java`)**: Kontrol murottal Al-Qur’an, Yasin, dan Tahlil yang tetap aktif saat berpindah halaman serta fitur *Wake Lock* luring agar layar tidak meredup saat membaca.
+- **Performa Cepat, Keep-Alive Tab, Micro-Haptics & Widget Hemat Baterai (`App.tsx`, `BerandaView.tsx`, `NashiraWidgetUpdateReceiver.java`)**: Pemuatan modul bertahap (*code-splitting*), pelestarian posisi gulir per tab, animasi *crossfade* langit 24 jam & cuaca, gestur **Tarik untuk Segarkan** di Beranda, getaran halus terpadu, *precaching* luring `.webp`, serta pembaruan widget berbasis alarm pergantian jam/waktu sholat.
+- **Pintasan Cepat Ikon Peluncur (`shortcuts.xml`)**: Tekan lama ikon **NASHIRA** di layar utama HP untuk langsung membuka *Al-Qur’an, Kompas Kiblat, Tasbih Digital,* atau *Jadwal Sholat*.
 
 ## Sorotan Pembaruan v0.1.8-alpha
 

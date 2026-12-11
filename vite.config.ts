@@ -62,13 +62,15 @@ export default defineConfig(() => {
           ],
         },
         injectManifest: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2}'],
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           globIgnores: [
             'assets/aistudio/**',
             'assets/master/**',
             'assets/PREVIEW_DYNAMIC.png',
             'nashira-icon-package.png',
             'nashira-icon-preview.png',
+            'notif-scenes/*.webp',
           ],
         },
         devOptions: {
@@ -76,9 +78,7 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies src/assets into dist/ and trims non-production preview/aistudio files from dist/
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -91,6 +91,26 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
+          }
+          for (const relPath of [
+            'assets/aistudio',
+            'assets/master',
+            'assets/PREVIEW_DYNAMIC.png',
+            'nashira-icon-package.png',
+            'nashira-icon-preview.png',
+          ]) {
+            const target = path.join(distDir, relPath);
+            if (fs.existsSync(target)) {
+              fs.rmSync(target, { recursive: true, force: true });
+            }
+          }
+          const notifScenesDir = path.join(distDir, 'notif-scenes');
+          if (fs.existsSync(notifScenesDir)) {
+            for (const entry of fs.readdirSync(notifScenesDir)) {
+              if (entry.endsWith('.webp')) {
+                fs.rmSync(path.join(notifScenesDir, entry), { force: true });
+              }
+            }
           }
         },
       },

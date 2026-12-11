@@ -32,6 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { Android17ProgressBar } from '../../components/Android17Controls';
+import { DailyIbadahTrackerCard } from '../../components/DailyIbadahTrackerCard';
 import { EmptyAndErrorState } from '../../components/EmptyAndErrorState';
 import { PrayerCardBackdropSvg } from '../../components/PrayerCardBackdropSvg';
 import { PrayerCountdownTicker } from '../../components/PrayerCountdownTicker';
@@ -44,7 +45,7 @@ import type { PrimaryNavId } from '../../components/shell/navigationConfig';
 import type { IndonesiaRegion } from '../../data/indonesiaRegions';
 import { useAppStrings } from '../../data/i18n';
 import { OFFICIAL_TAGLINE, type AppLanguageCode } from '../../data/languages';
-import { usePrayerTracker } from '../../hooks/usePrayerTracker';
+import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
 import {
   DEFAULT_MENU_UTAMA_CONFIG,
   DEFAULT_MENU_UTAMA_ITEM_IDS,
@@ -52,6 +53,7 @@ import {
   saveMenuUtamaConfig,
   type MenuUtamaConfig,
 } from '../../services/appStorageService';
+import { triggerHaptic } from '../../services/hapticService';
 import { gregorianToHijri } from '../islamic/KalenderHijriahView';
 import {
   createDefaultRegionSelection,
@@ -66,7 +68,6 @@ import {
   savePrayerWidgetPrefs,
   syncPrayerWidgetToNativeAndroid,
   type PrayerWidgetPreferences,
-  type PrayerWidgetThemeStyle,
   type SkyAtmospherePhase,
   type SkyPeriod,
 } from '../../services/prayerWidgetService';
@@ -560,6 +561,7 @@ export interface BerandaViewProps {
   palette?: ThemePaletteId;
   resolvedDark: boolean;
   language?: AppLanguageCode;
+  prayerTracker: ReturnType<typeof usePrayerTracker>;
   onNavigateRoute: (route: PrimaryNavId, contextLabel?: string) => void;
 }
 
@@ -567,7 +569,8 @@ export interface BerandaViewProps {
  * HOME-01 Production Beranda Dashboard:
  * - Top Theme-Responsive Hero Banner ("Assalamu'alaikum," + golden mosque silhouette)
  * - Section 1: Theme-Responsive Prayer Schedule & Clock Hero Card
- * - Section 2: "Menu Utama" 3x4 shortcut grid + "Semua Menu" catalog modal
+ * - Section 2: "Menu Utama" responsive shortcut grid + "Semua Menu" catalog modal
+ * - Section 2.5: Daily Mutaba'ah Ibadah Harian tracker
  * - Section 3: Continue Reading (Quran & Yasin/Tahlil/MC/Doa)
  * - Sections 4–5: My Community (optional) & Recent Activity
  */
@@ -575,10 +578,10 @@ export function BerandaView({
   palette = 'nashira-green',
   resolvedDark,
   language = 'ID',
+  prayerTracker,
   onNavigateRoute,
 }: BerandaViewProps) {
   const t = useAppStrings(language);
-  const prayerTracker = usePrayerTracker({ enableScheduler: false });
   const {
     hasConfiguredLocation,
     regionStorageError,
@@ -614,6 +617,9 @@ export function BerandaView({
   const [weatherCondition, setWeatherCondition] = useState<RealtimeWeatherCondition>(() =>
     getActiveRealtimeWeatherCondition()
   );
+  const [pullOffset, setPullOffset] = useState(0);
+  const [isRefreshingPull, setIsRefreshingPull] = useState(false);
+  const pullStartYRef = useRef<number | null>(null);
   const menuTileRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const activeMenuItemsRef = useRef<{ id: string }[]>([]);
   const menuDragSessionRef = useRef<{
@@ -648,7 +654,19 @@ export function BerandaView({
   }, [prayerTracker]);
 
   useEffect(() => {
-    const refreshClock = () => setNowClock(new Date());
+    const refreshClock = () => {
+      const next = new Date();
+      setNowClock((prev) => {
+        if (
+          prev.getHours() === next.getHours() &&
+          prev.getMinutes() === next.getMinutes() &&
+          prev.getDate() === next.getDate()
+        ) {
+          return prev;
+        }
+        return next;
+      });
+    };
     const id = window.setInterval(refreshClock, 15_000);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -973,6 +991,7 @@ export function BerandaView({
   );
 
   const toggleMenuShortcut = (menuId: string) => {
+    triggerHaptic('light');
     updateMenuConfig((prev) => {
       const exists = prev.itemIds.includes(menuId);
       if (exists) {
@@ -993,6 +1012,7 @@ export function BerandaView({
       if (!session.activated) {
         if (distMoved < 8) return;
         session.activated = true;
+        triggerHaptic('medium');
         setDraggingMenuId(session.itemId);
       }
 
@@ -1030,6 +1050,7 @@ export function BerandaView({
       }
 
       if (targetIdx !== session.currentIdx) {
+        triggerHaptic('light');
         moveMenuTile(session.currentIdx, targetIdx);
         session.currentIdx = targetIdx;
         session.lastSwapAt = now;
@@ -1038,6 +1059,9 @@ export function BerandaView({
 
     const handleWindowPointerEnd = () => {
       if (!menuDragSessionRef.current) return;
+      if (menuDragSessionRef.current.activated) {
+        triggerHaptic('light');
+      }
       menuDragSessionRef.current = null;
       setDraggingMenuId(null);
       setDragOverlay(null);
@@ -1075,10 +1099,102 @@ export function BerandaView({
     };
   };
 
+  const handleTouchStartPull = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (isCustomizingMenus || isRefreshingPull || typeof window === 'undefined') return;
+    if (window.scrollY <= 2 && e.touches.length === 1) {
+      pullStartYRef.current = e.touches[0].clientY;
+    } else {
+      pullStartYRef.current = null;
+    }
+  };
+
+  const handleTouchMovePull = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (pullStartYRef.current === null || isCustomizingMenus || isRefreshingPull) return;
+    const dy = e.touches[0].clientY - pullStartYRef.current;
+    if (dy <= 0 || (typeof window !== 'undefined' && window.scrollY > 2)) {
+      if (pullOffset > 0) setPullOffset(0);
+      if (dy < -8) pullStartYRef.current = null;
+      return;
+    }
+    if (dy > 8) {
+      setPullOffset(Math.min(72, Math.round((dy - 8) * 0.46)));
+    }
+  };
+
+  const handleTouchEndPull = () => {
+    pullStartYRef.current = null;
+    if (pullOffset >= 48 && !isRefreshingPull) {
+      triggerHaptic('medium');
+      setIsRefreshingPull(true);
+      setPullOffset(44);
+      setNowClock(new Date());
+      reloadDashboardData();
+      if (hasConfiguredLocation) {
+        const refreshedPayload = buildWidgetStatePayload({
+          schedule,
+          regionSelection,
+          prefs: widgetPrefs,
+          nowDate: new Date(),
+          language,
+          weatherCondition,
+          palette,
+          resolvedDark,
+          localizedPrayerNames,
+        });
+        syncPrayerWidgetToNativeAndroid(refreshedPayload, true);
+      }
+      void fetchRealtimeWeather(
+        regionSelection.region.latitude,
+        regionSelection.region.longitude,
+        { forceRefresh: true }
+      )
+        .then((cond) => setWeatherCondition(cond))
+        .finally(() => {
+          window.setTimeout(() => {
+            setIsRefreshingPull(false);
+            setPullOffset(0);
+          }, 420);
+        });
+    } else {
+      setPullOffset(0);
+    }
+  };
+
   const { continueReading, community, recentActivities } = activeSnapshot;
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto">
+    <div
+      className="space-y-5 max-w-5xl mx-auto"
+      onTouchStart={handleTouchStartPull}
+      onTouchMove={handleTouchMovePull}
+      onTouchEnd={handleTouchEndPull}
+      onTouchCancel={handleTouchEndPull}
+    >
+      {(pullOffset > 10 || isRefreshingPull) && (
+        <div
+          aria-live="polite"
+          className="flex justify-center overflow-hidden transition-all duration-150"
+          style={{ height: `${Math.max(28, pullOffset)}px` }}
+        >
+          <div
+            className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border text-xs font-semibold shadow-xs self-center"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container)',
+              borderColor: 'color-mix(in srgb, var(--nashira-primary) 34%, var(--nashira-outline))',
+              color: 'var(--nashira-primary)',
+            }}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingPull ? 'animate-spin' : ''}`} />
+            <span>
+              {isRefreshingPull
+                ? 'Menyegarkan cuaca & jadwal...'
+                : pullOffset >= 48
+                  ? 'Lepaskan untuk segarkan'
+                  : 'Tarik ke bawah untuk segarkan'}
+            </span>
+          </div>
+        </div>
+      )}
       {/* Global State Banners: Offline / Storage Error / Success */}
       {!isOnline && (
         <div
@@ -1433,12 +1549,15 @@ export function BerandaView({
 
             {/* Clean Compact 5-Waktu Prayer Bar: Shown in Medium (4x1) and Large (4x2) Widget Sizes */}
             {widgetPrefs.homeSize !== 'compact' && (
-              <div className="grid grid-cols-5 gap-1.5 text-center">
+              <div className="grid grid-cols-5 gap-1 sm:gap-1.5 text-center">
                 {schedule.slots.map((slot) => (
                   <button
                     key={slot.key}
                     type="button"
-                    onClick={() => onNavigateRoute('ibadah')}
+                    onClick={() => {
+                      triggerHaptic('light');
+                      onNavigateRoute('ibadah');
+                    }}
                     className="nashira-tap rounded-xl border py-1.5 px-1 min-w-0 transition-colors cursor-pointer"
                     style={{
                       backgroundColor: slot.isNext
@@ -1630,7 +1749,10 @@ export function BerandaView({
 
             <button
               type="button"
-              onClick={() => setIsCustomizingMenus((prev) => !prev)}
+              onClick={() => {
+                triggerHaptic(isCustomizingMenus ? 'success' : 'light');
+                setIsCustomizingMenus((prev) => !prev);
+              }}
               aria-pressed={isCustomizingMenus}
               className="min-h-[36px] px-3 rounded-full border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 nashira-tap transition-colors"
               style={{
@@ -1678,8 +1800,8 @@ export function BerandaView({
           </p>
         )}
 
-        {/* Active Android 17 Material You Tonal Menu Grid */}
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+        {/* Active Android 17 Material You Tonal Menu Grid (3-col Phone to 6-col Tablet) */}
+        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3">
           {activeMenuItems.map((tile, idx) => {
             const Icon = tile.icon;
             const isDragging = draggingMenuId === tile.id;
@@ -1973,6 +2095,17 @@ export function BerandaView({
           </div>
         )}
       </section>
+
+      {/* ===================================================================== */}
+      {/* 2.5 DAILY IBADAH TRACKER (Mutaba'ah Harian & Streak)                 */}
+      {/* ===================================================================== */}
+      <DailyIbadahTrackerCard
+        timezone={regionSelection.region.timezone}
+        onOpenQuran={() => onNavigateRoute('bacaan', 'Quran')}
+        onOpenWirid={(wiridMode) =>
+          onNavigateRoute('bacaan', wiridMode === 'pagi' ? 'Wirid Pagi' : 'Wirid Petang')
+        }
+      />
 
       {/* ===================================================================== */}
       {/* 3. CONTINUE READING (Al-Qur'an & Yasin/Tahlil/MC/Doa)                 */}

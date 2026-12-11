@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { IndonesiaTimezone } from '../data/indonesiaRegions';
 import {
   getHourlyBackdropIndex,
@@ -30,6 +31,26 @@ export function PrayerCardBackdropSvg({
       ? Math.max(0, Math.min(23, Math.round(hourlyIndex)))
       : getHourlyBackdropIndex(timezone);
   const backdropUrl = `/backdrops/jam_${String(resolvedHour).padStart(2, '0')}.webp`;
+  const [displayedUrl, setDisplayedUrl] = useState(backdropUrl);
+  const [prevUrl, setPrevUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (backdropUrl === displayedUrl) return;
+    setPrevUrl(displayedUrl);
+    setDisplayedUrl(backdropUrl);
+    const t = window.setTimeout(() => setPrevUrl(null), 550);
+    return () => window.clearTimeout(t);
+  }, [backdropUrl, displayedUrl]);
+
+  // Silently preload the next hour's backdrop so hourly transitions never flicker
+  useEffect(() => {
+    if (typeof Image === 'undefined') return;
+    const nextHour = (resolvedHour + 1) % 24;
+    const preload = new Image();
+    preload.decoding = 'async';
+    preload.src = `/backdrops/jam_${String(nextHour).padStart(2, '0')}.webp`;
+  }, [resolvedHour]);
+
   const isBrightDayHour = resolvedHour >= 7 && resolvedHour <= 16;
   const hasClouds =
     weatherCondition === 'cloudy' ||
@@ -52,13 +73,22 @@ export function PrayerCardBackdropSvg({
       aria-hidden="true"
       className="pointer-events-none select-none absolute inset-0 overflow-hidden"
     >
+      {prevUrl && (
+        <img
+          src={prevUrl}
+          alt=""
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+      )}
       {/* 24-Hour Real-Time Sky & Mosque Backdrop Image */}
       <img
-        src={backdropUrl}
+        key={displayedUrl}
+        src={displayedUrl}
         alt=""
         loading="eager"
         decoding="async"
-        className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500"
+        className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500 nashira-view-enter"
       />
 
       {/* Atmospheric Weather Tint */}

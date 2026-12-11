@@ -56,9 +56,13 @@ import { appendActivityLogEntry } from '../../services/appStorageService';
 import {
   QARI_OPTIONS,
   buildMurottalTrackForSurahAyah,
+  clearGlobalPlayback,
   resolveValidQariId,
+  updateGlobalPlaybackSnapshot,
   type QariId,
 } from '../../services/recitationPlayer';
+import { triggerHaptic } from '../../services/hapticService';
+import { useKeepScreenOn } from '../../services/wakeLockService';
 
 interface QuranViewProps {
   prefs: ReadingPreferences;
@@ -275,6 +279,9 @@ export function QuranView({
   const tajwidEnabled = Boolean(prefs.tajwidEnabled);
   const isyaratMode = Boolean(prefs.isyaratMode);
   const audioSpeed = prefs.audioSpeed ?? 1;
+  const keepScreenOnEnabled = prefs.keepScreenOn !== false;
+
+  useKeepScreenOn(keepScreenOnEnabled && (activeSurahNumber !== null || activeJuzNumber !== null));
 
   const fetchList = useCallback(async () => {
     setListLoading(true);
@@ -317,7 +324,41 @@ export function QuranView({
     setIsPaused(false);
     setAudioCurrentSec(0);
     setAudioDurationSec(0);
+    clearGlobalPlayback('quran');
   }, []);
+
+  useEffect(() => {
+    if (!playingTrack) return;
+    const surahMeta = surahs.find((s) => s.nomor === playingTrack.surah);
+    const activeQariOpt = QARI_OPTIONS.find((q) => q.id === resolveValidQariId(prefs.qariId));
+    const ratio = audioDurationSec > 0 ? Math.min(1, audioCurrentSec / audioDurationSec) : 0;
+    updateGlobalPlaybackSnapshot(
+      {
+        active: true,
+        isPlaying: !isPaused,
+        isPaused,
+        source: 'quran',
+        title: surahMeta ? `QS. ${surahMeta.namaLatin} · Ayat ${playingTrack.ayah}` : `Surah ${playingTrack.surah}:${playingTrack.ayah}`,
+        subtitle: `Al-Qur'an`,
+        qariName: activeQariOpt?.name ?? 'Qari Terpilih',
+        progressRatio: ratio,
+        routeTarget: `quran:${playingTrack.surah}:${playingTrack.ayah}`,
+      },
+      {
+        onTogglePause: () => {
+          if (!audioRef.current) return;
+          if (audioRef.current.paused) {
+            void audioRef.current.play();
+            setIsPaused(false);
+          } else {
+            audioRef.current.pause();
+            setIsPaused(true);
+          }
+        },
+        onStop: () => stopAudio(),
+      }
+    );
+  }, [audioCurrentSec, audioDurationSec, isPaused, playingTrack, prefs.qariId, stopAudio, surahs]);
 
   useEffect(() => {
     return () => {
@@ -549,6 +590,7 @@ export function QuranView({
         (u, idx, arr): u is string => Boolean(u) && arr.indexOf(u) === idx
       );
 
+      triggerHaptic('light');
       setPlayingTrack({ surah: surahNum, ayah: ayahNum });
       setIsPaused(false);
       setAudioStatusNote(null);

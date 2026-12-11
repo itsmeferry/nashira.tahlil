@@ -81,9 +81,9 @@ import {
 import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.1.8-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.1.8-alpha');
-  assert.equal(compareAppVersions('0.1.7-alpha', 'v0.1.8-alpha'), 1);
+test('v0.1.9-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.9-alpha');
+  assert.equal(compareAppVersions('0.1.8-alpha', 'v0.1.9-alpha'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -518,11 +518,14 @@ test('v0.1.4-alpha weather sky, double-Adzan dedupe, Yasin-only audio gating, an
   assert.equal(bearing.compassLabel, 'Utara');
 
   // Double-Adzan dedupe & Yasin-only audio UI checks
+  const appSrcCheck = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
   const berandaSrc = fs.readFileSync(
     path.join(process.cwd(), 'src/features/dashboard/BerandaView.tsx'),
     'utf8'
   );
-  assert.ok(berandaSrc.includes('enableScheduler: false'));
+  assert.ok(appSrcCheck.includes('const prayerTracker = usePrayerTracker()'));
+  assert.ok(appSrcCheck.includes('prayerTracker={prayerTracker}'));
+  assert.equal(berandaSrc.includes('= usePrayerTracker('), false);
 
   const readerSrc = fs.readFileSync(
     path.join(process.cwd(), 'src/components/ContinuousReader.tsx'),
@@ -919,6 +922,128 @@ test('v0.1.8-alpha Panduan Sholat Wajib/Sunnah, 24h backdrop + Image-6 clouds, 7
   assert.ok(workflowSrc.includes('NashiraLocationBridge'));
   assert.ok(workflowSrc.includes('public/backdrops/jam_'));
 });
+
+test('v0.1.9-alpha performance (deduped widget/tracker, code-splitting, precache), UX (keep-alive, mini audio, crossfade) & features (Mutabaah, WakeLock, Haptics, Shortcuts)', async () => {
+  // A1: Fingerprint-based widget deduplication + BerandaView single-source prayerTracker prop
+  const { computeWidgetSyncFingerprint, buildWidgetStatePayload } = await import(
+    '../src/services/prayerWidgetService.ts'
+  );
+  const { calculateKemenagPrayerSchedule, createDefaultRegionSelection } = await import(
+    '../src/services/prayerTimesService.ts'
+  );
+  const regionSel = createDefaultRegionSelection();
+  const sampleDate = new Date('2026-12-11T05:10:00.000Z');
+  const sampleSchedule = calculateKemenagPrayerSchedule(regionSel.coordinates, 'WIB', sampleDate);
+  const p1 = buildWidgetStatePayload({
+    schedule: sampleSchedule,
+    regionSelection: regionSel,
+    prefs: { homeSize: 'large', themeStyle: 'realtime-sky', showHijriDate: true, showCountdown: true },
+    nowDate: sampleDate,
+    language: 'ID',
+  });
+  const p2 = buildWidgetStatePayload({
+    schedule: sampleSchedule,
+    regionSelection: regionSel,
+    prefs: { homeSize: 'large', themeStyle: 'realtime-sky', showHijriDate: true, showCountdown: true },
+    nowDate: new Date('2026-12-11T05:10:45.000Z'),
+    language: 'ID',
+  });
+  assert.equal(computeWidgetSyncFingerprint(p1), computeWidgetSyncFingerprint(p2));
+
+  const berandaSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/dashboard/BerandaView.tsx'),
+    'utf8'
+  );
+  assert.equal(berandaSrc.includes('const prayerTracker = usePrayerTracker'), false);
+  assert.ok(berandaSrc.includes('DailyIbadahTrackerCard'));
+
+  // A3: Lazy-loaded views in App.tsx, BacaanHub.tsx, IbadahHub.tsx + keep-alive tabs
+  const appSrc = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes('lazy('));
+  assert.ok(appSrc.includes('mountedNavs'));
+  assert.ok(appSrc.includes('tabScrollRef'));
+  assert.ok(appSrc.includes('GlobalMiniAudioBar'));
+  assert.ok(appSrc.includes("target === 'kiblat'"));
+
+  const bacaanSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/reading/BacaanHub.tsx'),
+    'utf8'
+  );
+  assert.ok(bacaanSrc.includes('lazy('));
+  assert.ok(bacaanSrc.includes('keepScreenOn'));
+
+  const ibadahSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/worship/IbadahHub.tsx'),
+    'utf8'
+  );
+  assert.ok(ibadahSrc.includes('lazy('));
+
+  // A4: vite.config.ts includes webp precache & prunes dev/preview assets in dist
+  const viteCfgSrc = fs.readFileSync(path.join(process.cwd(), 'vite.config.ts'), 'utf8');
+  assert.ok(viteCfgSrc.includes('webp'));
+  assert.ok(viteCfgSrc.includes('copy-unbundled-src-assets'));
+  assert.ok(viteCfgSrc.includes('PREVIEW_DYNAMIC.png'));
+
+  // B9: Global audio snapshot pub/sub in recitationPlayer.ts
+  const {
+    getGlobalPlaybackSnapshot,
+    subscribeGlobalPlayback,
+    updateGlobalPlaybackSnapshot,
+    clearGlobalPlayback,
+  } = await import('../src/services/recitationPlayer.ts');
+  let observedTitle = '';
+  const unsub = subscribeGlobalPlayback((snap) => {
+    observedTitle = snap.title;
+  });
+  updateGlobalPlaybackSnapshot({
+    active: true,
+    source: 'quran',
+    isPlaying: true,
+    title: 'Al-Fatihah',
+    subtitle: 'Ayat 1',
+    qariName: 'Mishary',
+    progressRatio: 0.4,
+    routeTarget: 'quran:1:1',
+  });
+  assert.equal(observedTitle, 'Al-Fatihah');
+  assert.equal(getGlobalPlaybackSnapshot().active, true);
+  clearGlobalPlayback('quran');
+  assert.equal(getGlobalPlaybackSnapshot().active, false);
+  unsub();
+
+  // C11: Daily Ibadah Tracker persistence, date keys & rollover logic
+  const {
+    getLocalDateKey,
+    loadDailyIbadahRecord,
+    saveDailyIbadahRecord,
+    DAILY_PRAYER_CHECK_ORDER,
+  } = await import('../src/services/dailyIbadahService.ts');
+  assert.equal(DAILY_PRAYER_CHECK_ORDER.length, 7);
+  const wibKey = getLocalDateKey('WIB', new Date('2026-12-11T16:30:00.000Z')); // 23:30 WIB -> Dec 11
+  const witaKey = getLocalDateKey('WITA', new Date('2026-12-11T16:30:00.000Z')); // 00:30 WITA -> Dec 12
+  assert.equal(wibKey, '2026-12-11');
+  assert.equal(witaKey, '2026-12-12');
+  const initialDaily = loadDailyIbadahRecord('WIB');
+  assert.equal(initialDaily.prayers.subuh, false);
+  const updatedDaily = saveDailyIbadahRecord({
+    ...initialDaily,
+    prayers: { ...initialDaily.prayers, subuh: true },
+  });
+  assert.equal(updatedDaily.prayers.subuh, true);
+
+  // C12 & C13 + A5 + B6 + C10 in Android workflow
+  const workflowSrc = fs.readFileSync(
+    path.join(process.cwd(), '.github/workflows/release-apk.yml'),
+    'utf8'
+  );
+  assert.ok(workflowSrc.includes('NashiraWidgetUpdateReceiver'));
+  assert.ok(workflowSrc.includes('scheduleNextBoundaryAlarm'));
+  assert.ok(workflowSrc.includes('nashira_widget_fade_in'));
+  assert.ok(workflowSrc.includes('shortcuts.xml'));
+  assert.ok(workflowSrc.includes('NashiraWakeLockBridge'));
+  assert.ok(workflowSrc.includes('vibrateStyle'));
+});
+
 
 
 

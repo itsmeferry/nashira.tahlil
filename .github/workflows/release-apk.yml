@@ -181,6 +181,21 @@ jobs:
               )
               manifest = manifest.replace("</application>", widget_receivers + "    </application>", 1)
 
+          if "NashiraWidgetUpdateReceiver" not in manifest:
+              widget_alarm_decl = (
+                  '        <receiver android:name=".NashiraWidgetUpdateReceiver" '
+                  'android:enabled="true" android:exported="false" />\n'
+              )
+              manifest = manifest.replace("</application>", widget_alarm_decl + "    </application>", 1)
+
+          if "android.app.shortcuts" not in manifest and "</activity>" in manifest:
+              shortcut_meta = (
+                  '            <meta-data\n'
+                  '                android:name="android.app.shortcuts"\n'
+                  '                android:resource="@xml/shortcuts" />\n'
+              )
+              manifest = manifest.replace("</activity>", shortcut_meta + "        </activity>", 1)
+
           manifest_path.write_text(manifest, encoding="utf-8")
 
           # 2. Ensure FileProvider file_paths.xml allows internal/external cache APK sharing
@@ -1148,32 +1163,82 @@ jobs:
               this.activity = activity;
             }
 
+            @SuppressWarnings("deprecation")
+            private Vibrator resolveVibrator() {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                VibratorManager vm = (VibratorManager) activity.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                return (vm != null) ? vm.getDefaultVibrator() : null;
+              }
+              return (Vibrator) activity.getSystemService(Context.VIBRATOR_SERVICE);
+            }
+
             @JavascriptInterface
             @SuppressWarnings("deprecation")
             public void vibrateTick(boolean isTargetComplete) {
+              vibrateStyle(isTargetComplete ? "success" : "medium");
+            }
+
+            @JavascriptInterface
+            @SuppressWarnings("deprecation")
+            public void vibrateStyle(String style) {
               try {
-                Vibrator vib = null;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                  VibratorManager vm = (VibratorManager) activity.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
-                  if (vm != null) vib = vm.getDefaultVibrator();
-                } else {
-                  vib = (Vibrator) activity.getSystemService(Context.VIBRATOR_SERVICE);
-                }
+                Vibrator vib = resolveVibrator();
                 if (vib == null || !vib.hasVibrator()) return;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                  if (isTargetComplete) {
-                    vib.vibrate(VibrationEffect.createWaveform(new long[]{0L, 42L, 48L, 88L}, -1));
+                if ("success".equals(style)) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vib.vibrate(VibrationEffect.createWaveform(new long[]{0L, 28L, 42L, 54L}, -1));
                   } else {
+                    vib.vibrate(85L);
+                  }
+                } else if ("medium".equals(style)) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     vib.vibrate(VibrationEffect.createOneShot(22L, VibrationEffect.DEFAULT_AMPLITUDE));
+                  } else {
+                    vib.vibrate(22L);
                   }
                 } else {
-                  vib.vibrate(isTargetComplete ? 90L : 22L);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    vib.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK));
+                  } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vib.vibrate(VibrationEffect.createOneShot(12L, VibrationEffect.DEFAULT_AMPLITUDE));
+                  } else {
+                    vib.vibrate(12L);
+                  }
                 }
               } catch (Throwable ignored) {}
             }
           }
           """
           (pkg_dir / "NashiraHapticBridge.java").write_text(haptic_java, encoding="utf-8")
+
+          wake_lock_java = r"""package id.nashira.tahlil.fsw;
+
+          import android.app.Activity;
+          import android.view.WindowManager;
+          import android.webkit.JavascriptInterface;
+
+          public class NashiraWakeLockBridge {
+            private final Activity activity;
+
+            public NashiraWakeLockBridge(Activity activity) {
+              this.activity = activity;
+            }
+
+            @JavascriptInterface
+            public void setKeepScreenOn(boolean keepOn) {
+              activity.runOnUiThread(() -> {
+                try {
+                  if (keepOn) {
+                    activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  } else {
+                    activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  }
+                } catch (Throwable ignored) {}
+              });
+            }
+          }
+          """
+          (pkg_dir / "NashiraWakeLockBridge.java").write_text(wake_lock_java, encoding="utf-8")
 
           location_java = r"""package id.nashira.tahlil.fsw;
 
@@ -1315,6 +1380,11 @@ jobs:
                   + "window.dispatchEvent(new CustomEvent('nashira-notification-route',{detail:{routeTarget:'" + safeTarget + "'}}));}",
                   null
               ), 500);
+              webView.postDelayed(() -> webView.evaluateJavascript(
+                  "if(window.__nashiraPendingNotificationRoute==='" + safeTarget + "'){"
+                  + "window.dispatchEvent(new CustomEvent('nashira-notification-route',{detail:{routeTarget:'" + safeTarget + "'}}));}",
+                  null
+              ), 1200);
             }
 
             @Override
@@ -1366,6 +1436,10 @@ jobs:
                     "NashiraAndroidHaptic"
                 );
                 webView.addJavascriptInterface(
+                    new NashiraWakeLockBridge(this),
+                    "NashiraWakeLock"
+                );
+                webView.addJavascriptInterface(
                     new NashiraLocationBridge(this),
                     "NashiraAndroidLocation"
                 );
@@ -1414,12 +1488,31 @@ jobs:
           # 6. Write Native Android Home Screen Prayer Reminder Widgets (2x1 Compact, 4x1 Medium, 4x2 Large)
           drawable_dir = Path("android/app/src/main/res/drawable")
           layout_dir = Path("android/app/src/main/res/layout")
+          anim_dir = Path("android/app/src/main/res/anim")
           xml_dir = Path("android/app/src/main/res/xml")
           xml_v31_dir = Path("android/app/src/main/res/xml-v31")
           drawable_dir.mkdir(parents=True, exist_ok=True)
           layout_dir.mkdir(parents=True, exist_ok=True)
+          anim_dir.mkdir(parents=True, exist_ok=True)
           xml_dir.mkdir(parents=True, exist_ok=True)
           xml_v31_dir.mkdir(parents=True, exist_ok=True)
+
+          widget_anims = {
+              "nashira_widget_fade_in.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <alpha xmlns:android="http://schemas.android.com/apk/res/android"
+              android:duration="450"
+              android:fromAlpha="0.0"
+              android:toAlpha="1.0" />
+          ''',
+              "nashira_widget_fade_out.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <alpha xmlns:android="http://schemas.android.com/apk/res/android"
+              android:duration="450"
+              android:fromAlpha="1.0"
+              android:toAlpha="0.0" />
+          ''',
+          }
+          for name, content in widget_anims.items():
+              (anim_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
 
           widget_drawables = {
               "widget_bg_pagi.xml": '''<?xml version="1.0" encoding="utf-8"?>
@@ -1552,6 +1645,30 @@ jobs:
               <path android:fillColor="#AA040813" android:pathData="M0,198c80,-10 156,-2 220,4c72,6 136,-12 200,-6v24H0z" />
           </vector>
           ''',
+              "ic_shortcut_quran.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#0B4B3A" android:pathData="M12,2A10,10 0,1 1,2 12A10,10 0,0 1,12 2Z" />
+              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M7,7.5h3.5a2,2 0,0 1,1.5 0.8v8.2a1.8,1.8 0,0 0,-1.5 -0.7H7zM17,7.5h-3.5a2,2 0,0 0,-1.5 0.8v8.2a1.8,1.8 0,0 1,1.5 -0.7H17z" />
+          </vector>
+          ''',
+              "ic_shortcut_kiblat.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#0B4B3A" android:pathData="M12,2A10,10 0,1 1,2 12A10,10 0,0 1,12 2Z" />
+              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M15.5,8.5l-2.1,5.1l-4.9,1.9l2.1,-5.1z" />
+          </vector>
+          ''',
+              "ic_shortcut_tasbih.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#0B4B3A" android:pathData="M12,2A10,10 0,1 1,2 12A10,10 0,0 1,12 2Z" />
+              <path android:fillColor="#FFFFFF" android:pathData="M12,7a2,2 0,1 1,-2 2a2,2 0,0 1,2 -2zM8.5,11a1.5,1.5 0,1 1,-1.5 1.5a1.5,1.5 0,0 1,1.5 -1.5zM15.5,11a1.5,1.5 0,1 1,-1.5 1.5a1.5,1.5 0,0 1,1.5 -1.5zM12,14a1.6,1.6 0,1 1,-1.6 1.6a1.6,1.6 0,0 1,1.6 -1.6z" />
+          </vector>
+          ''',
+              "ic_shortcut_jadwal.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#0B4B3A" android:pathData="M12,2A10,10 0,1 1,2 12A10,10 0,0 1,12 2Z" />
+              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,7.5v4.5l3,1.8M7.5,12a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0" />
+          </vector>
+          ''',
           }
           for name, content in widget_drawables.items():
               (drawable_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
@@ -1577,7 +1694,9 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
                   android:autoStart="true"
-                  android:flipInterval="1100"
+                  android:flipInterval="1400"
+                  android:inAnimation="@anim/nashira_widget_fade_in"
+                  android:outAnimation="@anim/nashira_widget_fade_out"
                   android:visibility="visible">
                   <ImageView
                       android:id="@+id/widget_weather_frame_0"
@@ -1732,7 +1851,9 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
                   android:autoStart="true"
-                  android:flipInterval="1100"
+                  android:flipInterval="1400"
+                  android:inAnimation="@anim/nashira_widget_fade_in"
+                  android:outAnimation="@anim/nashira_widget_fade_out"
                   android:visibility="visible">
                   <ImageView
                       android:id="@+id/widget_weather_frame_0"
@@ -1938,7 +2059,9 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
                   android:autoStart="true"
-                  android:flipInterval="1100"
+                  android:flipInterval="1400"
+                  android:inAnimation="@anim/nashira_widget_fade_in"
+                  android:outAnimation="@anim/nashira_widget_fade_out"
                   android:visibility="visible">
                   <ImageView
                       android:id="@+id/widget_weather_frame_0"
@@ -2258,6 +2381,62 @@ jobs:
               android:updatePeriodMillis="1800000"
               android:widgetCategory="home_screen" />
           ''',
+              "shortcuts.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+              <shortcut
+                  android:shortcutId="nashira_quran"
+                  android:enabled="true"
+                  android:icon="@drawable/ic_shortcut_quran"
+                  android:shortcutShortLabel="Al-Qur'an"
+                  android:shortcutLongLabel="Baca Al-Qur'an 30 Juz">
+                  <intent
+                      android:action="android.intent.action.VIEW"
+                      android:targetPackage="id.nashira.tahlil.fsw"
+                      android:targetClass="id.nashira.tahlil.fsw.MainActivity">
+                      <extra android:name="routeTarget" android:value="quran" />
+                  </intent>
+              </shortcut>
+              <shortcut
+                  android:shortcutId="nashira_kiblat"
+                  android:enabled="true"
+                  android:icon="@drawable/ic_shortcut_kiblat"
+                  android:shortcutShortLabel="Kompas Kiblat"
+                  android:shortcutLongLabel="Cek Arah Kiblat">
+                  <intent
+                      android:action="android.intent.action.VIEW"
+                      android:targetPackage="id.nashira.tahlil.fsw"
+                      android:targetClass="id.nashira.tahlil.fsw.MainActivity">
+                      <extra android:name="routeTarget" android:value="kiblat" />
+                  </intent>
+              </shortcut>
+              <shortcut
+                  android:shortcutId="nashira_tasbih"
+                  android:enabled="true"
+                  android:icon="@drawable/ic_shortcut_tasbih"
+                  android:shortcutShortLabel="Tasbih Digital"
+                  android:shortcutLongLabel="Buka Tasbih Digital">
+                  <intent
+                      android:action="android.intent.action.VIEW"
+                      android:targetPackage="id.nashira.tahlil.fsw"
+                      android:targetClass="id.nashira.tahlil.fsw.MainActivity">
+                      <extra android:name="routeTarget" android:value="tasbih" />
+                  </intent>
+              </shortcut>
+              <shortcut
+                  android:shortcutId="nashira_jadwal"
+                  android:enabled="true"
+                  android:icon="@drawable/ic_shortcut_jadwal"
+                  android:shortcutShortLabel="Jadwal Sholat"
+                  android:shortcutLongLabel="Lihat Jadwal Sholat">
+                  <intent
+                      android:action="android.intent.action.VIEW"
+                      android:targetPackage="id.nashira.tahlil.fsw"
+                      android:targetClass="id.nashira.tahlil.fsw.MainActivity">
+                      <extra android:name="routeTarget" android:value="jadwal" />
+                  </intent>
+              </shortcut>
+          </shortcuts>
+          ''',
           }
           for name, content in widget_infos.items():
               (xml_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
@@ -2320,6 +2499,7 @@ jobs:
 
           widget_helper_java = r"""package id.nashira.tahlil.fsw;
 
+          import android.app.AlarmManager;
           import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
           import android.content.ComponentName;
@@ -2339,6 +2519,7 @@ jobs:
           import android.graphics.Rect;
           import android.graphics.RectF;
           import android.graphics.Shader;
+          import android.os.Build;
           import android.os.Bundle;
           import android.util.TypedValue;
           import android.view.View;
@@ -2353,15 +2534,108 @@ jobs:
           public class NashiraWidgetHelper {
             private static final String PREFS = "nashira_widget_prefs";
             private static final String KEY_JSON = "widget_state_json";
+            private static final String KEY_STABLE = "widget_state_stable_sig";
+            private static final String KEY_LAST_HOUR = "widget_last_hour";
+            private static final int WIDGET_ALARM_REQ_CODE = 77401;
 
-            public static void saveStateAndUpdateAll(Context context, String jsonPayload) {
-              if (jsonPayload != null && !jsonPayload.isEmpty()) {
-                SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-                sp.edit().putString(KEY_JSON, jsonPayload).apply();
-              }
+            private static String stripVolatility(String rawJson) {
+              if (rawJson == null) return "";
+              return rawJson.replaceAll(",?\"updatedAtIso\":\"[^\"]*\"", "");
+            }
+
+            public static void scheduleNextBoundaryAlarm(Context context, String tzLabel, long nextPrayerTimestampMs) {
+              try {
+                AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                if (am == null) return;
+                TimeZone tz = TimeZone.getTimeZone(resolveIanaTimeZone(tzLabel));
+                Calendar cal = Calendar.getInstance(tz);
+                cal.set(Calendar.MINUTE, 0);
+                cal.set(Calendar.SECOND, 2);
+                cal.set(Calendar.MILLISECOND, 0);
+                cal.add(Calendar.HOUR_OF_DAY, 1);
+                long now = System.currentTimeMillis();
+                long triggerAt = cal.getTimeInMillis();
+                if (nextPrayerTimestampMs > now + 2000L && (nextPrayerTimestampMs + 1500L) < triggerAt) {
+                  triggerAt = nextPrayerTimestampMs + 1500L;
+                }
+                int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                  piFlags |= PendingIntent.FLAG_IMMUTABLE;
+                }
+                Intent intent = new Intent(context, NashiraWidgetUpdateReceiver.class);
+                PendingIntent pi = PendingIntent.getBroadcast(context, WIDGET_ALARM_REQ_CODE, intent, piFlags);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                  am.setAndAllowWhileIdle(AlarmManager.RTC, triggerAt, pi);
+                } else {
+                  am.set(AlarmManager.RTC, triggerAt, pi);
+                }
+              } catch (Throwable ignored) {}
+            }
+
+            public static void updateAllWidgetsAndReschedule(Context context) {
+              SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+              String rawJson = sp.getString(KEY_JSON, "");
+              String tzLabel = "WIB";
+              long nextTs = 0L;
+              try {
+                if (rawJson != null && !rawJson.isEmpty()) {
+                  JSONObject obj = new JSONObject(rawJson);
+                  tzLabel = obj.optString("timezone", tzLabel);
+                  nextTs = obj.optLong("nextPrayerTimestampMs", 0L);
+                }
+              } catch (Throwable ignored) {}
+              int currentHour = resolveCurrentHourForZone(tzLabel);
+              sp.edit().putInt(KEY_LAST_HOUR, currentHour).apply();
               updateWidgetsForProvider(context, NashiraPrayerWidgetCompactProvider.class, "compact");
               updateWidgetsForProvider(context, NashiraPrayerWidgetMediumProvider.class, "medium");
               updateWidgetsForProvider(context, NashiraPrayerWidgetLargeProvider.class, "large");
+              scheduleNextBoundaryAlarm(context, tzLabel, nextTs);
+            }
+
+            public static void saveStateAndUpdateAll(Context context, String jsonPayload) {
+              SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+              String effectiveJson = jsonPayload;
+              if (effectiveJson == null || effectiveJson.isEmpty()) {
+                effectiveJson = sp.getString(KEY_JSON, "");
+              }
+              String tzLabel = "WIB";
+              long nextTs = 0L;
+              try {
+                if (effectiveJson != null && !effectiveJson.isEmpty()) {
+                  JSONObject obj = new JSONObject(effectiveJson);
+                  tzLabel = obj.optString("timezone", tzLabel);
+                  nextTs = obj.optLong("nextPrayerTimestampMs", 0L);
+                }
+              } catch (Throwable ignored) {}
+
+              int currentHour = resolveCurrentHourForZone(tzLabel);
+              int lastHour = sp.getInt(KEY_LAST_HOUR, -1);
+
+              if (jsonPayload != null && !jsonPayload.isEmpty()) {
+                String incomingStable = stripVolatility(jsonPayload);
+                String prevStable = sp.getString(KEY_STABLE, "");
+                if (incomingStable.equals(prevStable) && lastHour == currentHour) {
+                  scheduleNextBoundaryAlarm(context, tzLabel, nextTs);
+                  return;
+                }
+                sp.edit()
+                    .putString(KEY_JSON, jsonPayload)
+                    .putString(KEY_STABLE, incomingStable)
+                    .putInt(KEY_LAST_HOUR, currentHour)
+                    .apply();
+              } else {
+                boolean crossedPrayer = nextTs > 0L && System.currentTimeMillis() >= nextTs;
+                if (lastHour == currentHour && !crossedPrayer) {
+                  scheduleNextBoundaryAlarm(context, tzLabel, nextTs);
+                  return;
+                }
+                sp.edit().putInt(KEY_LAST_HOUR, currentHour).apply();
+              }
+
+              updateWidgetsForProvider(context, NashiraPrayerWidgetCompactProvider.class, "compact");
+              updateWidgetsForProvider(context, NashiraPrayerWidgetMediumProvider.class, "medium");
+              updateWidgetsForProvider(context, NashiraPrayerWidgetLargeProvider.class, "large");
+              scheduleNextBoundaryAlarm(context, tzLabel, nextTs);
             }
 
             public static void updateWidgetsForProvider(Context context, Class<?> providerClass, String sizeKind) {
@@ -3036,6 +3310,21 @@ jobs:
           """
           (pkg_dir / "NashiraWidgetHelper.java").write_text(widget_helper_java, encoding="utf-8")
 
+          widget_receiver_java = r"""package id.nashira.tahlil.fsw;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+
+          public class NashiraWidgetUpdateReceiver extends BroadcastReceiver {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+              NashiraWidgetHelper.updateAllWidgetsAndReschedule(context);
+            }
+          }
+          """
+          (pkg_dir / "NashiraWidgetUpdateReceiver.java").write_text(widget_receiver_java, encoding="utf-8")
+
           for cls_name, size_key in [
               ("NashiraPrayerWidgetCompactProvider", "compact"),
               ("NashiraPrayerWidgetMediumProvider", "medium"),
@@ -3050,6 +3339,12 @@ jobs:
 
           public class {cls_name} extends AppWidgetProvider {{
             @Override
+            public void onEnabled(Context context) {{
+              super.onEnabled(context);
+              NashiraWidgetHelper.updateAllWidgetsAndReschedule(context);
+            }}
+
+            @Override
             public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {{
               for (int appWidgetId : appWidgetIds) {{
                 appWidgetManager.updateAppWidget(
@@ -3057,6 +3352,7 @@ jobs:
                     NashiraWidgetHelper.buildRemoteViews(context, "{size_key}", appWidgetId)
                 );
               }}
+              NashiraWidgetHelper.scheduleNextBoundaryAlarm(context, "WIB", 0L);
             }}
 
             @Override
@@ -3135,7 +3431,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.8-alpha}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.9-alpha}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -3153,7 +3449,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.1.8-alpha"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.1.9-alpha"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -3161,7 +3457,7 @@ jobs:
               pre = m.group(4) or ""
               version_code = major * 100000 + minor * 1000 + patch * 10 + (0 if pre else 5)
           else:
-              version_code = 1080
+              version_code = 1090
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -3211,7 +3507,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.8-alpha}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.9-alpha}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -3227,7 +3523,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v0.1.8-alpha").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.1.9-alpha").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

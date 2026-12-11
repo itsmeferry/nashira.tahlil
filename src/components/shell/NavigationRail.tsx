@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { triggerHaptic } from '../../services/hapticService';
 import { NashiraBrandMark } from '../NashiraBrandMark';
 import type { PrimaryNavId, PrimaryNavItem } from './navigationConfig';
 
@@ -38,7 +39,10 @@ export function NavigationRail({
         <div className="w-full flex flex-col items-center gap-6">
           <button
             type="button"
-            onClick={() => onSelect('beranda')}
+            onClick={() => {
+              triggerHaptic('light');
+              onSelect('beranda');
+            }}
             aria-label="NASHIRA Beranda"
             className="nashira-tap min-h-[44px] min-w-[44px] rounded-2xl flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_8%,transparent)]"
           >
@@ -54,7 +58,10 @@ export function NavigationRail({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onSelect(item.id)}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    onSelect(item.id);
+                  }}
                   aria-current={isActive ? 'page' : undefined}
                   className="nashira-tap w-full min-h-[58px] flex flex-col items-center justify-center gap-1 px-1 py-1.5 rounded-2xl cursor-pointer whitespace-nowrap transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_8%,transparent)]"
                   style={{

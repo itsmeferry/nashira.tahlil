@@ -1,3 +1,4 @@
+import { triggerHaptic } from '../../services/hapticService';
 import type { PrimaryNavId, PrimaryNavItem } from './navigationConfig';
 
 export interface BottomNavigationBarProps {
@@ -47,7 +48,10 @@ export function BottomNavigationBar({
             <button
               key={item.id}
               type="button"
-              onClick={() => onSelect(item.id)}
+              onClick={() => {
+                triggerHaptic('light');
+                onSelect(item.id);
+              }}
               aria-current={isActive ? 'page' : undefined}
               className="nashira-tap group relative min-h-[54px] w-full flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-full cursor-pointer whitespace-nowrap transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_8%,transparent)]"
               style={{
