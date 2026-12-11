@@ -2,6 +2,20 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.1.7-alpha] — 2026-12-11 (Keselarasan 1:1 Widget & Pratinjau One UI, Pembaruan APK Real-Time dengan Notifikasi HP + Sorotan Fitur, serta Perbaikan Deteksi Versi Pasca-Update)
+
+### Keselarasan 1:1 Widget & Pratinjau Peluncur Android (`PrayerWidgetModal.tsx`, `prayerWidgetService.ts`, `BerandaView.tsx`, `.github/workflows/release-apk.yml`)
+- **Pratinjau & Ukuran Widget Konsisten di Semua Lokasi (`res/xml-v31/`, `widget_preview_*.png`, `NashiraWidgetBridge.java`)**: Menambahkan gambar pratinjau beresolusi tinggi untuk ukuran `2×1` (Ringkas), `4×1` (Sedang), dan `4×2` (Lengkap) beserta `EXTRA_APPWIDGET_PREVIEW` agar pemilih widget HP, dialog *Tambah ke Layar depan?*, kartu pratinjau di aplikasi, dan widget aktif menampilkan desain identik tanpa salah label ukuran maupun gambar kosong.
+- **Keselarasan Warna Tema & Siluet Masjid Proporsional (`resolveAtmosphericWidgetColors`, `NashiraWidgetHelper.java`, `widget_prayer_*.xml`)**: Menyelaraskan gradien latar waktu + cuaca serta warna teks waktu sholat aktif dengan palet Material You / Mode Gelap di aplikasi, merapikan ukuran kapsul lokasi agar tidak melebar penuh, mengecilkan bitmap latar di bawah batas transaksi Android agar pembaruan widget tidak pernah gagal, serta menggambar siluet kubah bawang dan awan halus proporsional tanpa menutup jadwal.
+
+### Updater APK Real-Time, Catatan Fitur Bersih & Fix Versi Pasca-Update (`apkUpdateService.ts`, `useApkUpdater.ts`, `ApkUpdateModal.tsx`, `LainnyaView.tsx`, `src/main.tsx`, `.github/workflows/release-apk.yml`)
+- **Sorotan "Apa yang Baru" Jelas Tanpa Tautan Mentah (`extractReleaseFeatureBullets`, `Prepare Clean Indonesian Release Notes`)**: Memformat ringkasan fitur pembaruan berbahasa Indonesia langsung di popup updater, halaman *Tentang & Updater*, dan deskripsi rilis resmi tanpa menampilkan daftar tautan mentah.
+- **Notifikasi Status Bar HP & Popup Otomatis Real-Time (`useApkUpdater.ts`, `NashiraNotificationBridge.java`, `App.tsx`)**: Memeriksa rilis terbaru secara berkala saat aplikasi aktif dan mengirim notifikasi ke bilah status HP yang membuka popup pembaruan saat diketuk, sekaligus memunculkan jendela updater otomatis ketika pengguna sedang membuka aplikasi.
+- **Perbaikan Bug Prompt Update Berulang Pasca-Update (`getEffectiveInstalledVersion`, `loadCachedApkCheck`, `MainActivity.java`, `src/main.tsx`)**: Membaca langsung `PackageInfo.versionName` Android, membersihkan cache Service Worker & WebView secara otomatis saat `versionCode` berubah, serta menyesuaikan cache pembaruan lokal agar versi yang sudah terpasang tidak pernah diminta mengunduh dirinya lagi.
+
+### Verifikasi & Pengujian (`53 Tests Lulus`)
+- Menambahkan unit test `v0.1.7-alpha` untuk validasi pembersihan catatan fitur APK, rekonsiliasi cache pasca-update, keselarasan warna widget per palet, pratinjau widget `res/xml-v31/`, serta pembersihan cache WebView pasca-pembaruan.
+
 ## [0.1.6-alpha] — 2026-12-10 (Penghapusan Total Scrollbar, Notifikasi Adzan Sekilas + Audio Adzan Penuh Sampai Selesai di Notifbar HP, serta Widget Pengingat Sholat Atmosferik Masjid & Cuaca Real-Time)
 
 ### Penghapusan Total Scrollbar Web & APK (`src/index.css`, `.github/workflows/release-apk.yml`)

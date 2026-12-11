@@ -9,11 +9,16 @@ import type { PrayerKey } from '../services/prayerTimesService';
 interface InAppPrayerAlertBannerProps {
   onOpenSchedule: () => void;
   onOpenWirid?: (mode?: 'pagi' | 'petang') => void;
+  onOpenApkUpdate?: () => void;
 }
 
 const BRIEF_TOAST_DURATION_MS = 4200;
 
-export function InAppPrayerAlertBanner({ onOpenSchedule, onOpenWirid }: InAppPrayerAlertBannerProps) {
+export function InAppPrayerAlertBanner({
+  onOpenSchedule,
+  onOpenWirid,
+  onOpenApkUpdate,
+}: InAppPrayerAlertBannerProps) {
   const [banner, setBanner] = useState<(InAppPrayerBannerDetail & { receivedAt: number }) | null>(null);
 
   useEffect(() => {
@@ -55,6 +60,9 @@ export function InAppPrayerAlertBanner({ onOpenSchedule, onOpenWirid }: InAppPra
 
   if (!banner) return null;
 
+  const isApkUpdate =
+    banner.prayerKey === 'apk-update' || banner.routeTarget === 'apk-update';
+
   const isWirid =
     banner.prayerKey === 'wirid-pagi' ||
     banner.prayerKey === 'wirid-sore' ||
@@ -86,7 +94,9 @@ export function InAppPrayerAlertBanner({ onOpenSchedule, onOpenWirid }: InAppPra
         ? 'petang'
         : 'pagi';
     setBanner(null);
-    if (isWirid && onOpenWirid) {
+    if (isApkUpdate && onOpenApkUpdate) {
+      onOpenApkUpdate();
+    } else if (isWirid && onOpenWirid) {
       onOpenWirid(wiridMode);
     } else {
       onOpenSchedule();

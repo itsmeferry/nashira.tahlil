@@ -1,4 +1,6 @@
+import type { ThemePaletteId } from '../../shared/domain/models';
 import type { AppLanguageCode } from '../data/languages';
+import { NASHIRA_PALETTES } from '../design-system/tokens';
 import { gregorianToHijri } from '../features/islamic/KalenderHijriahView';
 import { idbSetItem } from './indexedDbService';
 import {
@@ -62,8 +64,63 @@ export interface NativeWidgetStatePayload {
   skyPhase: SkyAtmospherePhase;
   weatherCondition: RealtimeWeatherCondition;
   themeStyle: PrayerWidgetThemeStyle;
+  paletteId: ThemePaletteId;
+  resolvedDark: boolean;
+  bgTopColor: string;
+  bgMidColor: string;
+  bgBotColor: string;
+  activeSlotTextColor: string;
   slots: NativeWidgetSlotPayload[];
   updatedAtIso: string;
+}
+
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = hex.trim().replace(/^#/, '');
+  if (clean.length === 3) {
+    return [
+      Number.parseInt(clean[0] + clean[0], 16) || 0,
+      Number.parseInt(clean[1] + clean[1], 16) || 0,
+      Number.parseInt(clean[2] + clean[2], 16) || 0,
+    ];
+  }
+  if (clean.length >= 6) {
+    return [
+      Number.parseInt(clean.slice(0, 2), 16) || 0,
+      Number.parseInt(clean.slice(2, 4), 16) || 0,
+      Number.parseInt(clean.slice(4, 6), 16) || 0,
+    ];
+  }
+  return [15, 23, 42];
+}
+
+function toHexByte(value: number): string {
+  return Math.max(0, Math.min(255, Math.round(value)))
+    .toString(16)
+    .padStart(2, '0')
+    .toUpperCase();
+}
+
+export function mixHexColors(hexA: string, hexB: string, weightA: number): string {
+  const [r1, g1, b1] = parseHexRgb(hexA);
+  const [r2, g2, b2] = parseHexRgb(hexB);
+  const w1 = Math.max(0, Math.min(1, weightA));
+  const w2 = 1 - w1;
+  return `#${toHexByte(r1 * w1 + r2 * w2)}${toHexByte(g1 * w1 + g2 * w2)}${toHexByte(b1 * w1 + b2 * w2)}`;
+}
+
+function extractGradientStopsFromCss(cssGradient: string): {
+  bgTopColor: string;
+  bgMidColor: string;
+  bgBotColor: string;
+} {
+  const matches = cssGradient.match(/#[0-9a-fA-F]{6}/g) ?? [];
+  const bgTopColor = (matches[0] ?? '#0B1733').toUpperCase();
+  const bgBotColor = (matches[matches.length - 1] ?? '#1C3059').toUpperCase();
+  const bgMidColor =
+    matches.length >= 3
+      ? matches[1].toUpperCase()
+      : mixHexColors(bgTopColor, bgBotColor, 0.5);
+  return { bgTopColor, bgMidColor, bgBotColor };
 }
 
 function parseMinutesFromHHMM(hhmm: string): number {
@@ -132,15 +189,24 @@ export function resolveRealtimeAtmosphere(
 export function getSkyPhaseBaseGradient(
   phase: SkyAtmospherePhase,
   themeStyle: PrayerWidgetThemeStyle,
-  resolvedDark: boolean
+  resolvedDark: boolean,
+  paletteId: ThemePaletteId = 'nashira-green'
 ): string {
   if (themeStyle === 'dark-elegant') {
     return 'linear-gradient(158deg, #0C172B 0%, #162643 56%, #1D3156 100%)';
   }
   if (themeStyle === 'material-you') {
-    return resolvedDark
-      ? 'linear-gradient(158deg, color-mix(in srgb, var(--nashira-primary-container) 78%, #0E1728) 0%, color-mix(in srgb, var(--nashira-secondary-container) 70%, #14223B) 100%)'
-      : 'linear-gradient(158deg, var(--nashira-primary) 0%, color-mix(in srgb, var(--nashira-primary) 72%, var(--nashira-secondary)) 100%)';
+    const scheme = NASHIRA_PALETTES[paletteId] ?? NASHIRA_PALETTES['nashira-green'];
+    if (resolvedDark) {
+      const top = mixHexColors(scheme.dark.primaryContainer, '#0E1728', 0.78);
+      const bot = mixHexColors(scheme.dark.secondaryContainer, '#14223B', 0.70);
+      const mid = mixHexColors(top, bot, 0.5);
+      return `linear-gradient(158deg, ${top} 0%, ${mid} 54%, ${bot} 100%)`;
+    }
+    const top = scheme.light.primary.toUpperCase();
+    const bot = mixHexColors(scheme.light.primary, scheme.light.secondary, 0.72);
+    const mid = mixHexColors(top, bot, 0.5);
+    return `linear-gradient(158deg, ${top} 0%, ${mid} 54%, ${bot} 100%)`;
   }
 
   if (resolvedDark) {
@@ -178,28 +244,65 @@ export function getSkyPhaseBaseGradient(
   }
 }
 
+export function resolveAtmosphericWidgetColors(params: {
+  period: SkyPeriod;
+  phase: SkyAtmospherePhase;
+  weather: RealtimeWeatherCondition;
+  themeStyle: PrayerWidgetThemeStyle;
+  palette?: ThemePaletteId;
+  resolvedDark: boolean;
+}): {
+  gradientCss: string;
+  bgTopColor: string;
+  bgMidColor: string;
+  bgBotColor: string;
+  activeSlotTextColor: string;
+} {
+  const paletteId = params.palette ?? 'nashira-green';
+  const paletteDef = NASHIRA_PALETTES[paletteId] ?? NASHIRA_PALETTES['nashira-green'];
+  const baseGradient = getSkyPhaseBaseGradient(
+    params.phase,
+    params.themeStyle,
+    params.resolvedDark,
+    paletteId
+  );
+  const gradientCss =
+    params.themeStyle !== 'realtime-sky'
+      ? baseGradient
+      : getWeatherAwareSkyGradient({
+          period: params.period,
+          phase: params.phase,
+          weather: params.weather,
+          resolvedDark: params.resolvedDark,
+          baseGradient,
+        });
+
+  const { bgTopColor, bgMidColor, bgBotColor } = extractGradientStopsFromCss(gradientCss);
+  const activeSlotTextColor =
+    params.themeStyle === 'dark-elegant'
+      ? '#0C172B'
+      : params.resolvedDark
+        ? paletteDef.dark.primaryContainer.toUpperCase()
+        : paletteDef.light.primary.toUpperCase();
+
+  return {
+    gradientCss,
+    bgTopColor,
+    bgMidColor,
+    bgBotColor,
+    activeSlotTextColor,
+  };
+}
+
 export function resolveAtmosphericCardGradient(params: {
   period: SkyPeriod;
   phase: SkyAtmospherePhase;
   weather: RealtimeWeatherCondition;
   themeStyle: PrayerWidgetThemeStyle;
+  palette?: ThemePaletteId;
   resolvedDark: boolean;
 }): string {
-  const baseGradient = getSkyPhaseBaseGradient(
-    params.phase,
-    params.themeStyle,
-    params.resolvedDark
-  );
-  if (params.themeStyle !== 'realtime-sky') {
-    return baseGradient;
-  }
-  return getWeatherAwareSkyGradient({
-    period: params.period,
-    phase: params.phase,
-    weather: params.weather,
-    resolvedDark: params.resolvedDark,
-    baseGradient,
-  });
+  return resolveAtmosphericWidgetColors(params).gradientCss;
 }
 
 export function loadPrayerWidgetPrefs(): PrayerWidgetPreferences {
@@ -249,6 +352,8 @@ export function buildWidgetStatePayload(params: {
   language?: AppLanguageCode;
   localizedPrayerNames?: Partial<Record<PrayerKey, string>>;
   weatherCondition?: RealtimeWeatherCondition;
+  palette?: ThemePaletteId;
+  resolvedDark?: boolean;
 }): NativeWidgetStatePayload {
   const nowDate = params.nowDate ?? new Date();
   const { skyPeriod, skyPhase } = resolveRealtimeAtmosphere(
@@ -273,6 +378,16 @@ export function buildWidgetStatePayload(params: {
   const h = gregorianToHijri(nowDate);
   const hijriDate = `${h.day} ${h.monthName} ${h.year} H`;
   const weatherCondition = params.weatherCondition ?? getActiveRealtimeWeatherCondition();
+  const paletteId: ThemePaletteId = params.palette ?? 'nashira-green';
+  const resolvedDark = Boolean(params.resolvedDark);
+  const resolvedColors = resolveAtmosphericWidgetColors({
+    period: skyPeriod,
+    phase: skyPhase,
+    weather: weatherCondition,
+    themeStyle: params.prefs.themeStyle,
+    palette: paletteId,
+    resolvedDark,
+  });
 
   return {
     cityName: params.regionSelection.region.name,
@@ -288,6 +403,12 @@ export function buildWidgetStatePayload(params: {
     skyPhase,
     weatherCondition,
     themeStyle: params.prefs.themeStyle,
+    paletteId,
+    resolvedDark,
+    bgTopColor: resolvedColors.bgTopColor,
+    bgMidColor: resolvedColors.bgMidColor,
+    bgBotColor: resolvedColors.bgBotColor,
+    activeSlotTextColor: resolvedColors.activeSlotTextColor,
     slots: params.schedule.slots.map((slot) => ({
       key: slot.key,
       label: params.localizedPrayerNames?.[slot.key] ?? slot.label,

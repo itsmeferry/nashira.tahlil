@@ -199,6 +199,8 @@ export default function App() {
 
   const dismissApkPopupRef = useRef(apkUpdater.dismissPopup);
   dismissApkPopupRef.current = apkUpdater.dismissPopup;
+  const openApkPopupRef = useRef(apkUpdater.setPopupOpen);
+  openApkPopupRef.current = apkUpdater.setPopupOpen;
 
   const stateRef = useRef({
     activeNav,
@@ -1224,7 +1226,7 @@ export default function App() {
     [apkUpdater, navigateTo, notifReadIds]
   );
 
-  // Route direct notification deep-links (URL ?open=wirid-pagi or Service Worker click messages)
+  // Route direct notification deep-links (URL ?open=..., pending cold-start native route, or SW click messages)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const applyRouteTarget = (target?: string | null) => {
@@ -1238,8 +1240,19 @@ export default function App() {
       } else if (target === 'ibadah') {
         setIbadahTab('pengingat');
         navigateTo('ibadah', false);
+      } else if (target === 'apk-update') {
+        openApkPopupRef.current(true);
       }
     };
+
+    const winWithPending = window as unknown as {
+      __nashiraPendingNotificationRoute?: string | null;
+    };
+    if (winWithPending.__nashiraPendingNotificationRoute) {
+      const pending = winWithPending.__nashiraPendingNotificationRoute;
+      winWithPending.__nashiraPendingNotificationRoute = null;
+      applyRouteTarget(pending);
+    }
 
     const params = new URLSearchParams(window.location.search);
     const openParam = params.get('open');
@@ -1255,6 +1268,7 @@ export default function App() {
 
     const onCustomRoute = (ev: Event) => {
       const custom = ev as CustomEvent<{ routeTarget?: string }>;
+      winWithPending.__nashiraPendingNotificationRoute = null;
       applyRouteTarget(custom.detail?.routeTarget);
     };
     const onSwMessage = (ev: MessageEvent) => {
@@ -1371,6 +1385,7 @@ export default function App() {
         <div key={activeNav} className="nashira-view-enter">
           {activeNav === 'beranda' && (
             <BerandaView
+              palette={palette}
               resolvedDark={resolvedDark}
               language={language}
               onNavigateRoute={handleDashboardRoute}
@@ -1532,6 +1547,9 @@ export default function App() {
             pagiPetangMode: mode ?? 'pagi',
           });
           navigateTo('bacaan', false);
+        }}
+        onOpenApkUpdate={() => {
+          apkUpdater.setPopupOpen(true);
         }}
       />
 

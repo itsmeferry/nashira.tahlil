@@ -76,6 +76,71 @@ export function normalizeVersionTag(raw: string): string {
   return raw.trim().replace(/^v/i, '');
 }
 
+const DEFAULT_RELEASE_HIGHLIGHTS = [
+  'Konsistensi tampilan widget layar utama (2×1, 4×1, 4×2) dan pratinjau langsung.',
+  'Catatan fitur terbaru langsung di aplikasi lengkap notifikasi pembaruan real-time.',
+  'Pembaruan stabilitas jadwal sholat Kemenag RI dan deteksi versi APK otomatis.',
+];
+
+/**
+ * Extracts crisp, human-friendly feature bullet points from raw GitHub release notes
+ * while stripping PR boilerplate, author handles, and raw GitHub links.
+ */
+export function extractReleaseFeatureBullets(rawBody: string, version?: string): string[] {
+  const cleanedLines: string[] = [];
+  const rawLines = rawBody.replace(/\r\n/g, '\n').split('\n');
+
+  for (const originalLine of rawLines) {
+    let line = originalLine.trim();
+    if (!line) continue;
+
+    // Skip raw GitHub auto-generated headers & compare footers
+    if (/^#{1,6}\s*(what['’]?s changed|full changelog|changelog)/i.test(line)) continue;
+    if (/^\*{0,2}full changelog\*{0,2}\s*:/i.test(line)) continue;
+    if (/^[-*•]\s*release\s+v?\d+\.\d+\.\d+.*\bby\s+@\S+/i.test(line)) continue;
+    if (/^https?:\/\/\S+$/i.test(line)) continue;
+
+    // Clean leading bullet symbols & headings
+    line = line.replace(/^#{1,6}\s*/, '');
+    line = line.replace(/^[-*•]+\s*/, '');
+
+    // Remove inline PR/commit URLs and markdown link wrappers [text](url) -> text
+    line = line.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/gi, '$1');
+    line = line.replace(/\s*\(?\bin\s+https?:\/\/github\.com\/\S+\)?/gi, '');
+    line = line.replace(/https?:\/\/github\.com\/\S+/gi, '');
+    line = line.replace(/https?:\/\/\S+/gi, '');
+    line = line.replace(/\s*\bby\s+@[a-z0-9_-]+/gi, '');
+    line = line.replace(/\*\*([^*]+)\*\*/g, '$1');
+    line = line.replace(/`([^`]+)`/g, '$1');
+    line = line.replace(/\s{2,}/g, ' ').trim();
+
+    if (line.length < 8) continue;
+    if (/^apa yang baru/i.test(line)) continue;
+    if (!cleanedLines.includes(line)) {
+      cleanedLines.push(line);
+    }
+    if (cleanedLines.length >= 6) break;
+  }
+
+  if (cleanedLines.length > 0) {
+    return cleanedLines;
+  }
+
+  if (version) {
+    return [
+      `Peningkatan stabilitas & penyempurnaan fitur pada rilis v${normalizeVersionTag(version)}.`,
+      ...DEFAULT_RELEASE_HIGHLIGHTS.slice(0, 2),
+    ];
+  }
+  return [...DEFAULT_RELEASE_HIGHLIGHTS];
+}
+
+export function formatCleanReleaseNotes(rawBody: string, version?: string): string {
+  return extractReleaseFeatureBullets(rawBody, version)
+    .map((bullet) => `• ${bullet}`)
+    .join('\n');
+}
+
 export function parseAppVersion(raw: string): ParsedVersion {
   const clean = normalizeVersionTag(raw);
   const [corePart, prePart] = clean.split('-', 2);
@@ -129,12 +194,49 @@ export function formatTransferSpeed(bytesPerSecond: number): string {
   return `${Math.max(1, Math.round(bytesPerSecond / 1024))} KB/s`;
 }
 
-export function loadCachedApkCheck(): ApkCheckResult | null {
+export function getEffectiveInstalledVersion(): string {
+  const bridge = getAndroidUpdaterBridge();
+  if (bridge?.getInstalledVersionName) {
+    try {
+      const nativeVer = bridge.getInstalledVersionName();
+      if (nativeVer && /\d+\.\d+\.\d+/.test(nativeVer)) {
+        return normalizeVersionTag(nativeVer);
+      }
+    } catch {
+      // Fallback to compiled web constant
+    }
+  }
+  return normalizeVersionTag(NASHIRA_VERSION);
+}
+
+export function loadCachedApkCheck(
+  installedVersion: string = getEffectiveInstalledVersion()
+): ApkCheckResult | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(APK_UPDATE_CACHE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as ApkCheckResult;
+    const parsed = JSON.parse(raw) as ApkCheckResult;
+    if (parsed.release) {
+      parsed.release = {
+        ...parsed.release,
+        releaseNotes: formatCleanReleaseNotes(
+          parsed.release.releaseNotes || '',
+          parsed.release.version
+        ),
+      };
+      const isNewer = compareAppVersions(installedVersion, parsed.release.version) === 1;
+      if (!isNewer && parsed.status === 'update-available') {
+        const reconciled: ApkCheckResult = {
+          status: 'up-to-date',
+          release: parsed.release,
+          checkedAt: parsed.checkedAt,
+        };
+        saveCachedApkCheck(reconciled);
+        return reconciled;
+      }
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -170,9 +272,7 @@ export function selectLatestReleaseFromList(
       version,
       tagName,
       title: item.name || `NASHIRA ${tagName}`,
-      releaseNotes:
-        item.body?.trim() ||
-        'Peningkatan stabilitas, penyempurnaan tema Android 17 Material You, dan pembaruan jadwal.',
+      releaseNotes: formatCleanReleaseNotes(item.body ?? '', version),
       publishedAt: item.published_at ?? fallbackCheckedAt,
       htmlUrl: item.html_url ?? 'https://github.com/itsmeferry/nashira.tahlil/releases',
       apkName: apkAsset.name || `nashira-${version}.apk`,
@@ -189,7 +289,7 @@ export function selectLatestReleaseFromList(
 }
 
 export async function checkForLatestApkRelease(
-  installedVersion: string = NASHIRA_VERSION
+  installedVersion: string = getEffectiveInstalledVersion()
 ): Promise<ApkCheckResult> {
   const checkedAt = new Date().toISOString();
 
@@ -361,6 +461,8 @@ export interface NativeAndroidApkProgressDetail {
 }
 
 interface NashiraAndroidUpdaterBridge {
+  getInstalledVersionName?: () => string;
+  getInstalledVersionCode?: () => number;
   downloadAndInstallApk?: (url: string, filename: string) => void;
   installLastDownloadedApk?: () => void;
   installApk?: (url: string, filename: string) => void;
