@@ -984,21 +984,24 @@ export function LainnyaView({
                 }}
               >
                 <div className="text-xs font-bold" style={{ color: 'var(--nashira-primary)' }}>
-                  Ringkasan Pembaruan Terbaru (v{installedVersion})
+                  Apa yang Baru (v{installedVersion})
                 </div>
                 <ul className="space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--nashira-text)' }}>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Konsistensi tampilan widget layar utama &amp; pratinjau langsung (2×1, 4×1, 4×2) lengkap nuansa masjid dan cuaca real-time.</span>
+                    <span>Menu Panduan Sholat Wajib &amp; Sunnah lengkap niat Sendiri, Imam, dan Makmum.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Pembaruan APK real-time dengan notifikasi langsung di bilah HP, daftar fitur Apa yang Baru, serta deteksi versi terpasang yang akurat.</span>
+                    <span>Latar masjid 24 jam dan animasi cuaca real-time yang selaras dengan widget.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
+                    <span>Perbaikan getar Tasbih Digital dan akurasi GPS Masjid Terdekat.</span>
                   </li>
                 </ul>
                 <p className="text-[11px] pt-1 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>
-                  {checkResult.errorMessage ||
-                    `Repositori resmi: itsmeferry/nashira.tahlil · Terpasang NASHIRA v${installedVersion}.`}
+                  {checkResult.errorMessage || `Terpasang NASHIRA v${installedVersion}.`}
                 </p>
               </div>
             )}

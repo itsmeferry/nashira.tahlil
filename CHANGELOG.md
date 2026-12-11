@@ -2,6 +2,22 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.1.8-alpha] — 2026-12-11 (Panduan Sholat Wajib & Sunnah, Latar Masjid 24 Jam + Awan Real-Time, Widget Dinamis Animasi & Perbaikan Tasbih/Masjid GPS)
+
+### Menu Baru Panduan Sholat & Penataan Kartu Pengingat Sholat
+- Menu baru **Panduan Sholat** lengkap bacaan niat **Sendiri, Imam, dan Makmum** yang dipisahkan rapi ke kategori **Sholat Wajib** (*Fardhu Ain, Wajib Nazar, Fardhu Kifayah*) dan **Sholat Sunnah** (*Sunnah Muakkad, Sunnah Ghairu Muakkad, Sunnah Lainnya*).
+- Penataan kartu **Sholat Wajib** dan **Sholat Sunnah** (*Tahajud* & *Dhuha*) yang bersih tanpa sub-teks berulang.
+
+### Latar Masjid 24 Jam, Animasi Cuaca, Notifikasi & Widget Dinamis
+- Latar kartu sholat dan seluruh ukuran widget (`2×1`, `4×1`, `4×2`) kini memakai visual langit & masjid **24 jam real-time** (`00:00–23:59`), awan cuaca berlapis, serta animasi kondisi cuaca aktif yang tetap bergerak di widget layar utama.
+- Ukuran huruf, padding, dan baris tanggal pada widget Android otomatis menyesuaikan saat pengguna mengubah ukuran widget di layar utama.
+- Ilustrasi notifikasi kini mencakup seluruh 7 waktu utama (**Tahajud, Subuh, Dhuha, Dzuhur, Ashar, Maghrib, Isya**) lengkap efek cuaca terkini.
+- Ringkasan pembaruan APK disederhanakan menjadi poin fitur inti berbahasa Indonesia yang mudah dibaca.
+
+### Perbaikan Getar Tasbih Digital & Akurasi GPS Masjid Terdekat
+- Menjalankan umpan balik getar **Tasbih Digital** secara sinkron langsung saat ketukan + jembatan vibrator native Android untuk pola ketukan dan target tercapai.
+- Memperketat **Masjid Terdekat** agar murni menggunakan titik GPS presisi perangkat & hasil peta terdekat radius **5 km** tanpa data kota jauh atau nama masjid buatan.
+
 ## [0.1.7-alpha] — 2026-12-11 (Keselarasan 1:1 Widget & Pratinjau One UI, Pembaruan APK Real-Time dengan Notifikasi HP + Sorotan Fitur, serta Perbaikan Deteksi Versi Pasca-Update)
 
 ### Keselarasan 1:1 Widget & Pratinjau Peluncur Android (`PrayerWidgetModal.tsx`, `prayerWidgetService.ts`, `BerandaView.tsx`, `.github/workflows/release-apk.yml`)

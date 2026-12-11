@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Bell,
   BookOpen,
+  BookOpenCheck,
   Calculator,
   CalendarCheck,
   CalendarDays,
@@ -41,12 +42,14 @@ import { KalenderHijriahView } from '../islamic/KalenderHijriahView';
 import { SelametanView } from '../islamic/SelametanView';
 import { AhliKuburView } from '../islamic/AhliKuburView';
 import { MasjidTerdekatView } from '../islamic/MasjidTerdekatView';
+import { PanduanSholatView } from './PanduanSholatView';
 
 export type IbadahSubTab =
   | 'jadwal'
   | 'pengingat'
   | 'kiblat'
   | 'tasbih'
+  | 'panduan-sholat'
   | 'tutorial'
   | 'zakat'
   | 'zakat-info'
@@ -266,6 +269,7 @@ export function IbadahHub({
       <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
         {(
           [
+            { id: 'panduan-sholat', label: t.ibadah.pillPanduanSholat, icon: BookOpenCheck, match: (tab: IbadahSubTab) => tab === 'panduan-sholat' },
             { id: 'tutorial', label: t.ibadah.pillTutorial, icon: GraduationCap, match: (tab: IbadahSubTab) => tab === 'tutorial' },
             { id: 'zakat', label: t.ibadah.pillZakat, icon: Calculator, match: (tab: IbadahSubTab) => tab === 'zakat' || tab === 'zakat-info' },
             { id: 'waris', label: t.ibadah.pillWaris, icon: Scale, match: (tab: IbadahSubTab) => tab === 'waris' },
@@ -329,6 +333,8 @@ export function IbadahHub({
           prayerTracker={prayerTracker}
           onOpenRegionPicker={() => setRegionModalOpen(true)}
         />
+      ) : activeTab === 'panduan-sholat' ? (
+        <PanduanSholatView />
       ) : activeTab === 'tutorial' ? (
         <TutorialIbadahView
           onOpenZakatCalculator={() => onChangeTab('zakat')}

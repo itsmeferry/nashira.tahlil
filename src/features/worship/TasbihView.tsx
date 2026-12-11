@@ -86,15 +86,36 @@ export function TasbihView() {
     setPulseScale(true);
     window.setTimeout(() => setPulseScale(false), 110);
 
-    setState((prev) => {
-      const nextRaw = prev.count + 1;
-      const reachedTarget = prev.target !== null && nextRaw >= prev.target;
-      if (prev.vibrateEnabled && typeof navigator !== 'undefined' && navigator.vibrate) {
-        navigator.vibrate(reachedTarget ? [35, 50, 55] : 16);
-      }
-      playGentleClickSound(reachedTarget);
+    const nextRaw = state.count + 1;
+    const reachedTarget = state.target !== null && nextRaw >= state.target;
 
-      if (reachedTarget) {
+    if (state.vibrateEnabled && typeof window !== 'undefined') {
+      const hapticBridge = (
+        window as unknown as {
+          NashiraAndroidHaptic?: { vibrateTick?: (isTargetComplete: boolean) => void };
+        }
+      ).NashiraAndroidHaptic;
+      try {
+        hapticBridge?.vibrateTick?.(reachedTarget);
+      } catch {
+        // Ignore bridge failure
+      }
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(reachedTarget ? [40, 60, 65] : 22);
+        } catch {
+          // Ignore browser vibrate restriction
+        }
+      }
+    }
+
+    playGentleClickSound(reachedTarget);
+
+    setState((prev) => {
+      const prevNext = prev.count + 1;
+      const prevReached = prev.target !== null && prevNext >= prev.target;
+
+      if (prevReached) {
         return {
           ...prev,
           count: 0,
@@ -105,7 +126,7 @@ export function TasbihView() {
       }
       return {
         ...prev,
-        count: nextRaw,
+        count: prevNext,
         totalCount: prev.totalCount + 1,
         updatedAt: new Date().toISOString(),
       };

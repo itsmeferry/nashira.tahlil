@@ -487,15 +487,44 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
         const pos = await capGeo.getCurrentPosition({
           enableHighAccuracy: true,
           timeout: 15000,
-          maximumAge: 30000,
+          maximumAge: 0,
         });
         await applyDetectedCoordinates(pos.coords.latitude, pos.coords.longitude);
         return;
-      } catch (err) {
-        if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-          handleGpsError(undefined, err instanceof Error ? err.message : undefined);
-          return;
+      } catch {
+        // Fall through to native Android location bridge / browser geolocation
+      }
+    }
+
+    const nativeLocationBridge =
+      typeof window !== 'undefined'
+        ? (
+            window as unknown as {
+              NashiraAndroidLocation?: { getCurrentPositionJson?: () => string };
+            }
+          ).NashiraAndroidLocation
+        : undefined;
+
+    if (nativeLocationBridge?.getCurrentPositionJson) {
+      try {
+        const rawJson = nativeLocationBridge.getCurrentPositionJson();
+        if (rawJson) {
+          const parsed = JSON.parse(rawJson) as {
+            latitude?: number;
+            longitude?: number;
+          };
+          if (
+            typeof parsed.latitude === 'number' &&
+            typeof parsed.longitude === 'number' &&
+            Number.isFinite(parsed.latitude) &&
+            Number.isFinite(parsed.longitude)
+          ) {
+            await applyDetectedCoordinates(parsed.latitude, parsed.longitude);
+            return;
+          }
         }
+      } catch {
+        // Fall through to browser geolocation
       }
     }
 
@@ -518,7 +547,7 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
       {
         enableHighAccuracy: true,
         timeout: 15000,
-        maximumAge: 30000,
+        maximumAge: 0,
       }
     );
   }, []);

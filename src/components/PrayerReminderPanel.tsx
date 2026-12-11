@@ -391,11 +391,11 @@ export function PrayerReminderPanel({
   const isEn = language === 'EN';
   const sunnahMeta: Record<SunnahPrayerKey, { title: string; subtitlePrefix: string }> = {
     tahajud: {
-      title: isEn ? 'Tahajud Prayer (Sunnah)' : `Sholat Sunnah ${SUNNAH_PRAYER_LABELS.tahajud}`,
+      title: SUNNAH_PRAYER_LABELS.tahajud,
       subtitlePrefix: isEn ? 'Last third of the night' : 'Sepertiga malam akhir',
     },
     dhuha: {
-      title: isEn ? 'Dhuha Prayer (Sunnah)' : `Sholat Sunnah ${SUNNAH_PRAYER_LABELS.dhuha}`,
+      title: SUNNAH_PRAYER_LABELS.dhuha,
       subtitlePrefix: isEn ? 'Morning until before Dhuhr' : 'Pagi sebelum Dzuhur',
     },
   };
@@ -590,7 +590,7 @@ export function PrayerReminderPanel({
         </div>
       </div>
 
-      {/* 2. Per-Prayer Switch List */}
+      {/* 2. Per-Prayer Switch List (Sholat Wajib) */}
       <div
         className="rounded-3xl border divide-y overflow-hidden transition-opacity"
         style={{
@@ -599,6 +599,20 @@ export function PrayerReminderPanel({
           opacity: settings.masterEnabled ? 1 : 0.55,
         }}
       >
+        <div
+          className="px-4 py-2.5 flex items-center justify-between"
+          style={{
+            backgroundColor: 'var(--nashira-surface-container)',
+            borderColor: 'var(--nashira-outline)',
+          }}
+        >
+          <span
+            className="text-xs font-bold tracking-wide"
+            style={{ color: 'var(--nashira-primary)' }}
+          >
+            {isEn ? 'Mandatory Prayers' : 'Sholat Wajib'}
+          </span>
+        </div>
         {PRAYER_ORDER.map((key) => {
           const slot = schedule.slots.find((s) => s.key === key);
           const active = settings.enabled[key];
@@ -625,7 +639,7 @@ export function PrayerReminderPanel({
         })}
       </div>
 
-      {/* 2A. Sholat Sunnah Switch List (Tahajud & Dhuha) */}
+      {/* 2A. Sholat Sunnah Switch List */}
       <div
         className="rounded-3xl border divide-y overflow-hidden transition-opacity"
         style={{
@@ -646,9 +660,6 @@ export function PrayerReminderPanel({
             style={{ color: 'var(--nashira-primary)' }}
           >
             {isEn ? 'Sunnah Prayers' : 'Sholat Sunnah'}
-          </span>
-          <span className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-            {isEn ? 'Tahajud & Dhuha' : 'Tahajud & Dhuha'}
           </span>
         </div>
         {SUNNAH_PRAYER_ORDER.map((key) => {

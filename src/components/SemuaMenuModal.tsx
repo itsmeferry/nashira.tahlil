@@ -5,6 +5,7 @@ import {
   Bookmark,
   BookMarked,
   BookOpen,
+  BookOpenCheck,
   Calculator,
   Calendar,
   CalendarCheck,
@@ -145,6 +146,16 @@ export const ALL_APPROVED_MENUS: readonly MenuCatalogItem[] = [
   },
 
   // Panduan, Keuangan Syariah & Musim Ibadah
+  {
+    id: 'panduan-sholat',
+    label: 'Panduan Sholat',
+    subtitle: 'Kumpulan lengkap niat sholat Wajib & Sunnah (Sendiri, Imam & Makmum)',
+    group: 'panduan',
+    bg: '#047857',
+    icon: BookOpenCheck,
+    route: 'ibadah',
+    contextLabel: 'Panduan Sholat',
+  },
   {
     id: 'tutorial',
     label: 'Tutorial Ibadah',

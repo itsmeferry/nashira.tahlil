@@ -218,6 +218,11 @@ export const PRAYER_ATMOSPHERE: Record<PrayerKey, PrayerAtmosphereInfo> = {
   },
 };
 
+export const SUNNAH_SCENE_URLS: Record<SunnahPrayerKey, string> = {
+  tahajud: '/notif-scenes/tahajud.png',
+  dhuha: '/notif-scenes/dhuha.png',
+};
+
 export function resolveCurrentAtmospherePrayer(
   schedule: ComputedPrayerSchedule,
   nowMs: number = Date.now()
@@ -594,6 +599,16 @@ function emitInAppAlertBanner(detail: InAppPrayerBannerDetail): void {
 let dynamicLocalNotifSeq = 2100;
 const DISPATCHED_IN_MEMORY = new Set<string>();
 
+async function loadSceneImageElement(url: string): Promise<HTMLImageElement | null> {
+  return new Promise<HTMLImageElement | null>((resolve) => {
+    const el = new Image();
+    el.crossOrigin = 'anonymous';
+    el.onload = () => resolve(el);
+    el.onerror = () => resolve(null);
+    el.src = url;
+  });
+}
+
 async function renderWeatheredSceneUrl(
   baseSceneUrl: string | undefined,
   weather: RealtimeWeatherCondition
@@ -602,37 +617,60 @@ async function renderWeatheredSceneUrl(
     return baseSceneUrl;
   }
   try {
-    const img = await new Promise<HTMLImageElement | null>((resolve) => {
-      const el = new Image();
-      el.crossOrigin = 'anonymous';
-      el.onload = () => resolve(el);
-      el.onerror = () => resolve(null);
-      el.src = baseSceneUrl;
-    });
+    const [img, cloudLeft, cloudRight] = await Promise.all([
+      loadSceneImageElement(baseSceneUrl),
+      weather === 'cloudy' || weather === 'rain' || weather === 'storm'
+        ? loadSceneImageElement('/weather-clouds/cloud_1.png')
+        : Promise.resolve(null),
+      weather === 'cloudy' || weather === 'rain' || weather === 'storm'
+        ? loadSceneImageElement('/weather-clouds/cloud_3.png')
+        : Promise.resolve(null),
+    ]);
     if (!img || !img.naturalWidth) return baseSceneUrl;
 
     const canvas = document.createElement('canvas');
-    canvas.width = 640;
-    canvas.height = 320;
+    canvas.width = 720;
+    canvas.height = 300;
     const ctx = canvas.getContext('2d');
     if (!ctx) return baseSceneUrl;
 
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const drawRealClouds = (alpha: number, darkTone: boolean) => {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (darkTone && typeof ctx.filter === 'string') {
+        ctx.filter = 'brightness(0.66) contrast(1.08)';
+      }
+      if (cloudLeft?.naturalWidth) {
+        ctx.drawImage(cloudLeft, -20, -10, 290, 128);
+      } else {
+        ctx.fillStyle = darkTone ? 'rgba(30, 41, 59, 0.56)' : 'rgba(241, 245, 249, 0.34)';
+        ctx.beginPath();
+        ctx.arc(135, 48, 52, 0, Math.PI * 2);
+        ctx.arc(200, 42, 60, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (cloudRight?.naturalWidth) {
+        ctx.drawImage(cloudRight, 430, -4, 300, 132);
+      } else {
+        ctx.fillStyle = darkTone ? 'rgba(30, 41, 59, 0.54)' : 'rgba(241, 245, 249, 0.32)';
+        ctx.beginPath();
+        ctx.arc(520, 52, 58, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+
     if (weather === 'rain' || weather === 'storm') {
       ctx.fillStyle = weather === 'storm' ? 'rgba(15, 23, 42, 0.42)' : 'rgba(30, 58, 95, 0.28)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawRealClouds(weather === 'storm' ? 0.72 : 0.78, true);
 
-      ctx.fillStyle = weather === 'storm' ? 'rgba(30, 41, 59, 0.6)' : 'rgba(226, 232, 240, 0.28)';
-      ctx.beginPath();
-      ctx.arc(130, 48, 52, 0, Math.PI * 2);
-      ctx.arc(195, 42, 60, 0, Math.PI * 2);
-      ctx.arc(470, 52, 64, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.56)';
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.62)';
       ctx.lineWidth = 2;
       ctx.lineCap = 'round';
-      for (let i = 0; i < 36; i += 1) {
+      for (let i = 0; i < 40; i += 1) {
         const rx = (i * 19 + 15) % canvas.width;
         const ry = ((i * 47) % 180) + 10;
         ctx.beginPath();
@@ -641,19 +679,16 @@ async function renderWeatheredSceneUrl(
         ctx.stroke();
       }
     } else if (weather === 'cloudy') {
-      ctx.fillStyle = 'rgba(241, 245, 249, 0.28)';
-      ctx.beginPath();
-      ctx.arc(150, 55, 52, 0, Math.PI * 2);
-      ctx.arc(215, 48, 58, 0, Math.PI * 2);
-      ctx.arc(495, 58, 55, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.16)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawRealClouds(0.84, false);
     } else if (weather === 'mist') {
-      const grad = ctx.createLinearGradient(0, 140, 0, canvas.height);
+      const grad = ctx.createLinearGradient(0, 130, 0, canvas.height);
       grad.addColorStop(0, 'rgba(226, 232, 240, 0)');
       grad.addColorStop(0.55, 'rgba(226, 232, 240, 0.34)');
       grad.addColorStop(1, 'rgba(15, 23, 42, 0.35)');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 140, canvas.width, canvas.height - 140);
+      ctx.fillRect(0, 130, canvas.width, canvas.height - 130);
     }
 
     return canvas.toDataURL('image/png');
@@ -670,7 +705,9 @@ export async function dispatchPrayerNotification(
     payload.image ??
     (payload.prayerKey && payload.prayerKey in PRAYER_ATMOSPHERE
       ? PRAYER_ATMOSPHERE[payload.prayerKey as PrayerKey].sceneUrl
-      : undefined);
+      : payload.prayerKey && payload.prayerKey in SUNNAH_SCENE_URLS
+        ? SUNNAH_SCENE_URLS[payload.prayerKey as SunnahPrayerKey]
+        : undefined);
 
   const tone = payload.adzanTone ?? 'makkah';
   const toneMeta = ADZAN_TONE_OPTIONS.find((t) => t.id === tone) ?? ADZAN_TONE_OPTIONS[0];
@@ -1011,7 +1048,7 @@ export function buildUpcomingReminderItems(
       body: isTahajud
         ? `Sepertiga malam akhir hingga Subuh · Bangun sejenak bermunajat di ${regionLabel}.`
         : `Waktu Dhuha hingga sebelum Dzuhur · Raih keberkahan pagi di ${regionLabel}.`,
-      image: isTahajud ? '/notif-scenes/isya.png' : '/notif-scenes/dzuhur.png',
+      image: isTahajud ? SUNNAH_SCENE_URLS.tahajud : SUNNAH_SCENE_URLS.dhuha,
       triggerAtMs: sunnah.upcomingTimestampMs,
       sound: settings.soundEnabled,
       vibrate: settings.vibrateEnabled,
