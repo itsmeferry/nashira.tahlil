@@ -1,7 +1,7 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.2.0-beta" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.2.1-beta" width="112" />
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.2.0--beta-0E7C66?style=for-the-badge" alt="Version 0.2.0-beta" />
+  <img src="https://img.shields.io/badge/Version-0.2.1--beta-0E7C66?style=for-the-badge" alt="Version 0.2.1-beta" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -21,16 +21,21 @@
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi (Ringkas, Lengkap & Kustom), 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sholat Sunnah (Tahajud & Dhuha), Kalkulator Zakat Tani/Ternak/Emas & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari, Daftar Ahli Kubur, Masjid & Mushola Terdekat GPS Presisi, Widget Pengingat Sholat 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Pengelola Majelis Tahlil Warga.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.2.0-beta" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.2.1-beta" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v0.2.1-beta
+
+- **Perbaikan Bilah Putih & Logo Tertekan di Puncak Aplikasi (`release-apk.yml`, `MainActivity`, `styles.xml`)**: Menghapus `splash.png` bawaan, menonaktifkan `ActionBar`/`Title` ganda, mengonfigurasi `SystemBars` `viewport-fit=cover`, menata urutan `SplashScreen.installSplashScreen` & `EdgeToEdge.enable`, serta menyamakan warna latar `DecorView` dengan tema aktif Material You.
+- **Standar Versi Permanen 4 Fase (`docs/VERSIONING.md`, `apkUpdateService.ts`)**: Menetapkan aturan resmi jangka panjang **`alpha` → `beta` → `rc` → `stable`** (`0.0.1-alpha`–`0.0.9-alpha`, `0.1.0-beta`–`0.9.0-beta` + patch `0.2.1-beta`, `1.0.1-rc`–`1.0.9-rc`, hingga `1.1.0` & pasca-rilis `1.1.1`/`1.2.0`/`2.1.0`) dengan kenaikan `versionCode` monoton (`2012`).
 
 ## Sorotan Pembaruan v0.2.0-beta
 
 - **Masjid & Mushola Terdekat Presisi + Pin Peta Akurat (`MasjidTerdekatView.tsx`, `NashiraLocationBridge.java`)**: Menelusuri titik masjid dan mushola asli radius **5 km** lewat kombinasi **Overpass API (OpenStreetMap)** + **Photon** serta GPS berpresisi tinggi `FusedLocationProviderClient`, merapikan nama & lencana pill **Masjid** / **Mushola**, serta menancapkan pin peta tepat sasaran.
 - **Lingkaran Tarik-Segarkan Material You & Getar Tasbih Eksklusif (`BerandaView.tsx`, `TasbihView.tsx`)**: Menghadirkan indikator tarik-untuk-segarkan berbentuk **lingkaran Material You** berdasar warna tema aktif dan memastikan getaran haptik hanya aktif di tombol ketuk **Tasbih Digital** tanpa getaran di bilah navigasi.
-- **Mesin Android 17 Material You & Kebijakan Versi 3-Tahap (`themeEngine.ts`, `NashiraThemeBridge.java`, `VERSIONING.md`)**: Ekstraksi palet warna dinamis wallpaper sistem Android, **Edge-to-Edge** penuh, akselerasi WebView perangkat keras + *offscreen pre-raster*, pembaruan Capacitor & AndroidX terkini, serta fase rilis **`0.2.0-beta`** sesuai skema versi 3-tahap.
+- **Mesin Android 17 Material You & Dinamika Sistem (`themeEngine.ts`, `NashiraThemeBridge.java`)**: Ekstraksi palet warna dinamis wallpaper sistem Android, **Edge-to-Edge** penuh, akselerasi WebView perangkat keras + *offscreen pre-raster*, serta pembaruan Capacitor & AndroidX terkini.
 
 ## Sorotan Pembaruan v0.1.10-alpha
 
@@ -184,16 +189,16 @@ NASHIRA disusun atas **5 tab utama** adaptif (kapsul navigasi bawah pada ponsel,
 | Perhitungan sholat | Adhan (`Fajr 20°`, `Isha 18°`, `+2m ihtiyati`, `SunnahTimes`) |
 | Penyimpanan web | `localStorage`, `IndexedDB`, Cache API |
 | Animasi dan ikon | Motion, Lucide React |
-| Pengujian | Node.js test runner (`57` test cases via `tsx`), TypeScript |
+| Pengujian | Node.js test runner (`58` test cases via `tsx`), TypeScript |
 
-Dokumentasi teknis arsitektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Dokumentasi teknis arsitektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Kebijakan versi permanen: [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## Struktur Direktori
 
 ```text
 .
 ├── .github/workflows/  # Otomasi build APK, cek kualitas kode, dan pemindaian secret
-├── docs/               # Spesifikasi arsitektur, kebijakan versi, paket ikon peluncur, pratinjau widget & tangkapan layar
+├── docs/               # Spesifikasi arsitektur, kebijakan versi 4 fase, paket ikon peluncur, pratinjau widget & tangkapan layar
 ├── public/             # Ikon N-Ribbon safe-zone, backdrops 24 jam, weather-clouds/*.png, notif-scenes/*.png, audio adzan
 ├── shared/             # Kontrak domain (models.ts), skema JSON & design tokens
 ├── src/
@@ -203,14 +208,14 @@ Dokumentasi teknis arsitektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 │   ├── features/       # dashboard/, reading/, worship/ (Panduan Sholat, Tasbih), islamic/ (Zakat, Waris, Ramadhan, Kalender Weton, Selametan, Ahli Kubur, Masjid & Mushola), community/, settings/
 │   ├── hooks/          # usePrayerTracker, useApkUpdater, usePWAInstall
 │   └── services/       # prayerTimesService, weatherService, prayerNotificationService, prayerWidgetService, recitationPlayer, apkUpdateService, appStorageService
-└── tests/              # Suite pengujian otomatis (57 test cases via node:test + tsx)
+└── tests/              # Suite pengujian otomatis (58 test cases via node:test + tsx)
 ```
 
 ## Menjalankan Secara Lokal & Rilis APK
 
 ```bash
 npm install
-npm test          # Menjalankan seluruh suite pengujian otomatis (57 tests)
+npm test          # Menjalankan seluruh suite pengujian otomatis (58 tests)
 npm run lint      # Pemeriksaan tipe TypeScript (tsc --noEmit)
 npm run dev       # Menjalankan server pengembangan Vite pada port 3000
 npm run build     # Membuat build produksi PWA ke folder dist/
@@ -219,11 +224,11 @@ npm run build     # Membuat build produksi PWA ke folder dist/
 Build APK dikelola otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
 
 ```bash
-git tag v0.2.0-beta
-git push origin v0.2.0-beta
+git tag v0.2.1-beta
+git push origin v0.2.1-beta
 ```
 
-Unduh APK dan lihat catatan versi melalui [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases) dan [CHANGELOG.md](CHANGELOG.md).
+Unduh APK dan lihat catatan versi melalui [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases), [CHANGELOG.md](CHANGELOG.md), dan [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## Sumber Konten dan Atribusi
 

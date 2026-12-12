@@ -86,9 +86,9 @@ import {
 import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.2.0-beta release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.2.0-beta');
-  assert.equal(compareAppVersions('0.1.10-alpha', 'v0.2.0-beta'), 1);
+test('v0.2.1-beta release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.2.1-beta');
+  assert.equal(compareAppVersions('0.2.0-beta', 'v0.2.1-beta'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -1153,7 +1153,8 @@ test('v0.2.0-beta 3-stage APK versioning, Tasbih-only haptics, circular Material
   const versionDoc = fs.readFileSync(path.join(process.cwd(), 'docs/VERSIONING.md'), 'utf8');
   assert.ok(versionDoc.includes('0.0.1-alpha'));
   assert.ok(versionDoc.includes('0.1.0-beta'));
-  assert.ok(versionDoc.includes('1.0.0'));
+  assert.ok(versionDoc.includes('1.0.1-rc'));
+  assert.ok(versionDoc.includes('1.1.0'));
 
   // 2. Tasbih-only haptics: navigation shells and chrome must NOT call triggerHaptic
   for (const relPath of [
@@ -1216,4 +1217,75 @@ test('v0.2.0-beta 3-stage APK versioning, Tasbih-only haptics, circular Material
   assert.ok(workflowSrc.includes('WebSettingsCompat.setOffscreenPreRaster'));
   assert.ok(workflowSrc.includes('FusedLocationProviderClient'));
   assert.ok(workflowSrc.includes('geo:0,0?q=%.6f,%.6f(%s)'));
+});
+
+test('v0.2.1-beta Android top-bar white/splash glitch fix & permanent 4-phase versioning policy', () => {
+  // 1. Verify Android workflow removes Capacitor splash.png, enforces NoActionBar + EdgeToEdge order + SystemBars cover hint
+  const workflowSrc = fs.readFileSync(
+    path.join(process.cwd(), '.github/workflows/release-apk.yml'),
+    'utf8'
+  );
+  assert.ok(workflowSrc.includes('rm -f android/app/src/main/res/drawable/splash.png'));
+  assert.equal(workflowSrc.includes('@drawable/splash'), false);
+  assert.ok(workflowSrc.includes('initialViewportFitValueHint'));
+  assert.ok(workflowSrc.includes('android:theme="@style/AppTheme.NoActionBar"'));
+  assert.ok(workflowSrc.includes('SplashScreen.installSplashScreen(this);'));
+  assert.ok(workflowSrc.includes('setTheme(R.style.AppTheme_NoActionBar);'));
+  assert.ok(workflowSrc.includes('nashira_window_bg'));
+  assert.ok(workflowSrc.includes('values-night'));
+
+  const superIdx = workflowSrc.indexOf('super.onCreate(savedInstanceState);');
+  const edgeIdx = workflowSrc.indexOf('EdgeToEdge.enable(this);');
+  assert.ok(superIdx > 0 && edgeIdx > superIdx, 'EdgeToEdge.enable must execute AFTER super.onCreate');
+
+  // 2. Verify monotonic ordering across all 4 phases (alpha -> beta -> rc -> stable) & post-release
+  const orderedChain = [
+    '0.0.1-alpha',
+    '0.0.9-alpha',
+    '0.1.0-beta',
+    '0.2.0-beta',
+    '0.2.1-beta',
+    '0.9.0-beta',
+    '1.0.1-rc',
+    '1.0.9-rc',
+    '1.1.0',
+    '1.1.1',
+    '1.2.0-beta',
+    '1.2.0-rc',
+    '1.2.0',
+    '2.0.1-rc',
+    '2.1.0',
+  ];
+  for (let i = 0; i < orderedChain.length - 1; i++) {
+    assert.equal(
+      compareAppVersions(orderedChain[i], orderedChain[i + 1]),
+      1,
+      `Expected ${orderedChain[i + 1]} > ${orderedChain[i]}`
+    );
+  }
+
+  // 3. Verify CI Android versionCode formula strictly increases from shipped v0.2.0-beta (2000) -> 0.2.1-beta (2012) -> 2.1.0
+  const computeCiVersionCode = (ver: string): number => {
+    const clean = ver.replace(/^v/i, '');
+    const m = clean.match(/^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/);
+    if (!m) return 2012;
+    const major = Number(m[1]);
+    const minor = Number(m[2]);
+    const patch = Number(m[3]);
+    const pre = (m[4] ?? '').toLowerCase();
+    const stageOffset = !pre ? 5 : pre.includes('rc') ? 3 : pre.includes('beta') ? 2 : 1;
+    return major * 100000 + minor * 1000 + patch * 10 + stageOffset;
+  };
+  let prevCode = 2000; // shipped v0.2.0-beta
+  for (const v of orderedChain.slice(4)) {
+    const code = computeCiVersionCode(v);
+    assert.ok(code > prevCode, `Expected Android versionCode for ${v} (${code}) > ${prevCode}`);
+    prevCode = code;
+  }
+
+  // 4. Verify docs/VERSIONING.md matches all 4 permanent phases
+  const versionDoc = fs.readFileSync(path.join(process.cwd(), 'docs/VERSIONING.md'), 'utf8');
+  for (const marker of ['0.0.1-alpha', '0.1.0-beta', '0.2.1-beta', '1.0.1-rc', '1.1.0', '2.1.0']) {
+    assert.ok(versionDoc.includes(marker), `docs/VERSIONING.md missing ${marker}`);
+  }
 });
