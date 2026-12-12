@@ -6,9 +6,11 @@ import {
   CheckCircle2,
   Clock,
   Cloud,
+  CloudDrizzle,
   CloudFog,
   CloudLightning,
   CloudRain,
+  CloudSun,
   LayoutGrid,
   MapPin,
   Moon,
@@ -16,6 +18,7 @@ import {
   Smartphone,
   Sparkles,
   Sun,
+  Wind,
   X,
 } from 'lucide-react';
 import type { ThemePaletteId } from '../../shared/domain/models';
@@ -64,8 +67,21 @@ function WidgetCelestialBadgeIcon({
   skyPeriod: SkyPeriod;
 }) {
   if (weather === 'storm') return <CloudLightning className="w-4 h-4 text-amber-200" />;
-  if (weather === 'rain') return <CloudRain className="w-4 h-4 text-sky-200" />;
-  if (weather === 'cloudy') return <Cloud className="w-4 h-4 text-slate-100" />;
+  if (weather === 'heavy-rain' || weather === 'moderate-rain') {
+    return <CloudRain className="w-4 h-4 text-sky-200" />;
+  }
+  if (weather === 'light-rain') return <CloudDrizzle className="w-4 h-4 text-sky-200" />;
+  if (weather === 'windy') return <Wind className="w-4 h-4 text-cyan-100" />;
+  if (weather === 'partly-cloudy') {
+    return skyPeriod === 'malam' ? (
+      <Cloud className="w-4 h-4 text-amber-100" />
+    ) : (
+      <CloudSun className="w-4 h-4 text-amber-100" />
+    );
+  }
+  if (weather === 'cloudy' || weather === 'overcast') {
+    return <Cloud className="w-4 h-4 text-slate-100" />;
+  }
   if (weather === 'mist') return <CloudFog className="w-4 h-4 text-slate-100" />;
   if (skyPeriod === 'malam') return <Moon className="w-4 h-4 text-amber-200" />;
   return <Sun className="w-4 h-4 text-amber-200" />;

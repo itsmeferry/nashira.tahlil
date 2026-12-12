@@ -611,6 +611,18 @@ jobs:
               if ("clear".equals(weather)) {
                 return src;
               }
+              boolean isStorm = "storm".equals(weather);
+              boolean isHeavyRain = "heavy-rain".equals(weather);
+              boolean isModerateRain = "moderate-rain".equals(weather) || "rain".equals(weather);
+              boolean isLightRain = "light-rain".equals(weather);
+              boolean isAnyRain = isStorm || isHeavyRain || isModerateRain || isLightRain;
+              boolean isOvercast = "overcast".equals(weather);
+              boolean isCloudy = "cloudy".equals(weather);
+              boolean isPartlyCloudy = "partly-cloudy".equals(weather);
+              boolean isWindy = "windy".equals(weather);
+              boolean isMist = "mist".equals(weather);
+              boolean showClouds = isAnyRain || isOvercast || isCloudy || isPartlyCloudy || isWindy;
+
               Bitmap cloud1 = null;
               Bitmap cloud3 = null;
               try {
@@ -620,46 +632,65 @@ jobs:
                 int h = out.getHeight();
                 Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-                if ("cloudy".equals(weather) || "rain".equals(weather) || "storm".equals(weather)) {
-                  boolean storm = "storm".equals(weather);
-                  boolean rain = "rain".equals(weather);
-                  if (storm) {
-                    p.setColor(Color.argb(105, 10, 18, 36));
+                if (showClouds) {
+                  if (isStorm) {
+                    p.setColor(Color.argb(98, 10, 18, 36));
                     canvas.drawRect(0f, 0f, w, h, p);
-                  } else if (rain) {
-                    p.setColor(Color.argb(70, 15, 32, 62));
+                  } else if (isHeavyRain || isOvercast) {
+                    p.setColor(Color.argb(72, 15, 28, 52));
+                    canvas.drawRect(0f, 0f, w, h, p);
+                  } else if (isModerateRain) {
+                    p.setColor(Color.argb(56, 15, 32, 62));
+                    canvas.drawRect(0f, 0f, w, h, p);
+                  } else if (isLightRain || isCloudy) {
+                    p.setColor(Color.argb(32, 22, 42, 70));
                     canvas.drawRect(0f, 0f, w, h, p);
                   }
 
                   cloud1 = decodeAssetBitmap(context, "public/weather-clouds/cloud_1.png");
                   cloud3 = decodeAssetBitmap(context, "public/weather-clouds/cloud_3.png");
-                  float bright = storm ? 0.56f : (rain ? 0.78f : 1.0f);
-                  int alpha = storm ? 170 : (rain ? 185 : 210);
+                  float bright = (isStorm || isHeavyRain) ? 0.56f : (isOvercast || isModerateRain ? 0.74f : 0.96f);
+                  int alpha = isPartlyCloudy ? 148 : (isStorm ? 172 : (isOvercast ? 220 : 194));
                   if (cloud1 != null) {
                     drawTintedCloud(canvas, cloud1, w * 0.04f, h * 0.03f, w * 0.38f, h * 0.25f, alpha, bright);
                   } else {
-                    p.setColor(storm ? Color.argb(150, 30, 41, 59) : Color.argb(90, 226, 232, 240));
+                    p.setColor(isStorm ? Color.argb(150, 30, 41, 59) : Color.argb(90, 226, 232, 240));
                     canvas.drawCircle(w * 0.22f, h * 0.16f, h * 0.18f, p);
                   }
-                  if (cloud3 != null) {
-                    drawTintedCloud(canvas, cloud3, w * 0.56f, h * 0.05f, w * 0.38f, h * 0.24f, Math.max(120, alpha - 20), bright);
-                  } else {
-                    p.setColor(storm ? Color.argb(150, 30, 41, 59) : Color.argb(90, 226, 232, 240));
-                    canvas.drawCircle(w * 0.76f, h * 0.18f, h * 0.2f, p);
+                  if (!isPartlyCloudy) {
+                    if (cloud3 != null) {
+                      drawTintedCloud(canvas, cloud3, w * 0.56f, h * 0.05f, w * 0.38f, h * 0.24f, Math.max(120, alpha - 20), bright);
+                    } else {
+                      p.setColor(isStorm ? Color.argb(150, 30, 41, 59) : Color.argb(90, 226, 232, 240));
+                      canvas.drawCircle(w * 0.76f, h * 0.18f, h * 0.2f, p);
+                    }
                   }
 
-                  if (rain || storm) {
-                    p.setColor(storm ? Color.argb(185, 224, 242, 254) : Color.argb(150, 224, 242, 254));
-                    p.setStrokeWidth(Math.max(2f, w * 0.003f));
+                  if (isAnyRain) {
+                    int dropCount = (isStorm || isHeavyRain) ? 54 : (isModerateRain ? 36 : 20);
+                    p.setColor((isStorm || isHeavyRain) ? Color.argb(185, 224, 242, 254) : Color.argb(145, 224, 242, 254));
+                    p.setStrokeWidth(isLightRain ? Math.max(1.5f, w * 0.0022f) : Math.max(2f, w * 0.003f));
                     p.setStrokeCap(Paint.Cap.ROUND);
-                    for (int i = 0; i < 42; i++) {
+                    for (int i = 0; i < dropCount; i++) {
                       float rx = ((i * 29 + 17) % 100) * (w / 100f);
                       float ry = ((i * 41) % 72) * (h / 100f);
                       float len = h * 0.09f;
                       canvas.drawLine(rx, ry, rx - w * 0.02f, ry + len, p);
                     }
+                  } else if (isWindy) {
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setColor(Color.argb(165, 224, 242, 254));
+                    p.setStrokeWidth(Math.max(2.2f, w * 0.004f));
+                    p.setStrokeCap(Paint.Cap.ROUND);
+                    for (int i = 0; i < 4; i++) {
+                      float y = h * (0.18f + i * 0.14f);
+                      android.graphics.Path wp = new android.graphics.Path();
+                      wp.moveTo(w * (0.08f + i * 0.05f), y);
+                      wp.quadTo(w * 0.38f, y - h * 0.05f, w * (0.64f + i * 0.04f), y);
+                      canvas.drawPath(wp, p);
+                    }
                   }
-                } else if ("mist".equals(weather)) {
+                } else if (isMist) {
                   p.setColor(Color.argb(72, 226, 232, 240));
                   canvas.drawRect(0f, h * 0.56f, w, h, p);
                 }
@@ -1296,7 +1327,9 @@ jobs:
                 if (best == null) return "";
                 return String.format(
                     Locale.US,
-                    "{\"lat\":%.7f,\"lon\":%.7f,\"accuracy\":%.1f}",
+                    "{\"latitude\":%.7f,\"longitude\":%.7f,\"lat\":%.7f,\"lon\":%.7f,\"accuracy\":%.1f}",
+                    best.getLatitude(),
+                    best.getLongitude(),
                     best.getLatitude(),
                     best.getLongitude(),
                     best.getAccuracy()
@@ -1309,7 +1342,7 @@ jobs:
             @JavascriptInterface
             public boolean openMaps(double lat, double lon, String label) {
               try {
-                String safeLabel = (label == null || label.trim().isEmpty()) ? "Masjid" : label.trim();
+                String safeLabel = (label == null || label.trim().isEmpty()) ? "Masjid & Mushola" : label.trim();
                 Uri geoUri = Uri.parse(
                     String.format(
                         Locale.US,
@@ -1488,13 +1521,11 @@ jobs:
           # 6. Write Native Android Home Screen Prayer Reminder Widgets (2x1 Compact, 4x1 Medium, 4x2 Large)
           drawable_dir = Path("android/app/src/main/res/drawable")
           layout_dir = Path("android/app/src/main/res/layout")
-          anim_dir = Path("android/app/src/main/res/anim")
           xml_dir = Path("android/app/src/main/res/xml")
           xml_v31_dir = Path("android/app/src/main/res/xml-v31")
           values_dir = Path("android/app/src/main/res/values")
           drawable_dir.mkdir(parents=True, exist_ok=True)
           layout_dir.mkdir(parents=True, exist_ok=True)
-          anim_dir.mkdir(parents=True, exist_ok=True)
           xml_dir.mkdir(parents=True, exist_ok=True)
           xml_v31_dir.mkdir(parents=True, exist_ok=True)
           values_dir.mkdir(parents=True, exist_ok=True)
@@ -1513,23 +1544,6 @@ jobs:
               '</resources>',
           ]) + "\n"
           (values_dir / "shortcut_strings.xml").write_text(shortcut_strings_xml, encoding="utf-8")
-
-          widget_anims = {
-              "nashira_widget_fade_in.xml": '''<?xml version="1.0" encoding="utf-8"?>
-          <alpha xmlns:android="http://schemas.android.com/apk/res/android"
-              android:duration="450"
-              android:fromAlpha="0.0"
-              android:toAlpha="1.0" />
-          ''',
-              "nashira_widget_fade_out.xml": '''<?xml version="1.0" encoding="utf-8"?>
-          <alpha xmlns:android="http://schemas.android.com/apk/res/android"
-              android:duration="450"
-              android:fromAlpha="1.0"
-              android:toAlpha="0.0" />
-          ''',
-          }
-          for name, content in widget_anims.items():
-              (anim_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
 
           widget_drawables = {
               "widget_bg_pagi.xml": '''<?xml version="1.0" encoding="utf-8"?>
@@ -1628,14 +1642,30 @@ jobs:
               <path android:fillColor="#00000000" android:strokeColor="#FDE68A" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,12m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0M12,2v2M12,20v2M4.93,4.93l1.41,1.41M17.66,17.66l1.41,1.41M2,12h2M20,12h2M6.34,17.66l-1.41,1.41M19.07,4.93l-1.41,1.41" />
           </vector>
           ''',
+              "ic_widget_partly_cloudy.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="16dp" android:height="16dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#00000000" android:strokeColor="#FDE68A" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,2v2M4.93,4.93l1.41,1.41M20,12h2M19.07,4.93l-1.41,1.41M15.947,12.65a4,4 0,0 0,-5.925 -4.128" />
+              <path android:fillColor="#00000000" android:strokeColor="#F8FAFC" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M13,22H7a5,5 0,1 1,4.9 -6H13a3,3 0,0 1,0 6Z" />
+          </vector>
+          ''',
               "ic_widget_cloud.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="16dp" android:height="16dp" android:viewportWidth="24" android:viewportHeight="24">
               <path android:fillColor="#00000000" android:strokeColor="#F1F5F9" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M17.5,19H9a7,7 0,1 1,6.71 -9h1.79a4.5,4.5 0,1 1,0 9Z" />
           </vector>
           ''',
+              "ic_widget_overcast.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="16dp" android:height="16dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#00000000" android:strokeColor="#CBD5E1" android:strokeWidth="2.1" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M17.5,19H9a7,7 0,1 1,6.71 -9h1.79a4.5,4.5 0,1 1,0 9Z" />
+          </vector>
+          ''',
               "ic_widget_rain.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="16dp" android:height="16dp" android:viewportWidth="24" android:viewportHeight="24">
               <path android:fillColor="#00000000" android:strokeColor="#BAE6FD" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4,14.899A7,7 0,1 1,15.71 8h1.79a4.5,4.5 0,0 1,2.5 8.242M16,14v6M8,14v6M12,16v6" />
+          </vector>
+          ''',
+              "ic_widget_heavy_rain.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="16dp" android:height="16dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#00000000" android:strokeColor="#7DD3FC" android:strokeWidth="2.1" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4,14.899A7,7 0,1 1,15.71 8h1.79a4.5,4.5 0,0 1,2.5 8.242M8,13v8M12,14v8M16,13v8M20,16v4" />
           </vector>
           ''',
               "ic_widget_storm.xml": '''<?xml version="1.0" encoding="utf-8"?>
@@ -1646,6 +1676,11 @@ jobs:
               "ic_widget_mist.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="16dp" android:height="16dp" android:viewportWidth="24" android:viewportHeight="24">
               <path android:fillColor="#00000000" android:strokeColor="#E2E8F0" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4,14.899A7,7 0,1 1,15.71 8h1.79a4.5,4.5 0,0 1,2.5 8.242M16,17H7M17,21H9" />
+          </vector>
+          ''',
+              "ic_widget_wind.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="16dp" android:height="16dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#00000000" android:strokeColor="#BAE6FD" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M17.7,7.7a2.5,2.5 0,1 1,1.8 4.3H2M9.6,4.6A2,2 0,1 1,11 8H2M12.6,19.4A2,2 0,1 0,14 16H2" />
           </vector>
           ''',
               "widget_mosque_preview.xml": '''<?xml version="1.0" encoding="utf-8"?>
@@ -1705,35 +1740,6 @@ jobs:
                   android:scaleType="fitXY"
                   android:src="@drawable/widget_mosque_preview"
                   android:contentDescription="@null" />
-
-              <ViewFlipper
-                  android:id="@+id/widget_weather_flipper"
-                  android:layout_width="match_parent"
-                  android:layout_height="match_parent"
-                  android:autoStart="true"
-                  android:flipInterval="1400"
-                  android:inAnimation="@anim/nashira_widget_fade_in"
-                  android:outAnimation="@anim/nashira_widget_fade_out"
-                  android:visibility="visible">
-                  <ImageView
-                      android:id="@+id/widget_weather_frame_0"
-                      android:layout_width="match_parent"
-                      android:layout_height="match_parent"
-                      android:scaleType="fitXY"
-                      android:contentDescription="@null" />
-                  <ImageView
-                      android:id="@+id/widget_weather_frame_1"
-                      android:layout_width="match_parent"
-                      android:layout_height="match_parent"
-                      android:scaleType="fitXY"
-                      android:contentDescription="@null" />
-                  <ImageView
-                      android:id="@+id/widget_weather_frame_2"
-                      android:layout_width="match_parent"
-                      android:layout_height="match_parent"
-                      android:scaleType="fitXY"
-                      android:contentDescription="@null" />
-              </ViewFlipper>
 
               <LinearLayout
                   android:id="@+id/widget_content_root"
@@ -1862,35 +1868,6 @@ jobs:
                   android:scaleType="fitXY"
                   android:src="@drawable/widget_mosque_preview"
                   android:contentDescription="@null" />
-
-              <ViewFlipper
-                  android:id="@+id/widget_weather_flipper"
-                  android:layout_width="match_parent"
-                  android:layout_height="match_parent"
-                  android:autoStart="true"
-                  android:flipInterval="1400"
-                  android:inAnimation="@anim/nashira_widget_fade_in"
-                  android:outAnimation="@anim/nashira_widget_fade_out"
-                  android:visibility="visible">
-                  <ImageView
-                      android:id="@+id/widget_weather_frame_0"
-                      android:layout_width="match_parent"
-                      android:layout_height="match_parent"
-                      android:scaleType="fitXY"
-                      android:contentDescription="@null" />
-                  <ImageView
-                      android:id="@+id/widget_weather_frame_1"
-                      android:layout_width="match_parent"
-                      android:layout_height="match_parent"
-                      android:scaleType="fitXY"
-                      android:contentDescription="@null" />
-                  <ImageView
-                      android:id="@+id/widget_weather_frame_2"
-                      android:layout_width="match_parent"
-                      android:layout_height="match_parent"
-                      android:scaleType="fitXY"
-                      android:contentDescription="@null" />
-              </ViewFlipper>
 
               <LinearLayout
                   android:id="@+id/widget_content_root"
@@ -2070,35 +2047,6 @@ jobs:
                   android:scaleType="fitXY"
                   android:src="@drawable/widget_mosque_preview"
                   android:contentDescription="@null" />
-
-              <ViewFlipper
-                  android:id="@+id/widget_weather_flipper"
-                  android:layout_width="match_parent"
-                  android:layout_height="match_parent"
-                  android:autoStart="true"
-                  android:flipInterval="1400"
-                  android:inAnimation="@anim/nashira_widget_fade_in"
-                  android:outAnimation="@anim/nashira_widget_fade_out"
-                  android:visibility="visible">
-                  <ImageView
-                      android:id="@+id/widget_weather_frame_0"
-                      android:layout_width="match_parent"
-                      android:layout_height="match_parent"
-                      android:scaleType="fitXY"
-                      android:contentDescription="@null" />
-                  <ImageView
-                      android:id="@+id/widget_weather_frame_1"
-                      android:layout_width="match_parent"
-                      android:layout_height="match_parent"
-                      android:scaleType="fitXY"
-                      android:contentDescription="@null" />
-                  <ImageView
-                      android:id="@+id/widget_weather_frame_2"
-                      android:layout_width="match_parent"
-                      android:layout_height="match_parent"
-                      android:scaleType="fitXY"
-                      android:contentDescription="@null" />
-              </ViewFlipper>
 
               <LinearLayout
                   android:id="@+id/widget_content_root"
@@ -2713,8 +2661,12 @@ jobs:
             private static int resolveWeatherIconDrawable(Context context, String weather, String skyPeriod) {
               String iconName = "ic_widget_sun";
               if ("storm".equals(weather)) iconName = "ic_widget_storm";
-              else if ("rain".equals(weather)) iconName = "ic_widget_rain";
+              else if ("heavy-rain".equals(weather)) iconName = "ic_widget_heavy_rain";
+              else if ("light-rain".equals(weather) || "moderate-rain".equals(weather) || "rain".equals(weather)) iconName = "ic_widget_rain";
+              else if ("windy".equals(weather)) iconName = "ic_widget_wind";
+              else if ("overcast".equals(weather)) iconName = "ic_widget_overcast";
               else if ("cloudy".equals(weather)) iconName = "ic_widget_cloud";
+              else if ("partly-cloudy".equals(weather)) iconName = "malam".equals(skyPeriod) ? "ic_widget_cloud" : "ic_widget_partly_cloudy";
               else if ("mist".equals(weather)) iconName = "ic_widget_mist";
               else if ("malam".equals(skyPeriod)) iconName = "ic_widget_moon";
               return context.getResources().getIdentifier(iconName, "drawable", context.getPackageName());
@@ -2816,6 +2768,7 @@ jobs:
               String hh = String.format(Locale.US, "%02d", Math.max(0, Math.min(23, hourOfDay)));
               Bitmap photoBmp = decodeAssetBitmap(context, "public/backdrops/jam_" + hh + ".webp", 2);
               boolean hasHourlyPhoto = photoBmp != null;
+              String weather = (weatherCondition == null || weatherCondition.isEmpty()) ? "clear" : weatherCondition;
 
               if (hasHourlyPhoto) {
                 Paint photoPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -2830,7 +2783,7 @@ jobs:
                   int tMid = safeParseColor(customMidHex, defMid);
                   int tBot = safeParseColor(customBotHex, defBot);
                   Paint themeOverlay = new Paint(Paint.ANTI_ALIAS_FLAG);
-                  themeOverlay.setAlpha(118);
+                  themeOverlay.setAlpha(110);
                   themeOverlay.setShader(new LinearGradient(
                       0f, 0f, w * 0.35f, h,
                       new int[]{tTop, tMid, tBot},
@@ -2840,22 +2793,22 @@ jobs:
                   c.drawRect(0f, 0f, w, h, themeOverlay);
                 }
 
-                if ("storm".equals(weatherCondition)) {
-                  Paint tint = new Paint();
-                  tint.setColor(Color.argb(122, 10, 18, 36));
-                  c.drawRect(0f, 0f, w, h, tint);
-                } else if ("rain".equals(weatherCondition)) {
-                  Paint tint = new Paint();
-                  tint.setColor(Color.argb(84, 15, 32, 62));
-                  c.drawRect(0f, 0f, w, h, tint);
-                } else if ("cloudy".equals(weatherCondition)) {
-                  Paint tint = new Paint();
-                  tint.setColor(Color.argb(54, 30, 41, 59));
-                  c.drawRect(0f, 0f, w, h, tint);
-                } else if ("mist".equals(weatherCondition)) {
-                  Paint tint = new Paint();
-                  tint.setColor(Color.argb(46, 203, 213, 225));
-                  c.drawRect(0f, 0f, w, h, tint);
+                if ("storm".equals(weather)) {
+                  Paint tint = new Paint(); tint.setColor(Color.argb(92, 10, 18, 36)); c.drawRect(0f, 0f, w, h, tint);
+                } else if ("heavy-rain".equals(weather)) {
+                  Paint tint = new Paint(); tint.setColor(Color.argb(74, 12, 26, 52)); c.drawRect(0f, 0f, w, h, tint);
+                } else if ("overcast".equals(weather)) {
+                  Paint tint = new Paint(); tint.setColor(Color.argb(62, 20, 32, 52)); c.drawRect(0f, 0f, w, h, tint);
+                } else if ("moderate-rain".equals(weather) || "rain".equals(weather)) {
+                  Paint tint = new Paint(); tint.setColor(Color.argb(52, 15, 34, 64)); c.drawRect(0f, 0f, w, h, tint);
+                } else if ("light-rain".equals(weather)) {
+                  Paint tint = new Paint(); tint.setColor(Color.argb(36, 22, 46, 80)); c.drawRect(0f, 0f, w, h, tint);
+                } else if ("cloudy".equals(weather)) {
+                  Paint tint = new Paint(); tint.setColor(Color.argb(30, 30, 41, 59)); c.drawRect(0f, 0f, w, h, tint);
+                } else if ("mist".equals(weather)) {
+                  Paint tint = new Paint(); tint.setColor(Color.argb(42, 226, 232, 240)); c.drawRect(0f, 0f, w, h, tint);
+                } else if ("windy".equals(weather)) {
+                  Paint tint = new Paint(); tint.setColor(Color.argb(26, 14, 52, 74)); c.drawRect(0f, 0f, w, h, tint);
                 }
               } else {
                 int cTop = Color.parseColor("#0B1733");
@@ -2892,16 +2845,90 @@ jobs:
                 c.drawRect(0f, 0f, w, h, glowPaint);
               }
 
+              // Static lightweight weather layer (all 10 BMKG weather states)
+              boolean isStorm = "storm".equals(weather);
+              boolean isHeavyRain = "heavy-rain".equals(weather);
+              boolean isModerateRain = "moderate-rain".equals(weather) || "rain".equals(weather);
+              boolean isLightRain = "light-rain".equals(weather);
+              boolean isAnyRain = isStorm || isHeavyRain || isModerateRain || isLightRain;
+              boolean isOvercast = "overcast".equals(weather);
+              boolean isCloudy = "cloudy".equals(weather);
+              boolean isPartlyCloudy = "partly-cloudy".equals(weather);
+              boolean isWindy = "windy".equals(weather);
+              boolean isMist = "mist".equals(weather);
+
+              Bitmap cloud1 = null;
+              Bitmap cloud2 = null;
+              Bitmap cloud3 = null;
+              try {
+                if (isAnyRain || isOvercast || isCloudy || isPartlyCloudy || isWindy) {
+                  float bright = (isStorm || isHeavyRain) ? 0.56f : (isOvercast || isModerateRain ? 0.74f : (hourOfDay >= 19 || hourOfDay <= 4 ? 0.78f : 1.0f));
+                  cloud1 = decodeAssetBitmap(context, "public/weather-clouds/cloud_1.png", 3);
+                  drawTintedCloudSprite(c, cloud1, -w * 0.04f, -h * 0.02f, w * 0.42f, h * 0.30f, isPartlyCloudy ? 132 : (isStorm ? 168 : 196), bright);
+                  if (!isPartlyCloudy) {
+                    cloud2 = decodeAssetBitmap(context, "public/weather-clouds/cloud_2.png", 3);
+                    drawTintedCloudSprite(c, cloud2, w * 0.56f, h * 0.02f, w * 0.40f, h * 0.28f, isOvercast ? 196 : 168, bright);
+                  }
+                  if (isCloudy || isOvercast || isModerateRain || isHeavyRain || isStorm) {
+                    cloud3 = decodeAssetBitmap(context, "public/weather-clouds/cloud_3.png", 3);
+                    drawTintedCloudSprite(c, cloud3, w * 0.26f, h * 0.14f, w * 0.32f, h * 0.24f, isOvercast ? 174 : 138, bright);
+                  }
+                }
+                if (isAnyRain) {
+                  Paint rainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  rainPaint.setColor((isStorm || isHeavyRain) ? Color.argb(182, 224, 242, 254) : Color.argb(148, 224, 242, 254));
+                  rainPaint.setStrokeWidth(isLightRain ? Math.max(1.2f, w * 0.005f) : Math.max(1.6f, w * 0.007f));
+                  rainPaint.setStrokeCap(Paint.Cap.ROUND);
+                  int drops = (isStorm || isHeavyRain) ? 24 : (isModerateRain ? 16 : 9);
+                  for (int i = 0; i < drops; i++) {
+                    float rx = ((i * 23 + 11) % 94 + 3) * (w / 100f);
+                    float ry = ((i * 31 + 7) % 72 + 4) * (h / 100f);
+                    c.drawLine(rx, ry, rx - w * 0.028f, ry + h * 0.14f, rainPaint);
+                  }
+                } else if (isWindy) {
+                  Paint windPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  windPaint.setStyle(Paint.Style.STROKE);
+                  windPaint.setColor(Color.argb(156, 224, 242, 254));
+                  windPaint.setStrokeWidth(Math.max(1.6f, h * 0.015f));
+                  windPaint.setStrokeCap(Paint.Cap.ROUND);
+                  for (int i = 0; i < 3; i++) {
+                    float wy = h * (0.24f + i * 0.18f);
+                    Path wp = new Path();
+                    wp.moveTo(w * (0.06f + i * 0.08f), wy);
+                    wp.quadTo(w * 0.36f, wy - h * 0.05f, w * (0.64f + i * 0.05f), wy);
+                    c.drawPath(wp, windPaint);
+                  }
+                } else if (isMist) {
+                  Paint mistPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  mistPaint.setColor(Color.argb(62, 226, 232, 240));
+                  c.drawRoundRect(new RectF(-w * 0.04f, h * 0.56f, w * 0.66f, h * 0.67f), 10f, 10f, mistPaint);
+                  mistPaint.setColor(Color.argb(68, 241, 245, 249));
+                  c.drawRoundRect(new RectF(w * 0.32f, h * 0.69f, w * 1.04f, h * 0.80f), 10f, 10f, mistPaint);
+                } else if (("clear".equals(weather) || isPartlyCloudy) && (hourOfDay >= 19 || hourOfDay <= 4)) {
+                  Paint starPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  float[][] stars = {{0.16f, 0.16f}, {0.36f, 0.12f}, {0.58f, 0.19f}, {0.74f, 0.14f}, {0.26f, 0.27f}};
+                  for (int i = 0; i < stars.length; i++) {
+                    starPaint.setColor(Color.argb(190, 248, 250, 252));
+                    c.drawCircle(w * stars[i][0], h * stars[i][1], Math.max(1.2f, h * 0.012f), starPaint);
+                  }
+                }
+              } catch (Throwable ignored) {
+              } finally {
+                if (cloud1 != null) try { cloud1.recycle(); } catch (Throwable ignored) {}
+                if (cloud2 != null) try { cloud2.recycle(); } catch (Throwable ignored) {}
+                if (cloud3 != null) try { cloud3.recycle(); } catch (Throwable ignored) {}
+              }
+
               boolean isBrightDay = hourOfDay >= 7 && hourOfDay <= 16;
               Paint scrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
               scrimPaint.setShader(new LinearGradient(
                   0f, 0f, 0f, h,
                   new int[]{
-                      Color.argb(isBrightDay ? 78 : 58, 4, 9, 24),
-                      Color.argb(isBrightDay ? 54 : 36, 4, 9, 24),
-                      Color.argb(isBrightDay ? 116 : 92, 4, 9, 24)
+                      Color.argb(isBrightDay ? 56 : 42, 4, 9, 24),
+                      Color.argb(isBrightDay ? 12 : 6, 4, 9, 24),
+                      Color.argb(isBrightDay ? 88 : 68, 4, 9, 24)
                   },
-                  new float[]{0f, 0.52f, 1f},
+                  new float[]{0f, 0.48f, 1f},
                   Shader.TileMode.CLAMP
               ));
               c.drawRect(0f, 0f, w, h, scrimPaint);
@@ -2911,116 +2938,6 @@ jobs:
               borderPaint.setStrokeWidth(Math.max(2f, h * 0.01f));
               borderPaint.setColor(Color.argb(64, 255, 255, 255));
               c.drawRoundRect(new RectF(1f, 1f, w - 1f, h - 1f), radius, radius, borderPaint);
-
-              c.restore();
-              return bmp;
-            }
-
-            public static Bitmap renderWeatherAnimFrameBitmap(
-                Context context,
-                int widthPx,
-                int heightPx,
-                String weatherCondition,
-                int hourOfDay,
-                int frameIndex
-            ) {
-              int w = Math.max(180, Math.min(240, widthPx));
-              int h = Math.max(88, Math.min(120, heightPx));
-              Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-              Canvas c = new Canvas(bmp);
-
-              float radius = Math.max(12f, Math.min(24f, Math.min(w, h) * 0.14f));
-              Path clip = new Path();
-              clip.addRoundRect(new RectF(0f, 0f, w, h), radius, radius, Path.Direction.CW);
-              c.save();
-              c.clipPath(clip);
-
-              Bitmap cloud1 = null;
-              Bitmap cloud2 = null;
-              Bitmap cloud3 = null;
-              try {
-                boolean hasClouds = "cloudy".equals(weatherCondition)
-                    || "rain".equals(weatherCondition)
-                    || "storm".equals(weatherCondition);
-
-                if (hasClouds) {
-                  boolean storm = "storm".equals(weatherCondition);
-                  boolean rain = "rain".equals(weatherCondition);
-                  float bright = storm ? 0.56f : (rain ? 0.78f : 1.0f);
-
-                  cloud1 = decodeAssetBitmap(context, "public/weather-clouds/cloud_1.png", 3);
-                  cloud2 = decodeAssetBitmap(context, "public/weather-clouds/cloud_2.png", 3);
-                  cloud3 = decodeAssetBitmap(context, "public/weather-clouds/cloud_3.png", 3);
-
-                  float drift1 = (frameIndex - 1) * (w * 0.055f);
-                  float drift2 = (1 - frameIndex) * (w * 0.048f);
-                  float drift3 = (frameIndex - 1) * (w * 0.036f);
-                  float bob = (frameIndex == 1) ? -h * 0.018f : 0f;
-
-                  drawTintedCloudSprite(c, cloud1, -w * 0.04f + drift1, -h * 0.03f + bob, w * 0.45f, h * 0.34f, storm ? 170 : (rain ? 186 : 216), bright);
-                  drawTintedCloudSprite(c, cloud2, w * 0.56f + drift2, h * 0.02f - bob, w * 0.42f, h * 0.32f, storm ? 162 : (rain ? 176 : 204), bright);
-                  drawTintedCloudSprite(c, cloud3, w * 0.25f + drift3, h * 0.18f + bob, w * 0.34f, h * 0.26f, storm ? 132 : (rain ? 138 : 152), bright);
-
-                  if (rain || storm) {
-                    if (storm && frameIndex == 1) {
-                      Paint flashPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                      flashPaint.setColor(Color.argb(48, 224, 242, 254));
-                      c.drawRect(0f, 0f, w, h, flashPaint);
-                    }
-                    Paint rainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    rainPaint.setColor(storm ? Color.argb(190, 224, 242, 254) : Color.argb(156, 224, 242, 254));
-                    rainPaint.setStrokeWidth(Math.max(1.5f, w * 0.008f));
-                    rainPaint.setStrokeCap(Paint.Cap.ROUND);
-                    float yPhase = frameIndex * (h * 0.16f);
-                    for (int i = 0; i < 16; i++) {
-                      float rx = ((i * 23 + 11) % 94 + 3) * (w / 100f);
-                      float baseY = ((i * 31 + 7) % 86) * (h / 100f);
-                      float ry = (baseY + yPhase) % (h * 0.92f);
-                      c.drawLine(rx, ry, rx - w * 0.035f, ry + h * 0.16f, rainPaint);
-                    }
-                  }
-                } else if ("mist".equals(weatherCondition)) {
-                  Paint mistPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                  float shift = (frameIndex - 1) * (w * 0.06f);
-                  mistPaint.setColor(Color.argb(66, 226, 232, 240));
-                  c.drawRoundRect(new RectF(-w * 0.04f + shift, h * 0.56f, w * 0.64f + shift, h * 0.68f), 10f, 10f, mistPaint);
-                  mistPaint.setColor(Color.argb(74, 241, 245, 249));
-                  c.drawRoundRect(new RectF(w * 0.34f - shift, h * 0.69f, w * 1.04f - shift, h * 0.81f), 10f, 10f, mistPaint);
-                  mistPaint.setColor(Color.argb(56, 226, 232, 240));
-                  c.drawRoundRect(new RectF(w * 0.10f + shift, h * 0.82f, w * 0.90f + shift, h * 0.92f), 8f, 8f, mistPaint);
-                } else {
-                  boolean isNightOrDawn = hourOfDay >= 18 || hourOfDay <= 5;
-                  if (isNightOrDawn) {
-                    Paint starPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    float[][] stars = {{0.16f, 0.16f}, {0.36f, 0.11f}, {0.56f, 0.18f}, {0.74f, 0.14f}, {0.26f, 0.28f}, {0.86f, 0.26f}};
-                    for (int i = 0; i < stars.length; i++) {
-                      boolean bright = ((i + frameIndex) % 3) == 0;
-                      starPaint.setColor(bright ? Color.argb(235, 255, 255, 255) : Color.argb(115, 226, 232, 240));
-                      float sr = bright ? Math.max(1.8f, h * 0.017f) : Math.max(1.0f, h * 0.010f);
-                      c.drawCircle(w * stars[i][0], h * stars[i][1], sr, starPaint);
-                    }
-                  } else {
-                    cloud3 = decodeAssetBitmap(context, "public/weather-clouds/cloud_3.png", 3);
-                    float driftWisp = (frameIndex - 1) * (w * 0.05f);
-                    drawTintedCloudSprite(c, cloud3, w * 0.08f + driftWisp, h * 0.06f, w * 0.28f, h * 0.20f, 76, 1.0f);
-
-                    float pulseRadius = (frameIndex == 1) ? h * 0.22f : (frameIndex == 2 ? h * 0.18f : h * 0.15f);
-                    Paint sunPulse = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    sunPulse.setShader(new RadialGradient(
-                        w * 0.86f, h * 0.18f, pulseRadius,
-                        Color.argb(frameIndex == 1 ? 84 : 52, 254, 240, 138),
-                        Color.TRANSPARENT,
-                        Shader.TileMode.CLAMP
-                    ));
-                    c.drawCircle(w * 0.86f, h * 0.18f, pulseRadius, sunPulse);
-                  }
-                }
-              } catch (Throwable ignored) {
-              } finally {
-                if (cloud1 != null) try { cloud1.recycle(); } catch (Throwable ignored) {}
-                if (cloud2 != null) try { cloud2.recycle(); } catch (Throwable ignored) {}
-                if (cloud3 != null) try { cloud3.recycle(); } catch (Throwable ignored) {}
-              }
 
               c.restore();
               return bmp;
@@ -3222,20 +3139,6 @@ jobs:
                     bgBotColor
                 );
                 views.setImageViewBitmap(backdropId, backdropBmp);
-              }
-
-              int flipperId = context.getResources().getIdentifier("widget_weather_flipper", "id", context.getPackageName());
-              if (flipperId != 0) {
-                views.setViewVisibility(flipperId, View.VISIBLE);
-                int animW = Math.min(230, Math.max(180, (bmpW * 3) / 5));
-                int animH = Math.min(115, Math.max(88, (bmpH * 3) / 5));
-                for (int f = 0; f < 3; f++) {
-                  int frameId = context.getResources().getIdentifier("widget_weather_frame_" + f, "id", context.getPackageName());
-                  if (frameId != 0) {
-                    Bitmap animFrame = renderWeatherAnimFrameBitmap(context, animW, animH, weatherCondition, liveHour, f);
-                    views.setImageViewBitmap(frameId, animFrame);
-                  }
-                }
               }
 
               int clockId = context.getResources().getIdentifier("widget_clock", "id", context.getPackageName());
@@ -3448,7 +3351,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.9-alpha}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.10-alpha}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -3466,7 +3369,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.1.9-alpha"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.1.10-alpha"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -3474,7 +3377,7 @@ jobs:
               pre = m.group(4) or ""
               version_code = major * 100000 + minor * 1000 + patch * 10 + (0 if pre else 5)
           else:
-              version_code = 1090
+              version_code = 1100
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -3524,7 +3427,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.9-alpha}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.10-alpha}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -3540,7 +3443,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v0.1.9-alpha").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.1.10-alpha").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""
@@ -3579,9 +3482,9 @@ jobs:
           if not notes:
               notes = (
                   f"### Apa yang Baru di NASHIRA {tag}\n\n"
-                  "- Menu baru Panduan Sholat Wajib & Sunnah lengkap niat Sendiri, Imam, dan Makmum.\n"
-                  "- Latar masjid 24 jam, awan cuaca animasi, dan widget layar utama dinamis.\n"
-                  "- Perbaikan getar Tasbih Digital serta akurasi GPS Masjid Terdekat."
+                  "- Menu Masjid & Mushola Terdekat kini lebih akurat dan GPS tidak terus memuat ulang.\n"
+                  "- Latar 24 jam dan widget HP tampil statis ringan sesuai jam lokal tanpa pudar.\n"
+                  "- Mendukung penuh animasi 10 kondisi cuaca resmi BMKG secara real-time."
               )
 
           Path("release-notes.md").write_text(notes.strip() + "\n", encoding="utf-8")

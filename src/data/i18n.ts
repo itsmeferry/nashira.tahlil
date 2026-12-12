@@ -457,8 +457,8 @@ const ID_MENU_ITEMS: Record<string, { label: string; subtitle: string }> = {
     subtitle: 'Waktu shalat Kemenag RI 123 kota/GPS & audio adzan',
   },
   'masjid-terdekat': {
-    label: 'Masjid Terdekat',
-    subtitle: 'Cari masjid & musholla radius 5 km beserta jarak dan arah peta',
+    label: 'Masjid & Mushola Terdekat',
+    subtitle: 'Cari masjid & mushola akurat radius 5 km beserta jarak dan arah peta',
   },
   kiblat: {
     label: 'Kompas Kiblat',
@@ -687,7 +687,7 @@ const ID_STRINGS: AppStrings = {
     pillKalender: 'Kalender',
     pillSelametan: 'Selametan',
     pillAhliKubur: 'Ahli Kubur',
-    pillMasjid: 'Masjid',
+    pillMasjid: 'Masjid & Mushola',
     setupTitle: 'Atur Wilayah Jadwal Salat & Adzan',
     setupDeniedTitle: 'Izin Lokasi Ditolak',
     setupDesc:
@@ -1139,7 +1139,7 @@ const EN_STRINGS: AppStrings = mergeStrings({
     pillKalender: 'Calendar',
     pillSelametan: 'Selametan',
     pillAhliKubur: 'Ahli Kubur',
-    pillMasjid: 'Mosques',
+    pillMasjid: 'Mosques & Musholas',
     setupTitle: 'Set Prayer Location & Alerts',
     setupDeniedTitle: 'Location Permission Denied',
     setupDesc:
@@ -1204,7 +1204,10 @@ const EN_STRINGS: AppStrings = mergeStrings({
       selametan: { label: 'Selametan Calculator', subtitle: '3, 7, 40, 100, Pendhak 1–2 & 1000-day memorial dates' },
       'ahli-kubur': { label: 'Ahli Kubur Directory', subtitle: 'Save deceased family names & Khususon Tahlil prayer' },
       jadwal: { label: 'Prayer Times & Adhan', subtitle: 'Kemenag RI 123 cities/GPS & Adhan alerts' },
-      'masjid-terdekat': { label: 'Nearest Mosques', subtitle: 'Find mosques within 5 km with distance & maps link' },
+      'masjid-terdekat': {
+        label: 'Nearest Mosques & Musholas',
+        subtitle: 'Find accurate mosques & musholas within 5 km with distance & maps link',
+      },
       kiblat: { label: 'Qibla Compass', subtitle: 'Accurate Qibla direction from active location' },
       tasbih: { label: 'Digital Tasbih', subtitle: 'Dhikr counter with 33x, 99x, 100x targets' },
       'widget-sholat': { label: 'Prayer Reminder Widgets', subtitle: 'Configure 2×1, 4×1 & 4×2 widgets for Home & Android screen' },

@@ -989,15 +989,15 @@ export function LainnyaView({
                 <ul className="space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--nashira-text)' }}>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Menu Panduan Sholat Wajib &amp; Sunnah lengkap niat Sendiri, Imam, dan Makmum.</span>
+                    <span>Masjid &amp; Mushola Terdekat berbasis GPS stabil tanpa reload berulang.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Latar masjid 24 jam dan animasi cuaca real-time yang selaras dengan widget.</span>
+                    <span>Latar masjid 24 jam &amp; widget HP statis lebih ringan selaras waktu lokal.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Perbaikan getar Tasbih Digital dan akurasi GPS Masjid Terdekat.</span>
+                    <span>Animasi 10 kondisi cuaca resmi BMKG real-time sepanjang 24 jam.</span>
                   </li>
                 </ul>
                 <p className="text-[11px] pt-1 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>

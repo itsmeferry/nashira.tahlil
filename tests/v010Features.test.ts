@@ -36,13 +36,18 @@ import {
   formatKhususonNama,
 } from '../src/features/islamic/AhliKuburView.tsx';
 import {
+  classifyIslamicPlaceKind,
+  isValidIslamicWorshipCandidate,
   calculateDistanceKm,
   formatBearingCompass,
 } from '../src/features/islamic/MasjidTerdekatView.tsx';
 import {
   classifyLiveWeatherTelemetry,
   getWeatherAwareSkyGradient,
+  getWeatherDisplayLabel,
   mapWmoWeatherCode,
+  normalizeWeatherCondition,
+  type RealtimeWeatherCondition,
 } from '../src/services/weatherService.ts';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -81,9 +86,9 @@ import {
 import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.1.9-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.1.9-alpha');
-  assert.equal(compareAppVersions('0.1.8-alpha', 'v0.1.9-alpha'), 1);
+test('v0.1.10-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.1.10-alpha');
+  assert.equal(compareAppVersions('0.1.9-alpha', 'v0.1.10-alpha'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -463,15 +468,15 @@ test('v0.1.3-alpha all reading modules use selected-Qari MP3 queues without AI s
 
 test('v0.1.4-alpha weather sky, double-Adzan dedupe, Yasin-only audio gating, and Nusantara tools', () => {
   assert.equal(mapWmoWeatherCode(0), 'clear');
-  assert.equal(mapWmoWeatherCode(3), 'cloudy');
+  assert.equal(mapWmoWeatherCode(3), 'overcast');
   assert.equal(mapWmoWeatherCode(45), 'mist');
-  assert.equal(mapWmoWeatherCode(63), 'rain');
+  assert.equal(mapWmoWeatherCode(63), 'moderate-rain');
   assert.equal(mapWmoWeatherCode(95), 'storm');
 
   const rainGradient = getWeatherAwareSkyGradient({
     period: 'siang',
     phase: 'siang-terik',
-    weather: 'rain',
+    weather: 'moderate-rain',
     resolvedDark: true,
     baseGradient: 'linear-gradient(160deg, #000 0%, #111 100%)',
   });
@@ -626,25 +631,25 @@ test('v0.1.5-alpha Sholat Sunnah Tahajud & Dhuha, clean Wirid UI, realtime weath
 
   // Live weather telemetry classification + distinct phase sky palettes under rain & cloud
   assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 1, cloudCover: 78 }), 'cloudy');
-  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 2, rain: 0.4 }), 'rain');
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 2, rain: 0.4 }), 'light-rain');
   const pagiRain = getWeatherAwareSkyGradient({
     period: 'pagi',
     phase: 'pagi-cerah',
-    weather: 'rain',
+    weather: 'moderate-rain',
     resolvedDark: false,
     baseGradient: 'base',
   });
   const soreRain = getWeatherAwareSkyGradient({
     period: 'sore',
     phase: 'sore-ashar',
-    weather: 'rain',
+    weather: 'moderate-rain',
     resolvedDark: true,
     baseGradient: 'base',
   });
   const malamRain = getWeatherAwareSkyGradient({
     period: 'malam',
     phase: 'malam-berbintang',
-    weather: 'rain',
+    weather: 'moderate-rain',
     resolvedDark: true,
     baseGradient: 'base',
   });
@@ -714,9 +719,9 @@ test('v0.1.6-alpha hidden scrollbars, brief Adzan toast, full-length Adzan servi
     prefs: DEFAULT_PRAYER_WIDGET_PREFS,
     nowDate: new Date('2026-12-10T10:50:00.000Z'),
     language: 'ID',
-    weatherCondition: 'rain',
+    weatherCondition: 'moderate-rain',
   });
-  assert.equal(rainPayload.weatherCondition, 'rain');
+  assert.equal(rainPayload.weatherCondition, 'moderate-rain');
   assert.equal(rainPayload.slots.length, 5);
 
   assert.ok(workflowSrc.includes('renderAtmosphericBackdropBitmap'));
@@ -910,13 +915,14 @@ test('v0.1.8-alpha Panduan Sholat Wajib/Sunnah, 24h backdrop + Image-6 clouds, 7
   assert.equal(masjidSrc.includes('OFFLINE_INDONESIA_MOSQUES'), false);
   assert.ok(masjidSrc.includes('NashiraAndroidLocation'));
 
-  // 6. Native Android animated weather ViewFlipper + dynamic resize + bridges in workflow
+  // 6. Native Android static lightweight widgets + dynamic resize + bridges in workflow
   const workflowSrc = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
   );
-  assert.ok(workflowSrc.includes('widget_weather_flipper'));
-  assert.ok(workflowSrc.includes('renderWeatherAnimFrameBitmap'));
+  assert.equal(workflowSrc.includes('widget_weather_flipper'), false);
+  assert.equal(workflowSrc.includes('renderWeatherAnimFrameBitmap'), false);
+  assert.ok(workflowSrc.includes('renderAtmosphericBackdropBitmap'));
   assert.ok(workflowSrc.includes('applyDynamicLayoutMetrics'));
   assert.ok(workflowSrc.includes('NashiraHapticBridge'));
   assert.ok(workflowSrc.includes('NashiraLocationBridge'));
@@ -1038,11 +1044,104 @@ test('v0.1.9-alpha performance (deduped widget/tracker, code-splitting, precache
   );
   assert.ok(workflowSrc.includes('NashiraWidgetUpdateReceiver'));
   assert.ok(workflowSrc.includes('scheduleNextBoundaryAlarm'));
-  assert.ok(workflowSrc.includes('nashira_widget_fade_in'));
+  assert.equal(workflowSrc.includes('nashira_widget_fade_in'), false);
   assert.ok(workflowSrc.includes('shortcuts.xml'));
   assert.ok(workflowSrc.includes('NashiraWakeLockBridge'));
   assert.ok(workflowSrc.includes('vibrateStyle'));
 });
+
+test('v0.1.10-alpha Masjid & Mushola classification/GPS mutex, 10 BMKG weather states, static 24h backdrop & lightweight HP widgets', () => {
+  // 1. All 10 BMKG Indonesian weather categories: labels, normalization, telemetry & distinct gradients
+  const all10: RealtimeWeatherCondition[] = [
+    'clear',
+    'partly-cloudy',
+    'cloudy',
+    'overcast',
+    'mist',
+    'light-rain',
+    'moderate-rain',
+    'heavy-rain',
+    'storm',
+    'windy',
+  ];
+  assert.equal(all10.length, 10);
+  assert.equal(normalizeWeatherCondition('rain'), 'moderate-rain');
+  for (const cond of all10) {
+    assert.ok(getWeatherDisplayLabel(cond, false).length >= 5, `Missing ID label for ${cond}`);
+    assert.ok(getWeatherDisplayLabel(cond, true).length >= 5, `Missing EN label for ${cond}`);
+    const grad = getWeatherAwareSkyGradient({
+      period: 'siang',
+      phase: 'siang-terik',
+      weather: cond,
+      resolvedDark: false,
+      baseGradient: 'linear-gradient(160deg, #0B69AD 0%, #1687CC 56%, #2096BD 100%)',
+    });
+    assert.ok(grad.includes('linear-gradient'), `Expected gradient for ${cond}`);
+  }
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 0, cloudCover: 8 }), 'clear');
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 1, cloudCover: 28 }), 'partly-cloudy');
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 2, cloudCover: 60 }), 'cloudy');
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 3, cloudCover: 92 }), 'overcast');
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 45, visibility: 900 }), 'mist');
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 0, windGusts: 48 }), 'windy');
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 61, rain: 0.9 }), 'light-rain');
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 63, rain: 3.8 }), 'moderate-rain');
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 65, rain: 9.2 }), 'heavy-rain');
+  assert.equal(classifyLiveWeatherTelemetry({ weatherCode: 95, rain: 6.0 }), 'storm');
+
+  // 2. Static 24h photo backdrop (no crossfade flicker) & explicit hourlyIndex sync in BerandaView
+  const backdropSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/PrayerCardBackdropSvg.tsx'),
+    'utf8'
+  );
+  assert.equal(backdropSrc.includes('transition-opacity'), false);
+  assert.equal(backdropSrc.includes('prevUrl'), false);
+  assert.ok(backdropSrc.includes('nashira-wind-streak'));
+  assert.ok(backdropSrc.includes('RAIN_DROPS_HEAVY'));
+
+  const berandaSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/dashboard/BerandaView.tsx'),
+    'utf8'
+  );
+  assert.ok(berandaSrc.includes('hourlyIndex={getHourlyBackdropIndex('));
+
+  // 3. Masjid & Mushola Terdekat classification, filtering, Photon bbox query & anti-loop GPS mutex
+  assert.equal(classifyIslamicPlaceKind('Musholla Al-Ikhlas'), 'mushola');
+  assert.equal(classifyIslamicPlaceKind('Langgar Baiturrahman'), 'mushola');
+  assert.equal(classifyIslamicPlaceKind('Masjid Agung Al-Falah'), 'masjid');
+  assert.equal(isValidIslamicWorshipCandidate('Masjid Baitul Muttaqin', 'amenity', 'place_of_worship'), true);
+  assert.equal(isValidIslamicWorshipCandidate('Mushola Nurul Iman', 'building', 'yes'), true);
+  assert.equal(isValidIslamicWorshipCandidate('Jalan Raya Sitirejo', 'highway', 'residential'), false);
+  assert.equal(isValidIslamicWorshipCandidate('Gereja Santo Petrus', 'amenity', 'place_of_worship'), false);
+
+  const masjidSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/islamic/MasjidTerdekatView.tsx'),
+    'utf8'
+  );
+  assert.ok(masjidSrc.includes('Masjid &amp; Mushola Terdekat'));
+  assert.ok(masjidSrc.includes('photon.komoot.io/api/'));
+  assert.ok(masjidSrc.includes('nashira-masjid-cache-v3'));
+
+  const trackerSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/hooks/usePrayerTracker.ts'),
+    'utf8'
+  );
+  assert.ok(trackerSrc.includes('isDetectingGpsRef'));
+  assert.ok(trackerSrc.includes('suppressSelfSyncRef'));
+
+  // 4. Native Android HP widgets stay static lightweight + support all 10 BMKG weather icons
+  const workflowSrc = fs.readFileSync(
+    path.join(process.cwd(), '.github/workflows/release-apk.yml'),
+    'utf8'
+  );
+  assert.ok(workflowSrc.includes('ic_widget_partly_cloudy'));
+  assert.ok(workflowSrc.includes('ic_widget_overcast'));
+  assert.ok(workflowSrc.includes('ic_widget_heavy_rain'));
+  assert.ok(workflowSrc.includes('ic_widget_wind'));
+  assert.equal(workflowSrc.includes('ViewFlipper'), false);
+  assert.equal(workflowSrc.includes('nashira_widget_fade_out'), false);
+});
+
 
 
 

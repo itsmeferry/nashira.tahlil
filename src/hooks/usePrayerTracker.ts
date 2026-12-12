@@ -99,6 +99,22 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
     useState<BrowserNotificationPermission>(() => getNotificationPermissionState());
   const [adzanPreviewing, setAdzanPreviewing] = useState(false);
 
+  const isDetectingGpsRef = useRef(false);
+  const suppressSelfSyncRef = useRef(false);
+  const lastAppliedCoordsRef = useRef<string>('');
+
+  const emitPrayerStateSync = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    suppressSelfSyncRef.current = true;
+    try {
+      window.dispatchEvent(new CustomEvent('nashira-prayer-state-sync'));
+    } finally {
+      window.setTimeout(() => {
+        suppressSelfSyncRef.current = false;
+      }, 60);
+    }
+  }, []);
+
   useEffect(() => () => stopAdzanAudioPreview(), []);
 
   // Unlock browser/WebView audio playback on first user touch/click + sync real notification permission
@@ -177,6 +193,7 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
     window.addEventListener('nashira-native-permissions-updated', onNativePermsUpdated);
 
     const handleSyncBroadcast = () => {
+      if (suppressSelfSyncRef.current) return;
       const next = readInitialExplicitRegion();
       setHasConfiguredLocation(next.configured);
       setRegionStorageError(next.malformed);
@@ -329,53 +346,85 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
     const next = readInitialExplicitRegion();
     setHasConfiguredLocation(next.configured);
     setRegionStorageError(next.malformed);
-    setRegionSelection(next.selection);
-    setScheduleAnchor(new Date());
+    setRegionSelection((prev) => {
+      if (
+        prev.mode === next.selection.mode &&
+        prev.region.id === next.selection.region.id &&
+        prev.region.name === next.selection.region.name &&
+        prev.coordinates.latitude === next.selection.coordinates.latitude &&
+        prev.coordinates.longitude === next.selection.coordinates.longitude
+      ) {
+        return prev;
+      }
+      return next.selection;
+    });
   }, []);
 
   const resetConfiguredLocation = useCallback(() => {
     clearSavedRegionSelection();
+    lastAppliedCoordsRef.current = '';
     setHasConfiguredLocation(false);
     setRegionStorageError(false);
     setRegionSelection(createDefaultRegionSelection());
     setGpsStatus({ state: 'idle' });
     setScheduleAnchor(new Date());
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('nashira-prayer-state-sync'));
-    }
-  }, []);
+    emitPrayerStateSync();
+  }, [emitPrayerStateSync]);
 
-  const selectManualRegion = useCallback((region: IndonesiaRegion) => {
-    const next: RegionSelection = {
-      mode: 'manual',
-      region,
-      coordinates: {
-        latitude: region.latitude,
-        longitude: region.longitude,
-      },
-      updatedAt: new Date().toISOString(),
-    };
-    setRegionSelection(next);
-    setHasConfiguredLocation(true);
-    setRegionStorageError(false);
-    saveRegionSelection(next);
-    setScheduleAnchor(new Date());
-    setGpsStatus({ state: 'idle' });
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('nashira-prayer-state-sync'));
-    }
-  }, []);
+  const selectManualRegion = useCallback(
+    (region: IndonesiaRegion) => {
+      const next: RegionSelection = {
+        mode: 'manual',
+        region,
+        coordinates: {
+          latitude: region.latitude,
+          longitude: region.longitude,
+        },
+        updatedAt: new Date().toISOString(),
+      };
+      lastAppliedCoordsRef.current = `${region.latitude.toFixed(5)},${region.longitude.toFixed(5)}`;
+      setRegionSelection(next);
+      setHasConfiguredLocation(true);
+      setRegionStorageError(false);
+      saveRegionSelection(next);
+      setScheduleAnchor(new Date());
+      setGpsStatus({ state: 'idle' });
+      emitPrayerStateSync();
+    },
+    [emitPrayerStateSync]
+  );
 
   const detectGpsLocation = useCallback(async () => {
+    if (isDetectingGpsRef.current) return;
+    isDetectingGpsRef.current = true;
     setGpsStatus({ state: 'locating' });
 
+    const releaseGuard = () => {
+      isDetectingGpsRef.current = false;
+    };
+
+    const safetyTimeout =
+      typeof window !== 'undefined'
+        ? window.setTimeout(() => {
+            isDetectingGpsRef.current = false;
+          }, 20_000)
+        : null;
+
+    const clearSafetyTimeout = () => {
+      if (safetyTimeout !== null && typeof window !== 'undefined') {
+        window.clearTimeout(safetyTimeout);
+      }
+    };
+
     const applyDetectedCoordinates = async (latitude: number, longitude: number) => {
-      const matched = findNearestIndonesianRegion(latitude, longitude);
       const exactCoords = {
         latitude: Number(latitude.toFixed(5)),
         longitude: Number(longitude.toFixed(5)),
       };
+      const coordStamp = `${exactCoords.latitude},${exactCoords.longitude}`;
+      lastAppliedCoordsRef.current = coordStamp;
 
+      const matched = findNearestIndonesianRegion(latitude, longitude);
       const initialRegion: IndonesiaRegion = {
         ...matched.region,
         latitude: exactCoords.latitude,
@@ -396,9 +445,7 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
       setLocationPermission('granted');
       saveRegionSelection(next);
       setScheduleAnchor(new Date());
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('nashira-prayer-state-sync'));
-      }
+      emitPrayerStateSync();
       setGpsStatus({
         state: 'success',
         message: matched.isWithinIndonesia
@@ -406,28 +453,35 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
           : `Koordinat di luar Indonesia (${exactCoords.latitude}, ${exactCoords.longitude}). Diselaraskan ke ${matched.region.timezone}.`,
       });
 
-      const geocoded = await reverseGeocodeIndonesianLocation(latitude, longitude);
-      if (geocoded) {
-        const refined: RegionSelection = {
-          ...next,
-          region: {
-            ...initialRegion,
-            id: `gps-${exactCoords.latitude}-${exactCoords.longitude}`,
-            name: geocoded.cityName,
-            province: geocoded.provinceName,
-          },
-          updatedAt: new Date().toISOString(),
-        };
-        setRegionSelection(refined);
-        saveRegionSelection(refined);
-        setGpsStatus({
-          state: 'success',
-          message: `Lokasi GPS akurat: ${geocoded.cityName} (${initialRegion.timezone} · ${exactCoords.latitude}, ${exactCoords.longitude}).`,
-        });
+      try {
+        const geocoded = await reverseGeocodeIndonesianLocation(latitude, longitude);
+        if (geocoded && lastAppliedCoordsRef.current === coordStamp) {
+          const refined: RegionSelection = {
+            ...next,
+            region: {
+              ...initialRegion,
+              id: `gps-${exactCoords.latitude}-${exactCoords.longitude}`,
+              name: geocoded.cityName,
+              province: geocoded.provinceName,
+            },
+            updatedAt: new Date().toISOString(),
+          };
+          setRegionSelection(refined);
+          saveRegionSelection(refined);
+          setGpsStatus({
+            state: 'success',
+            message: `Lokasi GPS akurat: ${geocoded.cityName} (${initialRegion.timezone} · ${exactCoords.latitude}, ${exactCoords.longitude}).`,
+          });
+        }
+      } finally {
+        clearSafetyTimeout();
+        releaseGuard();
       }
     };
 
     const handleGpsError = (code?: number, rawMsg?: string) => {
+      clearSafetyTimeout();
+      releaseGuard();
       const offlineNow = typeof navigator !== 'undefined' && !navigator.onLine;
       if (code === 1 || /denied|permission/i.test(rawMsg ?? '')) {
         setLocationPermission('denied');
@@ -461,6 +515,42 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
       }
     };
 
+    const readNativeAndroidPosition = (): { latitude: number; longitude: number } | null => {
+      const nativeLocationBridge =
+        typeof window !== 'undefined'
+          ? (
+              window as unknown as {
+                NashiraAndroidLocation?: { getCurrentPositionJson?: () => string };
+              }
+            ).NashiraAndroidLocation
+          : undefined;
+
+      if (!nativeLocationBridge?.getCurrentPositionJson) return null;
+      try {
+        const rawJson = nativeLocationBridge.getCurrentPositionJson();
+        if (!rawJson) return null;
+        const parsed = JSON.parse(rawJson) as {
+          latitude?: number;
+          longitude?: number;
+          lat?: number;
+          lon?: number;
+        };
+        const lat = typeof parsed.latitude === 'number' ? parsed.latitude : parsed.lat;
+        const lon = typeof parsed.longitude === 'number' ? parsed.longitude : parsed.lon;
+        if (
+          typeof lat === 'number' &&
+          typeof lon === 'number' &&
+          Number.isFinite(lat) &&
+          Number.isFinite(lon)
+        ) {
+          return { latitude: lat, longitude: lon };
+        }
+      } catch {
+        // Ignore bridge parse error
+      }
+      return null;
+    };
+
     const capGeo =
       typeof window !== 'undefined'
         ? (window as unknown as {
@@ -486,49 +576,29 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
         }
         const pos = await capGeo.getCurrentPosition({
           enableHighAccuracy: true,
-          timeout: 15000,
-          maximumAge: 0,
+          timeout: 8000,
+          maximumAge: 60000,
         });
         await applyDetectedCoordinates(pos.coords.latitude, pos.coords.longitude);
         return;
       } catch {
-        // Fall through to native Android location bridge / browser geolocation
-      }
-    }
-
-    const nativeLocationBridge =
-      typeof window !== 'undefined'
-        ? (
-            window as unknown as {
-              NashiraAndroidLocation?: { getCurrentPositionJson?: () => string };
-            }
-          ).NashiraAndroidLocation
-        : undefined;
-
-    if (nativeLocationBridge?.getCurrentPositionJson) {
-      try {
-        const rawJson = nativeLocationBridge.getCurrentPositionJson();
-        if (rawJson) {
-          const parsed = JSON.parse(rawJson) as {
-            latitude?: number;
-            longitude?: number;
-          };
-          if (
-            typeof parsed.latitude === 'number' &&
-            typeof parsed.longitude === 'number' &&
-            Number.isFinite(parsed.latitude) &&
-            Number.isFinite(parsed.longitude)
-          ) {
-            await applyDetectedCoordinates(parsed.latitude, parsed.longitude);
-            return;
-          }
+        const nativePos = readNativeAndroidPosition();
+        if (nativePos) {
+          await applyDetectedCoordinates(nativePos.latitude, nativePos.longitude);
+          return;
         }
-      } catch {
-        // Fall through to browser geolocation
+      }
+    } else {
+      const nativePos = readNativeAndroidPosition();
+      if (nativePos) {
+        await applyDetectedCoordinates(nativePos.latitude, nativePos.longitude);
+        return;
       }
     }
 
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      clearSafetyTimeout();
+      releaseGuard();
       setGpsStatus({
         state: 'error',
         reason: 'unsupported',
@@ -542,15 +612,35 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
         void applyDetectedCoordinates(position.coords.latitude, position.coords.longitude);
       },
       (error) => {
+        // Retry once with network/coarse location if high-accuracy GPS timed out indoors
+        if (error.code === 3 || error.code === 2) {
+          navigator.geolocation.getCurrentPosition(
+            (fallbackPos) => {
+              void applyDetectedCoordinates(
+                fallbackPos.coords.latitude,
+                fallbackPos.coords.longitude
+              );
+            },
+            (fallbackErr) => {
+              handleGpsError(fallbackErr.code, fallbackErr.message);
+            },
+            {
+              enableHighAccuracy: false,
+              timeout: 7000,
+              maximumAge: 180_000,
+            }
+          );
+          return;
+        }
         handleGpsError(error.code, error.message);
       },
       {
         enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 0,
+        timeout: 9000,
+        maximumAge: 45_000,
       }
     );
-  }, []);
+  }, [emitPrayerStateSync]);
 
   const requestNotificationPermission = useCallback(async () => {
     const perm = await requestPrayerNotificationPermission();
@@ -565,14 +655,12 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
     (next: PrayerReminderSettings) => {
       setReminderSettings(next);
       saveReminderSettings(next);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('nashira-prayer-state-sync'));
-      }
+      emitPrayerStateSync();
       if (next.masterEnabled && notificationPermission !== 'granted') {
         void requestNotificationPermission();
       }
     },
-    [notificationPermission, requestNotificationPermission]
+    [emitPrayerStateSync, notificationPermission, requestNotificationPermission]
   );
 
   const toggleAdzanPreview = useCallback(
@@ -622,24 +710,46 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
     schedule.nextPrayerTimeFormatted,
   ]);
 
-  return {
-    hasConfiguredLocation,
-    regionStorageError,
-    locationPermission,
-    isOnline,
-    regionSelection,
-    reminderSettings,
-    schedule,
-    gpsStatus,
-    notificationPermission,
-    adzanPreviewing,
-    selectManualRegion,
-    resetConfiguredLocation,
-    reloadRegionFromStorage,
-    detectGpsLocation,
-    updateReminderSettings,
-    requestNotificationPermission,
-    toggleAdzanPreview,
-    sendTestPushAndAdzan,
-  };
+  return useMemo(
+    () => ({
+      hasConfiguredLocation,
+      regionStorageError,
+      locationPermission,
+      isOnline,
+      regionSelection,
+      reminderSettings,
+      schedule,
+      gpsStatus,
+      notificationPermission,
+      adzanPreviewing,
+      selectManualRegion,
+      resetConfiguredLocation,
+      reloadRegionFromStorage,
+      detectGpsLocation,
+      updateReminderSettings,
+      requestNotificationPermission,
+      toggleAdzanPreview,
+      sendTestPushAndAdzan,
+    }),
+    [
+      hasConfiguredLocation,
+      regionStorageError,
+      locationPermission,
+      isOnline,
+      regionSelection,
+      reminderSettings,
+      schedule,
+      gpsStatus,
+      notificationPermission,
+      adzanPreviewing,
+      selectManualRegion,
+      resetConfiguredLocation,
+      reloadRegionFromStorage,
+      detectGpsLocation,
+      updateReminderSettings,
+      requestNotificationPermission,
+      toggleAdzanPreview,
+      sendTestPushAndAdzan,
+    ]
+  );
 }

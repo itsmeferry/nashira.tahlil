@@ -77,9 +77,9 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Menu baru Panduan Sholat Wajib & Sunnah lengkap niat Sendiri, Imam, dan Makmum.',
-  'Latar masjid 24 jam, animasi cuaca real-time, dan widget fleksibel yang selaras.',
-  'Perbaikan getar Tasbih Digital serta akurasi GPS Masjid Terdekat.',
+  'Masjid & Mushola Terdekat berbasis GPS stabil tanpa reload berulang.',
+  'Latar masjid 24 jam & widget HP statis lebih ringan dan hemat baterai.',
+  'Animasi 10 kondisi cuaca resmi BMKG real-time mengikuti waktu & lokasi.',
 ];
 
 /**
