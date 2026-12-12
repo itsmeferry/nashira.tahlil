@@ -2,6 +2,20 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.1.10-alpha] — 2026-12-12 (Masjid & Mushola Terdekat Akurat + GPS Anti-Loop, Latar 24 Jam & Widget HP Statis Ringan, serta Animasi 10 Kondisi Cuaca Resmi BMKG)
+
+### Masjid & Mushola Terdekat Akurat & GPS Stabil (`MasjidTerdekatView.tsx`, `usePrayerTracker.ts`)
+- Memperluas fitur menjadi **Masjid & Mushola Terdekat** dengan klasifikasi otomatis & filter tab (*Semua*, *Masjid*, *Mushola*), pencarian paralel *bbox* Photon + cadangan Nominatim, penyaringan tempat non-ibadah, serta pengurutan jarak & kompas presisi radius 5–12 km.
+- Menambahkan *mutex* pencarian koordinat sekali jalan (`coordKey`), kunci deteksi GPS (`isDetectingGpsRef`), pencegah pantulan event (`suppressSelfSyncRef`), dan pembacaan payload jembatan Android ganda (`latitude`/`longitude` & `lat`/`lon`) agar layar tidak terus melakukan *reload* GPS berulang.
+
+### Latar 24 Jam & Widget HP Statis Ringan (`PrayerCardBackdropSvg.tsx`, `NashiraWidgetHelper.java`)
+- Menyinkronkan langsung indeks jam lokal zona waktu aktif (`jam_00.webp`–`jam_23.webp`) ke kartu jadwal sholat Beranda, pratinjau widget, dan widget layar utama HP.
+- Mengembalikan latar foto masjid 24 jam dan widget layar utama HP menjadi **statis ringan** dengan menghapus animasi *ViewFlipper* / lintas-fading multi-frame (`widget_weather_flipper`), sekaligus mengkalibrasi *edge scrim* tipis agar warna asli fajar, siang, senja, dan malam tetap hidup.
+
+### Animasi 10 Kondisi Cuaca Resmi BMKG Real-Time (`weatherService.ts`, `BerandaView.tsx`, `PrayerCardBackdropSvg.tsx`, `PrayerWidgetModal.tsx`)
+- Mendukung penuh **10 kondisi cuaca standar Indonesia / BMKG** (*Cerah, Cerah Berawan, Berawan, Berawan Tebal/Mendung, Udara Kabur/Berkabut, Hujan Ringan, Hujan Sedang, Hujan Lebat, Hujan Petir, Berangin/Hujan Angin*) berdasarkan data `weather_code`, tutupan awan, curah hujan, kecepatan/hembusan angin, dan jarak pandang Open-Meteo.
+- Menyelaraskan animasi cuaca di kartu Beranda, lencana sudut kanan atas, modal pratinjau widget, notifikasi sholat bercuaca, serta ikon + overlay statis ringan pada widget Android.
+
 ## [0.1.9-alpha] — 2026-12-11 (Performa & Code-Splitting, Keep-Alive Tab + Mini Audio Player, Mutaba'ah Ibadah Harian, Wake Lock Baca & Widget Alarm/Shortcuts)
 
 ### Optimasi Performa, Bundle Ringan & Widget Anti-Boros Baterai

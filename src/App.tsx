@@ -940,7 +940,10 @@ export default function App() {
           setIbadahTab('selametan');
         } else if (contextLabel === 'Ahli Kubur') {
           setIbadahTab('ahli-kubur');
-        } else if (contextLabel === 'Masjid Terdekat') {
+        } else if (
+          contextLabel === 'Masjid & Mushola Terdekat' ||
+          contextLabel === 'Masjid Terdekat'
+        ) {
           setIbadahTab('masjid-terdekat');
         } else {
           setIbadahTab('jadwal');

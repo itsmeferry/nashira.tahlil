@@ -1,15 +1,15 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.1.9-alpha" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.1.10-alpha" width="112" />
 </p>
 
 <p align="center">
-  <strong>Pendamping ibadah harian, Al-Qur’an 30 Juz &amp; Tafsir, Panduan Sholat Wajib &amp; Sunnah, Mutaba’ah Ibadah Harian, Wirid &amp; Doa, Tahlil 3 Versi, Alat Islami Nusantara, Jadwal Sholat Real-Time 24 Jam, Widget Dinamis &amp; Majelis Warga dalam Desain Android 17 Material You</strong>
+  <strong>Pendamping ibadah harian, Al-Qur’an 30 Juz &amp; Tafsir, Panduan Sholat Wajib &amp; Sunnah, Mutaba’ah Ibadah Harian, Wirid &amp; Doa, Tahlil 3 Versi, Alat Islami Nusantara, Jadwal Sholat Real-Time 24 Jam, Widget Statis Ringan &amp; Majelis Warga dalam Desain Android 17 Material You</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.1.9--alpha-0E7C66?style=for-the-badge" alt="Version 0.1.9-alpha" />
+  <img src="https://img.shields.io/badge/Version-0.1.10--alpha-0E7C66?style=for-the-badge" alt="Version 0.1.10-alpha" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -18,19 +18,25 @@
 
 > **Your Islamic Companion**
 >
-> *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi (Ringkas, Lengkap & Kustom), 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sholat Sunnah (Tahajud & Dhuha), Kalkulator Zakat Tani/Ternak/Emas & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari, Daftar Ahli Kubur, Masjid Terdekat GPS, Widget Pengingat Sholat Dinamis Animasi, Pemutar Audio Mengambang, serta Pengelola Majelis Tahlil Warga.*
+> *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi (Ringkas, Lengkap & Kustom), 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sholat Sunnah (Tahajud & Dhuha), Kalkulator Zakat Tani/Ternak/Emas & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari, Daftar Ahli Kubur, Masjid & Mushola Terdekat GPS, Widget Pengingat Sholat 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Pengelola Majelis Tahlil Warga.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.1.9-alpha" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.1.10-alpha" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v0.1.10-alpha
+
+- **Masjid & Mushola Terdekat Akurat + GPS Anti-Loop (`MasjidTerdekatView.tsx`, `usePrayerTracker.ts`)**: Memperluas cakupan pencarian menjadi **Masjid & Mushola Terdekat** dengan klasifikasi otomatis & filter tab (*Semua, Masjid, Mushola*), penelusuran peta akurat radius 5–12 km, serta *mutex* GPS & kunci sinkronisasi agar tidak terus memuat ulang lokasi.
+- **Latar 24 Jam & Widget HP Statis Ringan (`PrayerCardBackdropSvg.tsx`, `NashiraWidgetHelper.java`)**: Menyinkronkan tepat foto latar masjid 24 jam (`jam_00`–`jam_23`) terhadap waktu lokal aktif serta mengembalikan latar Beranda & widget layar utama HP menjadi **statis ringan** tanpa pergantian frame berat.
+- **Animasi 10 Kondisi Cuaca Resmi BMKG Real-Time (`weatherService.ts`, `BerandaView.tsx`, `PrayerCardBackdropSvg.tsx`)**: Mendukung klasifikasi serta visual **10 cuaca standar Indonesia / BMKG** (*Cerah, Cerah Berawan, Berawan, Berawan Tebal, Udara Kabur, Hujan Ringan, Hujan Sedang, Hujan Lebat, Hujan Petir, Berangin*) lengkap awan, gerimis/deras hujan, garis angin, kabut, dan petir yang selaras dengan waktu setempat.
 
 ## Sorotan Pembaruan v0.1.9-alpha
 
 - **Mutaba’ah Ibadah Harian & Streak (`DailyIbadahTrackerCard.tsx`, `dailyIbadahService.ts`)**: Kartu pelacak ibadah harian langsung di Beranda mencakup **5 Sholat Wajib + Tahajud & Dhuha**, penghitung **Tilawah**, penanda **Wirid Pagi/Petang**, reset otomatis sesuai zona waktu lokal, dan lencana **Streak** harian.
 - **Pemutar Audio Mengambang (Mini Audio Bar) & Layar Tetap Menyala Saat Membaca (`GlobalMiniAudioBar.tsx`, `wakeLockService.ts`, `NashiraWakeLockBridge.java`)**: Kontrol murottal Al-Qur’an, Yasin, dan Tahlil yang tetap aktif saat berpindah halaman serta fitur *Wake Lock* luring agar layar tidak meredup saat membaca.
-- **Performa Cepat, Keep-Alive Tab, Micro-Haptics & Widget Hemat Baterai (`App.tsx`, `BerandaView.tsx`, `NashiraWidgetUpdateReceiver.java`)**: Pemuatan modul bertahap (*code-splitting*), pelestarian posisi gulir per tab, animasi *crossfade* langit 24 jam & cuaca, gestur **Tarik untuk Segarkan** di Beranda, getaran halus terpadu, *precaching* luring `.webp`, serta pembaruan widget berbasis alarm pergantian jam/waktu sholat.
+- **Performa Cepat, Keep-Alive Tab, Micro-Haptics & Widget Hemat Baterai (`App.tsx`, `BerandaView.tsx`, `NashiraWidgetUpdateReceiver.java`)**: Pemuatan modul bertahap (*code-splitting*), pelestarian posisi gulir per tab, pembaruan waktu & cuaca 24 jam efisien, gestur **Tarik untuk Segarkan** di Beranda, getaran halus terpadu, *precaching* luring `.webp`, serta pembaruan widget berbasis alarm pergantian jam/waktu sholat.
 - **Pintasan Cepat Ikon Peluncur (`shortcuts.xml`)**: Tekan lama ikon **NASHIRA** di layar utama HP untuk langsung membuka *Al-Qur’an, Kompas Kiblat, Tasbih Digital,* atau *Jadwal Sholat*.
 
 ## Sorotan Pembaruan v0.1.8-alpha
@@ -73,10 +79,10 @@ Seluruh fitur NASHIRA dikelompokkan rapi ke dalam **5 tab utama** dan **26 menu 
 | **Panduan & Syariah** | **19. Hitung Selametan** | Hitung otomatis 3, 7, 40, 100 Hari, Pendhak 1–2 & Nyewu (1000 Hari) + simpan catatan | `Ibadah` · `Semua Menu` |
 | **Panduan & Syariah** | **20. Daftar Ahli Kubur** | Kelola nama almarhum/almarhumah (`bin/binti`) & salin teks tawassul *Khususon* | `Ibadah` · `Semua Menu` |
 | **Ibadah, Majelis & Akun** | **21. Jadwal Sholat & Sunnah** | Waktu Fardhu Kemenag RI (123 kota/GPS), **Sholat Sunnah Tahajud & Dhuha**, Adzan anti-ganda | `Ibadah` · `Semua Menu` |
-| **Ibadah, Majelis & Akun** | **22. Masjid Terdekat** | Pencarian masjid & musholla radius **5 km** berbasis GPS presisi dengan arah & peta | `Ibadah` · `Semua Menu` |
+| **Ibadah, Majelis & Akun** | **22. Masjid & Mushola Terdekat** | Pencarian masjid & mushola radius **5–12 km** berbasis GPS stabil dengan filter & peta | `Ibadah` · `Semua Menu` |
 | **Ibadah, Majelis & Akun** | **23. Kompas Kiblat** | Penunjuk arah Ka’bah presisi sensor perangkat & kalibrasi manual | `Beranda` · `Ibadah` |
 | **Ibadah, Majelis & Akun** | **24. Tasbih Digital** | Penghitung dzikir target (`33×, 99×, 100×, ∞`) dengan umpan balik getar instan & native Android | `Ibadah` · `Semua Menu` |
-| **Ibadah, Majelis & Akun** | **25. Widget Pengingat Sholat** | Widget **`2×1`**, **`4×1`**, **`4×2`** dinamis berlatar masjid 24 jam & cuaca animasi | `Beranda` · `Akun` |
+| **Ibadah, Majelis & Akun** | **25. Widget Pengingat Sholat** | Widget **`2×1`**, **`4×1`**, **`4×2`** statis ringan berlatar masjid 24 jam & 10 cuaca BMKG | `Beranda` · `Akun` |
 | **Ibadah, Majelis & Akun** | **26. Komunitas & Pengaturan** | Majelis Tahlil & rotasi 4 peran (`MC, Yasin, Tahlil, Doa`), 9 Tema, 12 Bahasa, JSON Backup & Updater APK | `Komunitas` · `Akun` |
 
 ---
@@ -123,10 +129,10 @@ NASHIRA disusun atas **5 tab utama** adaptif (kapsul navigasi bawah pada ponsel,
 | **Jadwal Sholat Fardhu, Tahajud & Dhuha** | Kalkulasi Kemenag RI (`Fajr 20°`, `Isha 18°`, `+2 menit ihtiyati`) untuk 123 kota/GPS lengkap jadwal **Sholat Sunnah Tahajud** dan **Dhuha**, pengingat **10 menit sebelum sholat**, audio **Adzan** anti-ganda, notifikasi visual bercuaca real-time, serta pengingat **Wirid Pagi (`06:00`) & Sore (`16:45`)**. |
 | **Hitung Selametan (3–1000 Hari)** | Penghitung otomatis hari peringatan tahlil (*Geblag, 3, 7, 40, 100 Hari, Pendhak 1–2, hingga Nyewu 1000 Hari*) lengkap tanggal Masehi, Hijriah, Weton Jawa + Neptu, serta simpan catatan keluarga & salin jadwal. |
 | **Daftar Ahli Kubur** | Simpan nama almarhum/almarhumah keluarga (`bin` / `binti`) secara luring dengan pratinjau otomatis lafadz tawassul **Khususon ila ruhi** siap salin & pintasan ke bacaan Tahlil. |
-| **Masjid Terdekat** | Pencarian masjid & musholla radius **5 km** dari koordinat GPS/kota aktif beserta jarak, arah mata angin, direktori luring cadangan, serta tautan navigasi peta. |
+| **Masjid & Mushola Terdekat** | Pencarian masjid & mushola radius **5–12 km** dari koordinat GPS/kota aktif lengkap filter jenis, jarak presisi, arah mata angin, serta tautan navigasi peta. |
 | **Kompas Kiblat, Tasbih, Tutorial, Zakat & Waris** | Kompas Kiblat, Tasbih Digital, Tutorial Ibadah, Ramadhan, **Kalkulator Zakat (8 jenis termasuk Zakat Tani, Ternak & Emas/Mal)**, **Kalkulator Waris Syafi’i**, serta **Kalender Hijriah & Weton + Neptu Jawa**. |
 
-| Jadwal + Sholat Sunnah | Sakelar Pengingat Sunnah | Hitung Selametan | Daftar Ahli Kubur | Masjid Terdekat | Kalender & Weton |
+| Jadwal + Sholat Sunnah | Sakelar Pengingat Sunnah | Hitung Selametan | Daftar Ahli Kubur | Masjid & Mushola Terdekat | Kalender & Weton |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | <img src="docs/screenshots/07-ibadah-hub.png" alt="Jadwal Sholat Fardhu dan Sunnah Tahajud Dhuha" width="145" /> | <img src="docs/screenshots/25-pengingat-sunnah.png" alt="Sakelar Sholat Sunnah Tahajud Dhuha" width="145" /> | <img src="docs/screenshots/21-selametan.png" alt="Kalkulator Selametan 3 sampai 1000 Hari" width="145" /> | <img src="docs/screenshots/22-ahli-kubur.png" alt="Daftar Ahli Kubur dan Khususon" width="145" /> | <img src="docs/screenshots/23-masjid-terdekat.png" alt="Masjid Terdekat 5 km" width="145" /> | <img src="docs/screenshots/24-kalender-weton.png" alt="Kalender Hijriah dan Weton Neptu Jawa" width="145" /> |
 
@@ -172,7 +178,7 @@ NASHIRA disusun atas **5 tab utama** adaptif (kapsul navigasi bawah pada ponsel,
 | Perhitungan sholat | Adhan (`Fajr 20°`, `Isha 18°`, `+2m ihtiyati`, `SunnahTimes`) |
 | Penyimpanan web | `localStorage`, `IndexedDB`, Cache API |
 | Animasi dan ikon | Motion, Lucide React |
-| Pengujian | Node.js test runner (`54` test cases via `tsx`), TypeScript |
+| Pengujian | Node.js test runner (`56` test cases via `tsx`), TypeScript |
 
 Dokumentasi teknis arsitektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -188,17 +194,17 @@ Dokumentasi teknis arsitektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 │   ├── components/     # Adaptive Shell, ContinuousReader, PrayerCardBackdropSvg, PrayerWidgetModal, ApkUpdateModal, SplashModal
 │   ├── data/           # Korpus Yasin, Tahlil (3 versi), Panduan Sholat, Maulid (7 kitab), 180 Doa, 93 Wirid, 40 Shalawat, Khutbah, Tutorial, 12 Bahasa
 │   ├── design-system/  # Mesin tema Android 17 Material You (9 palet)
-│   ├── features/       # dashboard/, reading/, worship/ (Panduan Sholat, Tasbih), islamic/ (Zakat, Waris, Ramadhan, Kalender Weton, Selametan, Ahli Kubur, Masjid), community/, settings/
+│   ├── features/       # dashboard/, reading/, worship/ (Panduan Sholat, Tasbih), islamic/ (Zakat, Waris, Ramadhan, Kalender Weton, Selametan, Ahli Kubur, Masjid & Mushola), community/, settings/
 │   ├── hooks/          # usePrayerTracker, useApkUpdater, usePWAInstall
 │   └── services/       # prayerTimesService, weatherService, prayerNotificationService, prayerWidgetService, recitationPlayer, apkUpdateService, appStorageService
-└── tests/              # Suite pengujian otomatis (54 test cases via node:test + tsx)
+└── tests/              # Suite pengujian otomatis (56 test cases via node:test + tsx)
 ```
 
 ## Menjalankan Secara Lokal & Rilis APK
 
 ```bash
 npm install
-npm test          # Menjalankan seluruh suite pengujian otomatis (54 tests)
+npm test          # Menjalankan seluruh suite pengujian otomatis (56 tests)
 npm run lint      # Pemeriksaan tipe TypeScript (tsc --noEmit)
 npm run dev       # Menjalankan server pengembangan Vite pada port 3000
 npm run build     # Membuat build produksi PWA ke folder dist/
@@ -207,8 +213,8 @@ npm run build     # Membuat build produksi PWA ke folder dist/
 Build APK dikelola otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
 
 ```bash
-git tag v0.1.8-alpha
-git push origin v0.1.8-alpha
+git tag v0.1.10-alpha
+git push origin v0.1.10-alpha
 ```
 
 Unduh APK dan lihat catatan versi melalui [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases) dan [CHANGELOG.md](CHANGELOG.md).

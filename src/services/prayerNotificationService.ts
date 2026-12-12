@@ -616,13 +616,20 @@ async function renderWeatheredSceneUrl(
   if (!baseSceneUrl || weather === 'clear' || typeof document === 'undefined' || typeof Image === 'undefined') {
     return baseSceneUrl;
   }
+  const showCloudSprites =
+    weather === 'partly-cloudy' ||
+    weather === 'cloudy' ||
+    weather === 'overcast' ||
+    weather === 'light-rain' ||
+    weather === 'moderate-rain' ||
+    weather === 'heavy-rain' ||
+    weather === 'storm' ||
+    weather === 'windy';
   try {
     const [img, cloudLeft, cloudRight] = await Promise.all([
       loadSceneImageElement(baseSceneUrl),
-      weather === 'cloudy' || weather === 'rain' || weather === 'storm'
-        ? loadSceneImageElement('/weather-clouds/cloud_1.png')
-        : Promise.resolve(null),
-      weather === 'cloudy' || weather === 'rain' || weather === 'storm'
+      showCloudSprites ? loadSceneImageElement('/weather-clouds/cloud_1.png') : Promise.resolve(null),
+      showCloudSprites && weather !== 'partly-cloudy'
         ? loadSceneImageElement('/weather-clouds/cloud_3.png')
         : Promise.resolve(null),
     ]);
@@ -640,7 +647,7 @@ async function renderWeatheredSceneUrl(
       ctx.save();
       ctx.globalAlpha = alpha;
       if (darkTone && typeof ctx.filter === 'string') {
-        ctx.filter = 'brightness(0.66) contrast(1.08)';
+        ctx.filter = 'brightness(0.64) contrast(1.1)';
       }
       if (cloudLeft?.naturalWidth) {
         ctx.drawImage(cloudLeft, -20, -10, 290, 128);
@@ -651,26 +658,46 @@ async function renderWeatheredSceneUrl(
         ctx.arc(200, 42, 60, 0, Math.PI * 2);
         ctx.fill();
       }
-      if (cloudRight?.naturalWidth) {
-        ctx.drawImage(cloudRight, 430, -4, 300, 132);
-      } else {
-        ctx.fillStyle = darkTone ? 'rgba(30, 41, 59, 0.54)' : 'rgba(241, 245, 249, 0.32)';
-        ctx.beginPath();
-        ctx.arc(520, 52, 58, 0, Math.PI * 2);
-        ctx.fill();
+      if (weather !== 'partly-cloudy') {
+        if (cloudRight?.naturalWidth) {
+          ctx.drawImage(cloudRight, 430, -4, 300, 132);
+        } else {
+          ctx.fillStyle = darkTone ? 'rgba(30, 41, 59, 0.54)' : 'rgba(241, 245, 249, 0.32)';
+          ctx.beginPath();
+          ctx.arc(520, 52, 58, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     };
 
-    if (weather === 'rain' || weather === 'storm') {
-      ctx.fillStyle = weather === 'storm' ? 'rgba(15, 23, 42, 0.42)' : 'rgba(30, 58, 95, 0.28)';
+    if (
+      weather === 'light-rain' ||
+      weather === 'moderate-rain' ||
+      weather === 'heavy-rain' ||
+      weather === 'storm'
+    ) {
+      ctx.fillStyle =
+        weather === 'storm'
+          ? 'rgba(15, 23, 42, 0.42)'
+          : weather === 'heavy-rain'
+            ? 'rgba(15, 32, 64, 0.36)'
+            : weather === 'moderate-rain'
+              ? 'rgba(30, 58, 95, 0.28)'
+              : 'rgba(30, 64, 110, 0.18)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      drawRealClouds(weather === 'storm' ? 0.72 : 0.78, true);
+      drawRealClouds(weather === 'storm' || weather === 'heavy-rain' ? 0.74 : 0.78, weather !== 'light-rain');
 
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.62)';
-      ctx.lineWidth = 2;
+      const dropCount =
+        weather === 'storm' || weather === 'heavy-rain'
+          ? 56
+          : weather === 'moderate-rain'
+            ? 38
+            : 22;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.64)';
+      ctx.lineWidth = weather === 'light-rain' ? 1.5 : 2;
       ctx.lineCap = 'round';
-      for (let i = 0; i < 40; i += 1) {
+      for (let i = 0; i < dropCount; i += 1) {
         const rx = (i * 19 + 15) % canvas.width;
         const ry = ((i * 47) % 180) + 10;
         ctx.beginPath();
@@ -678,10 +705,28 @@ async function renderWeatheredSceneUrl(
         ctx.lineTo(rx - 10, ry + 26);
         ctx.stroke();
       }
-    } else if (weather === 'cloudy') {
-      ctx.fillStyle = 'rgba(30, 41, 59, 0.16)';
+    } else if (weather === 'overcast') {
+      ctx.fillStyle = 'rgba(20, 30, 48, 0.28)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      drawRealClouds(0.84, false);
+      drawRealClouds(0.90, true);
+    } else if (weather === 'cloudy' || weather === 'partly-cloudy') {
+      ctx.fillStyle = weather === 'cloudy' ? 'rgba(30, 41, 59, 0.14)' : 'rgba(30, 41, 59, 0.06)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawRealClouds(weather === 'cloudy' ? 0.84 : 0.62, false);
+    } else if (weather === 'windy') {
+      ctx.fillStyle = 'rgba(14, 52, 74, 0.12)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawRealClouds(0.68, false);
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.62)';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 4; i += 1) {
+        const y = 42 + i * 44;
+        ctx.beginPath();
+        ctx.moveTo(40 + i * 35, y);
+        ctx.quadraticCurveTo(220 + i * 20, y - 14, 420 + i * 35, y);
+        ctx.stroke();
+      }
     } else if (weather === 'mist') {
       const grad = ctx.createLinearGradient(0, 130, 0, canvas.height);
       grad.addColorStop(0, 'rgba(226, 232, 240, 0)');

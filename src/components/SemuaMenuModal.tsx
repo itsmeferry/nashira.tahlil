@@ -260,13 +260,13 @@ export const ALL_APPROVED_MENUS: readonly MenuCatalogItem[] = [
   },
   {
     id: 'masjid-terdekat',
-    label: 'Masjid Terdekat',
-    subtitle: 'Cari masjid & musholla radius 5 km beserta jarak dan arah peta',
+    label: 'Masjid & Mushola Terdekat',
+    subtitle: 'Cari masjid & mushola akurat radius 5 km beserta jarak dan arah peta',
     group: 'ibadah',
     bg: '#059669',
     icon: Landmark,
     route: 'ibadah',
-    contextLabel: 'Masjid Terdekat',
+    contextLabel: 'Masjid & Mushola Terdekat',
   },
   {
     id: 'kiblat',
