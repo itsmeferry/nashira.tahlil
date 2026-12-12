@@ -45,7 +45,6 @@ import type { LainnyaSubView } from './features/settings/LainnyaView';
 import type { IbadahSubTab } from './features/worship/IbadahHub';
 import { useApkUpdater } from './hooks/useApkUpdater';
 import { usePrayerTracker } from './hooks/usePrayerTracker';
-import { triggerHaptic } from './services/hapticService';
 
 const BacaanHub = lazy(() =>
   import('./features/reading/BacaanHub').then((m) => ({ default: m.BacaanHub }))
@@ -1400,7 +1399,6 @@ export default function App() {
       <button
         type="button"
         onClick={() => {
-          triggerHaptic('light');
           setNotifOpen(true);
         }}
         aria-label={t.notifications.title}
@@ -1430,7 +1428,6 @@ export default function App() {
       <button
         type="button"
         onClick={() => {
-          triggerHaptic('light');
           setMode(resolvedDark ? 'light' : 'dark');
         }}
         aria-label={resolvedDark ? t.nav.lightMode : t.nav.darkMode}
@@ -1467,7 +1464,6 @@ export default function App() {
         pageTitle={localizedPageTitle}
         canGoBack={hasNestedBack}
         onBack={() => {
-          triggerHaptic('light');
           void handleStepBack();
         }}
         backLabel={t.nav.back}

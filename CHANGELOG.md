@@ -2,6 +2,21 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.2.0-beta] — 2026-12-12 (Masjid & Mushola Terdekat Presisi + Pin Peta Akurat, Tarik-Segarkan Material You Dinamis, Perbaikan Getar Tasbih Eksklusif, Kebijakan Versi 3-Tahap & Mesin Android 17 Material You)
+
+### Masjid & Mushola Terdekat Akurat, Nama Jelas & Pin Peta Presisi (`MasjidTerdekatView.tsx`, `usePrayerTracker.ts`, `NashiraLocationBridge.java`)
+- Menggabungkan pencarian multi-sumber **Overpass API (OpenStreetMap)** dan **Photon** (*fallback* Nominatim) untuk menemukan puluhan masjid dan mushola asli dalam radius **5 km** secara akurat serta menyegarkan titik GPS berpresisi tinggi melalui Google `FusedLocationProviderClient`.
+- Merapikan nama masjid/mushola (*memperkaya tag generik dengan nama jalan/wilayah*) bersama lencana *pill* **Masjid** / **Mushola** yang bersih serta indikator status acuan (**GPS Aktif** vs **Kota Manual**).
+- Memperbaiki pembukaan aplikasi peta (`geo:0,0?q=lat,lon(label)` dan koordinat 6 desimal di browser) agar **Buka Peta** menancapkan pin tepat pada lokasi masjid/mushola yang dipilih.
+
+### Tarik-untuk-Segarkan Material You Dinamis & Getar Tasbih Eksklusif (`BerandaView.tsx`, `BottomNavigationBar.tsx`, `TasbihView.tsx`)
+- Mengganti spanduk teks tarik-untuk-segarkan di Beranda menjadi indikator **lingkaran mengambang Material You** (`44×44 px`) yang otomatis mengikuti warna tema aktif (`--nashira-primary`).
+- Menghapus pemicu getar pada bilah navigasi bawah, rail, sidebar, serta seluruh tab menu lain sehingga umpan balik getar haptik kini bekerja **eksklusif pada tombol ketuk Tasbih Digital** sesuai pengaturan getar pengguna.
+
+### Kebijakan Versi 3-Tahap & Pembaruan Mesin Android 17 Material You (`VERSIONING.md`, `apkUpdateService.ts`, `themeEngine.ts`, `.github/workflows/release-apk.yml`)
+- Menetapkan kebijakan versi 3-tahap (masing-masing maksimal 10 peningkatan per tahap: `0.0.1-alpha`–`0.1.0-alpha`, `0.1.0-beta`–`1.0.0-beta`, dan `1.0.0`+) serta memulai fase rilis **`0.2.0-beta`** (`versionCode: 2000`).
+- Meningkatkan mesin **Android 17 Material You** dan komponen native: ekstraksi palet warna dinamis wallpaper sistem (`NashiraThemeBridge`), **Edge-to-Edge** bilah status/navigasi otomatis (`EdgeToEdge.enable`), `DynamicColors`, akselerasi perangkat keras WebView + *offscreen pre-raster*, serta pembaruan ketergantungan Capacitor Android terbaru.
+
 ## [0.1.10-alpha] — 2026-12-12 (Masjid & Mushola Terdekat Akurat + GPS Anti-Loop, Latar 24 Jam & Widget HP Statis Ringan, serta Animasi 10 Kondisi Cuaca Resmi BMKG)
 
 ### Masjid & Mushola Terdekat Akurat & GPS Stabil (`MasjidTerdekatView.tsx`, `usePrayerTracker.ts`)

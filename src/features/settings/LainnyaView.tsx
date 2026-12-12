@@ -989,15 +989,15 @@ export function LainnyaView({
                 <ul className="space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--nashira-text)' }}>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Masjid &amp; Mushola Terdekat berbasis GPS stabil tanpa reload berulang.</span>
+                    <span>Masjid &amp; Mushola Terdekat lebih lengkap (Overpass + Photon) &amp; pin peta tepat.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Latar masjid 24 jam &amp; widget HP statis lebih ringan selaras waktu lokal.</span>
+                    <span>Indikator tarik-untuk-segarkan lingkaran Material You &amp; getar khusus Tasbih.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Animasi 10 kondisi cuaca resmi BMKG real-time sepanjang 24 jam.</span>
+                    <span>Upgrade mesin Android 17 Material You: Dynamic Color, Edge-to-Edge, &amp; GPS akurat.</span>
                   </li>
                 </ul>
                 <p className="text-[11px] pt-1 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>

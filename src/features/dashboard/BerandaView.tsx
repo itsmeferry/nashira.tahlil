@@ -53,7 +53,6 @@ import {
   saveMenuUtamaConfig,
   type MenuUtamaConfig,
 } from '../../services/appStorageService';
-import { triggerHaptic } from '../../services/hapticService';
 import { gregorianToHijri } from '../islamic/KalenderHijriahView';
 import {
   createDefaultRegionSelection,
@@ -1084,7 +1083,6 @@ export function BerandaView({
   );
 
   const toggleMenuShortcut = (menuId: string) => {
-    triggerHaptic('light');
     updateMenuConfig((prev) => {
       const exists = prev.itemIds.includes(menuId);
       if (exists) {
@@ -1105,7 +1103,6 @@ export function BerandaView({
       if (!session.activated) {
         if (distMoved < 8) return;
         session.activated = true;
-        triggerHaptic('medium');
         setDraggingMenuId(session.itemId);
       }
 
@@ -1143,7 +1140,6 @@ export function BerandaView({
       }
 
       if (targetIdx !== session.currentIdx) {
-        triggerHaptic('light');
         moveMenuTile(session.currentIdx, targetIdx);
         session.currentIdx = targetIdx;
         session.lastSwapAt = now;
@@ -1152,9 +1148,6 @@ export function BerandaView({
 
     const handleWindowPointerEnd = () => {
       if (!menuDragSessionRef.current) return;
-      if (menuDragSessionRef.current.activated) {
-        triggerHaptic('light');
-      }
       menuDragSessionRef.current = null;
       setDraggingMenuId(null);
       setDragOverlay(null);
@@ -1217,7 +1210,6 @@ export function BerandaView({
   const handleTouchEndPull = () => {
     pullStartYRef.current = null;
     if (pullOffset >= 48 && !isRefreshingPull) {
-      triggerHaptic('medium');
       setIsRefreshingPull(true);
       setPullOffset(44);
       setNowClock(new Date());
@@ -1254,6 +1246,7 @@ export function BerandaView({
   };
 
   const { continueReading, community, recentActivities } = activeSnapshot;
+  const pullProgress = Math.min(1, Math.max(0, pullOffset / 48));
 
   return (
     <div
@@ -1263,28 +1256,38 @@ export function BerandaView({
       onTouchEnd={handleTouchEndPull}
       onTouchCancel={handleTouchEndPull}
     >
-      {(pullOffset > 10 || isRefreshingPull) && (
+      {(pullOffset > 8 || isRefreshingPull) && (
         <div
           aria-live="polite"
-          className="flex justify-center overflow-hidden transition-all duration-150"
-          style={{ height: `${Math.max(28, pullOffset)}px` }}
+          aria-label={isRefreshingPull ? 'Menyegarkan data beranda' : 'Tarik ke bawah untuk menyegarkan'}
+          data-pull-refresh="material-circle"
+          className="fixed left-1/2 top-[calc(env(safe-area-inset-top)+14px)] z-40 pointer-events-none transition-all duration-150 ease-out"
+          style={{
+            transform: `translate3d(-50%, ${isRefreshingPull ? 26 : Math.round(pullOffset * 0.52)}px, 0) scale(${isRefreshingPull ? 1 : 0.72 + pullProgress * 0.28})`,
+            opacity: isRefreshingPull ? 1 : Math.min(1, pullOffset / 26),
+          }}
         >
           <div
-            className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border text-xs font-semibold shadow-xs self-center"
+            className="w-11 h-11 rounded-full flex items-center justify-center border"
             style={{
-              backgroundColor: 'var(--nashira-surface-container)',
-              borderColor: 'color-mix(in srgb, var(--nashira-primary) 34%, var(--nashira-outline))',
-              color: 'var(--nashira-primary)',
+              backgroundColor: 'var(--nashira-primary)',
+              borderColor: 'color-mix(in srgb, var(--nashira-primary-container) 45%, transparent)',
+              color: 'var(--nashira-on-primary)',
+              boxShadow:
+                '0 6px 20px color-mix(in srgb, var(--nashira-primary) 42%, transparent), var(--nashira-elevation-2)',
             }}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingPull ? 'animate-spin' : ''}`} />
-            <span>
-              {isRefreshingPull
-                ? 'Menyegarkan cuaca & jadwal...'
-                : pullOffset >= 48
-                  ? 'Lepaskan untuk segarkan'
-                  : 'Tarik ke bawah untuk segarkan'}
-            </span>
+            <RefreshCw
+              className={`w-5 h-5 ${isRefreshingPull ? 'animate-spin' : ''}`}
+              style={
+                !isRefreshingPull
+                  ? {
+                      transform: `rotate(${Math.round(pullProgress * 270)}deg)`,
+                      opacity: 0.65 + pullProgress * 0.35,
+                    }
+                  : undefined
+              }
+            />
           </div>
         </div>
       )}
@@ -1649,7 +1652,6 @@ export function BerandaView({
                     key={slot.key}
                     type="button"
                     onClick={() => {
-                      triggerHaptic('light');
                       onNavigateRoute('ibadah');
                     }}
                     className="nashira-tap rounded-xl border py-1.5 px-1 min-w-0 transition-colors cursor-pointer"
@@ -1844,7 +1846,6 @@ export function BerandaView({
             <button
               type="button"
               onClick={() => {
-                triggerHaptic(isCustomizingMenus ? 'success' : 'light');
                 setIsCustomizingMenus((prev) => !prev);
               }}
               aria-pressed={isCustomizingMenus}

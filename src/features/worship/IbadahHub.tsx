@@ -24,7 +24,6 @@ import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import type { IndonesiaRegion } from '../../data/indonesiaRegions';
 import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
-import { triggerHaptic } from '../../services/hapticService';
 import {
   createDefaultRegionSelection,
   type PrayerKey,
@@ -296,7 +295,6 @@ export function IbadahHub({
                 key={tab.id}
                 type="button"
                 onClick={() => {
-                  triggerHaptic('light');
                   onChangeTab(tab.id);
                 }}
                 className="nashira-tap min-h-[36px] px-2 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
@@ -335,7 +333,6 @@ export function IbadahHub({
               key={item.id}
               type="button"
               onClick={() => {
-                triggerHaptic('light');
                 onChangeTab(item.id);
               }}
               className="nashira-tap min-h-[34px] px-3 py-1 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"

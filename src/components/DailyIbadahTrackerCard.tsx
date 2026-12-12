@@ -8,7 +8,6 @@ import {
   type DailyIbadahRecord,
   type TrackablePrayerId,
 } from '../services/dailyIbadahService';
-import { triggerHaptic } from '../services/hapticService';
 
 interface DailyIbadahTrackerCardProps {
   timezone: IndonesiaTimezone;
@@ -42,18 +41,10 @@ export function DailyIbadahTrackerCard({
         [id]: nextVal,
       },
     });
-    const allFiveDone =
-      updated.prayers.subuh &&
-      updated.prayers.dzuhur &&
-      updated.prayers.ashar &&
-      updated.prayers.maghrib &&
-      updated.prayers.isya;
-    triggerHaptic(nextVal && allFiveDone ? 'success' : 'light');
     setRecord(updated);
   };
 
   const adjustTilawah = (delta: number) => {
-    triggerHaptic('light');
     const updated = saveDailyIbadahRecord({
       ...record,
       tilawahAyatCount: Math.max(0, record.tilawahAyatCount + delta),
@@ -63,7 +54,6 @@ export function DailyIbadahTrackerCard({
 
   const toggleWirid = (kind: 'wiridPagi' | 'wiridPetang') => {
     const nextVal = !record[kind];
-    triggerHaptic(nextVal ? 'success' : 'light');
     const updated = saveDailyIbadahRecord({
       ...record,
       [kind]: nextVal,
@@ -180,7 +170,6 @@ export function DailyIbadahTrackerCard({
           <button
             type="button"
             onClick={() => {
-              triggerHaptic('light');
               onOpenQuran?.();
             }}
             className="flex items-center gap-2 min-w-0 text-left cursor-pointer"

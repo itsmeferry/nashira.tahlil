@@ -69,6 +69,7 @@ interface ParsedVersion {
   minor: number;
   patch: number;
   isPrerelease: boolean;
+  prereleaseRank: number;
   prereleaseNum: number;
 }
 
@@ -77,9 +78,9 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Masjid & Mushola Terdekat berbasis GPS stabil tanpa reload berulang.',
-  'Latar masjid 24 jam & widget HP statis lebih ringan dan hemat baterai.',
-  'Animasi 10 kondisi cuaca resmi BMKG real-time mengikuti waktu & lokasi.',
+  'Masjid & Mushola Terdekat lebih akurat (Overpass + Photon) dengan pin peta tepat.',
+  'Indikator tarik-untuk-segarkan lingkaran Material You & getar hanya saat ketuk Tasbih.',
+  'Mesin Android 17 Material You: Dynamic Color wallpaper, Edge-to-Edge, & GPS lebih presisi.',
 ];
 
 /**
@@ -154,6 +155,15 @@ export function formatCleanReleaseNotes(rawBody: string, version?: string): stri
     .join('\n');
 }
 
+function resolvePrereleaseRank(prePart?: string): number {
+  if (!prePart) return 99;
+  const lower = prePart.toLowerCase();
+  if (lower.includes('alpha')) return 1;
+  if (lower.includes('beta')) return 2;
+  if (lower.includes('rc')) return 3;
+  return 2;
+}
+
 export function parseAppVersion(raw: string): ParsedVersion {
   const clean = normalizeVersionTag(raw);
   const [corePart, prePart] = clean.split('-', 2);
@@ -164,6 +174,7 @@ export function parseAppVersion(raw: string): ParsedVersion {
     minor: Number.parseInt(min, 10) || 0,
     patch: Number.parseInt(pat, 10) || 0,
     isPrerelease: Boolean(prePart),
+    prereleaseRank: resolvePrereleaseRank(prePart),
     prereleaseNum: preDigits ? Number.parseInt(preDigits, 10) : prePart ? 1 : 0,
   };
 }
@@ -183,6 +194,7 @@ export function compareAppVersions(installedVersion: string, candidateVersion: s
   if (a.isPrerelease && !b.isPrerelease) return 1;
   if (!a.isPrerelease && b.isPrerelease) return -1;
   if (a.isPrerelease && b.isPrerelease) {
+    if (b.prereleaseRank !== a.prereleaseRank) return b.prereleaseRank > a.prereleaseRank ? 1 : -1;
     if (b.prereleaseNum !== a.prereleaseNum) return b.prereleaseNum > a.prereleaseNum ? 1 : -1;
   }
 

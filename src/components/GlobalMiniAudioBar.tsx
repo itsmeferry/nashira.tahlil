@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Headphones, Pause, Play, Square } from 'lucide-react';
-import { triggerHaptic } from '../services/hapticService';
 import {
   getGlobalPlaybackSnapshot,
   subscribeGlobalPlayback,
@@ -58,7 +57,6 @@ export function GlobalMiniAudioBar({
         <button
           type="button"
           onClick={() => {
-            triggerHaptic('light');
             triggerGlobalPlaybackJump();
             onNavigateToPlayer?.(snap.routeTarget);
           }}
@@ -88,7 +86,6 @@ export function GlobalMiniAudioBar({
           <button
             type="button"
             onClick={() => {
-              triggerHaptic('light');
               triggerGlobalPlaybackToggle();
             }}
             aria-label={snap.isPlaying ? 'Jeda audio' : 'Lanjutkan audio'}
@@ -107,7 +104,6 @@ export function GlobalMiniAudioBar({
           <button
             type="button"
             onClick={() => {
-              triggerHaptic('light');
               triggerGlobalPlaybackStop();
             }}
             aria-label="Hentikan audio"

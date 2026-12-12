@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { triggerHaptic } from '../../services/hapticService';
 import { NashiraBrandMark } from '../NashiraBrandMark';
 import type { PrimaryNavId, PrimaryNavItem } from './navigationConfig';
 
@@ -44,7 +43,6 @@ export function NavigationSidebar({
           <button
             type="button"
             onClick={() => {
-              triggerHaptic('light');
               onSelect('beranda');
             }}
             className="nashira-tap w-full flex items-center gap-3 px-2 py-2 rounded-2xl text-left cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_8%,transparent)]"
@@ -71,7 +69,6 @@ export function NavigationSidebar({
                   key={item.id}
                   type="button"
                   onClick={() => {
-                    triggerHaptic('light');
                     onSelect(item.id);
                   }}
                   aria-current={isActive ? 'page' : undefined}

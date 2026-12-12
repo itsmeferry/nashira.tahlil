@@ -515,7 +515,9 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
       }
     };
 
-    const readNativeAndroidPosition = (): { latitude: number; longitude: number } | null => {
+    const readNativeAndroidPosition = (
+      maxAgeMs = 300_000
+    ): { latitude: number; longitude: number } | null => {
       const nativeLocationBridge =
         typeof window !== 'undefined'
           ? (
@@ -534,9 +536,15 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
           longitude?: number;
           lat?: number;
           lon?: number;
+          timestamp?: number;
         };
         const lat = typeof parsed.latitude === 'number' ? parsed.latitude : parsed.lat;
         const lon = typeof parsed.longitude === 'number' ? parsed.longitude : parsed.lon;
+        const ageMs =
+          typeof parsed.timestamp === 'number' && parsed.timestamp > 0
+            ? Math.max(0, Date.now() - parsed.timestamp)
+            : 0;
+        if (ageMs > maxAgeMs) return null;
         if (
           typeof lat === 'number' &&
           typeof lon === 'number' &&
@@ -549,6 +557,59 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
         // Ignore bridge parse error
       }
       return null;
+    };
+
+    const requestFreshNativePosition = (): Promise<{ latitude: number; longitude: number } | null> => {
+      if (typeof window === 'undefined') return Promise.resolve(null);
+      const bridge = (
+        window as unknown as {
+          NashiraAndroidLocation?: {
+            requestFreshPosition?: (requestId: string) => boolean;
+          };
+        }
+      ).NashiraAndroidLocation;
+
+      if (!bridge?.requestFreshPosition) return Promise.resolve(null);
+      const requestId = `gps-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (pos: { latitude: number; longitude: number } | null) => {
+          if (settled) return;
+          settled = true;
+          window.removeEventListener('nashira-native-location-result', onResult as EventListener);
+          window.clearTimeout(timer);
+          resolve(pos);
+        };
+
+        const onResult = (evt: Event) => {
+          const detail = (evt as CustomEvent<{
+            requestId?: string;
+            latitude?: number;
+            longitude?: number;
+          }>).detail;
+          if (!detail || (detail.requestId && detail.requestId !== requestId)) return;
+          if (
+            typeof detail.latitude === 'number' &&
+            typeof detail.longitude === 'number' &&
+            Number.isFinite(detail.latitude) &&
+            Number.isFinite(detail.longitude)
+          ) {
+            finish({ latitude: detail.latitude, longitude: detail.longitude });
+          } else {
+            finish(null);
+          }
+        };
+
+        const timer = window.setTimeout(() => finish(null), 6500);
+        window.addEventListener('nashira-native-location-result', onResult as EventListener);
+        try {
+          const started = bridge.requestFreshPosition?.(requestId);
+          if (!started) finish(null);
+        } catch {
+          finish(null);
+        }
+      });
     };
 
     const capGeo =
@@ -576,20 +637,30 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
         }
         const pos = await capGeo.getCurrentPosition({
           enableHighAccuracy: true,
-          timeout: 8000,
-          maximumAge: 60000,
+          timeout: 9000,
+          maximumAge: 0,
         });
         await applyDetectedCoordinates(pos.coords.latitude, pos.coords.longitude);
         return;
       } catch {
-        const nativePos = readNativeAndroidPosition();
+        const freshNative = await requestFreshNativePosition();
+        if (freshNative) {
+          await applyDetectedCoordinates(freshNative.latitude, freshNative.longitude);
+          return;
+        }
+        const nativePos = readNativeAndroidPosition(300_000);
         if (nativePos) {
           await applyDetectedCoordinates(nativePos.latitude, nativePos.longitude);
           return;
         }
       }
     } else {
-      const nativePos = readNativeAndroidPosition();
+      const freshNative = await requestFreshNativePosition();
+      if (freshNative) {
+        await applyDetectedCoordinates(freshNative.latitude, freshNative.longitude);
+        return;
+      }
+      const nativePos = readNativeAndroidPosition(300_000);
       if (nativePos) {
         await applyDetectedCoordinates(nativePos.latitude, nativePos.longitude);
         return;
@@ -597,6 +668,11 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
     }
 
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      const staleNative = readNativeAndroidPosition(Number.MAX_SAFE_INTEGER);
+      if (staleNative) {
+        await applyDetectedCoordinates(staleNative.latitude, staleNative.longitude);
+        return;
+      }
       clearSafetyTimeout();
       releaseGuard();
       setGpsStatus({
@@ -612,7 +688,7 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
         void applyDetectedCoordinates(position.coords.latitude, position.coords.longitude);
       },
       (error) => {
-        // Retry once with network/coarse location if high-accuracy GPS timed out indoors
+        // Retry once with network/coarse location or cached native fix if high-accuracy GPS timed out indoors
         if (error.code === 3 || error.code === 2) {
           navigator.geolocation.getCurrentPosition(
             (fallbackPos) => {
@@ -622,12 +698,17 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
               );
             },
             (fallbackErr) => {
+              const staleNative = readNativeAndroidPosition(Number.MAX_SAFE_INTEGER);
+              if (staleNative) {
+                void applyDetectedCoordinates(staleNative.latitude, staleNative.longitude);
+                return;
+              }
               handleGpsError(fallbackErr.code, fallbackErr.message);
             },
             {
               enableHighAccuracy: false,
               timeout: 7000,
-              maximumAge: 180_000,
+              maximumAge: 120_000,
             }
           );
           return;
@@ -637,7 +718,7 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
       {
         enableHighAccuracy: true,
         timeout: 9000,
-        maximumAge: 45_000,
+        maximumAge: 0,
       }
     );
   }, [emitPrayerStateSync]);
