@@ -2,6 +2,17 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.2.1-beta] — 2026-12-12 (Perbaikan Tampilan Bilah Atas Android & Penerapan Permanen Aturan Versi 4-Fase)
+
+### Fixed — Tampilan Bilah Atas Aplikasi Android (`.github/workflows/release-apk.yml`)
+- Menghilangkan bilah putih *ActionBar* dan logo biru tertekan di bagian paling atas layar aplikasi dengan menonaktifkan `windowActionBar`/`windowNoTitle`, menghapus aset `drawable*/splash.png` bawaan Capacitor, dan memaksa `android:theme="@style/AppTheme.NoActionBar"` di `AndroidManifest.xml`.
+- Memperbaiki urutan inisialisasi `MainActivity.onCreate` (`SplashScreen.installSplashScreen(this)` + `setTheme(R.style.AppTheme_NoActionBar)` sebelum `super.onCreate`, lalu `EdgeToEdge.enable(this)` setelah `super.onCreate`) agar `PhoneWindow` tidak merender bilah judul ganda saat startup.
+- Mengonfigurasi petunjuk `SystemBars` (`initialViewportFitValueHint: "cover"`, `insetsHandling: "native"`) serta menyelaraskan warna `DecorView` dan `colors.xml`/`values-night/colors.xml` dengan tema aktif Material You agar tidak ada celah latar putih di belakang bilah status.
+
+### Changed — Standar Penomoran Versi Permanen 4-Fase (`docs/VERSIONING.md`, `.github/workflows/release-apk.yml`, `apkUpdateService.ts`)
+- Mengadopsi secara permanen standar global 4 fase (**`alpha` → `beta` → `rc` → `stable`**: `0.0.1-alpha`–`0.0.9-alpha`, `0.1.0-beta`–`0.9.0-beta` beserta patch `0.2.1-beta`, `1.0.1-rc`–`1.0.9-rc`, hingga rilis stabil `1.1.0` dan pasca-rilis `1.1.1`/`1.2.0`/`2.1.0`).
+- Menyesuaikan formula `versionCode` CI Android (`0.2.1-beta` = `2012` > `2000` pada `0.2.0-beta`) agar seluruh rilis mendatang selalu meningkat secara monoton.
+
 ## [0.2.0-beta] — 2026-12-12 (Masjid & Mushola Terdekat Presisi + Pin Peta Akurat, Tarik-Segarkan Material You Dinamis, Perbaikan Getar Tasbih Eksklusif, Kebijakan Versi 3-Tahap & Mesin Android 17 Material You)
 
 ### Masjid & Mushola Terdekat Akurat, Nama Jelas & Pin Peta Presisi (`MasjidTerdekatView.tsx`, `usePrayerTracker.ts`, `NashiraLocationBridge.java`)

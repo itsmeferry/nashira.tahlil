@@ -1,25 +1,55 @@
-# Kebijakan Versi NASHIRA
+# Kebijakan Versi Permanen NASHIRA
 
-NASHIRA mengikuti aturan siklus rilis 3 tahap yang ditetapkan Pemilik (**maksimal 10 upgrade version** pada setiap tahap sebelum naik ke tahap berikutnya):
+Panduan penomoran versi global permanen untuk proyek **NASHIRA** (`id.nashira.tahlil.fsw`, mencakup `versionName` dan `versionCode` Android) dengan alur rilis terstruktur dari pengembangan awal hingga rilis publik.
 
-| Tahap | Jalur Rilis | Rentang Versi | Batas Upgrade | Tujuan |
-| --- | --- | --- | --- | --- |
-| **Tahap 1** | **Alpha** | `0.0.1-alpha` – `0.1.0-alpha` | Maksimal 10 versi upgrade | Fondasi proyek, integrasi awal, pengisian fitur inti, dan stabilisasi alpha |
-| **Tahap 2** | **Beta** | `0.1.0-beta` – `1.0.0-beta` | Maksimal 10 versi upgrade | Penyempurnaan UX, akurasi sensor & peta, mesin Android 17 Material You, dan uji publik |
-| **Tahap 3** | **Release** | `1.0.0` – dst | Maksimal 10 versi upgrade per siklus | Rilis stabil produksi dan pembaruan berkala berikutnya |
+## 1. Alur Tahapan Rilis (4 Fase)
 
-## Peta Milestone Versi
+Setiap rilis mayor mengikuti empat fase berurutan:
 
-### Tahap 1 — Alpha (`0.0.1-alpha` – `0.1.10-alpha`)
-- `0.0.1`–`0.0.5` — Fondasi proyek, sistem desain, navigasi adaptif, dan implementasi layar awal.
-- `0.1.0-alpha`–`0.1.4-alpha` — Integrasi Al-Qur’an 30 Juz, Wirid (93), Doa (180), Maulid (7 kitab), Tahlil 3 versi, Qari 128kbps, Kalkulator Zakat/Waris, Kalender Hijriah & Weton, dan Adzan anti-ganda.
-- `0.1.5-alpha`–`0.1.7-alpha` — Sholat Sunnah Tahajud & Dhuha, zero scrollbar, layanan audio Adzan penuh, keselarasan 1:1 widget HP & pratinjau One UI, serta APK updater real-time.
-- `0.1.8-alpha`–`0.1.10-alpha` — Menu Panduan Sholat Wajib & Sunnah, latar masjid 24 jam statis ringan, animasi 10 kondisi cuaca resmi BMKG, Mutaba’ah Ibadah Harian, Mini Audio Bar, dan Masjid & Mushola Terdekat.
+**`alpha` → `beta` → `rc` → `stable`**
 
-### Tahap 2 — Beta (`0.1.0-beta` – `1.0.0-beta`)
-- `0.2.0-beta` *(Aktif)* — Transisi resmi ke jalur Beta dengan akurasi **Masjid & Mushola Terdekat** multi-sumber (Overpass + Photon + Nominatim) + perbaikan pin Google Maps (`geo:0,0?q=`), indikator **Pull-to-Refresh lingkaran Material You**, perbaikan getar **hanya pada Tasbih Digital**, serta upgrade mesin & periferal **Android 17 Material You** (Dynamic Color wallpaper native, Edge-to-Edge penuh, akselerasi WebView, Fused/Fresh Location).
+| Fase | Rentang `versionName` | Kenaikan | Batas Maksimal | Tujuan & Kriteria |
+| :--- | :--- | :--- | :--- | :--- |
+| **Alpha** | `0.0.1-alpha` – `0.0.9-alpha` | `+0.0.1` | 9–10x build | Uji internal developer, fitur belum lengkap, UI masih bisa berubah drastis. |
+| **Beta** | `0.1.0-beta` – `0.9.0-beta` | `+0.1.0` | 9–10x gelombang | Fitur utama sudah lengkap (*feature complete*), siap uji terbatas/publik. |
+| **RC** | `1.0.1-rc` – `1.0.9-rc` | `+0.0.1` | 9x build | *Release Candidate*: fitur dikunci, hanya perbaikan bug kritis sebelum rilis. |
+| **Stable** | `1.1.0` | — | Rilis resmi | Lolos uji RC tanpa bug kritis, siap distribusi produksi. |
 
-## Aturan Perubahan Versi
-1. Setiap kenaikan versi wajib tercatat di `CHANGELOG.md` dan `README.md`.
-2. Nomor `versionCode` Android wajib meningkat monoton (contoh: `0.1.10-alpha` = `1100`, `0.2.0-beta` = `2000`, `1.0.0` = `100005`) agar pembaruan APK berjalan mulus tanpa error *downgrade*.
-3. Setiap tahap rilis maksimal terdiri dari **10 versi upgrade**.
+> **Catatan fleksibilitas di fase Beta:** Jika ditemukan bug di tengah gelombang beta (misalnya pada `0.2.0-beta`) yang harus cepat ditambal tanpa menghitungnya sebagai gelombang fitur baru, naikkan digit paling belakang (**`0.2.1-beta`**, **`0.2.2-beta`**).
+
+## 2. Aturan Wajib `versionCode` (Android)
+
+Berbeda dengan `versionName` yang dibaca manusia, `versionCode` adalah bilangan bulat yang dibaca sistem Android:
+
+1. **Mulai dari `1`** secara konseptual pada `0.0.1-alpha` dan **wajib terus naik (monoton)** pada setiap build APK baru (termasuk hotfix, beta, RC, dan stable).
+2. **Tidak boleh mundur atau sama** dengan versi sebelumnya, karena Android menolak pemasangan pembaruan APK apabila `versionCode` tidak lebih besar daripada versi yang sudah terpasang di perangkat.
+3. Tidak harus menunggu kuota maksimal fase habis untuk naik tahap.
+4. **Pemetaan Otomatis CI/CD NASHIRA**:
+   - Formula: `versionCode = major * 100000 + minor * 1000 + patch * 10 + stageOffset`
+   - Nilai `stageOffset`: `alpha = 1`, `beta = 2`, `rc = 3`, `stable = 5`.
+   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, dan **`1.1.0`** = `101005`.
+
+## 3. Aturan Pasca-Rilis (`1.1.0` ke atas)
+
+Setelah aplikasi mencapai rilis stabil **`1.1.0`**, gunakan pola kenaikan berikut:
+
+- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.1.1`, `1.1.2`, `1.1.3`, dst.
+- **Penambahan Fitur Baru (`+0.1.0`):** `1.2.0`, `1.3.0`, `1.4.0`, dst.
+  - Jika fitur baru butuh pengujian terlebih dahulu, gunakan suffix: `1.2.0-beta` → `1.2.0-rc` → `1.2.0`.
+- **Rombak Besar / Generasi v2:** Mengulang siklus RC di blok angka baru (`2.0.1-rc` – `2.0.9-rc`) lalu rilis stabil di **`2.1.0`**.
+
+## 4. Konvensi Tag Git & Changelog
+
+Gunakan prefix `v` pada Git tag agar konsisten di seluruh repositori dan alur rilis CI/CD (`release-apk.yml`):
+
+- Alpha: `git tag v0.0.1-alpha`
+- Beta: `git tag v0.1.0-beta` (patch bugfix beta: `git tag v0.2.1-beta`)
+- RC: `git tag v1.0.1-rc`
+- Stable: `git tag v1.1.0`
+
+Sebelum melakukan bump versi dan membuat tag baru, catat perubahan utama di `CHANGELOG.md` dan `README.md`.
+
+## 5. Riwayat Penetapan Standar pada NASHIRA
+
+- **Siklus awal (`0.0.1`–`0.2.0-beta`)**: Fondasi proyek, Al-Qur'an 30 Juz, Panduan Sholat, Wirid/Doa/Maulid/Tahlil, Jadwal Sholat + Sunnah, Masjid & Mushola Terdekat presisi, Widget 24 jam statis, dan mesin Android 17 Material You.
+- **`0.2.1-beta` *(Aktif — Patch Bugfix Beta)***: Perbaikan bug bilah putih + logo tertekan di puncak layar Android (`AppTheme.NoActionBarLaunch`, urutan `SplashScreen`/`EdgeToEdge`, dan `SystemBars` `cover` hint) serta penerapan **permanen** standar versi 4 fase (`alpha → beta → rc → stable`).

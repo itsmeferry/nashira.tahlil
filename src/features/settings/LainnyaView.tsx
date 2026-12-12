@@ -989,15 +989,15 @@ export function LainnyaView({
                 <ul className="space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--nashira-text)' }}>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Masjid &amp; Mushola Terdekat lebih lengkap (Overpass + Photon) &amp; pin peta tepat.</span>
+                    <span>Perbaikan bilah putih dan logo tertekan di bagian paling atas aplikasi Android.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Indikator tarik-untuk-segarkan lingkaran Material You &amp; getar khusus Tasbih.</span>
+                    <span>Sinkronisasi penuh Edge-to-Edge &amp; latar belakang Material You sejak layar pertama.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Upgrade mesin Android 17 Material You: Dynamic Color, Edge-to-Edge, &amp; GPS akurat.</span>
+                    <span>Penerapan permanen standar penomoran versi 4 fase (alpha, beta, rc, stable).</span>
                   </li>
                 </ul>
                 <p className="text-[11px] pt-1 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>
