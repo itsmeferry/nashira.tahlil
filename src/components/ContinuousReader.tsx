@@ -27,7 +27,6 @@ import {
   updateGlobalPlaybackSnapshot,
   type QariId,
 } from '../services/recitationPlayer';
-import { triggerHaptic } from '../services/hapticService';
 import { useKeepScreenOn } from '../services/wakeLockService';
 import { Android17Slider } from './Android17Controls';
 
@@ -393,7 +392,6 @@ export function ContinuousReader({
       stopAllAudioPlayback(audioRef.current);
       audioRef.current = null;
 
-      triggerHaptic('light');
       setPlayingIdx(idx);
       setIsPaused(false);
       setKaraokeProgress(0);

@@ -27,7 +27,6 @@ import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import { PREVIEW_READING_CONTENT } from '../../data/readingContent';
 import type { ShalawatItem } from '../../data/shalawatData';
-import { triggerHaptic } from '../../services/hapticService';
 import {
   QARI_OPTIONS,
   getReadingSectionCategory,
@@ -1000,7 +999,6 @@ export function BacaanHub({
               role="switch"
               aria-checked={currentAutoFollow}
               onClick={() => {
-                triggerHaptic('light');
                 onUpdatePrefs({ ...prefs, autoFollow: !currentAutoFollow });
               }}
               className="w-full flex items-center justify-between gap-3 pt-1 text-left cursor-pointer nashira-tap"
@@ -1032,7 +1030,6 @@ export function BacaanHub({
               role="switch"
               aria-checked={prefs.keepScreenOn !== false}
               onClick={() => {
-                triggerHaptic('light');
                 onUpdatePrefs({ ...prefs, keepScreenOn: !(prefs.keepScreenOn !== false) });
               }}
               className="w-full flex items-center justify-between gap-3 pt-1 text-left cursor-pointer nashira-tap"

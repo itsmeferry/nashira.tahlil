@@ -45,7 +45,7 @@ jobs:
 
       - name: Prepare Capacitor Android Project
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android @capacitor/app @capacitor/geolocation @capacitor/local-notifications
+          npm install --no-save --legacy-peer-deps @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest @capacitor/app@latest @capacitor/geolocation@latest @capacitor/local-notifications@latest
           cat << 'CAPEOF' > capacitor.config.json
           {
             "appId": "id.nashira.tahlil.fsw",
@@ -89,7 +89,50 @@ jobs:
           ls -lh android/app/src/main/res/raw/ android/app/src/main/res/drawable/notif_scene_*.png android/app/src/main/res/drawable/widget_preview_*.png dist/audio/
 
           python3 - << 'PYEOF'
+          import os, re
           from pathlib import Path
+
+          # 0. Upgrade Android compileSdkVersion/targetSdkVersion to latest installed platform (up to Android 17 / API 37)
+          #    and inject Android 17 Material You, EdgeToEdge, WebKit & FusedLocation dependencies.
+          sdk_dir = Path(os.environ.get("ANDROID_HOME") or "/usr/local/lib/android/sdk")
+          installed_sdks = []
+          platforms_dir = sdk_dir / "platforms"
+          if platforms_dir.exists():
+              for child in platforms_dir.iterdir():
+                  m = re.match(r"^android-(\d+)$", child.name)
+                  if m and (child / "android.jar").exists():
+                      installed_sdks.append(int(m.group(1)))
+          max_sdk = max([s for s in installed_sdks if s <= 37], default=0)
+
+          vars_path = Path("android/variables.gradle")
+          if vars_path.exists() and max_sdk >= 35:
+              vtext = vars_path.read_text(encoding="utf-8")
+              m_cur = re.search(r"compileSdkVersion\s*=\s*(\d+)", vtext)
+              cur_sdk = int(m_cur.group(1)) if m_cur else 34
+              effective_sdk = max(cur_sdk, max_sdk)
+              vtext = re.sub(r"compileSdkVersion\s*=\s*\d+", f"compileSdkVersion = {effective_sdk}", vtext)
+              vtext = re.sub(r"targetSdkVersion\s*=\s*\d+", f"targetSdkVersion = {effective_sdk}", vtext)
+              vars_path.write_text(vtext, encoding="utf-8")
+              print(f"Upgraded variables.gradle compileSdkVersion/targetSdkVersion -> {effective_sdk} (detected SDKs: {sorted(installed_sdks)})")
+
+          app_gradle_path = Path("android/app/build.gradle")
+          if app_gradle_path.exists():
+              gtext = app_gradle_path.read_text(encoding="utf-8")
+              extra_deps = [
+                  ("com.google.android.material:material", "    implementation 'com.google.android.material:material:1.12.0'"),
+                  ("androidx.activity:activity", "    implementation 'androidx.activity:activity:1.10.1'"),
+                  ("androidx.core:core", "    implementation 'androidx.core:core:1.16.0'"),
+                  ("androidx.webkit:webkit", "    implementation 'androidx.webkit:webkit:1.13.0'"),
+                  ("com.google.android.gms:play-services-location", "    implementation 'com.google.android.gms:play-services-location:21.3.0'"),
+              ]
+              missing_lines = [line for key, line in extra_deps if key not in gtext]
+              if missing_lines and "dependencies {" in gtext:
+                  gtext = gtext.replace(
+                      "dependencies {\n",
+                      "dependencies {\n" + "\n".join(missing_lines) + "\n",
+                      1,
+                  )
+                  app_gradle_path.write_text(gtext, encoding="utf-8")
 
           # 1. Add Android runtime permissions, Predictive Back opt-out & Alarm BroadcastReceiver
           manifest_path = Path("android/app/src/main/AndroidManifest.xml")
@@ -1271,6 +1314,113 @@ jobs:
           """
           (pkg_dir / "NashiraWakeLockBridge.java").write_text(wake_lock_java, encoding="utf-8")
 
+          theme_bridge_java = r"""package id.nashira.tahlil.fsw;
+
+          import android.app.Activity;
+          import android.graphics.Color;
+          import android.os.Build;
+          import android.view.Window;
+          import android.webkit.JavascriptInterface;
+          import androidx.core.content.ContextCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import java.util.Locale;
+
+          public class NashiraThemeBridge {
+            private final Activity activity;
+
+            public NashiraThemeBridge(Activity activity) {
+              this.activity = activity;
+            }
+
+            @JavascriptInterface
+            public boolean isDynamicColorAvailable() {
+              return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
+            }
+
+            private String hex(int colorRes) {
+              int c = ContextCompat.getColor(activity, colorRes);
+              return String.format(Locale.US, "#%06X", (0xFFFFFF & c));
+            }
+
+            @JavascriptInterface
+            public String getSystemPaletteJson(boolean isDark) {
+              if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return "";
+              try {
+                if (isDark) {
+                  return String.format(
+                      Locale.US,
+                      "{\"primary\":\"%s\",\"onPrimary\":\"%s\",\"primaryContainer\":\"%s\",\"onPrimaryContainer\":\"%s\","
+                          + "\"secondary\":\"%s\",\"onSecondary\":\"%s\",\"secondaryContainer\":\"%s\",\"onSecondaryContainer\":\"%s\","
+                          + "\"tertiary\":\"%s\",\"background\":\"%s\",\"surface\":\"%s\",\"surfaceContainer\":\"%s\","
+                          + "\"surfaceContainerHigh\":\"%s\",\"onSurface\":\"%s\",\"onSurfaceMuted\":\"%s\",\"outline\":\"%s\"}",
+                      hex(android.R.color.system_accent1_200),
+                      hex(android.R.color.system_accent1_800),
+                      hex(android.R.color.system_accent1_700),
+                      hex(android.R.color.system_accent1_100),
+                      hex(android.R.color.system_accent2_200),
+                      hex(android.R.color.system_accent2_800),
+                      hex(android.R.color.system_accent2_700),
+                      hex(android.R.color.system_accent2_100),
+                      hex(android.R.color.system_accent3_200),
+                      hex(android.R.color.system_neutral1_900),
+                      hex(android.R.color.system_neutral1_900),
+                      hex(android.R.color.system_neutral1_800),
+                      hex(android.R.color.system_neutral1_700),
+                      hex(android.R.color.system_neutral1_50),
+                      hex(android.R.color.system_neutral2_200),
+                      hex(android.R.color.system_neutral2_700)
+                  );
+                }
+                return String.format(
+                    Locale.US,
+                    "{\"primary\":\"%s\",\"onPrimary\":\"#FFFFFF\",\"primaryContainer\":\"%s\",\"onPrimaryContainer\":\"%s\","
+                        + "\"secondary\":\"%s\",\"onSecondary\":\"#FFFFFF\",\"secondaryContainer\":\"%s\",\"onSecondaryContainer\":\"%s\","
+                        + "\"tertiary\":\"%s\",\"background\":\"%s\",\"surface\":\"%s\",\"surfaceContainer\":\"%s\","
+                        + "\"surfaceContainerHigh\":\"%s\",\"onSurface\":\"%s\",\"onSurfaceMuted\":\"%s\",\"outline\":\"%s\"}",
+                    hex(android.R.color.system_accent1_600),
+                    hex(android.R.color.system_accent1_100),
+                    hex(android.R.color.system_accent1_900),
+                    hex(android.R.color.system_accent2_600),
+                    hex(android.R.color.system_accent2_100),
+                    hex(android.R.color.system_accent2_900),
+                    hex(android.R.color.system_accent3_600),
+                    hex(android.R.color.system_neutral1_50),
+                    hex(android.R.color.system_neutral1_0),
+                    hex(android.R.color.system_neutral1_100),
+                    hex(android.R.color.system_neutral1_200),
+                    hex(android.R.color.system_neutral1_900),
+                    hex(android.R.color.system_neutral2_700),
+                    hex(android.R.color.system_neutral2_200)
+                );
+              } catch (Throwable ignored) {
+                return "";
+              }
+            }
+
+            @JavascriptInterface
+            @SuppressWarnings("deprecation")
+            public void syncSystemBars(final boolean isDark, final String bgHex) {
+              activity.runOnUiThread(() -> {
+                try {
+                  Window window = activity.getWindow();
+                  if (window == null) return;
+                  WindowCompat.setDecorFitsSystemWindows(window, false);
+                  window.setStatusBarColor(Color.TRANSPARENT);
+                  window.setNavigationBarColor(Color.TRANSPARENT);
+                  WindowInsetsControllerCompat controller =
+                      WindowCompat.getInsetsController(window, window.getDecorView());
+                  if (controller != null) {
+                    controller.setAppearanceLightStatusBars(!isDark);
+                    controller.setAppearanceLightNavigationBars(!isDark);
+                  }
+                } catch (Throwable ignored) {}
+              });
+            }
+          }
+          """
+          (pkg_dir / "NashiraThemeBridge.java").write_text(theme_bridge_java, encoding="utf-8")
+
           location_java = r"""package id.nashira.tahlil.fsw;
 
           import android.Manifest;
@@ -1279,27 +1429,69 @@ jobs:
           import android.content.Intent;
           import android.content.pm.PackageManager;
           import android.location.Location;
+          import android.location.LocationListener;
           import android.location.LocationManager;
           import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
           import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
           import androidx.core.content.ContextCompat;
+          import com.google.android.gms.location.FusedLocationProviderClient;
+          import com.google.android.gms.location.LocationServices;
+          import com.google.android.gms.location.Priority;
+          import com.google.android.gms.tasks.CancellationTokenSource;
           import java.util.Locale;
+          import java.util.concurrent.atomic.AtomicBoolean;
 
           public class NashiraLocationBridge {
             private final Activity activity;
+            private final WebView webView;
+            private final Handler mainHandler = new Handler(Looper.getMainLooper());
+            private final FusedLocationProviderClient fusedClient;
 
-            public NashiraLocationBridge(Activity activity) {
+            public NashiraLocationBridge(Activity activity, WebView webView) {
               this.activity = activity;
+              this.webView = webView;
+              this.fusedClient = LocationServices.getFusedLocationProviderClient(activity);
+            }
+
+            private boolean hasLocationPermission() {
+              boolean hasFine = ContextCompat.checkSelfPermission(
+                  activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+              boolean hasCoarse = ContextCompat.checkSelfPermission(
+                  activity, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+              return hasFine || hasCoarse;
+            }
+
+            private void dispatchLocationResult(final String requestId, final Location loc) {
+              if (webView == null) return;
+              final String safeId = (requestId == null ? "" : requestId).replace("'", "");
+              final String detail;
+              if (loc != null) {
+                detail = String.format(
+                    Locale.US,
+                    "{requestId:'%s',latitude:%.7f,longitude:%.7f,accuracy:%.1f,timestamp:%d}",
+                    safeId,
+                    loc.getLatitude(),
+                    loc.getLongitude(),
+                    loc.getAccuracy(),
+                    loc.getTime()
+                );
+              } else {
+                detail = String.format(Locale.US, "{requestId:'%s'}", safeId);
+              }
+              final String js = "window.dispatchEvent(new CustomEvent('nashira-native-location-result',{detail:"
+                  + detail + "}));";
+              mainHandler.post(() -> webView.evaluateJavascript(js, null));
             }
 
             @JavascriptInterface
             public String getCurrentPositionJson() {
               try {
-                boolean hasFine = ContextCompat.checkSelfPermission(
-                    activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-                boolean hasCoarse = ContextCompat.checkSelfPermission(
-                    activity, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-                if (!hasFine && !hasCoarse) return "";
+                if (!hasLocationPermission()) return "";
 
                 LocationManager lm = (LocationManager) activity.getSystemService(Context.LOCATION_SERVICE);
                 if (lm == null) return "";
@@ -1327,12 +1519,13 @@ jobs:
                 if (best == null) return "";
                 return String.format(
                     Locale.US,
-                    "{\"latitude\":%.7f,\"longitude\":%.7f,\"lat\":%.7f,\"lon\":%.7f,\"accuracy\":%.1f}",
+                    "{\"latitude\":%.7f,\"longitude\":%.7f,\"lat\":%.7f,\"lon\":%.7f,\"accuracy\":%.1f,\"timestamp\":%d}",
                     best.getLatitude(),
                     best.getLongitude(),
                     best.getLatitude(),
                     best.getLongitude(),
-                    best.getAccuracy()
+                    best.getAccuracy(),
+                    best.getTime()
                 );
               } catch (Throwable ignored) {
                 return "";
@@ -1340,24 +1533,109 @@ jobs:
             }
 
             @JavascriptInterface
+            @SuppressWarnings("MissingPermission")
+            public boolean requestFreshPosition(final String requestId) {
+              try {
+                if (!hasLocationPermission()) {
+                  dispatchLocationResult(requestId, null);
+                  return false;
+                }
+                final AtomicBoolean done = new AtomicBoolean(false);
+                final CancellationTokenSource cts = new CancellationTokenSource();
+
+                mainHandler.postDelayed(() -> {
+                  if (done.compareAndSet(false, true)) {
+                    cts.cancel();
+                    dispatchLocationResult(requestId, null);
+                  }
+                }, 6000L);
+
+                fusedClient
+                    .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.getToken())
+                    .addOnSuccessListener(loc -> {
+                      if (loc != null && done.compareAndSet(false, true)) {
+                        dispatchLocationResult(requestId, loc);
+                      } else if (loc == null && !done.get()) {
+                        requestViaLocationManager(requestId, done);
+                      }
+                    })
+                    .addOnFailureListener(err -> {
+                      if (!done.get()) {
+                        requestViaLocationManager(requestId, done);
+                      }
+                    });
+                return true;
+              } catch (Throwable ignored) {
+                dispatchLocationResult(requestId, null);
+                return false;
+              }
+            }
+
+            @SuppressWarnings({"MissingPermission", "deprecation"})
+            private void requestViaLocationManager(final String requestId, final AtomicBoolean done) {
+              try {
+                LocationManager lm = (LocationManager) activity.getSystemService(Context.LOCATION_SERVICE);
+                if (lm == null) {
+                  if (done.compareAndSet(false, true)) dispatchLocationResult(requestId, null);
+                  return;
+                }
+                String provider = lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                    ? LocationManager.GPS_PROVIDER
+                    : LocationManager.NETWORK_PROVIDER;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                  lm.getCurrentLocation(provider, null, ContextCompat.getMainExecutor(activity), loc -> {
+                    if (done.compareAndSet(false, true)) {
+                      dispatchLocationResult(requestId, loc);
+                    }
+                  });
+                } else {
+                  lm.requestSingleUpdate(provider, new LocationListener() {
+                    @Override
+                    public void onLocationChanged(Location loc) {
+                      if (done.compareAndSet(false, true)) dispatchLocationResult(requestId, loc);
+                    }
+                    @Override
+                    public void onStatusChanged(String p, int s, Bundle e) {}
+                    @Override
+                    public void onProviderEnabled(String p) {}
+                    @Override
+                    public void onProviderDisabled(String p) {}
+                  }, Looper.getMainLooper());
+                }
+              } catch (Throwable ignored) {
+                if (done.compareAndSet(false, true)) dispatchLocationResult(requestId, null);
+              }
+            }
+
+            @JavascriptInterface
             public boolean openMaps(double lat, double lon, String label) {
               try {
-                String safeLabel = (label == null || label.trim().isEmpty()) ? "Masjid & Mushola" : label.trim();
+                String cleanLabel = (label == null ? "Masjid & Mushola" : label)
+                    .replaceAll("[()\\[\\]]", " ")
+                    .replaceAll("\\s{2,}", " ")
+                    .trim();
+                if (cleanLabel.isEmpty()) cleanLabel = "Masjid & Mushola";
+                // Use geo:0,0?q=lat,lon(label) so Google Maps places an exact pin at the selected place coordinates
                 Uri geoUri = Uri.parse(
                     String.format(
                         Locale.US,
-                        "geo:%.6f,%.6f?q=%.6f,%.6f(%s)",
+                        "geo:0,0?q=%.6f,%.6f(%s)",
                         lat,
                         lon,
-                        lat,
-                        lon,
-                        Uri.encode(safeLabel)
+                        Uri.encode(cleanLabel)
                     )
                 );
-                Intent intent = new Intent(Intent.ACTION_VIEW, geoUri);
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                if (intent.resolveActivity(activity.getPackageManager()) != null) {
-                  activity.startActivity(intent);
+                Intent mapsIntent = new Intent(Intent.ACTION_VIEW, geoUri);
+                mapsIntent.setPackage("com.google.android.apps.maps");
+                mapsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (mapsIntent.resolveActivity(activity.getPackageManager()) != null) {
+                  activity.startActivity(mapsIntent);
+                  return true;
+                }
+                Intent genericIntent = new Intent(Intent.ACTION_VIEW, geoUri);
+                genericIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (genericIntent.resolveActivity(activity.getPackageManager()) != null) {
+                  activity.startActivity(genericIntent);
                   return true;
                 }
                 Uri webUri = Uri.parse(
@@ -1385,8 +1663,12 @@ jobs:
           import android.os.Bundle;
           import android.view.View;
           import android.webkit.WebView;
+          import androidx.activity.EdgeToEdge;
           import androidx.activity.OnBackPressedCallback;
+          import androidx.webkit.WebSettingsCompat;
+          import androidx.webkit.WebViewFeature;
           import com.getcapacitor.BridgeActivity;
+          import com.google.android.material.color.DynamicColors;
 
           public class MainActivity extends BridgeActivity {
             public void notifyPermissionsUpdated() {
@@ -1423,6 +1705,8 @@ jobs:
             @Override
             @SuppressWarnings("deprecation")
             public void onCreate(Bundle savedInstanceState) {
+              EdgeToEdge.enable(this);
+              DynamicColors.applyIfAvailable(this);
               super.onCreate(savedInstanceState);
               NashiraNotificationBridge.ensureAllChannels(this);
 
@@ -1448,6 +1732,13 @@ jobs:
                 webView.setHorizontalScrollBarEnabled(false);
                 webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
                 webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                try {
+                  if (WebViewFeature.isFeatureSupported(WebViewFeature.OFF_SCREEN_PRERASTER)) {
+                    WebSettingsCompat.setOffscreenPreRaster(webView.getSettings(), true);
+                  }
+                } catch (Throwable ignored) {}
+
                 webView.addJavascriptInterface(
                     new NashiraUpdaterBridge(this, webView),
                     "NashiraAndroidUpdater"
@@ -1473,8 +1764,12 @@ jobs:
                     "NashiraWakeLock"
                 );
                 webView.addJavascriptInterface(
-                    new NashiraLocationBridge(this),
+                    new NashiraLocationBridge(this, webView),
                     "NashiraAndroidLocation"
+                );
+                webView.addJavascriptInterface(
+                    new NashiraThemeBridge(this),
+                    "NashiraAndroidTheme"
                 );
               }
 
@@ -3351,7 +3646,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.10-alpha}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.2.0-beta}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -3369,7 +3664,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.1.10-alpha"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.2.0-beta"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -3377,7 +3672,7 @@ jobs:
               pre = m.group(4) or ""
               version_code = major * 100000 + minor * 1000 + patch * 10 + (0 if pre else 5)
           else:
-              version_code = 1100
+              version_code = 2000
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -3427,7 +3722,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.1.10-alpha}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.2.0-beta}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -3443,7 +3738,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v0.1.10-alpha").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.2.0-beta").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""
@@ -3482,9 +3777,10 @@ jobs:
           if not notes:
               notes = (
                   f"### Apa yang Baru di NASHIRA {tag}\n\n"
-                  "- Menu Masjid & Mushola Terdekat kini lebih akurat dan GPS tidak terus memuat ulang.\n"
-                  "- Latar 24 jam dan widget HP tampil statis ringan sesuai jam lokal tanpa pudar.\n"
-                  "- Mendukung penuh animasi 10 kondisi cuaca resmi BMKG secara real-time."
+                  "- Pencarian Masjid & Mushola Terdekat kini jauh lebih akurat dengan titik peta presisi.\n"
+                  "- Indikator tarik untuk segarkan tampil sebagai lingkaran Material You berdasar tema aktif.\n"
+                  "- Perbaikan haptik getar eksklusif pada Tasbih Digital tanpa getaran di bilah navigasi.\n"
+                  "- Pembaruan mesin Android 17 Material You, warna dinamis wallpaper, dan lokasi berpresisi tinggi."
               )
 
           Path("release-notes.md").write_text(notes.strip() + "\n", encoding="utf-8")

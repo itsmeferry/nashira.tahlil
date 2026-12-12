@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { triggerHaptic } from '../../services/hapticService';
 import { NashiraBrandMark } from '../NashiraBrandMark';
 import type { PrimaryNavId, PrimaryNavItem } from './navigationConfig';
 
@@ -40,7 +39,6 @@ export function NavigationRail({
           <button
             type="button"
             onClick={() => {
-              triggerHaptic('light');
               onSelect('beranda');
             }}
             aria-label="NASHIRA Beranda"
@@ -59,7 +57,6 @@ export function NavigationRail({
                   key={item.id}
                   type="button"
                   onClick={() => {
-                    triggerHaptic('light');
                     onSelect(item.id);
                   }}
                   aria-current={isActive ? 'page' : undefined}

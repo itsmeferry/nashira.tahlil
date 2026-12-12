@@ -1,10 +1,61 @@
 import { useEffect, useState } from 'react';
 import type { ThemeMode, ThemePaletteId } from '../../shared/domain/models';
-import { NASHIRA_PALETTES } from './tokens';
+import { NASHIRA_PALETTES, type PaletteColorScheme } from './tokens';
 
 const STORAGE_PALETTE_KEY = 'nashira.theme.palette.v1';
 const STORAGE_MODE_KEY = 'nashira.theme.mode.v1';
 const STORAGE_DYNAMIC_COLOR_KEY = 'nashira.theme.dynamicColor.v1';
+
+interface NashiraAndroidThemeBridge {
+  isDynamicColorAvailable?: () => boolean;
+  getSystemPaletteJson?: (isDark: boolean) => string;
+  syncSystemBars?: (isDark: boolean, bgHex: string) => void;
+}
+
+const DYNAMIC_CSS_TOKEN_MAP: ReadonlyArray<readonly [string, keyof PaletteColorScheme]> = [
+  ['--nashira-primary', 'primary'],
+  ['--nashira-on-primary', 'onPrimary'],
+  ['--nashira-primary-container', 'primaryContainer'],
+  ['--nashira-on-primary-container', 'onPrimaryContainer'],
+  ['--nashira-secondary', 'secondary'],
+  ['--nashira-on-secondary', 'onSecondary'],
+  ['--nashira-secondary-container', 'secondaryContainer'],
+  ['--nashira-on-secondary-container', 'onSecondaryContainer'],
+  ['--nashira-tertiary', 'tertiary'],
+  ['--nashira-bg', 'background'],
+  ['--nashira-surface', 'surface'],
+  ['--nashira-surface-container', 'surfaceContainer'],
+  ['--nashira-surface-high', 'surfaceContainerHigh'],
+  ['--nashira-text', 'onSurface'],
+  ['--nashira-text-muted', 'onSurfaceMuted'],
+  ['--nashira-outline', 'outline'],
+];
+
+function getNativeThemeBridge(): NashiraAndroidThemeBridge | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return (window as unknown as { NashiraAndroidTheme?: NashiraAndroidThemeBridge })
+    .NashiraAndroidTheme;
+}
+
+function readNativeSystemPalette(isDark: boolean): PaletteColorScheme | null {
+  const bridge = getNativeThemeBridge();
+  if (!bridge?.getSystemPaletteJson) return null;
+  try {
+    const raw = bridge.getSystemPaletteJson(isDark);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PaletteColorScheme>;
+    if (
+      typeof parsed.primary === 'string' &&
+      typeof parsed.background === 'string' &&
+      typeof parsed.surface === 'string'
+    ) {
+      return parsed as PaletteColorScheme;
+    }
+  } catch {
+    // Fall back cleanly to static palette on malformed bridge payload
+  }
+  return null;
+}
 
 function getSystemPrefersDark(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) {
@@ -64,27 +115,54 @@ export function useNashiraTheme() {
   }, []);
 
   const resolvedDark = mode === 'dark' || (mode === 'system' && systemDark);
+  const nativeBridge = getNativeThemeBridge();
+  const systemDynamicColorAvailable = Boolean(nativeBridge?.isDynamicColorAvailable?.());
 
-  // Web browsers do not expose Android system wallpaper Material You tokens.
-  // When dynamicColor is enabled on Web, we persist the flag for backup parity
-  // and fall back deterministically to the active NASHIRA palette.
-  const systemDynamicColorAvailable = false;
+  const staticScheme = resolvedDark
+    ? NASHIRA_PALETTES[palette].dark
+    : NASHIRA_PALETTES[palette].light;
+  const nativeSystemScheme =
+    dynamicColor && systemDynamicColorAvailable ? readNativeSystemPalette(resolvedDark) : null;
+  const activeScheme = nativeSystemScheme ?? staticScheme;
 
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-palette', palette);
-    root.setAttribute('data-dynamic-color', dynamicColor ? 'fallback-palette' : 'off');
+    root.setAttribute(
+      'data-dynamic-color',
+      !dynamicColor
+        ? 'off'
+        : nativeSystemScheme
+          ? 'system-wallpaper'
+          : 'fallback-palette'
+    );
     if (resolvedDark) {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
 
+    if (nativeSystemScheme) {
+      for (const [cssVar, schemeKey] of DYNAMIC_CSS_TOKEN_MAP) {
+        const val = nativeSystemScheme[schemeKey];
+        if (val) {
+          root.style.setProperty(cssVar, val);
+        }
+      }
+    } else {
+      for (const [cssVar] of DYNAMIC_CSS_TOKEN_MAP) {
+        root.style.removeProperty(cssVar);
+      }
+    }
+
+    try {
+      nativeBridge?.syncSystemBars?.(resolvedDark, activeScheme.background);
+    } catch {
+      // Ignore native system bar sync errors
+    }
+
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      const activeScheme = resolvedDark
-        ? NASHIRA_PALETTES[palette].dark
-        : NASHIRA_PALETTES[palette].light;
       themeMeta.setAttribute('content', activeScheme.primary);
     }
 
@@ -105,7 +183,7 @@ export function useNashiraTheme() {
     } catch {
       // Ignore storage quota issues in restricted environments
     }
-  }, [palette, mode, dynamicColor, resolvedDark]);
+  }, [palette, mode, dynamicColor, resolvedDark, nativeBridge, nativeSystemScheme, activeScheme]);
 
   return {
     palette,
@@ -116,8 +194,6 @@ export function useNashiraTheme() {
     setDynamicColor,
     systemDynamicColorAvailable,
     resolvedDark,
-    activeScheme: resolvedDark
-      ? NASHIRA_PALETTES[palette].dark
-      : NASHIRA_PALETTES[palette].light,
+    activeScheme,
   };
 }

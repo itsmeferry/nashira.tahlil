@@ -1,4 +1,3 @@
-import { triggerHaptic } from '../../services/hapticService';
 import type { PrimaryNavId, PrimaryNavItem } from './navigationConfig';
 
 export interface BottomNavigationBarProps {
@@ -49,7 +48,6 @@ export function BottomNavigationBar({
               key={item.id}
               type="button"
               onClick={() => {
-                triggerHaptic('light');
                 onSelect(item.id);
               }}
               aria-current={isActive ? 'page' : undefined}

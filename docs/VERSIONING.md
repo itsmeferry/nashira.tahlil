@@ -1,27 +1,25 @@
 # Kebijakan Versi NASHIRA
 
-NASHIRA mengikuti siklus versi resmi yang ditetapkan Pemilik:
+NASHIRA mengikuti aturan siklus rilis 3 tahap yang ditetapkan Pemilik (**maksimal 10 upgrade version** pada setiap tahap sebelum naik ke tahap berikutnya):
 
-| Jalur | Rentang Versi | Tujuan |
-| --- | --- | --- |
-| **Beta** | `0.0.1-beta` – `0.0.5-beta` | Fondasi proyek, sistem desain, dan penyempurnaan UI/UX |
-| **Alpha** | `0.1.0-alpha` – `0.1.5-alpha` | Integrasi fitur, korpus konten tervalidasi, rotasi, dan uji platform |
-| **Stable** | `1.0.0+` | Rilis produksi dan pembaruan lanjutan |
+| Tahap | Jalur Rilis | Rentang Versi | Batas Upgrade | Tujuan |
+| --- | --- | --- | --- | --- |
+| **Tahap 1** | **Alpha** | `0.0.1-alpha` – `0.1.0-alpha` | Maksimal 10 versi upgrade | Fondasi proyek, integrasi awal, pengisian fitur inti, dan stabilisasi alpha |
+| **Tahap 2** | **Beta** | `0.1.0-beta` – `1.0.0-beta` | Maksimal 10 versi upgrade | Penyempurnaan UX, akurasi sensor & peta, mesin Android 17 Material You, dan uji publik |
+| **Tahap 3** | **Release** | `1.0.0` – dst | Maksimal 10 versi upgrade per siklus | Rilis stabil produksi dan pembaruan berkala berikutnya |
 
 ## Peta Milestone Versi
-- `0.0.1-beta` — Inisiasi proyek, dokumentasi Fase 00, skema bersama, dan fondasi token desain (`01.00`–`01.01`).
-- `0.0.2-beta` — Penyempurnaan sistem desain & arsitektur navigasi adaptif.
-- `0.0.3-beta` — Navigasi utama dan layar Dashboard.
-- `0.0.4-beta` — Implementasi seluruh 26 layar UI (`SCR-001`–`SCR-026`) dengan data pratinjau.
-- `0.0.5-beta` — Milestone UI dan audit visual akhir Fase 01/02.
-- `0.1.0-alpha` — Awal integrasi fitur & penyimpanan luring.
-- `0.1.1-alpha` — Integrasi korpus konten terverifikasi (MC, Yasin, Tahlil, Doa).
-- `0.1.2-alpha` — Sistem petugas, jadwal, dan antrean rotasi per peran.
-- `0.1.3-alpha` — Pengalaman membaca penuh & mode luring.
-- `0.1.4-alpha` — Pengujian integrasi lintas platform (Web PWA & Android).
-- `0.1.5-alpha` — Milestone penerimaan Alpha.
-- `1.0.0` — Rilis stabil setelah audit Phase 07 disetujui Pemilik.
+
+### Tahap 1 — Alpha (`0.0.1-alpha` – `0.1.10-alpha`)
+- `0.0.1`–`0.0.5` — Fondasi proyek, sistem desain, navigasi adaptif, dan implementasi layar awal.
+- `0.1.0-alpha`–`0.1.4-alpha` — Integrasi Al-Qur’an 30 Juz, Wirid (93), Doa (180), Maulid (7 kitab), Tahlil 3 versi, Qari 128kbps, Kalkulator Zakat/Waris, Kalender Hijriah & Weton, dan Adzan anti-ganda.
+- `0.1.5-alpha`–`0.1.7-alpha` — Sholat Sunnah Tahajud & Dhuha, zero scrollbar, layanan audio Adzan penuh, keselarasan 1:1 widget HP & pratinjau One UI, serta APK updater real-time.
+- `0.1.8-alpha`–`0.1.10-alpha` — Menu Panduan Sholat Wajib & Sunnah, latar masjid 24 jam statis ringan, animasi 10 kondisi cuaca resmi BMKG, Mutaba’ah Ibadah Harian, Mini Audio Bar, dan Masjid & Mushola Terdekat.
+
+### Tahap 2 — Beta (`0.1.0-beta` – `1.0.0-beta`)
+- `0.2.0-beta` *(Aktif)* — Transisi resmi ke jalur Beta dengan akurasi **Masjid & Mushola Terdekat** multi-sumber (Overpass + Photon + Nominatim) + perbaikan pin Google Maps (`geo:0,0?q=`), indikator **Pull-to-Refresh lingkaran Material You**, perbaikan getar **hanya pada Tasbih Digital**, serta upgrade mesin & periferal **Android 17 Material You** (Dynamic Color wallpaper native, Edge-to-Edge penuh, akselerasi WebView, Fused/Fresh Location).
 
 ## Aturan Perubahan Versi
-1. Setiap kenaikan versi wajib dicatat di `CHANGELOG.md`.
-2. Perubahan string versi saja tidak pernah dianggap sebagai penyelesaian fase tanpa audit deliverable.
+1. Setiap kenaikan versi wajib tercatat di `CHANGELOG.md` dan `README.md`.
+2. Nomor `versionCode` Android wajib meningkat monoton (contoh: `0.1.10-alpha` = `1100`, `0.2.0-beta` = `2000`, `1.0.0` = `100005`) agar pembaruan APK berjalan mulus tanpa error *downgrade*.
+3. Setiap tahap rilis maksimal terdiri dari **10 versi upgrade**.

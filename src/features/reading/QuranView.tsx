@@ -61,7 +61,6 @@ import {
   updateGlobalPlaybackSnapshot,
   type QariId,
 } from '../../services/recitationPlayer';
-import { triggerHaptic } from '../../services/hapticService';
 import { useKeepScreenOn } from '../../services/wakeLockService';
 
 interface QuranViewProps {
@@ -590,7 +589,6 @@ export function QuranView({
         (u, idx, arr): u is string => Boolean(u) && arr.indexOf(u) === idx
       );
 
-      triggerHaptic('light');
       setPlayingTrack({ surah: surahNum, ayah: ayahNum });
       setIsPaused(false);
       setAudioStatusNote(null);

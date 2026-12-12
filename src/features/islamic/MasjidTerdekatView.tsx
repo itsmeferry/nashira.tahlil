@@ -24,7 +24,7 @@ export interface NearbyMosqueItem {
   source: 'live';
 }
 
-const MASJID_CACHE_STORAGE_ID = 'nashira-masjid-cache-v3';
+const MASJID_CACHE_STORAGE_ID = 'nashira-masjid-cache-v4';
 const MASJID_CACHE_TTL_MS = 30 * 60 * 1000;
 const TARGET_RADIUS_KM = 5;
 const FALLBACK_MAX_RADIUS_KM = 12;
@@ -87,6 +87,31 @@ export function classifyIslamicPlaceKind(rawName: string): NearbyPlaceKind {
     return 'mushola';
   }
   return 'masjid';
+}
+
+export function formatWorshipPlaceName(
+  rawName: string,
+  kind: NearbyPlaceKind,
+  street?: string,
+  area?: string
+): string {
+  const cleaned = rawName.replace(/\s+/g, ' ').trim();
+  const isGenericOnly =
+    !cleaned ||
+    /^(masjid|mesjid|musholl?a|musall?a|langgar|surau|tajug)$/i.test(cleaned);
+
+  if (!isGenericOnly) {
+    return cleaned;
+  }
+
+  const baseLabel =
+    cleaned ||
+    (kind === 'mushola' ? 'Mushola' : 'Masjid');
+  const locationHint = (street || area || '').replace(/\s+/g, ' ').trim();
+  if (locationHint) {
+    return `${baseLabel} ${locationHint}`;
+  }
+  return baseLabel;
 }
 
 export function isValidIslamicWorshipCandidate(
@@ -229,38 +254,159 @@ function dedupeAndSortPlaces(
   maxRadiusKm: number
 ): NearbyMosqueItem[] {
   const within = rawItems.filter((item) => item.distanceKm <= maxRadiusKm);
-  within.sort((a, b) => a.distanceKm - b.distanceKm);
+  within.sort((a, b) => {
+    const distDiff = a.distanceKm - b.distanceKm;
+    if (Math.abs(distDiff) > 0.005) return distDiff;
+    return b.name.length - a.name.length;
+  });
 
   const deduped: NearbyMosqueItem[] = [];
   for (const item of within) {
     const normName = item.name.toLowerCase().replace(/[^a-z0-9]/g, '');
     const duplicate = deduped.some((existing) => {
-      const sameCoord =
-        calculateDistanceKm(
-          existing.latitude,
-          existing.longitude,
-          item.latitude,
-          item.longitude
-        ) < 0.035;
-      const existingNorm = existing.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (sameCoord && (existingNorm === normName || existingNorm.includes(normName) || normName.includes(existingNorm))) {
+      const distBetween = calculateDistanceKm(
+        existing.latitude,
+        existing.longitude,
+        item.latitude,
+        item.longitude
+      );
+      if (distBetween < 0.025) {
         return true;
       }
+      const existingNorm = existing.name.toLowerCase().replace(/[^a-z0-9]/g, '');
       return (
         existingNorm === normName &&
-        calculateDistanceKm(
-          existing.latitude,
-          existing.longitude,
-          item.latitude,
-          item.longitude
-        ) < 0.12
+        distBetween < 0.06
       );
     });
     if (!duplicate) {
       deduped.push(item);
     }
   }
-  return deduped.slice(0, 40);
+  return deduped.slice(0, 80);
+}
+
+interface OverpassElement {
+  type?: 'node' | 'way' | 'relation';
+  id?: number;
+  lat?: number;
+  lon?: number;
+  center?: { lat?: number; lon?: number };
+  tags?: Record<string, string | undefined>;
+}
+
+const OVERPASS_MIRRORS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+] as const;
+
+async function queryOverpassPlaces(
+  lat: number,
+  lon: number,
+  activeCity: string
+): Promise<NearbyMosqueItem[]> {
+  const radiusM = TARGET_RADIUS_KM * 1000;
+  const query = `[out:json][timeout:10];(nwr["amenity"="place_of_worship"]["religion"="muslim"](around:${radiusM},${lat.toFixed(5)},${lon.toFixed(5)});nwr["building"="mosque"](around:${radiusM},${lat.toFixed(5)},${lon.toFixed(5)});nwr["name"~"^(masjid|mesjid|musholl?a|musall?a|langgar|surau)\\\\b",i](around:${radiusM},${lat.toFixed(5)},${lon.toFixed(5)}););out center tags 120;`;
+
+  let elements: OverpassElement[] = [];
+  for (const mirrorUrl of OVERPASS_MIRRORS) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 7000);
+    try {
+      const resp = await fetch(mirrorUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          Accept: 'application/json',
+        },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: controller.signal,
+      });
+      if (!resp.ok) continue;
+      const json = (await resp.json()) as { elements?: OverpassElement[] };
+      if (Array.isArray(json.elements)) {
+        elements = json.elements;
+        break;
+      }
+    } catch {
+      // Try next Overpass mirror
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  const collected: NearbyMosqueItem[] = [];
+  for (const el of elements) {
+    const mLat = typeof el.lat === 'number' ? el.lat : el.center?.lat;
+    const mLon = typeof el.lon === 'number' ? el.lon : el.center?.lon;
+    if (typeof mLat !== 'number' || typeof mLon !== 'number') continue;
+    if (!Number.isFinite(mLat) || !Number.isFinite(mLon)) continue;
+
+    const tags = el.tags ?? {};
+    const religion = (tags.religion ?? '').toLowerCase();
+    if (religion && religion !== 'muslim') continue;
+
+    const rawCandidate = (
+      tags['name:id'] ||
+      tags.name ||
+      tags.official_name ||
+      tags.alt_name ||
+      tags.short_name ||
+      ''
+    ).trim();
+
+    const isExplicitMuslimWorship =
+      (tags.amenity === 'place_of_worship' && religion === 'muslim') ||
+      tags.building === 'mosque';
+
+    if (rawCandidate) {
+      if (
+        !isValidIslamicWorshipCandidate(
+          rawCandidate,
+          tags.amenity ? 'amenity' : tags.building ? 'building' : undefined,
+          tags.amenity || tags.building
+        )
+      ) {
+        continue;
+      }
+    } else if (!isExplicitMuslimWorship) {
+      continue;
+    }
+
+    const distanceKm = calculateDistanceKm(lat, lon, mLat, mLon);
+    if (distanceKm > FALLBACK_MAX_RADIUS_KM) continue;
+
+    const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ');
+    const area = tags['addr:suburb'] || tags['addr:village'] || tags['addr:district'] || '';
+    const city = tags['addr:city'] || tags['addr:regency'] || activeCity;
+    const kind = classifyIslamicPlaceKind(rawCandidate || (tags.building === 'mosque' ? 'masjid' : 'masjid'));
+    const displayName = formatWorshipPlaceName(
+      rawCandidate || (kind === 'mushola' ? 'Mushola' : 'Masjid'),
+      kind,
+      street,
+      area
+    );
+
+    const address =
+      [street, area, city].filter(Boolean).join(', ') ||
+      `Sekitar ${activeCity} (${mLat.toFixed(4)}, ${mLon.toFixed(4)})`;
+
+    const bearing = formatBearingCompass(lat, lon, mLat, mLon);
+    collected.push({
+      id: `ov_${el.type ?? 'n'}_${el.id ?? `${mLat.toFixed(5)}_${mLon.toFixed(5)}`}`,
+      name: displayName,
+      kind,
+      address,
+      latitude: mLat,
+      longitude: mLon,
+      distanceKm,
+      compassLabel: bearing.compassLabel,
+      source: 'live',
+    });
+  }
+
+  return collected;
 }
 
 async function queryPhotonPlaces(
@@ -322,6 +468,8 @@ async function queryPhotonPlaces(
       const street = [props.street, props.housenumber].filter(Boolean).join(' ');
       const area = props.district || props.locality || '';
       const city = props.city || props.county || activeCity;
+      const kind = classifyIslamicPlaceKind(name);
+      const displayName = formatWorshipPlaceName(name, kind, street, area);
       const address =
         [street, area, city].filter(Boolean).join(', ') ||
         `Sekitar ${activeCity} (${mLat.toFixed(4)}, ${mLon.toFixed(4)})`;
@@ -329,8 +477,8 @@ async function queryPhotonPlaces(
       const bearing = formatBearingCompass(lat, lon, mLat, mLon);
       collected.push({
         id: `ph_${props.osm_type ?? 'n'}_${props.osm_id ?? `${mLat.toFixed(5)}_${mLon.toFixed(5)}`}`,
-        name,
-        kind: classifyIslamicPlaceKind(name),
+        name: displayName,
+        kind,
         address,
         latitude: mLat,
         longitude: mLon,
@@ -385,10 +533,14 @@ async function queryNominatimBackup(
           const distanceKm = calculateDistanceKm(lat, lon, mLat, mLon);
           if (distanceKm > FALLBACK_MAX_RADIUS_KM) continue;
 
+          const streetRoad = p.address?.road || '';
+          const areaLabel = p.address?.suburb || p.address?.village || '';
+          const kind = classifyIslamicPlaceKind(name);
+          const displayName = formatWorshipPlaceName(name, kind, streetRoad, areaLabel);
           const address =
             [
-              p.address?.road,
-              p.address?.suburb || p.address?.village,
+              streetRoad,
+              areaLabel,
               p.address?.city || p.address?.county || activeCity,
             ]
               .filter(Boolean)
@@ -399,8 +551,8 @@ async function queryNominatimBackup(
           const bearing = formatBearingCompass(lat, lon, mLat, mLon);
           collected.push({
             id: `nom_${p.place_id}`,
-            name,
-            kind: classifyIslamicPlaceKind(name),
+            name: displayName,
+            kind,
             address,
             latitude: mLat,
             longitude: mLon,
@@ -478,9 +630,15 @@ export function MasjidTerdekatView({ prayerTracker }: MasjidTerdekatViewProps) {
       setLoading(true);
       setStatusError(null);
       try {
-        const photonItems = await queryPhotonPlaces(targetLat, targetLon, targetCity);
-        let merged = photonItems;
-        if (merged.length < 4) {
+        const [overpassRes, photonRes] = await Promise.allSettled([
+          queryOverpassPlaces(targetLat, targetLon, targetCity),
+          queryPhotonPlaces(targetLat, targetLon, targetCity),
+        ]);
+        let merged: NearbyMosqueItem[] = [
+          ...(overpassRes.status === 'fulfilled' ? overpassRes.value : []),
+          ...(photonRes.status === 'fulfilled' ? photonRes.value : []),
+        ];
+        if (merged.length < 8) {
           const nominatimItems = await queryNominatimBackup(targetLat, targetLon, targetCity);
           merged = [...merged, ...nominatimItems];
         }
@@ -560,7 +718,7 @@ export function MasjidTerdekatView({ prayerTracker }: MasjidTerdekatViewProps) {
       }
     }
 
-    const url = `https://www.google.com/maps/search/?api=1&query=${m.latitude},${m.longitude}`;
+    const url = `https://www.google.com/maps/search/?api=1&query=${m.latitude.toFixed(6)},${m.longitude.toFixed(6)}`;
     window.location.assign(url);
   };
 
@@ -620,10 +778,26 @@ export function MasjidTerdekatView({ prayerTracker }: MasjidTerdekatViewProps) {
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <MapPin className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
             <span>
               Titik acuan: <strong>{activeCity}</strong> ({activeLat.toFixed(4)}, {activeLon.toFixed(4)})
+            </span>
+            <span
+              className="px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+              style={{
+                backgroundColor:
+                  regionSelection.mode === 'gps'
+                    ? 'var(--nashira-primary-container)'
+                    : 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-outline)',
+                color:
+                  regionSelection.mode === 'gps'
+                    ? 'var(--nashira-on-primary-container)'
+                    : 'var(--nashira-text-muted)',
+              }}
+            >
+              {regionSelection.mode === 'gps' ? 'GPS Aktif' : 'Kota Manual'}
             </span>
           </div>
           <span
@@ -782,18 +956,22 @@ export function MasjidTerdekatView({ prayerTracker }: MasjidTerdekatViewProps) {
                   <Landmark className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold leading-snug">{m.name}</span>
                     <span
-                      className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide"
+                      className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide shrink-0 border"
                       style={{
                         backgroundColor:
                           m.kind === 'mushola'
-                            ? 'var(--nashira-surface-container)'
+                            ? 'var(--nashira-secondary-container, var(--nashira-surface-container))'
                             : 'var(--nashira-primary-container)',
+                        borderColor:
+                          m.kind === 'mushola'
+                            ? 'var(--nashira-outline)'
+                            : 'color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
                         color:
                           m.kind === 'mushola'
-                            ? 'var(--nashira-text-muted)'
+                            ? 'var(--nashira-on-secondary-container, var(--nashira-text))'
                             : 'var(--nashira-on-primary-container)',
                       }}
                     >

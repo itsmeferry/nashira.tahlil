@@ -86,9 +86,9 @@ import {
 import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.1.10-alpha release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.1.10-alpha');
-  assert.equal(compareAppVersions('0.1.9-alpha', 'v0.1.10-alpha'), 1);
+test('v0.2.0-beta release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.2.0-beta');
+  assert.equal(compareAppVersions('0.1.10-alpha', 'v0.2.0-beta'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -1120,7 +1120,7 @@ test('v0.1.10-alpha Masjid & Mushola classification/GPS mutex, 10 BMKG weather s
   );
   assert.ok(masjidSrc.includes('Masjid &amp; Mushola Terdekat'));
   assert.ok(masjidSrc.includes('photon.komoot.io/api/'));
-  assert.ok(masjidSrc.includes('nashira-masjid-cache-v3'));
+  assert.ok(masjidSrc.includes('nashira-masjid-cache-v4'));
 
   const trackerSrc = fs.readFileSync(
     path.join(process.cwd(), 'src/hooks/usePrayerTracker.ts'),
@@ -1142,10 +1142,78 @@ test('v0.1.10-alpha Masjid & Mushola classification/GPS mutex, 10 BMKG weather s
   assert.equal(workflowSrc.includes('nashira_widget_fade_out'), false);
 });
 
+test('v0.2.0-beta 3-stage APK versioning, Tasbih-only haptics, circular Material You pull-to-refresh, Overpass Masjid search & Android 17 Material You engine', async () => {
+  // 1. 3-stage APK release ordering: alpha < beta < rc < stable
+  assert.equal(compareAppVersions('0.1.10-alpha', '0.2.0-beta'), 1);
+  assert.equal(compareAppVersions('0.2.0-beta', '0.3.0-beta'), 1);
+  assert.equal(compareAppVersions('0.9.0-beta', '1.0.0-beta'), 1);
+  assert.equal(compareAppVersions('1.0.0-beta', '1.0.0'), 1);
+  assert.equal(compareAppVersions('0.1.0-alpha', '0.1.0-beta'), 1);
 
+  const versionDoc = fs.readFileSync(path.join(process.cwd(), 'docs/VERSIONING.md'), 'utf8');
+  assert.ok(versionDoc.includes('0.0.1-alpha'));
+  assert.ok(versionDoc.includes('0.1.0-beta'));
+  assert.ok(versionDoc.includes('1.0.0'));
 
+  // 2. Tasbih-only haptics: navigation shells and chrome must NOT call triggerHaptic
+  for (const relPath of [
+    'src/components/shell/BottomNavigationBar.tsx',
+    'src/components/shell/NavigationRail.tsx',
+    'src/components/shell/NavigationSidebar.tsx',
+    'src/App.tsx',
+    'src/components/GlobalMiniAudioBar.tsx',
+    'src/components/DailyIbadahTrackerCard.tsx',
+    'src/features/worship/IbadahHub.tsx',
+    'src/features/reading/BacaanHub.tsx',
+    'src/features/reading/QuranView.tsx',
+    'src/components/ContinuousReader.tsx',
+    'src/features/dashboard/BerandaView.tsx',
+  ]) {
+    const content = fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
+    assert.equal(content.includes('triggerHaptic'), false, `Unexpected triggerHaptic in ${relPath}`);
+  }
+  const tasbihSrc = fs.readFileSync(path.join(process.cwd(), 'src/features/worship/TasbihView.tsx'), 'utf8');
+  assert.ok(tasbihSrc.includes('vibrateTick'));
+  assert.ok(tasbihSrc.includes('navigator.vibrate'));
 
+  // 3. Material You dynamic circular pull-to-refresh indicator in BerandaView
+  const berandaSrc = fs.readFileSync(path.join(process.cwd(), 'src/features/dashboard/BerandaView.tsx'), 'utf8');
+  assert.ok(berandaSrc.includes('data-pull-refresh="material-circle"'));
+  assert.ok(berandaSrc.includes('var(--nashira-primary)'));
+  assert.equal(berandaSrc.includes('Tarik untuk segarkan'), false);
 
+  // 4. Accurate Overpass + Photon Masjid & Mushola lookup, clean formatWorshipPlaceName & exact Maps pin
+  const { formatWorshipPlaceName } = await import('../src/features/islamic/MasjidTerdekatView.tsx');
+  assert.equal(
+    formatWorshipPlaceName('Masjid', 'masjid', 'Jalan Kembang Turi', 'Jatimulyo'),
+    'Masjid Jalan Kembang Turi'
+  );
+  assert.equal(
+    formatWorshipPlaceName('Musholla Al-Ikhlas', 'mushola', 'Jalan Melati', ''),
+    'Musholla Al-Ikhlas'
+  );
+  const masjidSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/islamic/MasjidTerdekatView.tsx'),
+    'utf8'
+  );
+  assert.ok(masjidSrc.includes('overpass'));
+  assert.ok(masjidSrc.includes('m.latitude.toFixed(6)'));
 
+  const trackerSrc = fs.readFileSync(path.join(process.cwd(), 'src/hooks/usePrayerTracker.ts'), 'utf8');
+  assert.ok(trackerSrc.includes('requestFreshPosition'));
+  assert.ok(trackerSrc.includes('nashira-native-location-result'));
 
+  // 5. Android 17 Material You theme engine, EdgeToEdge, DynamicColors, WebKit preraster & FusedLocation
+  const themeSrc = fs.readFileSync(path.join(process.cwd(), 'src/design-system/themeEngine.ts'), 'utf8');
+  assert.ok(themeSrc.includes('NashiraAndroidTheme'));
+  assert.ok(themeSrc.includes('getSystemPaletteJson'));
+  assert.ok(themeSrc.includes('syncSystemBars'));
 
+  const workflowSrc = fs.readFileSync(path.join(process.cwd(), '.github/workflows/release-apk.yml'), 'utf8');
+  assert.ok(workflowSrc.includes('EdgeToEdge.enable'));
+  assert.ok(workflowSrc.includes('DynamicColors.applyIfAvailable'));
+  assert.ok(workflowSrc.includes('NashiraThemeBridge'));
+  assert.ok(workflowSrc.includes('WebSettingsCompat.setOffscreenPreRaster'));
+  assert.ok(workflowSrc.includes('FusedLocationProviderClient'));
+  assert.ok(workflowSrc.includes('geo:0,0?q=%.6f,%.6f(%s)'));
+});
