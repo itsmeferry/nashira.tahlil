@@ -78,9 +78,10 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Perbaikan bilah putih dan logo biru tertekan di bagian paling atas aplikasi Android.',
-  'Sinkronisasi penuh Edge-to-Edge layar & latar Material You sejak aplikasi dibuka.',
-  'Penerapan permanen aturan versi 4 fase (alpha, beta, rc, stable) dengan naik versionCode monoton.',
+  'Otomatisasi doa Khususon Ahli Kubur ke Tahlil/MC/Yasin serta generator undangan majelis siap sebar.',
+  'Pengingat H-1 Selametan otomatis ke Jadwal Majelis & pusat notifikasi aplikasi.',
+  'Unduh audio murottal luring pilihan, Mode Ramah Lansia, dan Pelacak Khatam Al-Qur’an 604 halaman + Puasa/Qadha.',
+  'Pencarian Global satu pintu & Panduan Optimasi Baterai Adzan agar alarm waktu sholat selalu akurat.',
 ];
 
 /**

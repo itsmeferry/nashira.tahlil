@@ -24,6 +24,7 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  Search,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
@@ -34,6 +35,7 @@ import {
 import { Android17ProgressBar } from '../../components/Android17Controls';
 import { DailyIbadahTrackerCard } from '../../components/DailyIbadahTrackerCard';
 import { EmptyAndErrorState } from '../../components/EmptyAndErrorState';
+import { GlobalSearchModal } from '../../components/GlobalSearchModal';
 import { PrayerCardBackdropSvg } from '../../components/PrayerCardBackdropSvg';
 import { PrayerCountdownTicker } from '../../components/PrayerCountdownTicker';
 import { PrayerReminderModal } from '../../components/PrayerReminderPanel';
@@ -691,6 +693,7 @@ export function BerandaView({
   const [widgetModalOpen, setWidgetModalOpen] = useState(false);
   const [widgetPrefs, setWidgetPrefs] = useState<PrayerWidgetPreferences>(loadPrayerWidgetPrefs);
   const [allMenusOpen, setAllMenusOpen] = useState(false);
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [menuConfig, setMenuConfig] = useState<MenuUtamaConfig>(loadMenuUtamaConfig);
   const [isCustomizingMenus, setIsCustomizingMenus] = useState(false);
@@ -1873,6 +1876,21 @@ export function BerandaView({
 
             <button
               type="button"
+              onClick={() => setGlobalSearchOpen(true)}
+              aria-label="Pencarian Global NASHIRA"
+              className="min-h-[36px] px-3 rounded-full border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 nashira-tap"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-outline)',
+                color: 'var(--nashira-text)',
+              }}
+            >
+              <Search className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+              <span>{language === 'EN' ? 'Search' : 'Cari'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setAllMenusOpen(true)}
               className="min-h-[36px] px-3 rounded-full border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 nashira-tap"
               style={{
@@ -2554,6 +2572,18 @@ export function BerandaView({
         open={allMenusOpen}
         onClose={() => setAllMenusOpen(false)}
         onSelectMenu={onNavigateRoute}
+        onOpenGlobalSearch={() => {
+          setAllMenusOpen(false);
+          setGlobalSearchOpen(true);
+        }}
+        language={language}
+      />
+
+      {/* Unified Global Content & Menu Search */}
+      <GlobalSearchModal
+        open={globalSearchOpen}
+        onClose={() => setGlobalSearchOpen(false)}
+        onNavigate={onNavigateRoute}
         language={language}
       />
 

@@ -1,15 +1,15 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.2.1-beta" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.0-beta" width="112" />
 </p>
 
 <p align="center">
-  <strong>Pendamping ibadah harian, Al-Qur’an 30 Juz &amp; Tafsir, Panduan Sholat Wajib &amp; Sunnah, Mutaba’ah Ibadah Harian, Wirid &amp; Doa, Tahlil 3 Versi, Alat Islami Nusantara, Jadwal Sholat Real-Time 24 Jam, Widget Statis Ringan &amp; Majelis Warga dalam Desain Android 17 Material You</strong>
+  <strong>Pendamping ibadah harian, Al-Qur’an 30 Juz &amp; Murottal Luring, Panduan Sholat Wajib &amp; Sunnah, Mutaba’ah + Khatam &amp; Puasa/Qadha, Wirid &amp; Doa, Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, Pencarian Global, Mode Ramah Lansia, Jadwal Sholat Real-Time 24 Jam, Widget Statis Ringan &amp; Majelis Warga dalam Desain Android 17 Material You</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.2.1--beta-0E7C66?style=for-the-badge" alt="Version 0.2.1-beta" />
+  <img src="https://img.shields.io/badge/Version-0.3.0--beta-0E7C66?style=for-the-badge" alt="Version 0.3.0-beta" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -18,13 +18,20 @@
 
 > **Your Islamic Companion**
 >
-> *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi (Ringkas, Lengkap & Kustom), 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sholat Sunnah (Tahajud & Dhuha), Kalkulator Zakat Tani/Ternak/Emas & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari, Daftar Ahli Kubur, Masjid & Mushola Terdekat GPS Presisi, Widget Pengingat Sholat 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Pengelola Majelis Tahlil Warga.*
+> *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir + Unduh Murottal Luring Pilihan, Mode Ramah Lansia, Pencarian Global Satu Pintu, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian + Pelacak Khatam (604 hal) & Puasa/Qadha, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sunnah + Panduan Optimasi Baterai Adzan, Kalkulator Zakat & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari dengan Pengingat H-1, Masjid & Mushola Terdekat GPS Presisi, Widget 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Majelis Tahlil Warga lengkap Generator Undangan.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.2.1-beta" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.0-beta" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v0.3.0-beta
+
+- **Auto-Injeksi Ahli Kubur & Generator Undangan Majelis (`AhliKuburView.tsx`, `ContinuousReader.tsx`, `MajelisInvitationModal.tsx`)**: Daftar nama almarhum/almarhumah dari *Daftar Ahli Kubur* otomatis masuk ke lafadz *Khususon* di Yasin & Tahlil serta mengisi teks MC, dan setiap jadwal majelis di Komunitas kini dapat dibagikan sebagai teks WhatsApp atau kartu gambar PNG siap sebar.
+- **Integrasi Selametan → Jadwal Majelis & Pengingat H-1 (`SelametanView.tsx`, `selametanReminderService.ts`, `NotificationCenterModal.tsx`)**: Peringatan Selametan (*3, 7, 40, 100 Hari, Pendhak, Nyewu*) dapat langsung dijadwalkan ke Majelis warga lengkap alarm pengingat otomatis **H-1**.
+- **Unduh Murottal Luring, Pelacak Khatam & Puasa/Qadha (`offlineMurottalService.ts`, `dailyIbadahService.ts`, `DailyIbadahTrackerCard.tsx`)**: Mendukung unduhan paket murottal luring (*Yasin, Al-Mulk, Al-Waqi’ah, Al-Kahfi, Juz ‘Amma*), pelacak khatam Al-Qur’an **604 halaman** dengan estimasi selesai, serta pencatatan Puasa Sunnah & pelunasan hutang Qadha Ramadhan.
+- **Pencarian Global Satu Pintu, Mode Ramah Lansia & Optimasi Baterai Adzan (`GlobalSearchModal.tsx`, `BacaanHub.tsx`, `PrayerReminderPanel.tsx`)**: Pencarian terpadu **114 Surah + lompat `surah:ayat`**, Doa, Wirid, Shalawat, Panduan Sholat, dan 26 Menu dari Beranda; **Mode Ramah Lansia** dengan huruf ekstra besar & kontras tinggi; serta pemeriksaan izin *Battery Optimization* & *Exact Alarm* Android dengan panduan per merek HP.
 
 ## Sorotan Pembaruan v0.2.1-beta
 
@@ -189,7 +196,7 @@ NASHIRA disusun atas **5 tab utama** adaptif (kapsul navigasi bawah pada ponsel,
 | Perhitungan sholat | Adhan (`Fajr 20°`, `Isha 18°`, `+2m ihtiyati`, `SunnahTimes`) |
 | Penyimpanan web | `localStorage`, `IndexedDB`, Cache API |
 | Animasi dan ikon | Motion, Lucide React |
-| Pengujian | Node.js test runner (`58` test cases via `tsx`), TypeScript |
+| Pengujian | Node.js test runner (`65+` test cases via `tsx`), TypeScript |
 
 Dokumentasi teknis arsitektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Kebijakan versi permanen: [docs/VERSIONING.md](docs/VERSIONING.md).
 
@@ -202,20 +209,20 @@ Dokumentasi teknis arsitektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · K
 ├── public/             # Ikon N-Ribbon safe-zone, backdrops 24 jam, weather-clouds/*.png, notif-scenes/*.png, audio adzan
 ├── shared/             # Kontrak domain (models.ts), skema JSON & design tokens
 ├── src/
-│   ├── components/     # Adaptive Shell, ContinuousReader, PrayerCardBackdropSvg, PrayerWidgetModal, ApkUpdateModal, SplashModal
+│   ├── components/     # Adaptive Shell, ContinuousReader, GlobalSearchModal, MajelisInvitationModal, PrayerCardBackdropSvg, PrayerWidgetModal
 │   ├── data/           # Korpus Yasin, Tahlil (3 versi), Panduan Sholat, Maulid (7 kitab), 180 Doa, 93 Wirid, 40 Shalawat, Khutbah, Tutorial, 12 Bahasa
 │   ├── design-system/  # Mesin tema Android 17 Material You (9 palet + bridge warna dinamis wallpaper)
 │   ├── features/       # dashboard/, reading/, worship/ (Panduan Sholat, Tasbih), islamic/ (Zakat, Waris, Ramadhan, Kalender Weton, Selametan, Ahli Kubur, Masjid & Mushola), community/, settings/
 │   ├── hooks/          # usePrayerTracker, useApkUpdater, usePWAInstall
-│   └── services/       # prayerTimesService, weatherService, prayerNotificationService, prayerWidgetService, recitationPlayer, apkUpdateService, appStorageService
-└── tests/              # Suite pengujian otomatis (58 test cases via node:test + tsx)
+│   └── services/       # prayerTimesService, weatherService, prayerNotificationService, prayerWidgetService, offlineMurottalService, dailyIbadahService, selametanReminderService, apkUpdateService, appStorageService
+└── tests/              # Suite pengujian otomatis (65+ test cases via node:test + tsx)
 ```
 
 ## Menjalankan Secara Lokal & Rilis APK
 
 ```bash
 npm install
-npm test          # Menjalankan seluruh suite pengujian otomatis (58 tests)
+npm test          # Menjalankan seluruh suite pengujian otomatis
 npm run lint      # Pemeriksaan tipe TypeScript (tsc --noEmit)
 npm run dev       # Menjalankan server pengembangan Vite pada port 3000
 npm run build     # Membuat build produksi PWA ke folder dist/
@@ -224,8 +231,8 @@ npm run build     # Membuat build produksi PWA ke folder dist/
 Build APK dikelola otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
 
 ```bash
-git tag v0.2.1-beta
-git push origin v0.2.1-beta
+git tag v0.3.0-beta
+git push origin v0.3.0-beta
 ```
 
 Unduh APK dan lihat catatan versi melalui [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases), [CHANGELOG.md](CHANGELOG.md), dan [docs/VERSIONING.md](docs/VERSIONING.md).

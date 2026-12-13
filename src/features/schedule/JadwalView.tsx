@@ -9,6 +9,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Share2,
   Trash2,
   UserCheck,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ import {
   type TahlilSchedule,
 } from '../../../shared/domain/models';
 import { EmptyAndErrorState } from '../../components/EmptyAndErrorState';
+import { MajelisInvitationModal } from '../../components/MajelisInvitationModal';
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import { loadCustomTahlilTemplates } from '../../data/tahlilVersions';
@@ -86,6 +88,7 @@ export function JadwalView({
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [historyQuery, setHistoryQuery] = useState('');
   const [confirmDeleteScheduleId, setConfirmDeleteScheduleId] = useState<string | null>(null);
+  const [invitationSchedule, setInvitationSchedule] = useState<TahlilSchedule | null>(null);
 
   // Form state for SCR-013
   const editingSchedule =
@@ -339,18 +342,32 @@ export function JadwalView({
               </div>
               <h1 className="text-2xl font-bold">{schedule.title}</h1>
             </div>
-            <button
-              type="button"
-              onClick={() => openForm(schedule.id)}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 cursor-pointer"
-              style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
-              }}
-            >
-              <Pencil className="w-3.5 h-3.5" />
-              <span>Ubah Info</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setInvitationSchedule(schedule)}
+                className="nashira-tap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary)',
+                }}
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Bagikan Undangan</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openForm(schedule.id)}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Ubah Info</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -517,6 +534,11 @@ export function JadwalView({
             </div>
           )}
         </div>
+        <MajelisInvitationModal
+          open={Boolean(invitationSchedule)}
+          schedule={invitationSchedule}
+          onClose={() => setInvitationSchedule(null)}
+        />
       </div>
     );
   }
@@ -803,36 +825,61 @@ export function JadwalView({
             <EmptyAndErrorState variant="empty-schedule" onAction={() => openForm(null)} />
           ) : (
             upcoming.map((sch) => (
-              <button
+              <div
                 key={sch.id}
-                type="button"
-                onClick={() => onChangeSubView({ type: 'detail', scheduleId: sch.id })}
-                className="w-full rounded-2xl border p-4 text-left flex items-center justify-between gap-3 cursor-pointer"
+                className="w-full rounded-2xl border p-3.5 sm:p-4 flex items-center justify-between gap-2.5"
                 style={{
                   backgroundColor: 'var(--nashira-surface)',
                   borderColor: 'var(--nashira-outline)',
                   boxShadow: 'var(--nashira-elevation-1)',
                 }}
               >
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2 text-xs tabular-nums" style={{ color: 'var(--nashira-primary)' }}>
-                    <span>Terjadwal</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{formatDateID(sch.dateISO)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{sch.timeLocal.replace(':', '.')} WIB</span>
+                <button
+                  type="button"
+                  onClick={() => onChangeSubView({ type: 'detail', scheduleId: sch.id })}
+                  className="flex-1 min-w-0 text-left flex items-center justify-between gap-3 cursor-pointer"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 text-xs tabular-nums" style={{ color: 'var(--nashira-primary)' }}>
+                      <span>Terjadwal</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{formatDateID(sch.dateISO)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{sch.timeLocal.replace(':', '.')} WIB</span>
+                    </div>
+                    <div className="font-semibold text-base truncate">{sch.title}</div>
+                    <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                      {sch.location}
+                    </div>
                   </div>
-                  <div className="font-semibold text-base truncate">{sch.title}</div>
-                  <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                    {sch.location}
-                  </div>
-                </div>
-                <ChevronRight className="w-5 h-5 shrink-0" style={{ color: 'var(--nashira-text-muted)' }} />
-              </button>
+                  <ChevronRight className="w-5 h-5 shrink-0" style={{ color: 'var(--nashira-text-muted)' }} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInvitationSchedule(sch)}
+                  aria-label={`Bagikan undangan ${sch.title}`}
+                  title="Bagikan Undangan Majelis"
+                  className="nashira-tap min-h-[42px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary-container)',
+                    borderColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary-container)',
+                  }}
+                >
+                  <Share2 className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Undangan</span>
+                </button>
+              </div>
             ))
           )}
         </section>
       </div>
+
+      <MajelisInvitationModal
+        open={Boolean(invitationSchedule)}
+        schedule={invitationSchedule}
+        onClose={() => setInvitationSchedule(null)}
+      />
     </div>
   );
 }

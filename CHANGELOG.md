@@ -2,6 +2,21 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.3.0-beta] — 2026-12-13 (Otomatisasi Ahli Kubur & Majelis, Unduh Murottal Luring, Pelacak Khatam & Puasa/Qadha, Pencarian Global, Mode Lansia & Optimasi Baterai Adzan)
+
+### Added — Otomatisasi Ibadah & Majelis Warga
+- **Auto-Injeksi Ahli Kubur ke Tahlil, MC & Yasin**: Daftar nama almarhum/almarhumah dari *Daftar Ahli Kubur* otomatis masuk ke bacaan **Khususon** di pembuka Yasin & Tahlil serta mengisi nama di naskah **MC** dengan satu tombol salin.
+- **Integrasi Selametan ke Jadwal Majelis & Pengingat H-1**: Setiap tanggal peringatan (*3, 7, 40, 100 Hari, Pendhak, Nyewu*) dapat dijadwalkan langsung menjadi **Jadwal Majelis** dan menyalakan pengingat otomatis **H-1** di notifikasi perangkat serta Pusat Notifikasi.
+- **Generator Undangan Majelis Siap Sebar**: Buat dan bagikan undangan majelis tahlil berisi jadwal, lokasi, daftar petugas, dan nama ahli kubur dalam format teks WhatsApp siap salin serta kartu gambar PNG yang dapat diunduh langsung.
+
+### Added — Pendamping Qur’an, Khatam, Puasa & Kemudahan Baca
+- **Unduh Audio Murottal Luring Pilihan**: Unduh paket murottal **Surah Yasin, Al-Mulk, Al-Waqi’ah, Al-Kahfi, dan Juz ‘Amma** sesuai Qari aktif ke penyimpanan perangkat sehingga tetap dapat diputar tanpa koneksi internet.
+- **Pelacak Khatam Al-Qur’an & Puasa/Qadha**: Pantau kemajuan bacaan menuju **604 halaman** dengan target harian (*5, 10, atau 20 halaman/hari*), estimasi hari selesai, serta catatan puasa *Senin/Kamis, Ayyamul Bidh, dan Qadha Ramadhan* di Beranda maupun Kalender Hijriah.
+- **Pencarian Global Satu Pintu & Mode Ramah Lansia**: Bilah cari cepat di Beranda untuk lompat `surah:ayat` serta menelusuri **114 Surah, 180 Doa, 93 Wirid, 40 Shalawat, Panduan Sholat, dan 26 Menu**, ditambah **Mode Ramah Lansia** (*teks Arab ≥36px, Latin ≥19px, kontras tinggi*) pada pengaturan bacaan.
+
+### Added — Keandalan Adzan & Widget Android
+- **Panduan Optimasi Baterai Adzan & Widget**: Pemeriksaan status *Battery Optimization* dan izin *Exact Alarm* langsung di Android disertai tombol pembebasan baterai sekali ketuk serta panduan ringkas per merek HP (*Samsung, Xiaomi, OPPO/Realme, Vivo*) agar alarm Adzan dan Widget selalu tepat waktu.
+
 ## [0.2.1-beta] — 2026-12-12 (Perbaikan Tampilan Bilah Atas Android & Penerapan Permanen Aturan Versi 4-Fase)
 
 ### Fixed — Tampilan Bilah Atas Aplikasi Android (`.github/workflows/release-apk.yml`)

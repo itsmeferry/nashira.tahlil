@@ -156,6 +156,7 @@ jobs:
               "android.permission.REQUEST_INSTALL_PACKAGES",
               "android.permission.FOREGROUND_SERVICE",
               "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+              "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
           ]
           perm_lines = "".join(
               f'    <uses-permission android:name="{p}" />\n'
@@ -523,6 +524,8 @@ jobs:
           import android.media.AudioAttributes;
           import android.net.Uri;
           import android.os.Build;
+          import android.os.PowerManager;
+          import android.provider.Settings;
           import android.webkit.JavascriptInterface;
           import androidx.core.app.ActivityCompat;
           import androidx.core.app.NotificationCompat;
@@ -997,6 +1000,85 @@ jobs:
                 return true;
               } catch (Throwable ignored) {
                 return false;
+              }
+            }
+
+            @JavascriptInterface
+            public boolean isIgnoringBatteryOptimizations() {
+              if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+              try {
+                PowerManager pm = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+                return pm != null && pm.isIgnoringBatteryOptimizations(activity.getPackageName());
+              } catch (Throwable ignored) {
+                return false;
+              }
+            }
+
+            @JavascriptInterface
+            public boolean canScheduleExactAlarms() {
+              if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true;
+              try {
+                AlarmManager am = (AlarmManager) activity.getSystemService(Context.ALARM_SERVICE);
+                return am != null && am.canScheduleExactAlarms();
+              } catch (Throwable ignored) {
+                return false;
+              }
+            }
+
+            @JavascriptInterface
+            @SuppressWarnings("BatteryLife")
+            public boolean requestIgnoreBatteryOptimizations() {
+              if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+              try {
+                Intent intent = new Intent(
+                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + activity.getPackageName())
+                );
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                activity.startActivity(intent);
+                return true;
+              } catch (Throwable ignored) {
+                try {
+                  Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                  fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  activity.startActivity(fallback);
+                  return true;
+                } catch (Throwable ignored2) {
+                  return false;
+                }
+              }
+            }
+
+            @JavascriptInterface
+            public boolean openExactAlarmSettings() {
+              try {
+                Intent intent;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                  intent = new Intent(
+                      Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                      Uri.parse("package:" + activity.getPackageName())
+                  );
+                } else {
+                  intent = new Intent(
+                      Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                      Uri.parse("package:" + activity.getPackageName())
+                  );
+                }
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                activity.startActivity(intent);
+                return true;
+              } catch (Throwable ignored) {
+                try {
+                  Intent fallback = new Intent(
+                      Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                      Uri.parse("package:" + activity.getPackageName())
+                  );
+                  fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  activity.startActivity(fallback);
+                  return true;
+                } catch (Throwable ignored2) {
+                  return false;
+                }
               }
             }
           }
@@ -3728,7 +3810,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.2.1-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.0-beta}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -3746,7 +3828,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.2.1-beta"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.0-beta"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -3764,7 +3846,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 2012
+              version_code = 3002
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -3814,7 +3896,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.2.1-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.0-beta}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -3830,7 +3912,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v0.2.1-beta").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.0-beta").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

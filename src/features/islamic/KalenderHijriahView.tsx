@@ -1,12 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
+  Moon,
   Plus,
   Sparkles,
 } from 'lucide-react';
+import {
+  adjustQadhaDebt,
+  loadKhatamFastingState,
+  toggleDailyFast,
+  type FastKind,
+  type KhatamFastingState,
+} from '../../services/dailyIbadahService';
 
 export const HIJRI_MONTH_NAMES_ID = [
   'Muharram',
@@ -262,6 +270,13 @@ export function KalenderHijriahView() {
   const [selectedDay, setSelectedDay] = useState(today.getDate());
   const [notesMap, setNotesMap] = useState<Record<string, string>>(loadNotesMap);
   const [noteDraft, setNoteDraft] = useState('');
+  const [fastState, setFastState] = useState<KhatamFastingState>(loadKhatamFastingState);
+
+  useEffect(() => {
+    const sync = () => setFastState(loadKhatamFastingState());
+    window.addEventListener('nashira-khatam-fasting-updated', sync);
+    return () => window.removeEventListener('nashira-khatam-fasting-updated', sync);
+  }, []);
 
   // Konverter Masehi <-> Hijriah state
   const [convGregorianStr, setConvGregorianStr] = useState(
@@ -518,6 +533,69 @@ export function KalenderHijriahView() {
               Hari biasa tanpa hari besar khusus.
             </p>
           )}
+
+          {/* Fasting Log & Qadha Ramadhan for Selected Date */}
+          <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--nashira-outline)' }}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold flex items-center gap-1.5">
+                <Moon className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+                <span>Catat Puasa Tanggal Ini</span>
+              </div>
+              <div className="flex items-center gap-1 text-[11px]">
+                <span style={{ color: 'var(--nashira-text-muted)' }}>Hutang Qadha:</span>
+                <button
+                  type="button"
+                  onClick={() => setFastState(adjustQadhaDebt(fastState, -1))}
+                  aria-label="Kurangi hutang qadha"
+                  className="w-6 h-6 rounded-md border flex items-center justify-center font-bold cursor-pointer"
+                  style={{ backgroundColor: 'var(--nashira-surface-container)', borderColor: 'var(--nashira-outline)' }}
+                >
+                  -
+                </button>
+                <span className="font-bold tabular-nums min-w-[2rem] text-center">
+                  {fastState.qadhaDebt} hr
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFastState(adjustQadhaDebt(fastState, 1))}
+                  aria-label="Tambah hutang qadha"
+                  className="w-6 h-6 rounded-md border flex items-center justify-center font-bold cursor-pointer"
+                  style={{ backgroundColor: 'var(--nashira-surface-container)', borderColor: 'var(--nashira-outline)' }}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: 'senin-kamis', label: 'Senin/Kamis' },
+                  { id: 'ayyamul-bidh', label: 'Ayyamul Bidh' },
+                  { id: 'qadha', label: 'Qadha Ramadhan' },
+                ] as ReadonlyArray<{ id: FastKind; label: string }>
+              ).map((opt) => {
+                const active = fastState.fastingHistory[selectedIso] === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setFastState(toggleDailyFast(fastState, selectedIso, opt.id))}
+                    className="nashira-tap min-h-[36px] px-2 rounded-xl border text-[11px] font-semibold cursor-pointer truncate transition-colors"
+                    style={{
+                      backgroundColor: active
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-surface-container)',
+                      borderColor: active ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                      color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Personal Note */}
           <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--nashira-outline)' }}>

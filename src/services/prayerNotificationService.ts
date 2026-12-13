@@ -63,6 +63,16 @@ interface NashiraAndroidNotifierBridge {
     vibrate: boolean
   ) => boolean;
   setWeatherCondition?: (condition: string) => void;
+  isIgnoringBatteryOptimizations?: () => boolean;
+  canScheduleExactAlarms?: () => boolean;
+  requestIgnoreBatteryOptimizations?: () => boolean;
+  openExactAlarmSettings?: () => boolean;
+}
+
+export interface BatteryOptimizationStatus {
+  isNativeAndroid: boolean;
+  ignoringBatteryOptimization: boolean;
+  canScheduleExactAlarms: boolean;
 }
 
 function getNativeNotifier(): NashiraAndroidNotifierBridge | null {
@@ -71,6 +81,58 @@ function getNativeNotifier(): NashiraAndroidNotifierBridge | null {
     NashiraAndroidNotifier?: NashiraAndroidNotifierBridge;
   };
   return win.NashiraAndroidNotifier ?? null;
+}
+
+export function getBatteryOptimizationStatus(): BatteryOptimizationStatus {
+  const nativeNotifier = getNativeNotifier();
+  if (!nativeNotifier) {
+    return {
+      isNativeAndroid: false,
+      ignoringBatteryOptimization: true,
+      canScheduleExactAlarms: true,
+    };
+  }
+  let ignoringBatteryOptimization = false;
+  let canScheduleExactAlarms = true;
+  try {
+    ignoringBatteryOptimization = nativeNotifier.isIgnoringBatteryOptimizations
+      ? Boolean(nativeNotifier.isIgnoringBatteryOptimizations())
+      : false;
+  } catch {
+    ignoringBatteryOptimization = false;
+  }
+  try {
+    canScheduleExactAlarms = nativeNotifier.canScheduleExactAlarms
+      ? Boolean(nativeNotifier.canScheduleExactAlarms())
+      : true;
+  } catch {
+    canScheduleExactAlarms = true;
+  }
+  return {
+    isNativeAndroid: true,
+    ignoringBatteryOptimization,
+    canScheduleExactAlarms,
+  };
+}
+
+export function requestIgnoreBatteryOptimization(): boolean {
+  const nativeNotifier = getNativeNotifier();
+  if (!nativeNotifier?.requestIgnoreBatteryOptimizations) return false;
+  try {
+    return Boolean(nativeNotifier.requestIgnoreBatteryOptimizations());
+  } catch {
+    return false;
+  }
+}
+
+export function openExactAlarmSettings(): boolean {
+  const nativeNotifier = getNativeNotifier();
+  if (!nativeNotifier?.openExactAlarmSettings) return false;
+  try {
+    return Boolean(nativeNotifier.openExactAlarmSettings());
+  } catch {
+    return false;
+  }
 }
 
 function getCapacitorLocalNotifications(): CapacitorLocalNotifPlugin | null {

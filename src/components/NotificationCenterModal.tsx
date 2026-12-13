@@ -23,6 +23,7 @@ import {
   getPrayerAtmosphere,
   resolveCurrentAtmospherePrayer,
 } from '../services/prayerNotificationService';
+import { getActiveSelametanH1Alerts } from '../services/selametanReminderService';
 import type { IndonesiaTimezone } from '../data/indonesiaRegions';
 import {
   formatTimeInIndonesianZone,
@@ -185,6 +186,24 @@ export function buildNotificationFeed(params: {
   }
 
   // 5. Gathering & Officers Notification
+  const todayISO = `${nowParts.year}-${String(nowParts.month).padStart(2, '0')}-${String(nowParts.day).padStart(2, '0')}`;
+  const selametanAlerts = getActiveSelametanH1Alerts(todayISO);
+  for (const alert of selametanAlerts) {
+    list.push({
+      id: `notif-selametan-${alert.id}-${todayISO}`,
+      category: 'event',
+      title: alert.isToday
+        ? `Hari Ini · ${alert.title}`
+        : `Pengingat H-1 Selametan · ${alert.title}`,
+      subtitle: alert.isToday
+        ? `Jadwal kirim doa hari ini pukul ${alert.timeLocal.replace(':', '.')} ${tz} untuk ${alert.subjectName}.`
+        : `Besok (${alert.eventDateISO}) pukul ${alert.timeLocal.replace(':', '.')} ${tz} · Siapkan majelis & nama ahli kubur.`,
+      meta: 'Selametan · Pengingat H-1',
+      timestampLabel: alert.isToday ? 'Hari Ini' : 'Besok (H-1)',
+      actionType: 'jadwal-tab',
+    });
+  }
+
   if (nextSchedule) {
     const assigned = Object.values(nextSchedule.assignments).filter(Boolean).length;
     list.push({
@@ -197,7 +216,7 @@ export function buildNotificationFeed(params: {
       actionType: 'event-detail',
       targetId: nextSchedule.id,
     });
-  } else {
+  } else if (selametanAlerts.length === 0) {
     list.push({
       id: 'notif-event-empty',
       category: 'event',

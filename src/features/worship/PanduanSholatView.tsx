@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpenCheck,
   Check,
@@ -73,6 +73,7 @@ function PanduanSholatCard({ item }: { item: PanduanSholatItem }) {
 
   return (
     <article
+      id={`panduan-sholat-${item.id}`}
       className="rounded-3xl border p-4 sm:p-5 space-y-3.5"
       style={{
         backgroundColor: 'var(--nashira-surface)',
@@ -266,10 +267,26 @@ function PanduanSholatCard({ item }: { item: PanduanSholatItem }) {
   );
 }
 
-export function PanduanSholatView() {
+export function PanduanSholatView({
+  initialItemId = null,
+}: {
+  initialItemId?: string | null;
+}) {
   const [filterGroup, setFilterGroup] = useState<HukumFilter>('all');
   const [query, setQuery] = useState('');
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+
+  useEffect(() => {
+    if (!initialItemId || typeof document === 'undefined') return;
+    setFilterGroup('all');
+    setQuery('');
+    const t = window.setTimeout(() => {
+      document
+        .getElementById(`panduan-sholat-${initialItemId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [initialItemId]);
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -313,6 +313,7 @@ interface SemuaMenuModalProps {
   open: boolean;
   onClose: () => void;
   onSelectMenu: (route: PrimaryNavId, contextLabel?: string) => void;
+  onOpenGlobalSearch?: () => void;
   language?: AppLanguageCode;
 }
 
@@ -320,6 +321,7 @@ export function SemuaMenuModal({
   open,
   onClose,
   onSelectMenu,
+  onOpenGlobalSearch,
   language = 'ID',
 }: SemuaMenuModalProps) {
   const t = useAppStrings(language);
@@ -426,13 +428,13 @@ export function SemuaMenuModal({
         </div>
 
         <div
-          className="px-4 sm:px-5 py-2.5 border-b shrink-0"
+          className="px-4 sm:px-5 py-2.5 border-b shrink-0 flex items-center gap-2"
           style={{
             backgroundColor: 'var(--nashira-surface-container)',
             borderColor: 'var(--nashira-outline)',
           }}
         >
-          <div className="relative">
+          <div className="relative flex-1 min-w-0">
             <Search
               className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               style={{ color: 'var(--nashira-text-muted)' }}
@@ -451,6 +453,20 @@ export function SemuaMenuModal({
               }}
             />
           </div>
+          {onOpenGlobalSearch && (
+            <button
+              type="button"
+              onClick={onOpenGlobalSearch}
+              className="nashira-tap min-h-[40px] px-3 rounded-xl border text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0"
+              style={{
+                backgroundColor: 'var(--nashira-primary-container)',
+                borderColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary-container)',
+              }}
+            >
+              Cari Konten
+            </button>
+          )}
         </div>
 
         <div className="p-4 sm:p-5 space-y-5 overflow-y-auto flex-1 pb-safe">

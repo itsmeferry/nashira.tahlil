@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  BatteryCharging,
   Bell,
   BellRing,
   CheckCircle2,
@@ -15,7 +16,13 @@ import {
 } from 'lucide-react';
 import { useAppStrings } from '../data/i18n';
 import type { AppLanguageCode } from '../data/languages';
-import type { BrowserNotificationPermission } from '../services/prayerNotificationService';
+import {
+  getBatteryOptimizationStatus,
+  openExactAlarmSettings,
+  requestIgnoreBatteryOptimization,
+  type BatteryOptimizationStatus,
+  type BrowserNotificationPermission,
+} from '../services/prayerNotificationService';
 import {
   ADZAN_TONE_OPTIONS,
   PRAYER_ORDER,
@@ -988,6 +995,254 @@ export function PrayerReminderPanel({
         <p className="text-[11px] leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
           {copy.kemenagFootnote}
         </p>
+      </div>
+
+      {/* 5. Battery Optimization & Exact Alarm Diagnostics (for Android Adzan & Home Widget) */}
+      <BatteryOptimizationGuideCard language={language} />
+    </div>
+  );
+}
+
+type OemBrandId = 'samsung' | 'xiaomi' | 'oppo' | 'vivo';
+
+const OEM_BATTERY_GUIDES: Record<
+  OemBrandId,
+  { label: string; stepsId: string[]; stepsEn: string[] }
+> = {
+  samsung: {
+    label: 'Samsung',
+    stepsId: [
+      'Buka Pengaturan → Aplikasi → NASHIRA → Baterai.',
+      'Pilih "Tidak dibatasi" (Unrestricted) agar alarm adzan & widget tetap berjalan saat layar terkunci.',
+      'Di Perawatan Perangkat → Batas Penggunaan Latar Belakang, pastikan NASHIRA tidak masuk "Aplikasi Tidur".',
+    ],
+    stepsEn: [
+      'Open Settings → Apps → NASHIRA → Battery.',
+      'Select "Unrestricted" so Adzan alarms & home widget stay active while locked.',
+      'Under Device Care → Background usage limits, ensure NASHIRA is not in Sleeping apps.',
+    ],
+  },
+  xiaomi: {
+    label: 'Xiaomi',
+    stepsId: [
+      'Buka Setelan → Aplikasi → Kelola Aplikasi → NASHIRA.',
+      'Aktifkan "Mulai Otomatis" (Autostart) dan pilih Penghemat Baterai: "Tidak ada pembatasan".',
+      'Kunci aplikasi NASHIRA di layar Recent Apps (tekan lama → ikon Gembok) jika adzan sering tertunda.',
+    ],
+    stepsEn: [
+      'Open Settings → Apps → Manage Apps → NASHIRA.',
+      'Enable "Autostart" and set Battery Saver to "No restrictions".',
+      'Lock NASHIRA in Recent Apps if Adzan alarms are delayed by HyperOS/MIUI.',
+    ],
+  },
+  oppo: {
+    label: 'OPPO / Realme',
+    stepsId: [
+      'Buka Pengaturan → Aplikasi → Manajemen Aplikasi → NASHIRA → Penggunaan Baterai.',
+      'Aktifkan "Izinkan aktivitas latar belakang" dan "Izinkan mulai otomatis" (Auto launch).',
+      'Nonaktifkan "Optimalkan penggunaan baterai" khusus untuk NASHIRA.',
+    ],
+    stepsEn: [
+      'Open Settings → Apps → App Management → NASHIRA → Battery Usage.',
+      'Enable "Allow background activity" and "Allow auto launch".',
+      'Set Battery Optimization to "Don’t optimize" for NASHIRA.',
+    ],
+  },
+  vivo: {
+    label: 'Vivo',
+    stepsId: [
+      'Buka Pengaturan → Aplikasi → NASHIRA → Baterai.',
+      'Pilih "Konsumsi daya latar belakang tinggi" (High background power consumption).',
+      'Aktifkan juga "Mulai otomatis" di iManager → Pengelola Aplikasi.',
+    ],
+    stepsEn: [
+      'Open Settings → Apps → NASHIRA → Battery.',
+      'Select "High background power consumption" so exact prayer alarms fire on time.',
+      'Enable Autostart inside iManager → App Manager.',
+    ],
+  },
+};
+
+function BatteryOptimizationGuideCard({ language }: { language: AppLanguageCode }) {
+  const isEn = language === 'EN';
+  const [status, setStatus] = useState<BatteryOptimizationStatus>(getBatteryOptimizationStatus);
+  const [activeOem, setActiveOem] = useState<OemBrandId>('samsung');
+
+  useEffect(() => {
+    const refresh = () => setStatus(getBatteryOptimizationStatus());
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+
+  const guide = OEM_BATTERY_GUIDES[activeOem];
+  const steps = isEn ? guide.stepsEn : guide.stepsId;
+
+  return (
+    <div
+      className="rounded-3xl border p-4 space-y-3"
+      style={{
+        backgroundColor: 'var(--nashira-surface)',
+        borderColor: 'var(--nashira-outline)',
+      }}
+    >
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+            style={{
+              backgroundColor: 'var(--nashira-primary-container)',
+              color: 'var(--nashira-on-primary-container)',
+            }}
+          >
+            <BatteryCharging className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold tracking-tight">
+              {isEn
+                ? 'Battery Optimization & Exact Alarm'
+                : 'Optimasi Baterai & Alarm Tepat Waktu'}
+            </h3>
+            <p className="text-[11px] leading-snug" style={{ color: 'var(--nashira-text-muted)' }}>
+              {isEn
+                ? 'Prevent Android battery savers from delaying Adzan notifications or home widget updates.'
+                : 'Pastikan sistem penghemat baterai Android tidak menunda adzan dan pembaruan widget.'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Live Status Rows */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <div
+          className="rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2"
+          style={{
+            backgroundColor: 'var(--nashira-surface-container-low)',
+            borderColor: 'var(--nashira-outline)',
+          }}
+        >
+          <div className="min-w-0">
+            <div className="font-bold truncate">
+              {isEn ? 'Battery Restriction' : 'Bebas Optimasi Baterai'}
+            </div>
+            <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+              {!status.isNativeAndroid
+                ? isEn
+                  ? 'Available inside Android APK'
+                  : 'Aktif penuh di APK Android'
+                : status.ignoringBatteryOptimization
+                  ? isEn
+                    ? 'Unrestricted (Optimal)'
+                    : 'Tidak dibatasi (Optimal)'
+                  : isEn
+                    ? 'Restricted by system'
+                    : 'Dibatasi penghemat daya'}
+            </div>
+          </div>
+          {status.isNativeAndroid && !status.ignoringBatteryOptimization && (
+            <button
+              type="button"
+              onClick={() => {
+                requestIgnoreBatteryOptimization();
+                window.setTimeout(() => setStatus(getBatteryOptimizationStatus()), 800);
+              }}
+              className="nashira-tap min-h-[34px] px-2.5 rounded-xl text-[11px] font-bold shrink-0 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary)',
+              }}
+            >
+              {isEn ? 'Allow' : 'Bebaskan'}
+            </button>
+          )}
+        </div>
+
+        <div
+          className="rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2"
+          style={{
+            backgroundColor: 'var(--nashira-surface-container-low)',
+            borderColor: 'var(--nashira-outline)',
+          }}
+        >
+          <div className="min-w-0">
+            <div className="font-bold truncate">
+              {isEn ? 'Exact Alarm Schedule' : 'Izin Alarm Tepat Waktu'}
+            </div>
+            <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+              {!status.isNativeAndroid
+                ? isEn
+                  ? 'Available inside Android APK'
+                  : 'Aktif penuh di APK Android'
+                : status.canScheduleExactAlarms
+                  ? isEn
+                    ? 'Exact timing allowed'
+                    : 'Diizinkan tepat waktu'
+                  : isEn
+                    ? 'Needs exact alarm permission'
+                    : 'Perlu izin di Setelan'}
+            </div>
+          </div>
+          {status.isNativeAndroid && !status.canScheduleExactAlarms && (
+            <button
+              type="button"
+              onClick={() => {
+                openExactAlarmSettings();
+                window.setTimeout(() => setStatus(getBatteryOptimizationStatus()), 800);
+              }}
+              className="nashira-tap min-h-[34px] px-2.5 rounded-xl text-[11px] font-bold shrink-0 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary)',
+              }}
+            >
+              {isEn ? 'Open' : 'Atur'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* OEM Brand Guide Tabs */}
+      <div className="space-y-2 pt-1 border-t" style={{ borderColor: 'var(--nashira-outline)' }}>
+        <div className="text-[11px] font-bold" style={{ color: 'var(--nashira-primary)' }}>
+          {isEn ? 'Device-Specific Steps:' : 'Panduan Tambahan Per Merek HP:'}
+        </div>
+        <div className="grid grid-cols-4 gap-1.5">
+          {(['samsung', 'xiaomi', 'oppo', 'vivo'] as const).map((brand) => {
+            const active = activeOem === brand;
+            return (
+              <button
+                key={brand}
+                type="button"
+                onClick={() => setActiveOem(brand)}
+                className="nashira-tap min-h-[34px] px-2 rounded-xl border text-[11px] font-semibold truncate cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: active
+                    ? 'var(--nashira-primary)'
+                    : 'var(--nashira-surface-container)',
+                  borderColor: active ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                  color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                }}
+              >
+                {OEM_BATTERY_GUIDES[brand].label}
+              </button>
+            );
+          })}
+        </div>
+        <ol
+          className="rounded-2xl border p-3 space-y-1 text-[11px] leading-relaxed list-decimal pl-7"
+          style={{
+            backgroundColor: 'var(--nashira-surface-container-low)',
+            borderColor: 'var(--nashira-outline)',
+            color: 'var(--nashira-text-muted)',
+          }}
+        >
+          {steps.map((s, idx) => (
+            <li key={idx}>{s}</li>
+          ))}
+        </ol>
       </div>
     </div>
   );

@@ -989,15 +989,19 @@ export function LainnyaView({
                 <ul className="space-y-1.5 text-xs leading-relaxed" style={{ color: 'var(--nashira-text)' }}>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Perbaikan bilah putih dan logo tertekan di bagian paling atas aplikasi Android.</span>
+                    <span>Auto-injeksi nama Ahli Kubur ke Tahlil, MC, Yasin &amp; generator undangan majelis siap sebar.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Sinkronisasi penuh Edge-to-Edge &amp; latar belakang Material You sejak layar pertama.</span>
+                    <span>Pengingat H-1 Selametan otomatis ke Jadwal Majelis &amp; notifikasi perangkat.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                    <span>Penerapan permanen standar penomoran versi 4 fase (alpha, beta, rc, stable).</span>
+                    <span>Unduh murottal luring pilihan, Pelacak Khatam 604 hal + Puasa/Qadha, Pencarian Global &amp; Mode Lansia.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
+                    <span>Panduan Optimasi Baterai agar pengingat Adzan &amp; Widget Sholat tetap tepat waktu.</span>
                   </li>
                 </ul>
                 <p className="text-[11px] pt-1 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>

@@ -53,6 +53,9 @@ import {
   type QuranSurahSummary,
 } from '../../services/onlineContentService';
 import { appendActivityLogEntry } from '../../services/appStorageService';
+import { advanceKhatamPages, loadKhatamFastingState } from '../../services/dailyIbadahService';
+import { resolvePlayableMurottalUrl } from '../../services/offlineMurottalService';
+import { OfflineMurottalManagerPanel } from '../../components/OfflineMurottalManagerPanel';
 import {
   QARI_OPTIONS,
   buildMurottalTrackForSurahAyah,
@@ -271,8 +274,10 @@ export function QuranView({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioTickerRef = useRef<number | null>(null);
   const audioSessionRef = useRef(0);
+  const activeBlobUrlRef = useRef<string | null>(null);
   const audioListContextRef = useRef<{ surah: number; ayahs: QuranAyahItem[] } | null>(null);
 
+  const elderMode = Boolean(prefs.elderMode);
   const translationLang: QuranTranslationLanguage = prefs.translationLang ?? 'ID';
   const showTafsirPref = Boolean(prefs.showTafsir);
   const tajwidEnabled = Boolean(prefs.tajwidEnabled);
@@ -318,6 +323,14 @@ export function QuranView({
       audioRef.current.pause();
       audioRef.current.removeAttribute('src');
       audioRef.current = null;
+    }
+    if (activeBlobUrlRef.current) {
+      try {
+        URL.revokeObjectURL(activeBlobUrlRef.current);
+      } catch {
+        // Ignore
+      }
+      activeBlobUrlRef.current = null;
     }
     setPlayingTrack(null);
     setIsPaused(false);
@@ -608,58 +621,81 @@ export function QuranView({
           setAudioStatusNote('Audio murottal tidak tersedia saat luring atau koneksi terganggu.');
           return;
         }
-        const audio = new Audio(url);
-        audio.playbackRate = audioSpeed;
-        audio.muted = isMuted;
-        audioRef.current = audio;
-
-        audio.ontimeupdate = () => {
-          if (audioSessionRef.current !== session) return;
-          setAudioCurrentSec(audio.currentTime || 0);
-          setAudioDurationSec(Number.isFinite(audio.duration) ? audio.duration : 0);
-        };
-
-        if (audioTickerRef.current !== null) {
-          window.clearInterval(audioTickerRef.current);
-        }
-        audioTickerRef.current = window.setInterval(() => {
-          if (audioSessionRef.current !== session || audio.paused) return;
-          setAudioCurrentSec(audio.currentTime || 0);
-          if (Number.isFinite(audio.duration) && audio.duration > 0) {
-            setAudioDurationSec(audio.duration);
-          }
-        }, 60);
-
-        audio.onended = () => {
-          if (audioSessionRef.current !== session) return;
-          if (audioTickerRef.current !== null) {
-            window.clearInterval(audioTickerRef.current);
-            audioTickerRef.current = null;
-          }
-          const ctx = audioListContextRef.current;
-          if (ctx) {
-            const curIdx = ctx.ayahs.findIndex((a) => a.nomorAyat === ayahNum);
-            if (curIdx >= 0 && curIdx + 1 < ctx.ayahs.length) {
-              const nextA = ctx.ayahs[curIdx + 1];
-              handlePlayAyah(surahNum, nextA.nomorAyat, nextA.audioUrl, ctx.ayahs, qariId);
-              return;
+        void resolvePlayableMurottalUrl(url).then(({ url: playableUrl, isBlob }) => {
+          if (audioSessionRef.current !== session) {
+            if (isBlob) {
+              try {
+                URL.revokeObjectURL(playableUrl);
+              } catch {
+                // Ignore
+              }
             }
+            return;
           }
-          stopAudio();
-        };
+          if (activeBlobUrlRef.current) {
+            try {
+              URL.revokeObjectURL(activeBlobUrlRef.current);
+            } catch {
+              // Ignore
+            }
+            activeBlobUrlRef.current = null;
+          }
+          if (isBlob) {
+            activeBlobUrlRef.current = playableUrl;
+          }
+          const audio = new Audio(playableUrl);
+          audio.playbackRate = audioSpeed;
+          audio.muted = isMuted;
+          audioRef.current = audio;
 
-        audio.onerror = () => {
-          if (audioSessionRef.current !== session) return;
+          audio.ontimeupdate = () => {
+            if (audioSessionRef.current !== session) return;
+            setAudioCurrentSec(audio.currentTime || 0);
+            setAudioDurationSec(Number.isFinite(audio.duration) ? audio.duration : 0);
+          };
+
           if (audioTickerRef.current !== null) {
             window.clearInterval(audioTickerRef.current);
-            audioTickerRef.current = null;
           }
-          startTier(tierIdx + 1);
-        };
+          audioTickerRef.current = window.setInterval(() => {
+            if (audioSessionRef.current !== session || audio.paused) return;
+            setAudioCurrentSec(audio.currentTime || 0);
+            if (Number.isFinite(audio.duration) && audio.duration > 0) {
+              setAudioDurationSec(audio.duration);
+            }
+          }, 60);
 
-        void audio.play().catch(() => {
-          if (audioSessionRef.current !== session) return;
-          startTier(tierIdx + 1);
+          audio.onended = () => {
+            if (audioSessionRef.current !== session) return;
+            if (audioTickerRef.current !== null) {
+              window.clearInterval(audioTickerRef.current);
+              audioTickerRef.current = null;
+            }
+            const ctx = audioListContextRef.current;
+            if (ctx) {
+              const curIdx = ctx.ayahs.findIndex((a) => a.nomorAyat === ayahNum);
+              if (curIdx >= 0 && curIdx + 1 < ctx.ayahs.length) {
+                const nextA = ctx.ayahs[curIdx + 1];
+                handlePlayAyah(surahNum, nextA.nomorAyat, nextA.audioUrl, ctx.ayahs, qariId);
+                return;
+              }
+            }
+            stopAudio();
+          };
+
+          audio.onerror = () => {
+            if (audioSessionRef.current !== session) return;
+            if (audioTickerRef.current !== null) {
+              window.clearInterval(audioTickerRef.current);
+              audioTickerRef.current = null;
+            }
+            startTier(tierIdx + 1);
+          };
+
+          void audio.play().catch(() => {
+            if (audioSessionRef.current !== session) return;
+            startTier(tierIdx + 1);
+          });
         });
       };
 
@@ -734,9 +770,9 @@ export function QuranView({
     );
   }, [surahPickerSearch, surahs]);
 
-  const arabPx = Math.round(28 * prefs.arabicScale);
-  const latinPx = Math.round(15.5 * prefs.latinScale);
-  const transPx = Math.round(14.5 * prefs.translationScale);
+  const arabPx = Math.max(elderMode ? 36 : 22, Math.round(28 * prefs.arabicScale));
+  const latinPx = Math.max(elderMode ? 19 : 13, Math.round(15.5 * prefs.latinScale));
+  const transPx = Math.max(elderMode ? 18 : 13, Math.round(14.5 * prefs.translationScale));
 
   const activePlayingAyah = useMemo(() => {
     if (!playingTrack) return null;
@@ -979,6 +1015,7 @@ export function QuranView({
               {[
                 { key: 'tajwidEnabled' as const, label: 'Tajwid Warna', val: tajwidEnabled },
                 { key: 'isyaratMode' as const, label: 'Isyarat Ayat', val: isyaratMode },
+                { key: 'elderMode' as const, label: 'Mode Lansia', val: elderMode },
                 { key: 'showLatin' as const, label: 'Transliterasi', val: prefs.showLatin },
                 { key: 'showTranslation' as const, label: 'Terjemahan', val: prefs.showTranslation },
                 { key: 'showTafsir' as const, label: 'Tafsir Otomatis', val: showTafsirPref },
@@ -1060,6 +1097,8 @@ export function QuranView({
                 })}
               </div>
             </div>
+
+            <OfflineMurottalManagerPanel qariId={currentQariId} />
           </div>
         </div>
       </div>
@@ -1089,14 +1128,14 @@ export function QuranView({
       <article
         key={`${surahMeta.nomor}_${ayah.nomorAyat}`}
         id={`quran-ayah-${surahMeta.nomor}-${ayah.nomorAyat}`}
-        className="rounded-3xl border p-4 sm:p-5 space-y-3 transition-colors"
+        className={`rounded-3xl ${elderMode ? 'border-2 p-5 sm:p-6 space-y-4' : 'border p-4 sm:p-5 space-y-3'} transition-colors`}
         style={{
           backgroundColor: isPlaying
             ? 'color-mix(in srgb, var(--nashira-primary-container) 40%, var(--nashira-surface))'
             : idx % 2 === 0
               ? 'var(--nashira-surface)'
               : 'var(--nashira-surface-container-low)',
-          borderColor: isPlaying ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+          borderColor: isPlaying || elderMode ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
         }}
       >
         <div className="flex items-center justify-between gap-2">
@@ -1703,8 +1742,8 @@ export function QuranView({
                 </select>
               </div>
 
-              {/* Prev / Next Surah links */}
-              <div className="flex items-center justify-between gap-2 pt-1">
+              {/* Prev / Next Surah links & Khatam Tracker Quick Button */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 {surahDetail.nomor > 1 ? (
                   <button
                     type="button"
@@ -1721,6 +1760,24 @@ export function QuranView({
                 ) : (
                   <span />
                 )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextKhatam = advanceKhatamPages(loadKhatamFastingState(), 1);
+                    setCopiedNote(
+                      `Progres Khatam dicatat: halaman ${nextKhatam.currentPage}/604.`
+                    );
+                    window.setTimeout(() => setCopiedNote(null), 2200);
+                  }}
+                  className="nashira-tap min-h-[36px] px-3.5 rounded-full text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>+1 Hal Khatam</span>
+                </button>
                 {surahDetail.nomor < 114 && (
                   <button
                     type="button"
