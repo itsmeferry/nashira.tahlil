@@ -7,12 +7,14 @@ import {
   Maximize2,
   Minimize2,
   Pause,
+  Pencil,
   Play,
   RotateCcw,
   SkipBack,
   SkipForward,
   SlidersHorizontal,
   Star,
+  Trash2,
   Volume2,
   X,
 } from 'lucide-react';
@@ -37,7 +39,6 @@ import {
 } from '../services/recitationPlayer';
 import { useKeepScreenOn } from '../services/wakeLockService';
 import { Android17Slider } from './Android17Controls';
-import { FloatingTypographyPill } from './FloatingTypographyPill';
 import { HorizontalScrollMenu } from './HorizontalScrollMenu';
 
 export interface ReadableSectionItem {
@@ -71,6 +72,8 @@ interface ContinuousReaderProps {
   onBack?: () => void;
   onBackFromShalawat?: () => void;
   subHeaderSlot?: ReactNode;
+  onEditItem?: (index: number, item: ReadableSectionItem) => void;
+  onDeleteItem?: (index: number, item: ReadableSectionItem) => void;
 }
 
 type AudioRate = 0.5 | 0.75 | 1 | 1.25 | 1.5;
@@ -193,6 +196,8 @@ export function ContinuousReader({
   onBack,
   onBackFromShalawat,
   subHeaderSlot,
+  onEditItem,
+  onDeleteItem,
 }: ContinuousReaderProps) {
   const t = useAppStrings(language);
   const [tapCounts, setTapCounts] = useState<Record<string, number>>({});
@@ -1070,25 +1075,65 @@ export function ContinuousReader({
                     </span>
                   )}
                 </div>
-                <span
-                  className="w-7 h-7 rounded-full border text-[11px] font-bold tabular-nums flex items-center justify-center shrink-0"
-                  style={{
-                    backgroundColor:
-                      isPlayingThis || isPausedThis || isSelected
-                        ? 'var(--nashira-primary)'
-                        : 'var(--nashira-surface)',
-                    borderColor:
-                      isPlayingThis || isPausedThis || isSelected
-                        ? 'var(--nashira-primary)'
-                        : 'var(--nashira-outline)',
-                    color:
-                      isPlayingThis || isPausedThis || isSelected
-                        ? 'var(--nashira-on-primary)'
-                        : 'var(--nashira-text-muted)',
-                  }}
-                >
-                  {item.sequence}
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {onEditItem && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEditItem(idx, item);
+                      }}
+                      aria-label={`Ubah bacaan ${item.title}`}
+                      title="Ubah bacaan menjadi Tahlil Kustom"
+                      className="nashira-tap w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--nashira-primary-container)]"
+                      style={{
+                        backgroundColor: 'var(--nashira-surface)',
+                        borderColor: 'var(--nashira-outline)',
+                        color: 'var(--nashira-text-muted)',
+                      }}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {onDeleteItem && items.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteItem(idx, item);
+                      }}
+                      aria-label={`Hapus bacaan ${item.title}`}
+                      title="Hapus bagian ini"
+                      className="nashira-tap w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-colors hover:bg-[color-mix(in_srgb,var(--nashira-error,#ef4444)_15%,transparent)]"
+                      style={{
+                        backgroundColor: 'var(--nashira-surface)',
+                        borderColor: 'var(--nashira-outline)',
+                        color: 'var(--nashira-text-muted)',
+                      }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <span
+                    className="w-7 h-7 rounded-full border text-[11px] font-bold tabular-nums flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor:
+                        isPlayingThis || isPausedThis || isSelected
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-surface)',
+                      borderColor:
+                        isPlayingThis || isPausedThis || isSelected
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-outline)',
+                      color:
+                        isPlayingThis || isPausedThis || isSelected
+                          ? 'var(--nashira-on-primary)'
+                          : 'var(--nashira-text-muted)',
+                    }}
+                  >
+                    {item.sequence}
+                  </span>
+                </div>
               </div>
 
               {/* Integrated Ahli Kubur Tawassul Banner */}
@@ -1464,50 +1509,6 @@ export function ContinuousReader({
           )}
         </div>
       </div>
-
-      {/* Floating Typography Pill stays reachable even when scrolled far down while Quick Font Menu is active */}
-      {quickPrefsOpen && (
-        <FloatingTypographyPill
-          showArab={prefs.showArabic}
-          showLatin={prefs.showLatin}
-          showTranslation={prefs.showTranslation}
-          elderMode={elderMode}
-          arabicFontSize={arabicPx}
-          onToggleArab={() => onUpdatePrefs({ ...prefs, showArabic: !prefs.showArabic })}
-          onToggleLatin={() => onUpdatePrefs({ ...prefs, showLatin: !prefs.showLatin })}
-          onToggleTranslation={() =>
-            onUpdatePrefs({ ...prefs, showTranslation: !prefs.showTranslation })
-          }
-          onToggleElderly={() => onUpdatePrefs({ ...prefs, elderMode: !elderMode })}
-          onDecreaseFont={() => {
-            const nextArab = Math.max(22, arabicPx - 2);
-            const nextLatin = Math.max(14, latinPx - 1);
-            const nextTrans = Math.max(13, transPx - 1);
-            onUpdatePrefs({
-              ...prefs,
-              arabicScale: nextArab / 28,
-              latinScale: nextLatin / 18,
-              translationScale: nextTrans / 15,
-            });
-          }}
-          onIncreaseFont={() => {
-            const nextArab = Math.min(44, arabicPx + 2);
-            const nextLatin = Math.min(28, latinPx + 1);
-            const nextTrans = Math.min(22, transPx + 1);
-            onUpdatePrefs({
-              ...prefs,
-              arabicScale: nextArab / 28,
-              latinScale: nextLatin / 18,
-              translationScale: nextTrans / 15,
-            });
-          }}
-          onOpenFullPrefs={() => {
-            setQuickPrefsOpen(false);
-            onOpenPreferences();
-          }}
-          bottomOffsetClass="bottom-[142px] md:bottom-[72px]"
-        />
-      )}
 
       {/* Table of Contents (Daftar Isi) Modal */}
       {tocOpen && (

@@ -78,10 +78,10 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Bilah navigasi bawah kapsul dinamis Android 17 Material You, tombol navigasi geser menu, dan tampilan Tema ringkas.',
-  'Floating pill pengaturan huruf saat membaca serta pembatasan fitur Auto-Scroll eksklusif pada pembacaan Al-Qur’an.',
-  'Perbaikan safe-area status bar agar tidak menabrak puncak layar, sticky header stabil, dan optimasi scroll super halus.',
-  'Kurasi ringkas daftar Fitur Utama NASHIRA serta perbaikan tata letak di seluruh menu.',
+  'Bilah navigasi bawah kapsul dinamis (ikon outline saat diam & kapsul teks saat dipilih), serta penyederhanaan kartu jadwal sholat Beranda.',
+  'Perapihan filter kategori Doa ke satu baris geser dengan ujung kapsul blur serta pembaca Tahlil/Yasin tanpa bilah huruf bertumpuk.',
+  'Editor Tahlil Kustom kini mendukung tahan & geser kartu untuk menggabungkan bacaan lengkap dialog konfirmasi.',
+  'Edit dan hapus ayat/bacaan langsung dari halaman baca Tahlil yang otomatis menyimpannya sebagai Tahlil Kustom baru.',
 ];
 
 /**

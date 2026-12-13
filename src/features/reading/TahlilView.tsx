@@ -5,7 +5,6 @@ import {
   BookOpen,
   Check,
   Copy,
-  GripVertical,
   Layers,
   Minus,
   Pencil,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { BookmarkItem, ReadingPreferences } from '../../../shared/domain/models';
 import { ContinuousReader, type ReadableSectionItem } from '../../components/ContinuousReader';
+import { HorizontalScrollMenu } from '../../components/HorizontalScrollMenu';
 import type { AppLanguageCode } from '../../data/languages';
 import {
   ACTIVE_TAHLIL_VERSION_KEY,
@@ -97,15 +97,43 @@ export function TahlilView({
   const [newTplName, setNewTplName] = useState('');
   const [newTplPreset, setNewTplPreset] = useState<'kosong' | 'ringkas' | 'lengkap'>('lengkap');
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState<string>('Semua');
-  const [draggingBlockId, setDraggingBlockId] = useState<string | null>(null);
-  const [dragOffsetY, setDragOffsetY] = useState(0);
+
+  // Long-press drag-to-merge state in Custom Tahlil Editor
+  const [mergeSourceId, setMergeSourceId] = useState<string | null>(null);
+  const [mergeTargetId, setMergeTargetId] = useState<string | null>(null);
+  const [mergeDragDelta, setMergeDragDelta] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [pendingMergePair, setPendingMergePair] = useState<{
+    firstIdx: number;
+    secondIdx: number;
+    firstBlock: TahlilReadingBlock;
+    secondBlock: TahlilReadingBlock;
+  } | null>(null);
+  const [mergeTitleDraft, setMergeTitleDraft] = useState('');
+  const [mergeRepeatDraft, setMergeRepeatDraft] = useState('1');
+
+  // Direct edit/delete modal & instant custom fork feedback while reading Tahlil
+  const [readerEditTarget, setReaderEditTarget] = useState<{
+    sourceVersion: TahlilVersionId;
+    templateId?: string;
+    index: number;
+  } | null>(null);
+  const [readerEditTitle, setReaderEditTitle] = useState('');
+  const [readerEditArabic, setReaderEditArabic] = useState('');
+  const [readerEditLatin, setReaderEditLatin] = useState('');
+  const [readerEditTranslation, setReaderEditTranslation] = useState('');
+  const [readerEditRepeatDraft, setReaderEditRepeatDraft] = useState('1');
+  const [tahlilToast, setTahlilToast] = useState<string | null>(null);
+
   const [repeatDrafts, setRepeatDrafts] = useState<Record<string, string>>({});
   const blockCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const dragSessionRef = useRef<{
+  const holdTimerRef = useRef<number | null>(null);
+  const holdStartRef = useRef<{
     blockId: string;
-    startPointerY: number;
-    currentIdx: number;
+    startX: number;
+    startY: number;
+    pointerId: number;
   } | null>(null);
+  const mergeTargetIdRef = useRef<string | null>(null);
 
   // Add own reading block form inside Builder
   const [ownBlockModalOpen, setOwnBlockModalOpen] = useState(false);
@@ -126,6 +154,12 @@ export function TahlilView({
   }, [version]);
 
   useEffect(() => {
+    if (!tahlilToast || typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => setTahlilToast(null), 4200);
+    return () => window.clearTimeout(timer);
+  }, [tahlilToast]);
+
+  useEffect(() => {
     const readerActive = version !== 'kustom' || readingTemplateId !== null;
     onReaderHeaderActiveChange?.(readerActive);
     return () => onReaderHeaderActiveChange?.(false);
@@ -134,6 +168,14 @@ export function TahlilView({
   useEffect(() => {
     if (!onRegisterBackHandler) return;
     onRegisterBackHandler(() => {
+      if (readerEditTarget) {
+        setReaderEditTarget(null);
+        return true;
+      }
+      if (pendingMergePair) {
+        setPendingMergePair(null);
+        return true;
+      }
       if (ownBlockModalOpen) {
         setOwnBlockModalOpen(false);
         return true;
@@ -153,7 +195,15 @@ export function TahlilView({
       return false;
     });
     return () => onRegisterBackHandler(null);
-  }, [editingTemplateId, newTplModalOpen, onRegisterBackHandler, ownBlockModalOpen, readingTemplateId]);
+  }, [
+    editingTemplateId,
+    newTplModalOpen,
+    onRegisterBackHandler,
+    ownBlockModalOpen,
+    pendingMergePair,
+    readerEditTarget,
+    readingTemplateId,
+  ]);
 
   const updateProgress = (progressKey: string, idx: number) => {
     setProgressByKey((prev) => {
@@ -347,95 +397,299 @@ export function TahlilView({
     });
   };
 
-  const moveBlockIfCrossedMidpoint = (clientY: number) => {
-    const session = dragSessionRef.current;
-    if (!session) return;
-    setTemplates((latestTemplates) => {
-      const activeTpl = editingTemplateId
-        ? latestTemplates.find((t) => t.id === editingTemplateId) ?? null
-        : null;
-      if (!activeTpl) return latestTemplates;
-      const blocks = activeTpl.blocks;
-      const deltaY = clientY - session.startPointerY;
-      setDragOffsetY(deltaY);
-
-      let targetIdx = session.currentIdx;
-      for (let i = 0; i < blocks.length; i += 1) {
-        if (i === session.currentIdx) continue;
-        const el = blockCardRefs.current[blocks[i].id];
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        const midpoint = rect.top + rect.height / 2;
-        if (i < session.currentIdx && clientY < midpoint) {
-          targetIdx = i;
-          break;
-        }
-        if (i > session.currentIdx && clientY > midpoint) {
-          targetIdx = i;
-        }
-      }
-
-      if (targetIdx === session.currentIdx) {
-        return latestTemplates;
-      }
-
-      const reordered = [...blocks];
-      const [moved] = reordered.splice(session.currentIdx, 1);
-      reordered.splice(targetIdx, 0, moved);
-      session.currentIdx = targetIdx;
-      session.startPointerY = clientY;
-      setDragOffsetY(0);
-
-      const nextTemplates = latestTemplates.map((t) =>
-        t.id === activeTpl.id
-          ? { ...t, blocks: reordered, updatedAt: new Date().toISOString() }
-          : t
-      );
-      saveCustomTahlilTemplates(nextTemplates);
-      return nextTemplates;
-    });
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current !== null && typeof window !== 'undefined') {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
   };
 
   useEffect(() => {
-    if (!draggingBlockId || typeof window === 'undefined') return;
-    const onWinMove = (ev: PointerEvent) => {
-      if (!dragSessionRef.current) return;
-      moveBlockIfCrossedMidpoint(ev.clientY);
-    };
-    const onWinEnd = () => {
-      dragSessionRef.current = null;
-      setDraggingBlockId(null);
-      setDragOffsetY(0);
-    };
-    window.addEventListener('pointermove', onWinMove);
-    window.addEventListener('pointerup', onWinEnd);
-    window.addEventListener('pointercancel', onWinEnd);
-    return () => {
-      window.removeEventListener('pointermove', onWinMove);
-      window.removeEventListener('pointerup', onWinEnd);
-      window.removeEventListener('pointercancel', onWinEnd);
-    };
-  }, [draggingBlockId, editingTemplateId]);
+    return () => clearHoldTimer();
+  }, []);
 
-  const handleGripPointerDown = (
-    e: React.PointerEvent<HTMLElement>,
-    blockId: string,
-    idx: number
-  ) => {
-    if (!editingTemplate || editingTemplate.blocks.length < 2) return;
-    e.preventDefault();
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore capture failure in unsupported environments
+  const findHoveredMergeTarget = (clientX: number, clientY: number, sourceId: string): string | null => {
+    if (!editingTemplate) return null;
+    for (const blk of editingTemplate.blocks) {
+      if (blk.id === sourceId) continue;
+      const el = blockCardRefs.current[blk.id];
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (
+        clientX >= rect.left - 8 &&
+        clientX <= rect.right + 8 &&
+        clientY >= rect.top - 4 &&
+        clientY <= rect.bottom + 4
+      ) {
+        return blk.id;
+      }
     }
-    dragSessionRef.current = {
-      blockId,
-      startPointerY: e.clientY,
-      currentIdx: idx,
+    return null;
+  };
+
+  useEffect(() => {
+    if (!editingTemplate || typeof window === 'undefined') return;
+
+    const handleWinMove = (ev: PointerEvent) => {
+      const hold = holdStartRef.current;
+      if (!hold) return;
+
+      // Before long-press threshold triggers, cancel merge hold if the user is scrolling
+      if (!mergeSourceId) {
+        const dist = Math.hypot(ev.clientX - hold.startX, ev.clientY - hold.startY);
+        if (dist > 10) {
+          clearHoldTimer();
+          holdStartRef.current = null;
+        }
+        return;
+      }
+
+      // Active merge drag tracking
+      setMergeDragDelta({
+        x: ev.clientX - hold.startX,
+        y: ev.clientY - hold.startY,
+      });
+      const hovered = findHoveredMergeTarget(ev.clientX, ev.clientY, mergeSourceId);
+      mergeTargetIdRef.current = hovered;
+      setMergeTargetId(hovered);
     };
-    setDraggingBlockId(blockId);
-    setDragOffsetY(0);
+
+    const handleWinEnd = () => {
+      clearHoldTimer();
+      const activeSourceId = mergeSourceId;
+      const activeTargetId = mergeTargetIdRef.current;
+      holdStartRef.current = null;
+      mergeTargetIdRef.current = null;
+      setMergeSourceId(null);
+      setMergeTargetId(null);
+      setMergeDragDelta({ x: 0, y: 0 });
+
+      if (activeSourceId && activeTargetId && activeSourceId !== activeTargetId) {
+        const sIdx = editingTemplate.blocks.findIndex((b) => b.id === activeSourceId);
+        const tIdx = editingTemplate.blocks.findIndex((b) => b.id === activeTargetId);
+        if (sIdx !== -1 && tIdx !== -1) {
+          const firstIdx = Math.min(sIdx, tIdx);
+          const secondIdx = Math.max(sIdx, tIdx);
+          const firstBlock = editingTemplate.blocks[firstIdx];
+          const secondBlock = editingTemplate.blocks[secondIdx];
+          setPendingMergePair({ firstIdx, secondIdx, firstBlock, secondBlock });
+          setMergeTitleDraft(`${firstBlock.title} & ${secondBlock.title}`);
+          setMergeRepeatDraft(String(Math.max(firstBlock.repeatCount || 1, secondBlock.repeatCount || 1)));
+        }
+      }
+    };
+
+    window.addEventListener('pointermove', handleWinMove, { passive: true });
+    window.addEventListener('pointerup', handleWinEnd);
+    window.addEventListener('pointercancel', handleWinEnd);
+    return () => {
+      window.removeEventListener('pointermove', handleWinMove);
+      window.removeEventListener('pointerup', handleWinEnd);
+      window.removeEventListener('pointercancel', handleWinEnd);
+    };
+  }, [editingTemplate, mergeSourceId]);
+
+  const handleCardPointerDown = (e: React.PointerEvent<HTMLDivElement>, blockId: string) => {
+    if (!editingTemplate || editingTemplate.blocks.length < 2) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, input, textarea, select, a')) return;
+
+    clearHoldTimer();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    holdStartRef.current = {
+      blockId,
+      startX,
+      startY,
+      pointerId: e.pointerId,
+    };
+
+    holdTimerRef.current = window.setTimeout(() => {
+      if (holdStartRef.current?.blockId !== blockId) return;
+      mergeTargetIdRef.current = null;
+      setMergeSourceId(blockId);
+      setMergeTargetId(null);
+      setMergeDragDelta({ x: 0, y: 0 });
+    }, 380);
+  };
+
+  const handleConfirmMergeBlocks = () => {
+    if (!editingTemplate || !pendingMergePair) return;
+    const { firstBlock, secondBlock } = pendingMergePair;
+    const joinText = (a?: string, b?: string) =>
+      [a?.trim(), b?.trim()].filter((part): part is string => Boolean(part)).join('\n\n');
+    const parsedRepeat = parseInt(mergeRepeatDraft, 10);
+    const mergedRepeat =
+      Number.isFinite(parsedRepeat) && parsedRepeat >= 1 ? Math.min(1000, parsedRepeat) : 1;
+
+    const mergedBlock: TahlilReadingBlock = {
+      ...firstBlock,
+      title: mergeTitleDraft.trim() || `${firstBlock.title} & ${secondBlock.title}`,
+      arabic: joinText(firstBlock.arabic, secondBlock.arabic),
+      latin: joinText(firstBlock.latin, secondBlock.latin),
+      translation: joinText(firstBlock.translation, secondBlock.translation),
+      notes: joinText(firstBlock.notes, secondBlock.notes) || undefined,
+      repeatCount: mergedRepeat,
+    };
+
+    const nextBlocks = editingTemplate.blocks
+      .map((b) => (b.id === firstBlock.id ? mergedBlock : b))
+      .filter((b) => b.id !== secondBlock.id);
+
+    commitTemplates(
+      templates.map((t) =>
+        t.id === editingTemplate.id
+          ? { ...t, blocks: nextBlocks, updatedAt: new Date().toISOString() }
+          : t
+      )
+    );
+    setPendingMergePair(null);
+    setTahlilToast(`"${firstBlock.title}" & "${secondBlock.title}" berhasil digabung.`);
+  };
+
+  // Instant custom template fork helper when editing/deleting directly in reader view
+  const buildUniqueForkName = (baseVersion: 'ringkas' | 'lengkap') => {
+    const base = baseVersion === 'ringkas' ? 'Tahlil Ringkas Kustom' : 'Tahlil Lengkap Kustom';
+    if (!templates.some((t) => t.name === base)) return base;
+    let seq = 2;
+    while (templates.some((t) => t.name === `${base} (${seq})`)) {
+      seq += 1;
+    }
+    return `${base} (${seq})`;
+  };
+
+  const handleReaderDeleteItem = (
+    sourceVersion: TahlilVersionId,
+    index: number,
+    _item: ReadableSectionItem
+  ) => {
+    if (sourceVersion === 'kustom' && readingTemplate) {
+      if (readingTemplate.blocks.length <= 1) {
+        setTahlilToast('Minimal harus tersisa 1 bacaan dalam susunan Tahlil Kustom.');
+        return;
+      }
+      const nextBlocks = readingTemplate.blocks.filter((_, idx) => idx !== index);
+      commitTemplates(
+        templates.map((t) =>
+          t.id === readingTemplate.id
+            ? { ...t, blocks: nextBlocks, updatedAt: new Date().toISOString() }
+            : t
+        )
+      );
+      const pKey = `tahlil:custom:${readingTemplate.id}`;
+      updateProgress(pKey, Math.max(0, Math.min(index, nextBlocks.length - 1)));
+      setTahlilToast('Bacaan dihapus dari susunan Tahlil Kustom.');
+      return;
+    }
+
+    const baseVer = sourceVersion === 'ringkas' ? 'ringkas' : 'lengkap';
+    const clonedBlocks = buildBlocksFromPreset(baseVer);
+    if (clonedBlocks.length <= 1) return;
+    clonedBlocks.splice(index, 1);
+
+    const created: CustomTahlilTemplate = {
+      id: `tahlil_tpl_${Date.now()}`,
+      name: buildUniqueForkName(baseVer),
+      description:
+        baseVer === 'ringkas'
+          ? 'Kustomisasi instan dari Tahlil Ringkas'
+          : 'Kustomisasi instan dari Tahlil Lengkap',
+      isDefault: templates.length === 0,
+      blocks: clonedBlocks,
+      updatedAt: new Date().toISOString(),
+    };
+    commitTemplates([created, ...templates]);
+    updateProgress(`tahlil:custom:${created.id}`, Math.max(0, Math.min(index, clonedBlocks.length - 1)));
+    setVersion('kustom');
+    setReadingTemplateId(created.id);
+    setTahlilToast(`Ayat dihapus & otomatis tersimpan sebagai "${created.name}".`);
+  };
+
+  const handleOpenReaderEdit = (
+    sourceVersion: TahlilVersionId,
+    index: number,
+    item: ReadableSectionItem
+  ) => {
+    setReaderEditTarget({
+      sourceVersion,
+      templateId: sourceVersion === 'kustom' ? readingTemplate?.id : undefined,
+      index,
+    });
+    setReaderEditTitle(item.title);
+    setReaderEditArabic(item.arabic ?? '');
+    setReaderEditLatin(item.latin ?? '');
+    setReaderEditTranslation(item.translation ?? '');
+    setReaderEditRepeatDraft(String(item.repeatCount ?? 1));
+  };
+
+  const handleSaveReaderEdit = () => {
+    if (!readerEditTarget) return;
+    const parsedRepeat = parseInt(readerEditRepeatDraft, 10);
+    const safeRepeat =
+      Number.isFinite(parsedRepeat) && parsedRepeat >= 1 ? Math.min(1000, parsedRepeat) : 1;
+
+    if (readerEditTarget.sourceVersion === 'kustom' && readerEditTarget.templateId) {
+      const targetTpl = templates.find((t) => t.id === readerEditTarget.templateId);
+      if (!targetTpl) {
+        setReaderEditTarget(null);
+        return;
+      }
+      const nextBlocks = targetTpl.blocks.map((blk, i) =>
+        i === readerEditTarget.index
+          ? {
+              ...blk,
+              title: readerEditTitle.trim() || blk.title,
+              arabic: readerEditArabic.trim(),
+              latin: readerEditLatin.trim(),
+              translation: readerEditTranslation.trim(),
+              repeatCount: safeRepeat,
+            }
+          : blk
+      );
+      commitTemplates(
+        templates.map((t) =>
+          t.id === targetTpl.id
+            ? { ...t, blocks: nextBlocks, updatedAt: new Date().toISOString() }
+            : t
+        )
+      );
+      setReaderEditTarget(null);
+      setTahlilToast('Perubahan bacaan disimpan ke Tahlil Kustom.');
+      return;
+    }
+
+    const baseVer = readerEditTarget.sourceVersion === 'ringkas' ? 'ringkas' : 'lengkap';
+    const clonedBlocks = buildBlocksFromPreset(baseVer);
+    const targetIdx = readerEditTarget.index;
+    if (clonedBlocks[targetIdx]) {
+      clonedBlocks[targetIdx] = {
+        ...clonedBlocks[targetIdx],
+        title: readerEditTitle.trim() || clonedBlocks[targetIdx].title,
+        arabic: readerEditArabic.trim(),
+        latin: readerEditLatin.trim(),
+        translation: readerEditTranslation.trim(),
+        repeatCount: safeRepeat,
+      };
+    }
+
+    const created: CustomTahlilTemplate = {
+      id: `tahlil_tpl_${Date.now()}`,
+      name: buildUniqueForkName(baseVer),
+      description:
+        baseVer === 'ringkas'
+          ? 'Kustomisasi instan dari Tahlil Ringkas'
+          : 'Kustomisasi instan dari Tahlil Lengkap',
+      isDefault: templates.length === 0,
+      blocks: clonedBlocks,
+      updatedAt: new Date().toISOString(),
+    };
+    commitTemplates([created, ...templates]);
+    updateProgress(`tahlil:custom:${created.id}`, targetIdx);
+    setReaderEditTarget(null);
+    setVersion('kustom');
+    setReadingTemplateId(created.id);
+    setTahlilToast(`Diubah & otomatis tersimpan sebagai "${created.name}".`);
   };
 
   const versionSwitcher = (
@@ -476,6 +730,143 @@ export function TahlilView({
     </div>
   );
 
+  const readerEditModal = readerEditTarget && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(10,18,12,0.58)' }}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Edit Bacaan Tahlil"
+        className="w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-[28px] border p-5 space-y-3"
+        style={{
+          backgroundColor: 'var(--nashira-surface)',
+          borderColor: 'var(--nashira-outline)',
+          boxShadow: 'var(--nashira-elevation-3)',
+        }}
+      >
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-base font-bold">Edit Bacaan Tahlil</h3>
+            {readerEditTarget.sourceVersion !== 'kustom' && (
+              <p className="text-[11px]" style={{ color: 'var(--nashira-primary)' }}>
+                Perubahan otomatis membuat Tahlil Kustom baru.
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setReaderEditTarget(null)}
+            aria-label="Tutup edit bacaan"
+            className="min-h-[38px] min-w-[38px] rounded-full flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSaveReaderEdit();
+          }}
+          className="space-y-3 text-xs"
+        >
+          <label className="block space-y-1">
+            <span className="font-semibold">Judul Bacaan</span>
+            <input
+              type="text"
+              required
+              value={readerEditTitle}
+              onChange={(e) => setReaderEditTitle(e.target.value)}
+              className="w-full min-h-[42px] px-3.5 rounded-2xl border text-sm font-semibold"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-outline)',
+              }}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="font-semibold">Teks Arab</span>
+            <textarea
+              rows={3}
+              dir="rtl"
+              value={readerEditArabic}
+              onChange={(e) => setReaderEditArabic(e.target.value)}
+              className="w-full p-3 rounded-2xl border text-base font-arabic"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-outline)',
+              }}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="font-semibold">Teks Latin</span>
+            <textarea
+              rows={2}
+              value={readerEditLatin}
+              onChange={(e) => setReaderEditLatin(e.target.value)}
+              className="w-full p-3 rounded-2xl border text-sm"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-outline)',
+              }}
+            />
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label className="block space-y-1">
+              <span className="font-semibold">Arti Bahasa Indonesia</span>
+              <input
+                type="text"
+                value={readerEditTranslation}
+                onChange={(e) => setReaderEditTranslation(e.target.value)}
+                className="w-full min-h-[42px] px-3.5 rounded-2xl border text-sm"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="font-semibold">Jumlah Ulangan (×)</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={readerEditRepeatDraft}
+                onChange={(e) => setReaderEditRepeatDraft(e.target.value.replace(/[^0-9]/g, ''))}
+                className="w-full min-h-[42px] px-3.5 rounded-2xl border text-sm font-bold tabular-nums"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              />
+            </label>
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setReaderEditTarget(null)}
+              className="min-h-[42px] px-4 rounded-full border font-semibold cursor-pointer"
+              style={{ borderColor: 'var(--nashira-outline)' }}
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="min-h-[42px] px-5 rounded-full font-semibold cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary)',
+              }}
+            >
+              {readerEditTarget.sourceVersion === 'kustom'
+                ? 'Simpan Perubahan'
+                : 'Simpan sebagai Kustom'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+
   // Reading a custom Tahlil template
   if (version === 'kustom' && readingTemplate) {
     const progressKey = `tahlil:custom:${readingTemplate.id}`;
@@ -493,6 +884,30 @@ export function TahlilView({
 
     return (
       <div className="space-y-4">
+        {tahlilToast && (
+          <div
+            role="status"
+            className="rounded-full border px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold"
+            style={{
+              backgroundColor: 'var(--nashira-primary-container)',
+              borderColor: 'color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
+              color: 'var(--nashira-on-primary-container)',
+            }}
+          >
+            <span className="truncate">{tahlilToast}</span>
+            <button
+              type="button"
+              onClick={() => setEditingTemplateId(readingTemplate.id)}
+              className="px-3 py-1 rounded-full text-[11px] font-bold shrink-0 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary)',
+              }}
+            >
+              Susun
+            </button>
+          </div>
+        )}
         <ContinuousReader
           categoryKey="tahlil"
           title={readingTemplate.name}
@@ -514,11 +929,14 @@ export function TahlilView({
           fullscreen={fullscreen}
           onToggleFullscreen={onToggleFullscreen}
           language={language}
+          onEditItem={(idx, item) => handleOpenReaderEdit('kustom', idx, item)}
+          onDeleteItem={(idx, item) => handleReaderDeleteItem('kustom', idx, item)}
           onBack={() => {
             onToggleFullscreen(false);
             setReadingTemplateId(null);
           }}
         />
+        {readerEditModal}
       </div>
     );
   }
@@ -583,12 +1001,47 @@ export function TahlilView({
               borderColor: 'var(--nashira-outline)',
             }}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold">Susunan Saya ({editingTemplate.blocks.length})</h2>
               <span className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                Seret atau ketuk ↑↓ untuk ubah urutan
+                Tahan &amp; geser ke kartu lain untuk gabung · ↑↓ ubah urutan
               </span>
             </div>
+
+            {mergeSourceId && (
+              <div
+                className="rounded-full px-3.5 py-2 text-xs font-semibold text-center"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                {mergeTargetId
+                  ? 'Lepaskan untuk menggabungkan kedua bacaan ini'
+                  : 'Geser ke kartu tujuan lalu lepaskan untuk menggabungkan'}
+              </div>
+            )}
+
+            {tahlilToast && (
+              <div
+                role="status"
+                className="rounded-full px-3.5 py-2 text-xs font-semibold flex items-center justify-between gap-2"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                <span className="truncate">{tahlilToast}</span>
+                <button
+                  type="button"
+                  onClick={() => setTahlilToast(null)}
+                  aria-label="Tutup notifikasi"
+                  className="p-0.5 rounded-full cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             {editingTemplate.blocks.length === 0 ? (
               <div
@@ -604,7 +1057,8 @@ export function TahlilView({
             ) : (
               <div className="space-y-2.5">
                 {editingTemplate.blocks.map((blk, idx) => {
-                  const isDragging = draggingBlockId === blk.id;
+                  const isMergeSource = mergeSourceId === blk.id;
+                  const isMergeTarget = mergeTargetId === blk.id;
                   const draftValue = repeatDrafts[blk.id] ?? String(blk.repeatCount);
                   const previewLine = blk.arabic?.split('\n')[0] || blk.latin?.split('\n')[0] || '';
                   return (
@@ -613,57 +1067,58 @@ export function TahlilView({
                       ref={(el) => {
                         blockCardRefs.current[blk.id] = el;
                       }}
-                      className="rounded-[24px] border p-3.5 sm:p-4 transition-transform duration-150"
+                      onPointerDown={(e) => handleCardPointerDown(e, blk.id)}
+                      className="rounded-[24px] border p-3.5 sm:p-4 transition-[transform,border-color,box-shadow] duration-150 select-none"
                       style={{
-                        backgroundColor: isDragging
-                          ? 'color-mix(in srgb, var(--nashira-primary-container) 42%, var(--nashira-surface))'
-                          : idx % 2 === 0
-                            ? 'color-mix(in srgb, var(--nashira-primary-container) 18%, var(--nashira-surface))'
-                            : 'color-mix(in srgb, var(--nashira-secondary-container) 20%, var(--nashira-surface))',
-                        borderColor: isDragging ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                        boxShadow: isDragging ? 'var(--nashira-elevation-3)' : 'var(--nashira-elevation-1)',
-                        transform: isDragging
-                          ? `translate3d(0, ${Math.max(-40, Math.min(40, dragOffsetY))}px, 0) scale(1.018)`
-                          : undefined,
-                        zIndex: isDragging ? 20 : undefined,
+                        backgroundColor: isMergeTarget
+                          ? 'color-mix(in srgb, var(--nashira-primary-container) 56%, var(--nashira-surface))'
+                          : isMergeSource
+                            ? 'color-mix(in srgb, var(--nashira-primary-container) 42%, var(--nashira-surface))'
+                            : idx % 2 === 0
+                              ? 'color-mix(in srgb, var(--nashira-primary-container) 18%, var(--nashira-surface))'
+                              : 'color-mix(in srgb, var(--nashira-secondary-container) 20%, var(--nashira-surface))',
+                        borderColor:
+                          isMergeSource || isMergeTarget ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                        borderStyle: isMergeTarget ? 'dashed' : 'solid',
+                        borderWidth: isMergeTarget ? '2px' : undefined,
+                        boxShadow: isMergeSource
+                          ? 'var(--nashira-elevation-3)'
+                          : 'var(--nashira-elevation-1)',
+                        transform: isMergeSource
+                          ? `translate3d(${Math.max(-36, Math.min(36, mergeDragDelta.x))}px, ${Math.max(-56, Math.min(56, mergeDragDelta.y))}px, 0) scale(1.02)`
+                          : isMergeTarget
+                            ? 'scale(1.015)'
+                            : undefined,
+                        touchAction: mergeSourceId ? 'none' : 'pan-y',
+                        zIndex: isMergeSource ? 25 : undefined,
                         position: 'relative',
                       }}
                     >
                       <div className="flex items-start gap-3">
-                        {/* Android 17 Tactile Grip Handle (Unified Pointer Events) */}
-                        <button
-                          type="button"
-                          onPointerDown={(e) => handleGripPointerDown(e, blk.id, idx)}
-                          aria-label={`Seret untuk memindahkan ${blk.title}`}
-                          title="Tahan & seret atas/bawah"
-                          className="nashira-tap min-h-[54px] min-w-[46px] rounded-[18px] border flex flex-col items-center justify-center gap-0.5 shrink-0 cursor-grab active:cursor-grabbing select-none"
+                        {/* Clean Number Badge without 6-dot grip icon */}
+                        <div
+                          className="min-h-[46px] min-w-[46px] rounded-2xl border flex items-center justify-center shrink-0 select-none"
                           style={{
-                            touchAction: 'none',
-                            backgroundColor: isDragging
+                            backgroundColor: isMergeSource
                               ? 'var(--nashira-primary)'
                               : 'var(--nashira-primary-container)',
-                            borderColor: isDragging
+                            borderColor: isMergeSource
                               ? 'var(--nashira-primary)'
                               : 'color-mix(in srgb, var(--nashira-primary) 26%, transparent)',
-                            color: isDragging
+                            color: isMergeSource
                               ? 'var(--nashira-on-primary)'
                               : 'var(--nashira-on-primary-container)',
                           }}
                         >
-                          <GripVertical className="w-4 h-4" />
-                          <span className="text-[10px] font-extrabold tabular-nums leading-none">
+                          <span className="text-xs font-extrabold tabular-nums leading-none">
                             {String(idx + 1).padStart(2, '0')}
                           </span>
-                        </button>
+                        </div>
 
-                        {/* Block Title (also draggable), Category Metadata & Actions */}
+                        {/* Block Title, Category Metadata & Actions */}
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="flex items-start justify-between gap-2">
-                            <div
-                              className="min-w-0 flex-1 cursor-grab active:cursor-grabbing select-none py-0.5"
-                              style={{ touchAction: 'none' }}
-                              onPointerDown={(e) => handleGripPointerDown(e, blk.id, idx)}
-                            >
+                            <div className="min-w-0 flex-1 py-0.5">
                               <div className="flex flex-wrap items-center gap-1.5 mb-1">
                                 <span
                                   className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
@@ -674,7 +1129,7 @@ export function TahlilView({
                                 >
                                   {blk.categoryTag}
                                 </span>
-                                {isDragging && (
+                                {isMergeSource && (
                                   <span
                                     className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full"
                                     style={{
@@ -682,7 +1137,18 @@ export function TahlilView({
                                       color: 'var(--nashira-on-primary)',
                                     }}
                                   >
-                                    Menggeser...
+                                    Siap digabung…
+                                  </span>
+                                )}
+                                {isMergeTarget && (
+                                  <span
+                                    className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                    style={{
+                                      backgroundColor: 'var(--nashira-primary)',
+                                      color: 'var(--nashira-on-primary)',
+                                    }}
+                                  >
+                                    Gabung ke kartu ini
                                   </span>
                                 )}
                               </div>
@@ -869,7 +1335,7 @@ export function TahlilView({
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <HorizontalScrollMenu ariaLabel="Filter kategori pustaka" scrollStepPx={200}>
               {['Semua', 'Tahlil', 'Surat', 'Doa', 'Shalawat', 'Ratib', 'Wirid', 'Kustom'].map((cat) => {
                 const active = catalogCategoryFilter === cat;
                 return (
@@ -877,7 +1343,7 @@ export function TahlilView({
                     key={cat}
                     type="button"
                     onClick={() => setCatalogCategoryFilter(cat)}
-                    className="min-h-[32px] px-2.5 rounded-full border text-[11px] font-semibold cursor-pointer"
+                    className="min-h-[34px] px-3 rounded-full border text-[11px] font-semibold cursor-pointer shrink-0 whitespace-nowrap transition-colors"
                     style={{
                       backgroundColor: active ? 'var(--nashira-primary)' : 'var(--nashira-surface-container)',
                       borderColor: active ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
@@ -888,7 +1354,7 @@ export function TahlilView({
                   </button>
                 );
               })}
-            </div>
+            </HorizontalScrollMenu>
 
             <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
               {filteredCatalog.map((item) => (
@@ -1060,6 +1526,110 @@ export function TahlilView({
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* Merge Confirmation Dialog */}
+        {pendingMergePair && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(10,18,12,0.58)' }}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Konfirmasi Penggabungan Bacaan"
+              className="w-full max-w-md rounded-[28px] border p-5 space-y-3.5"
+              style={{
+                backgroundColor: 'var(--nashira-surface)',
+                borderColor: 'var(--nashira-outline)',
+                boxShadow: 'var(--nashira-elevation-3)',
+              }}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-bold">Gabungkan Ayat / Bacaan?</h3>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                    Teks Arab, Latin, dan terjemahan dari kedua kartu akan digabung menjadi satu bagian.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPendingMergePair(null)}
+                  aria-label="Tutup dialog gabung"
+                  className="min-h-[36px] min-w-[36px] rounded-full flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div
+                className="rounded-2xl border p-3 space-y-1.5 text-xs"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container-low)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                <div className="font-bold">
+                  #{String(pendingMergePair.firstIdx + 1).padStart(2, '0')} · {pendingMergePair.firstBlock.title}
+                </div>
+                <div className="text-[11px]" style={{ color: 'var(--nashira-primary)' }}>
+                  + digabung dengan
+                </div>
+                <div className="font-bold">
+                  #{String(pendingMergePair.secondIdx + 1).padStart(2, '0')} · {pendingMergePair.secondBlock.title}
+                </div>
+              </div>
+
+              <label className="block space-y-1 text-xs">
+                <span className="font-semibold">Judul Hasil Gabungan</span>
+                <input
+                  type="text"
+                  value={mergeTitleDraft}
+                  onChange={(e) => setMergeTitleDraft(e.target.value)}
+                  className="w-full min-h-[42px] px-3.5 rounded-2xl border text-sm font-semibold"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface-container)',
+                    borderColor: 'var(--nashira-outline)',
+                  }}
+                />
+              </label>
+
+              <label className="block space-y-1 text-xs">
+                <span className="font-semibold">Jumlah Ulangan (×)</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={mergeRepeatDraft}
+                  onChange={(e) => setMergeRepeatDraft(e.target.value.replace(/[^0-9]/g, ''))}
+                  className="w-full min-h-[42px] px-3.5 rounded-2xl border text-sm font-bold tabular-nums"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface-container)',
+                    borderColor: 'var(--nashira-outline)',
+                  }}
+                />
+              </label>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPendingMergePair(null)}
+                  className="min-h-[42px] px-4 rounded-full border text-xs font-semibold cursor-pointer"
+                  style={{ borderColor: 'var(--nashira-outline)' }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmMergeBlocks}
+                  className="min-h-[42px] px-5 rounded-full text-xs font-semibold cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  Gabungkan Bacaan
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -1310,36 +1880,41 @@ export function TahlilView({
   }));
 
   return (
-    <ContinuousReader
-      categoryKey="tahlil"
-      title={version === 'ringkas' ? 'Tahlil Ringkas' : 'Tahlil Lengkap'}
-      subtitle={
-        version === 'ringkas'
-          ? '7 intisari bacaan tahlil cepat (Al-Ikhlas–An-Nas, Ayat Kursi, Istighfar, Tahlil 33×, Sapu Jagad)'
-          : '16 susunan lengkap (menyertakan QS Al-Ahzab: 56, Tahlil 100×, Tasbih/Tahmid/Takbir 33× & Ya Allah Biha)'
-      }
-      items={items}
-      activeIndex={progressByKey[progressKey] ?? 0}
-      onSelectIndex={(idx) => updateProgress(progressKey, idx)}
-      prefs={prefs}
-      onUpdatePrefs={onUpdatePrefs}
-      bookmarks={bookmarks}
-      onToggleBookmark={(item) =>
-        onToggleGenericBookmark({
-          id: item.id,
-          category: 'tahlil',
-          title: `${version === 'ringkas' ? 'Tahlil Ringkas' : 'Tahlil Lengkap'} · ${item.title}`,
-        })
-      }
-      onOpenPreferences={onOpenPreferences}
-      fullscreen={fullscreen}
-      onToggleFullscreen={onToggleFullscreen}
-      language={language}
-      subHeaderSlot={!fullscreen ? versionSwitcher : undefined}
-      onBack={() => {
-        onToggleFullscreen(false);
-        onBack();
-      }}
-    />
+    <>
+      <ContinuousReader
+        categoryKey="tahlil"
+        title={version === 'ringkas' ? 'Tahlil Ringkas' : 'Tahlil Lengkap'}
+        subtitle={
+          version === 'ringkas'
+            ? '7 intisari bacaan tahlil cepat (Al-Ikhlas–An-Nas, Ayat Kursi, Istighfar, Tahlil 33×, Sapu Jagad)'
+            : '16 susunan lengkap (menyertakan QS Al-Ahzab: 56, Tahlil 100×, Tasbih/Tahmid/Takbir 33× & Ya Allah Biha)'
+        }
+        items={items}
+        activeIndex={progressByKey[progressKey] ?? 0}
+        onSelectIndex={(idx) => updateProgress(progressKey, idx)}
+        prefs={prefs}
+        onUpdatePrefs={onUpdatePrefs}
+        bookmarks={bookmarks}
+        onToggleBookmark={(item) =>
+          onToggleGenericBookmark({
+            id: item.id,
+            category: 'tahlil',
+            title: `${version === 'ringkas' ? 'Tahlil Ringkas' : 'Tahlil Lengkap'} · ${item.title}`,
+          })
+        }
+        onOpenPreferences={onOpenPreferences}
+        fullscreen={fullscreen}
+        onToggleFullscreen={onToggleFullscreen}
+        language={language}
+        subHeaderSlot={!fullscreen ? versionSwitcher : undefined}
+        onEditItem={(idx, item) => handleOpenReaderEdit(version, idx, item)}
+        onDeleteItem={(idx, item) => handleReaderDeleteItem(version, idx, item)}
+        onBack={() => {
+          onToggleFullscreen(false);
+          onBack();
+        }}
+      />
+      {readerEditModal}
+    </>
   );
 }

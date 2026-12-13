@@ -3852,7 +3852,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.2-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.3-beta}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -3870,7 +3870,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.2-beta"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.3-beta"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -3888,7 +3888,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 3022
+              version_code = 3032
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -3938,7 +3938,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.2-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.3-beta}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -3954,7 +3954,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.2-beta").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.3-beta").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""
@@ -3993,9 +3993,9 @@ jobs:
           if not notes:
               notes = (
                   f"### Apa yang Baru di NASHIRA {tag}\n\n"
-                  "- Bilah navigasi kapsul dinamis Android 17 Material You, tombol geser menu cepat, dan tampilan Tema ringkas.\n"
-                  "- Floating pill pengaturan huruf saat membaca serta pembatasan fitur Auto-Scroll eksklusif di Al-Qur'an.\n"
-                  "- Perbaikan safe-area status bar, sticky header, dan optimasi kelancaran scroll hingga 160Hz+."
+                  "- Bilah navigasi bawah kapsul dinamis outline-to-filled & kartu jadwal sholat Beranda yang lebih bersih.\n"
+                  "- Filter kebutuhan Doa satu baris geser, ujung bilah geser membulat ber-blur, & halaman baca lebih lapang.\n"
+                  "- Editor Tahlil Kustom mendukung tahan-dan-geser untuk gabung bacaan + edit/hapus instan saat membaca."
               )
 
           Path("release-notes.md").write_text(notes.strip() + "\n", encoding="utf-8")

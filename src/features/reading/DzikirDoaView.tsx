@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { BookmarkItem, ContentCategory, ReadingPreferences } from '../../../shared/domain/models';
 import { Android17ProgressBar } from '../../components/Android17Controls';
+import { HorizontalScrollMenu } from '../../components/HorizontalScrollMenu';
 import { DZIKIR_ENTRIES, type DzikirGroupId } from '../../data/dzikirData';
 import {
   DOA_NEED_FILTERS,
@@ -854,7 +855,7 @@ export function DzikirDoaView({
           </div>
 
           {/* Need Filters */}
-          <div className="flex flex-wrap gap-1.5">
+          <HorizontalScrollMenu ariaLabel="Filter kebutuhan doa">
             {DOA_NEED_FILTERS.map((tag) => {
               const active = needFilter === tag;
               return (
@@ -862,7 +863,7 @@ export function DzikirDoaView({
                   key={tag}
                   type="button"
                   onClick={() => setNeedFilter(tag)}
-                  className="min-h-[34px] px-3 rounded-full border text-xs font-medium cursor-pointer"
+                  className="nashira-tap min-h-[36px] px-3.5 rounded-full border text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap transition-colors"
                   style={{
                     backgroundColor: active
                       ? 'var(--nashira-primary)'
@@ -875,7 +876,7 @@ export function DzikirDoaView({
                 </button>
               );
             })}
-          </div>
+          </HorizontalScrollMenu>
 
           {/* Category Selector including integrated Online Doa Pilihan */}
           {needFilter === 'Semua' && !doaQuery.trim() && (

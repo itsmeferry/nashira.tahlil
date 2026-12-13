@@ -95,7 +95,7 @@ export function FloatingTypographyPill({
       <div
         role="toolbar"
         aria-label="Pengaturan cepat huruf dan tampilan bacaan"
-        className="pointer-events-auto max-w-full rounded-full border backdrop-blur-xl px-2 py-1.5 flex items-center gap-1 overflow-x-auto nashira-horizontal-strip shadow-lg"
+        className="pointer-events-auto max-w-full rounded-full border backdrop-blur-xl px-2 py-1.5 flex items-center gap-1.5 overflow-x-auto nashira-horizontal-strip shadow-lg"
         style={{
           backgroundColor:
             'color-mix(in srgb, var(--nashira-surface-container) 94%, var(--nashira-surface))',
@@ -103,58 +103,6 @@ export function FloatingTypographyPill({
           boxShadow: 'var(--nashira-elevation-3)',
         }}
       >
-        {/* Text Layers */}
-        <button
-          type="button"
-          onClick={onToggleArab}
-          aria-pressed={showArab}
-          className="nashira-tap h-8 px-2.5 rounded-full text-[11.5px] font-semibold cursor-pointer shrink-0 whitespace-nowrap"
-          style={{
-            backgroundColor: showArab
-              ? 'var(--nashira-primary)'
-              : 'var(--nashira-surface-high)',
-            color: showArab ? 'var(--nashira-on-primary)' : 'var(--nashira-text-muted)',
-          }}
-        >
-          Arab
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleLatin}
-          aria-pressed={showLatin}
-          className="nashira-tap h-8 px-2.5 rounded-full text-[11.5px] font-semibold cursor-pointer shrink-0 whitespace-nowrap"
-          style={{
-            backgroundColor: showLatin
-              ? 'var(--nashira-primary)'
-              : 'var(--nashira-surface-high)',
-            color: showLatin ? 'var(--nashira-on-primary)' : 'var(--nashira-text-muted)',
-          }}
-        >
-          Latin
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleTranslation}
-          aria-pressed={showTranslation}
-          className="nashira-tap h-8 px-2.5 rounded-full text-[11.5px] font-semibold cursor-pointer shrink-0 whitespace-nowrap"
-          style={{
-            backgroundColor: showTranslation
-              ? 'var(--nashira-primary)'
-              : 'var(--nashira-surface-high)',
-            color: showTranslation ? 'var(--nashira-on-primary)' : 'var(--nashira-text-muted)',
-          }}
-        >
-          Arti
-        </button>
-
-        <span
-          aria-hidden="true"
-          className="w-px h-4 shrink-0 mx-0.5"
-          style={{ backgroundColor: 'var(--nashira-outline)' }}
-        />
-
         {/* Quick Font Step */}
         <div
           className="flex items-center rounded-full p-0.5 shrink-0"
