@@ -99,9 +99,13 @@ export function DzikirDoaView({
   const [doaError, setDoaError] = useState<string | null>(null);
 
   // Wirid 88 state
-  const [wiridCategoryId, setWiridCategoryId] = useState<string>('wirid-harian');
+  const [wiridCategoryId, setWiridCategoryId] = useState<string>(
+    initialTab === 'wirid' && initialCategoryId ? initialCategoryId : 'wirid-harian'
+  );
   const [wiridQuery, setWiridQuery] = useState('');
-  const [selectedWiridId, setSelectedWiridId] = useState<string | null>(null);
+  const [selectedWiridId, setSelectedWiridId] = useState<string | null>(
+    initialTab === 'wirid' ? initialItemId : null
+  );
 
   useEffect(() => {
     setTab(initialTab);
@@ -114,12 +118,22 @@ export function DzikirDoaView({
   }, [initialPagiPetangMode]);
 
   useEffect(() => {
-    if (initialCategoryId) setDoaCategoryId(initialCategoryId);
-  }, [initialCategoryId]);
+    if (!initialCategoryId) return;
+    if (initialTab === 'wirid') {
+      setWiridCategoryId(initialCategoryId);
+    } else {
+      setDoaCategoryId(initialCategoryId);
+    }
+  }, [initialCategoryId, initialTab]);
 
   useEffect(() => {
-    if (initialItemId) setSelectedDoaId(initialItemId);
-  }, [initialItemId]);
+    if (!initialItemId) return;
+    if (initialTab === 'wirid') {
+      setSelectedWiridId(initialItemId);
+    } else {
+      setSelectedDoaId(initialItemId);
+    }
+  }, [initialItemId, initialTab]);
 
   useEffect(() => {
     if (!onRegisterBackHandler) return;

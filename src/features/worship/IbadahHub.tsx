@@ -57,6 +57,7 @@ const KalenderHijriahView = lazy(() =>
 const SelametanView = lazy(() =>
   import('../islamic/SelametanView').then((m) => ({ default: m.SelametanView }))
 );
+import type { SelametanScheduleDraft } from '../islamic/SelametanView';
 const AhliKuburView = lazy(() =>
   import('../islamic/AhliKuburView').then((m) => ({ default: m.AhliKuburView }))
 );
@@ -118,10 +119,12 @@ interface IbadahHubProps {
   activeTab: IbadahSubTab;
   onChangeTab: (tab: IbadahSubTab) => void;
   prayerTracker: ReturnType<typeof usePrayerTracker>;
+  initialPanduanSholatId?: string | null;
   onOpenBacaan?: () => void;
   onOpenTahlil?: () => void;
   onOpenQuran?: (surahNumber?: number | null) => void;
   onOpenDzikir?: (categoryId?: string | null) => void;
+  onScheduleSelametanMilestone?: (draft: SelametanScheduleDraft) => void;
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
 }
 
@@ -130,10 +133,12 @@ export function IbadahHub({
   activeTab,
   onChangeTab,
   prayerTracker,
+  initialPanduanSholatId = null,
   onOpenBacaan,
   onOpenTahlil,
   onOpenQuran: _onOpenQuran,
   onOpenDzikir: _onOpenDzikir,
+  onScheduleSelametanMilestone,
   onRegisterBackHandler: _onRegisterBackHandler,
 }: IbadahHubProps) {
   const t = useAppStrings(language);
@@ -395,7 +400,7 @@ export function IbadahHub({
               onOpenRegionPicker={() => setRegionModalOpen(true)}
             />
           ) : activeTab === 'panduan-sholat' ? (
-            <PanduanSholatView />
+            <PanduanSholatView initialItemId={initialPanduanSholatId} />
           ) : activeTab === 'tutorial' ? (
             <TutorialIbadahView
               onOpenZakatCalculator={() => onChangeTab('zakat')}
@@ -420,7 +425,10 @@ export function IbadahHub({
           ) : activeTab === 'kalender' ? (
             <KalenderHijriahView />
           ) : activeTab === 'selametan' ? (
-            <SelametanView onOpenTahlil={onOpenTahlil} />
+            <SelametanView
+              onOpenTahlil={onOpenTahlil}
+              onScheduleMilestone={onScheduleSelametanMilestone}
+            />
           ) : activeTab === 'ahli-kubur' ? (
             <AhliKuburView onOpenTahlil={onOpenTahlil} />
           ) : (

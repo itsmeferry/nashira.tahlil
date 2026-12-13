@@ -9,7 +9,7 @@
  */
 
 export const NASHIRA_APP_ID = 'id.nashira.tahlil.fsw' as const;
-export const NASHIRA_VERSION = '0.2.1-beta' as const;
+export const NASHIRA_VERSION = '0.3.0-beta' as const;
 
 export type OfficerRoleKey = 'mc' | 'yasin' | 'tahlil' | 'doa';
 
@@ -173,6 +173,7 @@ export interface ReadingPreferences {
   autoFollow?: boolean;
   autoScrollEnabled?: boolean;
   keepScreenOn?: boolean;
+  elderMode?: boolean;
   qariId?: string;
 }
 

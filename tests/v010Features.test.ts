@@ -86,9 +86,9 @@ import {
 import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.2.1-beta release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.2.1-beta');
-  assert.equal(compareAppVersions('0.2.0-beta', 'v0.2.1-beta'), 1);
+test('v0.3.0-beta release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.0-beta');
+  assert.equal(compareAppVersions('0.2.1-beta', 'v0.3.0-beta'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -1245,6 +1245,7 @@ test('v0.2.1-beta Android top-bar white/splash glitch fix & permanent 4-phase ve
     '0.1.0-beta',
     '0.2.0-beta',
     '0.2.1-beta',
+    '0.3.0-beta',
     '0.9.0-beta',
     '1.0.1-rc',
     '1.0.9-rc',

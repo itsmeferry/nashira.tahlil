@@ -23,6 +23,7 @@ import {
 } from '../../../shared/domain/models';
 import { Android17Slider } from '../../components/Android17Controls';
 import { ContinuousReader, type ReadableSectionItem } from '../../components/ContinuousReader';
+import { OfflineMurottalManagerPanel } from '../../components/OfflineMurottalManagerPanel';
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import { PREVIEW_READING_CONTENT } from '../../data/readingContent';
@@ -1065,7 +1066,54 @@ export function BacaanHub({
                 />
               </span>
             </button>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(prefs.elderMode)}
+              onClick={() => {
+                const nextElder = !prefs.elderMode;
+                onUpdatePrefs({
+                  ...prefs,
+                  elderMode: nextElder,
+                  arabicScale: nextElder ? Math.max(prefs.arabicScale, 1.32) : prefs.arabicScale,
+                  latinScale: nextElder ? Math.max(prefs.latinScale, 1.15) : prefs.latinScale,
+                  translationScale: nextElder ? Math.max(prefs.translationScale, 1.2) : prefs.translationScale,
+                });
+              }}
+              className="w-full flex items-center justify-between gap-3 pt-1 text-left cursor-pointer nashira-tap"
+            >
+              <div>
+                <div className="text-xs font-medium">Mode Ramah Lansia / Baca Bersama</div>
+                <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Perbesar huruf Arab (≥36px), Latin &amp; Terjemahan dengan bingkai kontras tinggi
+                </div>
+              </div>
+              <span
+                className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200"
+                style={{
+                  backgroundColor: prefs.elderMode
+                    ? 'var(--nashira-primary)'
+                    : 'var(--nashira-surface-high)',
+                  borderColor: prefs.elderMode
+                    ? 'var(--nashira-primary)'
+                    : 'var(--nashira-outline)',
+                }}
+              >
+                <span
+                  className="inline-block h-5 w-5 rounded-full transition-transform duration-200"
+                  style={{
+                    transform: prefs.elderMode ? 'translateX(22px)' : 'translateX(3px)',
+                    backgroundColor: prefs.elderMode
+                      ? 'var(--nashira-on-primary)'
+                      : 'var(--nashira-text-muted)',
+                  }}
+                />
+              </span>
+            </button>
           </div>
+
+          <OfflineMurottalManagerPanel qariId={currentQariId} />
 
           <div
             className="rounded-2xl border p-5 space-y-3 text-center"
@@ -1075,17 +1123,35 @@ export function BacaanHub({
             }}
           >
             {prefs.showArabic && (
-              <p lang="ar" dir="rtl" className="font-arabic" style={{ fontSize: `${arabicPx}px` }}>
+              <p
+                lang="ar"
+                dir="rtl"
+                className="font-arabic"
+                style={{
+                  fontSize: `${prefs.elderMode ? Math.max(36, arabicPx) : arabicPx}px`,
+                }}
+              >
                 بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ
               </p>
             )}
             {prefs.showLatin && (
-              <p className="font-semibold" style={{ fontSize: `${latinPx}px`, color: 'var(--nashira-primary)' }}>
+              <p
+                className="font-semibold"
+                style={{
+                  fontSize: `${prefs.elderMode ? Math.max(19, latinPx) : latinPx}px`,
+                  color: 'var(--nashira-primary)',
+                }}
+              >
                 Bismillaahir-rahmaanir-rahiim.
               </p>
             )}
             {prefs.showTranslation && (
-              <p style={{ fontSize: `${transPx}px`, color: 'var(--nashira-text-muted)' }}>
+              <p
+                style={{
+                  fontSize: `${prefs.elderMode ? Math.max(18, transPx) : transPx}px`,
+                  color: 'var(--nashira-text-muted)',
+                }}
+              >
                 Dengan menyebut nama Allah Yang Maha Pengasih lagi Maha Penyayang.
               </p>
             )}

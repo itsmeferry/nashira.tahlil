@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
+  Check,
+  Copy,
   List,
   Maximize2,
   Minimize2,
@@ -17,6 +19,12 @@ import {
 import type { BookmarkItem, ReadingPreferences } from '../../shared/domain/models';
 import { useAppStrings } from '../data/i18n';
 import type { AppLanguageCode } from '../data/languages';
+import {
+  buildKhususonPrayerText,
+  loadAhliKuburList,
+  type AhliKuburEntry,
+} from '../features/islamic/AhliKuburView';
+import { resolvePlayableMurottalUrl } from '../services/offlineMurottalService';
 import {
   QARI_OPTIONS,
   clearGlobalPlayback,
@@ -79,6 +87,7 @@ function CrispReadingLine({
   fontSizePx,
   baseColor,
   highlightRatio = null,
+  elderMode = false,
 }: {
   text: string;
   isArabic?: boolean;
@@ -86,10 +95,11 @@ function CrispReadingLine({
   fontSizePx: number;
   baseColor: string;
   highlightRatio?: number | null;
+  elderMode?: boolean;
 }) {
   const className = isArabic
-    ? 'font-arabic whitespace-pre-line text-right'
-    : `font-medium leading-relaxed whitespace-pre-line ${isItalic ? 'italic' : ''}`;
+    ? `font-arabic whitespace-pre-line text-right ${elderMode ? 'leading-[2.15]' : ''}`
+    : `font-medium ${elderMode ? 'leading-[1.75]' : 'leading-relaxed'} whitespace-pre-line ${isItalic ? 'italic' : ''}`;
 
   if (highlightRatio === null || highlightRatio === undefined) {
     return (
@@ -189,6 +199,21 @@ export function ContinuousReader({
   const [tocOpen, setTocOpen] = useState(false);
   const [quickPrefsOpen, setQuickPrefsOpen] = useState(false);
   const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
+  const [ahliKuburEntries, setAhliKuburEntries] = useState<AhliKuburEntry[]>(loadAhliKuburList);
+  const [tawassulCopied, setTawassulCopied] = useState(false);
+
+  useEffect(() => {
+    const syncAhliKubur = () => setAhliKuburEntries(loadAhliKuburList());
+    window.addEventListener('nashira-ahli-kubur-updated', syncAhliKubur);
+    return () => window.removeEventListener('nashira-ahli-kubur-updated', syncAhliKubur);
+  }, []);
+
+  const khususonData = useMemo(() => {
+    const selected = ahliKuburEntries.filter((e) => e.checked);
+    const active = selected.length > 0 ? selected : ahliKuburEntries;
+    if (active.length === 0) return null;
+    return buildKhususonPrayerText(active);
+  }, [ahliKuburEntries]);
 
   // Scroll-Spy category tracking for Daftar Isi highlight
   const [stickyCategory, setStickyCategory] = useState<string>(() =>
@@ -287,12 +312,28 @@ export function ContinuousReader({
   const safeIdx = Math.min(Math.max(activeIndex, 0), Math.max(0, items.length - 1));
   const current = items[safeIdx];
 
-  const latinPx = Math.round(18 * prefs.latinScale);
-  const arabicPx = Math.round(28 * prefs.arabicScale);
-  const transPx = Math.round(14.5 * prefs.translationScale);
+  const elderMode = Boolean(prefs.elderMode);
+  const baseLatinPx = Math.round(18 * prefs.latinScale);
+  const baseArabicPx = Math.round(28 * prefs.arabicScale);
+  const baseTransPx = Math.round(14.5 * prefs.translationScale);
+  const latinPx = elderMode ? Math.max(19, Math.round(baseLatinPx * 1.15)) : baseLatinPx;
+  const arabicPx = elderMode ? Math.max(36, Math.round(baseArabicPx * 1.25)) : baseArabicPx;
+  const transPx = elderMode ? Math.max(18, Math.round(baseTransPx * 1.25)) : baseTransPx;
 
   const handleBackAction = onBackFromShalawat ?? onBack;
   const hasSyncedAudio = categoryKey === 'yasin';
+  const activeBlobUrlRef = useRef<string | null>(null);
+
+  const revokeActiveBlobUrl = useCallback(() => {
+    if (activeBlobUrlRef.current) {
+      try {
+        URL.revokeObjectURL(activeBlobUrlRef.current);
+      } catch {
+        // Ignore blob revocation error
+      }
+      activeBlobUrlRef.current = null;
+    }
+  }, []);
 
   const clearPlaybackTimers = useCallback(() => {
     if (speechTickerRef.current !== null) {
@@ -316,11 +357,12 @@ export function ContinuousReader({
     pauseActionCallbackRef.current = null;
     stopAllAudioPlayback(audioRef.current);
     audioRef.current = null;
+    revokeActiveBlobUrl();
     setPlayingIdx(null);
     setIsPaused(false);
     setKaraokeProgress(0);
     clearGlobalPlayback('reader');
-  }, [clearPlaybackTimers]);
+  }, [clearPlaybackTimers, revokeActiveBlobUrl]);
 
   useKeepScreenOn(prefs.keepScreenOn !== false);
 
@@ -445,102 +487,125 @@ export function ContinuousReader({
           return;
         }
         const track = trackQueue[qIdx];
-        const url = useMirror ? track.fallbackUrl : track.primaryUrl;
+        const rawUrl = useMirror ? track.fallbackUrl : track.primaryUrl;
 
-        try {
-          const audio = new Audio(url);
-          audioRef.current = audio;
-          audio.playbackRate = audioRateRef.current;
-
-          const baseProgress = qIdx / trackQueue.length;
-          const spanProgress = 1 / trackQueue.length;
-
-          const startProgressMonitor = () => {
-            if (timerIntervalRef.current !== null) {
-              window.clearInterval(timerIntervalRef.current);
-            }
-            timerIntervalRef.current = window.setInterval(() => {
-              if (playbackSessionRef.current !== session || audio.paused) return;
-              if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
-                const segRatio = Math.min(1, audio.currentTime / audio.duration);
-                setKaraokeProgress(Math.min(1, baseProgress + segRatio * spanProgress));
+        void resolvePlayableMurottalUrl(rawUrl).then(({ url, isBlob }) => {
+          if (playbackSessionRef.current !== session) {
+            if (isBlob) {
+              try {
+                URL.revokeObjectURL(url);
+              } catch {
+                // Ignore
               }
-            }, 60);
-          };
-
-          pauseActionCallbackRef.current = () => {
-            try {
-              audio.pause();
-            } catch {
-              // Ignore
             }
-          };
+            return;
+          }
 
-          pauseResumeCallbackRef.current = () => {
-            try {
-              audio.playbackRate = audioRateRef.current;
-              void audio.play();
-            } catch {
-              // Ignore
-            }
-          };
-
-          audio.onplay = () => {
-            if (playbackSessionRef.current !== session) return;
-            setAudioErrorMsg(null);
-            startProgressMonitor();
-          };
-          audio.onended = () => {
-            if (playbackSessionRef.current !== session) return;
-            clearPlaybackTimers();
-            if (qIdx + 1 < trackQueue.length) {
-              playQueueItem(qIdx + 1, false);
-            } else {
-              finishAndAdvance();
-            }
-          };
-          audio.onerror = () => {
-            if (playbackSessionRef.current !== session) return;
-            clearPlaybackTimers();
+          if (!isBlob && typeof navigator !== 'undefined' && navigator.onLine === false) {
             if (!useMirror && track.fallbackUrl && track.fallbackUrl !== track.primaryUrl) {
               playQueueItem(qIdx, true);
               return;
             }
-            if (qIdx + 1 < trackQueue.length) {
-              playQueueItem(qIdx + 1, false);
-              return;
-            }
             handleAudioUnavailable();
-          };
+            return;
+          }
 
-          const playPromise = audio.play();
-          if (playPromise) {
-            playPromise.catch(() => {
+          revokeActiveBlobUrl();
+          if (isBlob) {
+            activeBlobUrlRef.current = url;
+          }
+
+          try {
+            const audio = new Audio(url);
+            audioRef.current = audio;
+            audio.playbackRate = audioRateRef.current;
+
+            const baseProgress = qIdx / trackQueue.length;
+            const spanProgress = 1 / trackQueue.length;
+
+            const startProgressMonitor = () => {
+              if (timerIntervalRef.current !== null) {
+                window.clearInterval(timerIntervalRef.current);
+              }
+              timerIntervalRef.current = window.setInterval(() => {
+                if (playbackSessionRef.current !== session || audio.paused) return;
+                if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
+                  const segRatio = Math.min(1, audio.currentTime / audio.duration);
+                  setKaraokeProgress(Math.min(1, baseProgress + segRatio * spanProgress));
+                }
+              }, 60);
+            };
+
+            pauseActionCallbackRef.current = () => {
+              try {
+                audio.pause();
+              } catch {
+                // Ignore
+              }
+            };
+
+            pauseResumeCallbackRef.current = () => {
+              try {
+                audio.playbackRate = audioRateRef.current;
+                void audio.play();
+              } catch {
+                // Ignore
+              }
+            };
+
+            audio.onplay = () => {
+              if (playbackSessionRef.current !== session) return;
+              setAudioErrorMsg(null);
+              startProgressMonitor();
+            };
+            audio.onended = () => {
               if (playbackSessionRef.current !== session) return;
               clearPlaybackTimers();
+              revokeActiveBlobUrl();
+              if (qIdx + 1 < trackQueue.length) {
+                playQueueItem(qIdx + 1, false);
+              } else {
+                finishAndAdvance();
+              }
+            };
+            audio.onerror = () => {
+              if (playbackSessionRef.current !== session) return;
+              clearPlaybackTimers();
+              revokeActiveBlobUrl();
               if (!useMirror && track.fallbackUrl && track.fallbackUrl !== track.primaryUrl) {
                 playQueueItem(qIdx, true);
                 return;
               }
+              if (qIdx + 1 < trackQueue.length) {
+                playQueueItem(qIdx + 1, false);
+                return;
+              }
               handleAudioUnavailable();
-            });
-          }
-        } catch {
-          if (!useMirror && track.fallbackUrl && track.fallbackUrl !== track.primaryUrl) {
-            playQueueItem(qIdx, true);
-            return;
-          }
-          handleAudioUnavailable();
-        }
-      };
+            };
 
-      if (
-        typeof navigator !== 'undefined' &&
-        navigator.onLine === false
-      ) {
-        handleAudioUnavailable();
-        return;
-      }
+            const playPromise = audio.play();
+            if (playPromise) {
+              playPromise.catch(() => {
+                if (playbackSessionRef.current !== session) return;
+                clearPlaybackTimers();
+                revokeActiveBlobUrl();
+                if (!useMirror && track.fallbackUrl && track.fallbackUrl !== track.primaryUrl) {
+                  playQueueItem(qIdx, true);
+                  return;
+                }
+                handleAudioUnavailable();
+              });
+            }
+          } catch {
+            revokeActiveBlobUrl();
+            if (!useMirror && track.fallbackUrl && track.fallbackUrl !== track.primaryUrl) {
+              playQueueItem(qIdx, true);
+              return;
+            }
+            handleAudioUnavailable();
+          }
+        });
+      };
 
       if (trackQueue.length > 0 && typeof Audio !== 'undefined') {
         playQueueItem(0, false);
@@ -549,7 +614,7 @@ export function ContinuousReader({
 
       handleAudioUnavailable();
     },
-    [categoryKey, clearPlaybackTimers, scrollVerseIntoView, stopPlayback]
+    [categoryKey, clearPlaybackTimers, revokeActiveBlobUrl, scrollVerseIntoView, stopPlayback]
   );
 
   // Trigger auto-start only when Yasin voice playback is supported
@@ -932,7 +997,7 @@ export function ContinuousReader({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {[
               { key: 'showArabic' as const, label: 'Arab' },
               { key: 'showLatin' as const, label: 'Latin' },
@@ -944,7 +1009,7 @@ export function ContinuousReader({
                   key={l.key}
                   type="button"
                   onClick={() => onUpdatePrefs({ ...prefs, [l.key]: !on })}
-                  className="min-h-[38px] rounded-full border text-xs font-semibold cursor-pointer nashira-tap"
+                  className="min-h-[42px] rounded-full border text-xs font-semibold cursor-pointer nashira-tap"
                   style={{
                     backgroundColor: on
                       ? 'var(--nashira-primary-container)'
@@ -957,6 +1022,21 @@ export function ContinuousReader({
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => onUpdatePrefs({ ...prefs, elderMode: !elderMode })}
+              aria-pressed={elderMode}
+              className="min-h-[42px] rounded-full border text-xs font-semibold cursor-pointer nashira-tap"
+              style={{
+                backgroundColor: elderMode
+                  ? 'var(--nashira-primary)'
+                  : 'var(--nashira-surface-container)',
+                borderColor: elderMode ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                color: elderMode ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+              }}
+            >
+              Mode Lansia: {elderMode ? 'ON' : 'OFF'}
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -1088,6 +1168,23 @@ export function ContinuousReader({
               ? 'var(--nashira-surface-container-low)'
               : 'var(--nashira-surface-container)';
 
+          const showKhususonHere =
+            Boolean(khususonData) &&
+            ((categoryKey === 'mc' && (item.id === 'mc_003' || idx === 2)) ||
+              ((categoryKey === 'yasin' || categoryKey === 'tahlil') && idx === 0));
+
+          const displayLatin =
+            khususonData && item.latin && item.latin.includes('[Nama Almarhum/Almarhumah]')
+              ? item.latin.replace(/\[Nama Almarhum\/Almarhumah\]/g, khususonData.namesLine)
+              : item.latin;
+
+          const displayTrans =
+            khususonData &&
+            item.translation &&
+            item.translation.includes('[Nama Almarhum/Almarhumah]')
+              ? item.translation.replace(/\[Nama Almarhum\/Almarhumah\]/g, khususonData.namesLine)
+              : item.translation;
+
           return (
             <article
               key={item.id}
@@ -1098,7 +1195,7 @@ export function ContinuousReader({
               className="rounded-3xl border p-5 sm:p-6 space-y-4 scroll-mt-20 transition-all duration-200 cursor-pointer"
               style={{
                 backgroundColor: cardBg,
-                borderColor: isPlayingThis || isPausedThis
+                borderColor: isPlayingThis || isPausedThis || elderMode
                   ? 'var(--nashira-primary)'
                   : isSelected
                     ? 'color-mix(in srgb, var(--nashira-primary) 45%, var(--nashira-outline))'
@@ -1146,6 +1243,51 @@ export function ContinuousReader({
                 </span>
               </div>
 
+              {/* Integrated Ahli Kubur Tawassul Banner */}
+              {showKhususonHere && khususonData && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="rounded-2xl border p-3.5 space-y-2"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary-container)',
+                    borderColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary-container)',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold">
+                      Tawassul Ahli Kubur Tersemat
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard
+                          ?.writeText(`${khususonData.arabicHeader}\n${khususonData.latinText}`)
+                          .then(() => {
+                            setTawassulCopied(true);
+                            window.setTimeout(() => setTawassulCopied(false), 1600);
+                          })
+                          .catch(() => {});
+                      }}
+                      className="min-h-[34px] px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--nashira-primary)',
+                        color: 'var(--nashira-on-primary)',
+                      }}
+                    >
+                      {tawassulCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      <span>{tawassulCopied ? 'Tersalin' : 'Salin Tawassul'}</span>
+                    </button>
+                  </div>
+                  <p dir="rtl" lang="ar" className="font-arabic text-base sm:text-lg leading-loose">
+                    {khususonData.arabicHeader}
+                  </p>
+                  <p className="text-xs sm:text-sm font-medium leading-relaxed">
+                    {khususonData.latinText}
+                  </p>
+                </div>
+              )}
+
               {/* Layer 1: Crisp Uthmani Arabic Script with Live Word Highlight */}
               {prefs.showArabic && item.arabic && (
                 <CrispReadingLine
@@ -1154,11 +1296,12 @@ export function ContinuousReader({
                   fontSizePx={arabicPx}
                   baseColor="var(--nashira-text)"
                   highlightRatio={isPlayingThis || isPausedThis ? karaokeProgress : null}
+                  elderMode={elderMode}
                 />
               )}
 
               {/* Layer 2: Italic Latin Transliteration with Live Subtitle Word Highlight */}
-              {(prefs.showLatin || categoryKey === 'mc') && item.latin && (
+              {(prefs.showLatin || categoryKey === 'mc') && displayLatin && (
                 <div
                   className="border-l-2 pl-3.5 py-0.5"
                   style={{
@@ -1168,28 +1311,30 @@ export function ContinuousReader({
                   }}
                 >
                   <CrispReadingLine
-                    text={item.latin}
+                    text={displayLatin}
                     isItalic={categoryKey !== 'mc'}
                     fontSizePx={
                       categoryKey === 'mc'
-                        ? Math.max(15, Math.round(16 * prefs.latinScale))
+                        ? Math.max(elderMode ? 19 : 15, Math.round((elderMode ? 19 : 16) * prefs.latinScale))
                         : latinPx
                     }
                     baseColor={
                       categoryKey === 'mc' ? 'var(--nashira-text)' : 'var(--nashira-primary)'
                     }
                     highlightRatio={isPlayingThis || isPausedThis ? karaokeProgress : null}
+                    elderMode={elderMode}
                   />
                 </div>
               )}
 
               {/* Layer 3: Soft Readable Translation (highlights words gently while playing) */}
-              {prefs.showTranslation && item.translation && (
+              {prefs.showTranslation && displayTrans && (
                 <CrispReadingLine
-                  text={categoryKey === 'mc' ? `Arti lafaz: ${item.translation}` : item.translation}
+                  text={categoryKey === 'mc' ? `Arti lafaz: ${displayTrans}` : displayTrans}
                   fontSizePx={transPx}
                   baseColor="var(--nashira-text-muted)"
                   highlightRatio={isPlayingThis || isPausedThis ? karaokeProgress : null}
+                  elderMode={elderMode}
                 />
               )}
 

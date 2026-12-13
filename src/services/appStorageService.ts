@@ -84,6 +84,10 @@ export const ALL_PERSISTED_KEYS: readonly string[] = [
   'nashira.beranda.menuUtamaConfig.v1',
   'nashira.prayer.widgetPrefs.v1',
   'nashira.ibadah.dailyMutabaah.v1',
+  'nashira.ahlikubur.list.v1',
+  'nashira.selametan.h1.reminders.v1',
+  'nashira-khatam-fasting-v1',
+  'nashira-mutabaah-v1',
 ];
 
 export const MENU_UTAMA_CONFIG_KEY = 'nashira.beranda.menuUtamaConfig.v1';
@@ -129,6 +133,7 @@ export const DEFAULT_READING_PREFS: ReadingPreferences = {
   showArabic: true,
   showLatin: true,
   showTranslation: true,
+  elderMode: false,
   arabicScale: 1,
   latinScale: 1,
   translationScale: 1,

@@ -168,6 +168,7 @@ export default function App() {
   const [shalawatList, setShalawatList] = useState<ShalawatItem[]>(loadMergedShalawatList);
 
   const [ibadahTab, setIbadahTab] = useState<IbadahSubTab>('jadwal');
+  const [panduanSholatFocusId, setPanduanSholatFocusId] = useState<string | null>(null);
 
   const [workspaceStore, setWorkspaceStore] = useState<CommunityWorkspaceStore>(loadWorkspaceStore);
   const [komunitasSection, setKomunitasSection] = useState<KomunitasSection>('jadwal');
@@ -868,8 +869,24 @@ export default function App() {
           setReadingSubView({ type: 'maulid', bookId: null });
         } else if (contextLabel === 'Dzikir & Doa') {
           setReadingSubView({ type: 'dzikir-doa', tab: 'doa-harian' });
+        } else if (contextLabel.startsWith('Doa:')) {
+          const [, catId, itemId] = contextLabel.split(':');
+          setReadingSubView({
+            type: 'dzikir-doa',
+            tab: 'doa-harian',
+            categoryId: catId || null,
+            itemId: itemId || null,
+          });
         } else if (contextLabel === 'Wirid') {
           setReadingSubView({ type: 'dzikir-doa', tab: 'wirid' });
+        } else if (contextLabel.startsWith('Wirid:')) {
+          const [, catId, itemId] = contextLabel.split(':');
+          setReadingSubView({
+            type: 'dzikir-doa',
+            tab: 'wirid',
+            categoryId: catId || null,
+            itemId: itemId || null,
+          });
         } else if (contextLabel === 'Wirid Pagi' || contextLabel === 'Wirid Petang') {
           setReadingSubView({
             type: 'dzikir-doa',
@@ -905,6 +922,11 @@ export default function App() {
           setReadingSubView({ type: 'reader', category: 'yasin' });
         } else if (contextLabel === 'Doa' || contextLabel.includes('(Doa)')) {
           setReadingSubView({ type: 'reader', category: 'doa' });
+        } else if (contextLabel.startsWith('Shalawat:')) {
+          setReadingSubView({
+            type: 'shalawat',
+            selectedId: contextLabel.slice('Shalawat:'.length) || null,
+          });
         } else if (
           contextLabel === 'Shalawat' ||
           contextLabel.includes(t.beranda.cardShalawatTitle) ||
@@ -922,6 +944,10 @@ export default function App() {
         } else if (contextLabel === 'Pengingat') {
           setIbadahTab('pengingat');
         } else if (contextLabel === 'Panduan Sholat') {
+          setPanduanSholatFocusId(null);
+          setIbadahTab('panduan-sholat');
+        } else if (contextLabel?.startsWith('PanduanSholat:')) {
+          setPanduanSholatFocusId(contextLabel.slice('PanduanSholat:'.length) || null);
           setIbadahTab('panduan-sholat');
         } else if (contextLabel === 'Tutorial Ibadah') {
           setIbadahTab('tutorial');
@@ -1532,6 +1558,7 @@ export default function App() {
                 activeTab={ibadahTab}
                 onChangeTab={setIbadahTab}
                 prayerTracker={prayerTracker}
+                initialPanduanSholatId={panduanSholatFocusId}
                 onOpenBacaan={() => {
                   setReadingSubView({ type: 'role-select' });
                   navigateTo('bacaan', false);
@@ -1547,6 +1574,16 @@ export default function App() {
                 onOpenDzikir={(categoryId) => {
                   setReadingSubView({ type: 'dzikir-doa', tab: 'doa-harian', categoryId });
                   navigateTo('bacaan', false);
+                }}
+                onScheduleSelametanMilestone={(draft) => {
+                  handleSaveSchedule({
+                    title: draft.title,
+                    dateISO: draft.dateISO,
+                    timeLocal: draft.timeLocal,
+                    location: draft.location,
+                    notes: draft.notes,
+                    tahlilVersionLabel: draft.tahlilVersionLabel,
+                  });
                 }}
                 onRegisterBackHandler={registerNestedBackHandler}
               />

@@ -1,11 +1,22 @@
 import { useEffect, useState } from 'react';
-import { BookOpenCheck, Check, Flame, Minus, Plus, Sparkles } from 'lucide-react';
+import { BookOpenCheck, Check, Flame, Minus, Moon, Plus, Sparkles } from 'lucide-react';
 import type { IndonesiaTimezone } from '../data/indonesiaRegions';
 import {
   DAILY_PRAYER_CHECK_ORDER,
+  TOTAL_MUSHAF_PAGES,
+  adjustQadhaDebt,
+  advanceKhatamPages,
+  estimateKhatamDaysLeft,
+  getLocalDateKey,
   loadDailyIbadahRecord,
+  loadKhatamFastingState,
   saveDailyIbadahRecord,
+  setKhatamPace,
+  toggleDailyFast,
   type DailyIbadahRecord,
+  type FastKind,
+  type KhatamFastingState,
+  type KhatamPace,
   type TrackablePrayerId,
 } from '../services/dailyIbadahService';
 
@@ -21,10 +32,22 @@ export function DailyIbadahTrackerCard({
   onOpenWirid,
 }: DailyIbadahTrackerCardProps) {
   const [record, setRecord] = useState<DailyIbadahRecord>(() => loadDailyIbadahRecord(timezone));
+  const [khatamState, setKhatamState] = useState<KhatamFastingState>(loadKhatamFastingState);
 
   useEffect(() => {
     setRecord(loadDailyIbadahRecord(timezone));
   }, [timezone]);
+
+  useEffect(() => {
+    const sync = () => setKhatamState(loadKhatamFastingState());
+    window.addEventListener('nashira-khatam-fasting-updated', sync);
+    return () => window.removeEventListener('nashira-khatam-fasting-updated', sync);
+  }, []);
+
+  const todayKey = getLocalDateKey(timezone);
+  const todayFast = khatamState.fastingHistory[todayKey] ?? null;
+  const khatamPct = Math.round((khatamState.currentPage / TOTAL_MUSHAF_PAGES) * 100);
+  const daysLeft = estimateKhatamDaysLeft(khatamState.currentPage, khatamState.targetPagesPerDay);
 
   const completedTotal = DAILY_PRAYER_CHECK_ORDER.filter((p) => record.prayers[p.id]).length;
   const wajibCompleted = DAILY_PRAYER_CHECK_ORDER.filter(
@@ -60,6 +83,18 @@ export function DailyIbadahTrackerCard({
     });
     setRecord(updated);
   };
+
+  const fastOptions: ReadonlyArray<{ id: FastKind; label: string }> = [
+    { id: 'senin-kamis', label: 'Senin/Kamis' },
+    { id: 'ayyamul-bidh', label: 'Ayyamul Bidh' },
+    { id: 'qadha', label: 'Qadha Ramadhan' },
+  ];
+
+  const paceOptions: ReadonlyArray<{ val: KhatamPace; label: string }> = [
+    { val: 5, label: '5 hal/hr' },
+    { val: 10, label: '10 hal/hr' },
+    { val: 20, label: '1 juz/hr' },
+  ];
 
   return (
     <section
@@ -187,7 +222,7 @@ export function DailyIbadahTrackerCard({
               type="button"
               onClick={() => adjustTilawah(-1)}
               aria-label="Kurangi hitungan tilawah"
-              className="nashira-tap w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer"
+              className="nashira-tap w-8 h-8 rounded-lg border flex items-center justify-center cursor-pointer"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
                 borderColor: 'var(--nashira-outline)',
@@ -199,7 +234,7 @@ export function DailyIbadahTrackerCard({
               type="button"
               onClick={() => adjustTilawah(1)}
               aria-label="Tambah hitungan tilawah"
-              className="nashira-tap w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer"
+              className="nashira-tap w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
               style={{
                 backgroundColor: 'var(--nashira-primary)',
                 color: 'var(--nashira-on-primary)',
@@ -216,7 +251,7 @@ export function DailyIbadahTrackerCard({
             onClick={() => toggleWirid('wiridPagi')}
             onDoubleClick={() => onOpenWirid?.('pagi')}
             aria-pressed={record.wiridPagi}
-            className="nashira-tap rounded-xl border px-2.5 py-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold cursor-pointer"
+            className="nashira-tap min-h-[44px] rounded-xl border px-2.5 py-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold cursor-pointer"
             style={{
               backgroundColor: record.wiridPagi
                 ? 'var(--nashira-primary-container)'
@@ -235,7 +270,7 @@ export function DailyIbadahTrackerCard({
             onClick={() => toggleWirid('wiridPetang')}
             onDoubleClick={() => onOpenWirid?.('petang')}
             aria-pressed={record.wiridPetang}
-            className="nashira-tap rounded-xl border px-2.5 py-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold cursor-pointer"
+            className="nashira-tap min-h-[44px] rounded-xl border px-2.5 py-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold cursor-pointer"
             style={{
               backgroundColor: record.wiridPetang
                 ? 'var(--nashira-primary-container)'
@@ -249,6 +284,182 @@ export function DailyIbadahTrackerCard({
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Wirid Petang</span>
           </button>
+        </div>
+      </div>
+
+      {/* Khatam Al-Qur'an Tracker (604 Mushaf Pages) */}
+      <div
+        className="rounded-2xl border p-3 space-y-2.5"
+        style={{
+          backgroundColor: 'var(--nashira-surface-container-low)',
+          borderColor: 'var(--nashira-outline)',
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-xs font-bold flex items-center gap-1.5">
+              <span>Pelacak Khatam Al-Qur’an</span>
+              {khatamState.completedKhatams > 0 && (
+                <span className="text-[11px] font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                  · {khatamState.completedKhatams}× Khatam
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
+              Hal {khatamState.currentPage}/{TOTAL_MUSHAF_PAGES} ({khatamPct}%) · Estimasi {daysLeft} hari lagi
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1">
+            {paceOptions.map((p) => {
+              const active = khatamState.targetPagesPerDay === p.val;
+              return (
+                <button
+                  key={p.val}
+                  type="button"
+                  onClick={() => setKhatamState(setKhatamPace(khatamState, p.val))}
+                  className="nashira-tap min-h-[30px] px-2 rounded-full border text-[10px] font-semibold cursor-pointer"
+                  style={{
+                    backgroundColor: active
+                      ? 'var(--nashira-primary)'
+                      : 'var(--nashira-surface)',
+                    borderColor: active ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                    color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                  }}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div
+          className="h-1.5 w-full rounded-full overflow-hidden"
+          style={{ backgroundColor: 'var(--nashira-surface-container)' }}
+        >
+          <div
+            className="h-full rounded-full transition-all duration-300"
+            style={{
+              width: `${Math.max(khatamPct, 2)}%`,
+              backgroundColor: 'var(--nashira-primary)',
+            }}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+            Catat halaman mushaf selesai:
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setKhatamState(advanceKhatamPages(khatamState, -1))}
+              aria-label="Kurangi 1 halaman khatam"
+              className="nashira-tap min-h-[34px] px-2.5 rounded-lg border text-[11px] font-bold cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-surface)',
+                borderColor: 'var(--nashira-outline)',
+              }}
+            >
+              -1
+            </button>
+            <button
+              type="button"
+              onClick={() => setKhatamState(advanceKhatamPages(khatamState, 1))}
+              aria-label="Tambah 1 halaman khatam"
+              className="nashira-tap min-h-[34px] px-2.5 rounded-lg text-[11px] font-bold cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary)',
+              }}
+            >
+              +1 Hal
+            </button>
+            <button
+              type="button"
+              onClick={() => setKhatamState(advanceKhatamPages(khatamState, 5))}
+              aria-label="Tambah 5 halaman khatam"
+              className="nashira-tap min-h-[34px] px-2.5 rounded-lg border text-[11px] font-bold cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-primary-container)',
+                borderColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary-container)',
+              }}
+            >
+              +5 Hal
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Puasa Sunnah & Hutang Qadha Ramadhan */}
+      <div
+        className="rounded-2xl border p-3 space-y-2"
+        style={{
+          backgroundColor: 'var(--nashira-surface-container-low)',
+          borderColor: 'var(--nashira-outline)',
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-bold flex items-center gap-1.5">
+            <Moon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+            <span>Puasa Hari Ini &amp; Qadha</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-[11px]">
+            <span style={{ color: 'var(--nashira-text-muted)' }}>Hutang Qadha:</span>
+            <button
+              type="button"
+              onClick={() => setKhatamState(adjustQadhaDebt(khatamState, -1))}
+              aria-label="Kurangi hutang qadha"
+              className="w-6 h-6 rounded-md border flex items-center justify-center font-bold cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-surface)',
+                borderColor: 'var(--nashira-outline)',
+              }}
+            >
+              -
+            </button>
+            <span className="font-bold tabular-nums min-w-[1.5rem] text-center">
+              {khatamState.qadhaDebt} hr
+            </span>
+            <button
+              type="button"
+              onClick={() => setKhatamState(adjustQadhaDebt(khatamState, 1))}
+              aria-label="Tambah hutang qadha"
+              className="w-6 h-6 rounded-md border flex items-center justify-center font-bold cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-surface)',
+                borderColor: 'var(--nashira-outline)',
+              }}
+            >
+              +
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-1.5">
+          {fastOptions.map((opt) => {
+            const active = todayFast === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setKhatamState(toggleDailyFast(khatamState, todayKey, opt.id))}
+                className="nashira-tap min-h-[38px] px-2 rounded-xl border text-[11px] font-semibold cursor-pointer truncate transition-colors"
+                style={{
+                  backgroundColor: active
+                    ? 'var(--nashira-primary)'
+                    : 'var(--nashira-surface)',
+                  borderColor: active ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                  color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                }}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   BookOpen,
   CalendarCheck,
+  CalendarPlus,
   Check,
   Copy,
   Plus,
@@ -11,6 +12,10 @@ import {
   calculateWetonNeptu,
   gregorianToHijri,
 } from './KalenderHijriahView';
+import {
+  loadSelametanH1Reminders,
+  upsertSelametanH1Reminder,
+} from '../../services/selametanReminderService';
 
 export interface SelametanMilestone {
   key: 'geblag' | '3hari' | '7hari' | '40hari' | '100hari' | 'pendhak1' | 'pendhak2' | 'nyewu';
@@ -119,11 +124,22 @@ function persistSavedSelametan(records: SavedSelametanRecord[]) {
   }
 }
 
-interface SelametanViewProps {
-  onOpenTahlil?: () => void;
+export interface SelametanScheduleDraft {
+  title: string;
+  dateISO: string;
+  timeLocal: string;
+  location: string;
+  notes: string;
+  tahlilVersionLabel?: string;
+  milestoneKey: string;
 }
 
-export function SelametanView({ onOpenTahlil }: SelametanViewProps) {
+interface SelametanViewProps {
+  onOpenTahlil?: () => void;
+  onScheduleMilestone?: (draft: SelametanScheduleDraft) => void;
+}
+
+export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanViewProps) {
   const todayIso = useMemo(() => formatIsoDateLocal(new Date()), []);
   const [nama, setNama] = useState('');
   const [relasiBin, setRelasiBin] = useState<'bin' | 'binti'>('bin');
@@ -131,6 +147,13 @@ export function SelametanView({ onOpenTahlil }: SelametanViewProps) {
   const [wafatIso, setWafatIso] = useState(todayIso);
   const [savedRecords, setSavedRecords] = useState<SavedSelametanRecord[]>(loadSavedSelametan);
   const [copied, setCopied] = useState(false);
+  const [scheduledKeys, setScheduledKeys] = useState<Record<string, boolean>>(() => {
+    const existing = loadSelametanH1Reminders();
+    const map: Record<string, boolean> = {};
+    for (const r of existing) map[`${r.milestoneKey}:${r.eventDateISO}`] = true;
+    return map;
+  });
+  const [scheduleNotice, setScheduleNotice] = useState<string | null>(null);
 
   const parsedWafatDate = useMemo(() => {
     const d = new Date(`${wafatIso}T12:00:00`);
@@ -174,6 +197,38 @@ export function SelametanView({ onOpenTahlil }: SelametanViewProps) {
     const next = savedRecords.filter((r) => r.id !== id);
     setSavedRecords(next);
     persistSavedSelametan(next);
+  };
+
+  const handleScheduleToMajelis = (item: SelametanMilestone) => {
+    const cleanSubject =
+      displaySubjectName === 'Almarhum / Almarhumah'
+        ? 'Keluarga Tercinta'
+        : displaySubjectName;
+    const title = `Kirim Doa ${item.dayCountLabel} · ${cleanSubject}`;
+    const notes = `Selametan ${item.label} (${item.wetonStr}, Neptu ${item.neptu} · ${item.hijriStr}). Pengingat H-1 aktif.`;
+
+    upsertSelametanH1Reminder({
+      milestoneKey: item.key,
+      title,
+      subjectName: cleanSubject,
+      eventDateISO: item.iso,
+      timeLocal: '18:30',
+    });
+
+    onScheduleMilestone?.({
+      title,
+      dateISO: item.iso,
+      timeLocal: '18:30',
+      location: 'Kediaman Keluarga',
+      notes,
+      tahlilVersionLabel: 'Tahlil Lengkap',
+      milestoneKey: item.key,
+    });
+
+    setScheduledKeys((prev) => ({ ...prev, [`${item.key}:${item.iso}`]: true }));
+    setScheduleNotice(
+      `Agenda "${title}" ditambahkan ke Jadwal Majelis & pengingat H-1 telah diaktifkan.`
+    );
   };
 
   const handleCopySummary = async () => {
@@ -375,15 +430,37 @@ export function SelametanView({ onOpenTahlil }: SelametanViewProps) {
         )}
       </section>
 
+      {scheduleNotice && (
+        <div
+          role="status"
+          className="rounded-2xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2"
+          style={{
+            backgroundColor: 'var(--nashira-primary-container)',
+            borderColor: 'var(--nashira-primary)',
+            color: 'var(--nashira-on-primary-container)',
+          }}
+        >
+          <span>{scheduleNotice}</span>
+          <button
+            type="button"
+            onClick={() => setScheduleNotice(null)}
+            className="text-xs font-semibold underline cursor-pointer shrink-0"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
       {/* Milestones List */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {milestones.map((item) => {
           const isNext = item.key === nextUpcomingKey;
           const isPast = item.iso < todayIso;
+          const isScheduled = Boolean(scheduledKeys[`${item.key}:${item.iso}`]);
           return (
             <div
               key={item.key}
-              className="rounded-2xl border p-4 space-y-1.5 transition-colors"
+              className="rounded-2xl border p-4 space-y-2 transition-colors"
               style={{
                 backgroundColor: isNext
                   ? 'var(--nashira-primary-container)'
@@ -399,15 +476,12 @@ export function SelametanView({ onOpenTahlil }: SelametanViewProps) {
                   <span className="text-sm font-bold truncate">{item.dayCountLabel}</span>
                 </div>
                 <span
-                  className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                  className="text-[11px] font-semibold shrink-0"
                   style={{
-                    backgroundColor: isNext
-                      ? 'var(--nashira-primary)'
-                      : 'var(--nashira-surface-container)',
-                    color: isNext ? 'var(--nashira-on-primary)' : 'var(--nashira-text-muted)',
+                    color: isNext ? 'var(--nashira-on-primary-container)' : 'var(--nashira-text-muted)',
                   }}
                 >
-                  {isNext ? 'Terdekat' : item.label}
+                  {isNext ? `Terdekat · ${item.label}` : item.label}
                 </span>
               </div>
 
@@ -418,6 +492,30 @@ export function SelametanView({ onOpenTahlil }: SelametanViewProps) {
               {isNext && (
                 <div className="text-[11px] font-medium opacity-85 pt-0.5">
                   Agenda: {item.label} — {displaySubjectName}
+                </div>
+              )}
+
+              {!isPast && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleScheduleToMajelis(item)}
+                    className="nashira-tap min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    style={{
+                      backgroundColor: isScheduled
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-surface-container)',
+                      borderColor: isScheduled ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                      color: isScheduled ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                    }}
+                  >
+                    {isScheduled ? (
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <CalendarPlus className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+                    )}
+                    <span>{isScheduled ? 'Terjadwal + Pengingat H-1' : 'Jadwalkan ke Majelis'}</span>
+                  </button>
                 </div>
               )}
             </div>

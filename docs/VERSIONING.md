@@ -52,4 +52,5 @@ Sebelum melakukan bump versi dan membuat tag baru, catat perubahan utama di `CHA
 ## 5. Riwayat Penetapan Standar pada NASHIRA
 
 - **Siklus awal (`0.0.1`–`0.2.0-beta`)**: Fondasi proyek, Al-Qur'an 30 Juz, Panduan Sholat, Wirid/Doa/Maulid/Tahlil, Jadwal Sholat + Sunnah, Masjid & Mushola Terdekat presisi, Widget 24 jam statis, dan mesin Android 17 Material You.
-- **`0.2.1-beta` *(Aktif — Patch Bugfix Beta)***: Perbaikan bug bilah putih + logo tertekan di puncak layar Android (`AppTheme.NoActionBarLaunch`, urutan `SplashScreen`/`EdgeToEdge`, dan `SystemBars` `cover` hint) serta penerapan **permanen** standar versi 4 fase (`alpha → beta → rc → stable`).
+- **`0.2.1-beta` *(Patch Bugfix Beta)***: Perbaikan bug bilah putih + logo tertekan di puncak layar Android (`AppTheme.NoActionBarLaunch`, urutan `SplashScreen`/`EdgeToEdge`, dan `SystemBars` `cover` hint) serta penerapan **permanen** standar versi 4 fase (`alpha → beta → rc → stable`).
+- **`0.3.0-beta` *(Aktif — Gelombang Beta `versionCode = 3002`)***: Auto-injeksi daftar Ahli Kubur ke Tahlil/MC/Yasin, integrasi Selametan ke Jadwal Majelis & pengingat H-1, Generator Undangan Majelis siap sebar, Unduh Murottal Luring pilihan, Pelacak Khatam Al-Qur'an (604 halaman) & Puasa/Qadha, Pencarian Global satu pintu, Mode Ramah Lansia, dan Panduan Optimasi Baterai Adzan & Widget.

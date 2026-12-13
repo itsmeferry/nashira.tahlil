@@ -19,7 +19,7 @@ export interface AhliKuburEntry {
   updatedAt: string;
 }
 
-const AHLI_KUBUR_STORAGE_KEY = 'nashira.ahlikubur.list.v1';
+export const AHLI_KUBUR_STORAGE_KEY = 'nashira.ahlikubur.list.v1';
 
 export function formatKhususonNama(entry: Pick<AhliKuburEntry, 'nama' | 'relasiBin' | 'namaOrangTua'>): string {
   const cleanName = entry.nama.trim();
@@ -47,7 +47,7 @@ export function buildKhususonPrayerText(entries: AhliKuburEntry[]): {
   };
 }
 
-function loadAhliKuburList(): AhliKuburEntry[] {
+export function loadAhliKuburList(): AhliKuburEntry[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(AHLI_KUBUR_STORAGE_KEY);
@@ -59,10 +59,11 @@ function loadAhliKuburList(): AhliKuburEntry[] {
   }
 }
 
-function saveAhliKuburList(list: AhliKuburEntry[]) {
+export function saveAhliKuburList(list: AhliKuburEntry[]) {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(AHLI_KUBUR_STORAGE_KEY, JSON.stringify(list));
+    window.dispatchEvent(new CustomEvent('nashira-ahli-kubur-updated'));
   } catch {
     // Ignore storage error
   }

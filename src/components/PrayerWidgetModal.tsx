@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  BatteryCharging,
   Calendar,
   Check,
   CheckCircle2,
@@ -40,6 +41,10 @@ import {
   type PrayerWidgetThemeStyle,
   type SkyPeriod,
 } from '../services/prayerWidgetService';
+import {
+  getBatteryOptimizationStatus,
+  requestIgnoreBatteryOptimization,
+} from '../services/prayerNotificationService';
 import {
   getActiveRealtimeWeatherCondition,
   type RealtimeWeatherCondition,
@@ -719,6 +724,56 @@ export function PrayerWidgetModal({
                 </div>
               </div>
             </div>
+
+            {/* Widget Battery Saver Reliability Reminder */}
+            {(() => {
+              const bat = getBatteryOptimizationStatus();
+              return (
+                <div
+                  className="rounded-3xl border p-3.5 flex flex-wrap items-center justify-between gap-3"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface)',
+                    borderColor: 'var(--nashira-outline)',
+                  }}
+                >
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                    <BatteryCharging
+                      className="w-4 h-4 shrink-0 mt-0.5"
+                      style={{ color: 'var(--nashira-primary)' }}
+                    />
+                    <div className="min-w-0 text-xs">
+                      <div className="font-bold">
+                        {isEn
+                          ? 'Keep Widget Clock & Prayer Slot Synced'
+                          : 'Jaga Widget Tetap Sinkron Otomatis'}
+                      </div>
+                      <p className="text-[11px] leading-snug" style={{ color: 'var(--nashira-text-muted)' }}>
+                        {bat.isNativeAndroid && !bat.ignoringBatteryOptimization
+                          ? isEn
+                            ? 'Battery optimization may pause home-screen widget updates. Allow Unrestricted battery for NASHIRA.'
+                            : 'Optimasi baterai Android dapat menunda pembaruan widget layar utama. Pilih Tidak Dibatasi untuk NASHIRA.'
+                          : isEn
+                            ? 'Enable Unrestricted battery in Pengingat Adzan if widget countdown pauses on lockscreen.'
+                            : 'Buka menu Pengingat Adzan untuk panduan bebas optimasi baterai (Samsung/Xiaomi/OPPO/Vivo).'}
+                      </p>
+                    </div>
+                  </div>
+                  {bat.isNativeAndroid && !bat.ignoringBatteryOptimization && (
+                    <button
+                      type="button"
+                      onClick={() => requestIgnoreBatteryOptimization()}
+                      className="nashira-tap min-h-[36px] px-3 rounded-full text-[11px] font-bold cursor-pointer shrink-0"
+                      style={{
+                        backgroundColor: 'var(--nashira-primary)',
+                        color: 'var(--nashira-on-primary)',
+                      }}
+                    >
+                      {isEn ? 'Allow Battery' : 'Bebaskan Baterai'}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
           </section>
         </div>
       </div>
