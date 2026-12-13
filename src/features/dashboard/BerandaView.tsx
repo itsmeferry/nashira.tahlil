@@ -947,11 +947,6 @@ export function BerandaView({
     setSuccessMessage(`Wilayah jadwal salat diatur ke ${region.name} (${region.timezone}).`);
   };
 
-  const handleResetLocation = () => {
-    prayerTracker.resetConfiguredLocation();
-    setSuccessMessage('Pengaturan lokasi jadwal salat telah direset.');
-  };
-
   const menuUtamaTiles = [
     {
       key: 'quran',
@@ -1483,20 +1478,6 @@ export function BerandaView({
                     {regionSelection.region.name} · {regionSelection.region.timezone}
                   </span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={handleResetLocation}
-                  aria-label={t.beranda.resetBtn}
-                  title={t.beranda.resetBtn}
-                  className="sm:hidden min-h-[34px] min-w-[34px] rounded-full border flex items-center justify-center text-white/80 hover:text-white cursor-pointer shrink-0"
-                  style={{
-                    backgroundColor: 'rgba(8, 16, 36, 0.3)',
-                    borderColor: 'rgba(255,255,255,0.16)',
-                  }}
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                </button>
               </div>
 
               <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0">
@@ -1552,15 +1533,6 @@ export function BerandaView({
                 >
                   <AppWindow className="w-3.5 h-3.5 text-white/95" />
                   <span>Widget</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetLocation}
-                  aria-label={t.beranda.resetBtn}
-                  className="hidden sm:inline-flex min-h-[34px] px-2 py-1 rounded-full text-[11px] font-medium items-center gap-1 text-white/80 hover:text-white cursor-pointer shrink-0"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>{t.beranda.resetBtn}</span>
                 </button>
               </div>
             </div>

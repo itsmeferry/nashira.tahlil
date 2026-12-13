@@ -2,6 +2,17 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.3.3-beta] — 2026-12-13 (Kapsul Bawah Outline-to-Filled, Blur Geser Rounded, Perapihan Pembaca & Filter Doa, Gabung Kartu Tahlil Kustom & Edit/Hapus Instan di Pembaca Tahlil)
+
+### Changed — UI/UX Navigasi, Kartu Sholat & Geser Horizontal
+- **Bilah Navigasi Bawah Dinamis Outline → Solid (`BottomNavigationBar`)**: Ikon menu nonaktif tampil minimalis hanya garis (*outline*) tanpa label dan tanpa bingkai lingkaran, lalu saat dipilih kapsul melebar dinamis menampilkan ikon terisi penuh (*filled/solid*) beserta nama tab (`Beranda`, `Bacaan`, `Ibadah` berikon bulan sabit, `Komunitas` berikon komunitas, `Akun`).
+- **Pembersihan Kartu Jadwal Sholat & Pembaca Kontinu (`BerandaView`, `ContinuousReader`, `FloatingTypographyPill`)**: Menghapus tombol *reset/sync* di sudut kartu jadwal sholat Beranda (tetap tersedia rapi di Pengaturan), serta menghapus bilah cepat `(Arab | Latin | Arti ...)` yang menumpuk pada pemutar audio bawah di pembaca Yasin, Tahlil, Doa, dan MC agar ruang baca lebih lapang.
+- **Filter Kebutuhan Doa Satu Baris & Ujung Geser Rounded Blur (`DzikirDoaView`, `HorizontalScrollMenu`)**: Menata deretan *chip* filter kebutuhan Doa menjadi satu baris geser yang rapi, sekaligus memperhalus ujung kiri/kanan `HorizontalScrollMenu` di dekat tombol panah `<` `>` menjadi lintasan membulat (`rounded-full`) dengan efek transisi *gradient mask* + `backdrop-blur` lembut.
+
+### Added — Gabung Bacaan Tahlil & Edit/Hapus Instan Saat Membaca
+- **Tahan & Geser untuk Menggabungkan Bacaan (`TahlilView`)**: Menghapus ikon titik enam (`GripVertical`) di atas nomor urut kartu Editor Tahlil Kustom serta menambahkan interaksi tekan-tahan lalu geser ke kartu lain untuk menampilkan **dialog konfirmasi penggabungan bacaan** lengkap penyuntingan judul & jumlah ulangan sebelum menyatukan teks Arab, Latin, dan terjemahan.
+- **Edit & Hapus Ayat/Bacaan Langsung di Halaman Baca Tahlil (`TahlilView`, `ContinuousReader`)**: Setiap kartu bacaan Tahlil (baik *Tahlil Ringkas*, *Tahlil Lengkap*, maupun *Tahlil Kustom*) kini dilengkapi tombol **Edit** dan **Hapus** ringkas; mengedit atau menghapus bagian dari *Ringkas* maupun *Lengkap* akan otomatis menggandakan dan menyimpannya langsung sebagai **Tahlil Kustom baru** tanpa kehilangan posisi bacaan.
+
 ## [0.3.2-beta] — 2026-12-13 (Desain Kapsul Dinamis Android 17 Material You, Floating Pill Huruf, Auto-Scroll Eksklusif Al-Qur’an, Safe-Area Sticky Header & Performa Scroll 160Hz+)
 
 ### Added — UI/UX & Navigasi Material You

@@ -12,7 +12,7 @@ interface HorizontalScrollMenuProps {
 
 /**
  * Material You Horizontal Pill Strip with clean < and > navigation buttons
- * so users can jump sideways effortlessly without manual edge-swiping.
+ * and rounded frosted edge-blur masks so items feather seamlessly behind the arrows.
  */
 export function HorizontalScrollMenu({
   children,
@@ -60,16 +60,24 @@ export function HorizontalScrollMenu({
     el.scrollBy({ left: dir * step, behavior: 'smooth' });
   };
 
+  const maskGradient = `linear-gradient(to right, ${
+    canPrev ? 'transparent 0px, rgba(0,0,0,0.45) 12px, black 26px' : 'black 0px'
+  }, ${
+    canNext ? 'black calc(100% - 26px), rgba(0,0,0,0.45) calc(100% - 12px), transparent 100%' : 'black 100%'
+  })`;
+
   return (
-    <div className={`relative flex items-center gap-1.5 min-w-0 ${className}`}>
+    <div className={`relative flex items-center gap-1.5 min-w-0 rounded-full ${className}`}>
       <button
         type="button"
         onClick={() => scrollByDir(-1)}
         disabled={!canPrev}
         aria-label={prevAriaLabel}
-        className="nashira-tap shrink-0 w-9 h-9 min-h-[36px] min-w-[36px] rounded-full border flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default transition-colors"
+        className="nashira-tap shrink-0 w-9 h-9 min-h-[36px] min-w-[36px] rounded-full border backdrop-blur-md flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default transition-all"
         style={{
-          backgroundColor: canPrev ? 'var(--nashira-surface-container)' : 'transparent',
+          backgroundColor: canPrev
+            ? 'color-mix(in srgb, var(--nashira-surface-container) 88%, transparent)'
+            : 'transparent',
           borderColor: 'var(--nashira-outline)',
           color: 'var(--nashira-text)',
         }}
@@ -77,14 +85,42 @@ export function HorizontalScrollMenu({
         <ChevronLeft className="w-4 h-4" />
       </button>
 
-      <div
-        ref={scrollerRef}
-        role="region"
-        aria-label={ariaLabel}
-        onScroll={syncEdges}
-        className="nashira-horizontal-strip flex-1 min-w-0 flex items-center gap-2 overflow-x-auto scroll-smooth py-0.5"
-      >
-        {children}
+      <div className="relative flex-1 min-w-0 overflow-hidden rounded-full">
+        <div
+          ref={scrollerRef}
+          role="region"
+          aria-label={ariaLabel}
+          onScroll={syncEdges}
+          className="nashira-horizontal-strip w-full flex items-center gap-2 overflow-x-auto scroll-smooth py-0.5 px-1"
+          style={{
+            WebkitMaskImage: maskGradient,
+            maskImage: maskGradient,
+          }}
+        >
+          {children}
+        </div>
+
+        {/* Rounded Frosted Blur Feather Caps near < and > */}
+        {canPrev && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-6 rounded-l-full backdrop-blur-[2px]"
+            style={{
+              background:
+                'linear-gradient(to right, color-mix(in srgb, var(--nashira-bg) 78%, transparent) 0%, transparent 100%)',
+            }}
+          />
+        )}
+        {canNext && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-full backdrop-blur-[2px]"
+            style={{
+              background:
+                'linear-gradient(to left, color-mix(in srgb, var(--nashira-bg) 78%, transparent) 0%, transparent 100%)',
+            }}
+          />
+        )}
       </div>
 
       <button
@@ -92,9 +128,11 @@ export function HorizontalScrollMenu({
         onClick={() => scrollByDir(1)}
         disabled={!canNext}
         aria-label={nextAriaLabel}
-        className="nashira-tap shrink-0 w-9 h-9 min-h-[36px] min-w-[36px] rounded-full border flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default transition-colors"
+        className="nashira-tap shrink-0 w-9 h-9 min-h-[36px] min-w-[36px] rounded-full border backdrop-blur-md flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default transition-all"
         style={{
-          backgroundColor: canNext ? 'var(--nashira-surface-container)' : 'transparent',
+          backgroundColor: canNext
+            ? 'color-mix(in srgb, var(--nashira-surface-container) 88%, transparent)'
+            : 'transparent',
           borderColor: 'var(--nashira-outline)',
           color: 'var(--nashira-text)',
         }}

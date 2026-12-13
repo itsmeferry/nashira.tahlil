@@ -293,8 +293,12 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
     'Auto-scroll RAF must NOT run inside ContinuousReader (Quran only)'
   );
   assert.ok(
-    continuousReaderTsx.includes('FloatingTypographyPill'),
-    'ContinuousReader must render FloatingTypographyPill in quick font settings'
+    !continuousReaderTsx.includes('FloatingTypographyPill'),
+    'ContinuousReader must NOT render cluttered bottom FloatingTypographyPill'
+  );
+  assert.ok(
+    continuousReaderTsx.includes('onEditItem') && continuousReaderTsx.includes('onDeleteItem'),
+    'ContinuousReader must support direct edit/delete callbacks on cards'
   );
   assert.ok(
     continuousReaderTsx.includes('--nashira-safe-top'),
@@ -311,5 +315,32 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
   assert.ok(
     lainnyaTsx.includes('themeSystem') && lainnyaTsx.includes('themeLight') && lainnyaTsx.includes('themeDark'),
     'LainnyaView theme chooser must include Sistem, Terang, and Gelap cards'
+  );
+
+  // v0.3.3-beta UX refinements: dynamic outline-to-filled navbar, rounded-blur strip, tidy Doa filter, clean prayer card, Tahlil merge & instant edit/delete
+  assert.ok(bottomNavTsx.includes('renderDockIcon'), 'BottomNavigationBar must render outline idle & filled active icons');
+  assert.ok(
+    bottomNavTsx.includes("case 'ibadah'") && bottomNavTsx.includes("case 'komunitas'"),
+    'BottomNavigationBar must define filled icons for all 5 routes including ibadah & komunitas'
+  );
+
+  const hScrollTsx = fs.readFileSync(path.join(ROOT, 'src/components/HorizontalScrollMenu.tsx'), 'utf8');
+  assert.ok(
+    hScrollTsx.includes('maskImage') && hScrollTsx.includes('backdrop-blur') && hScrollTsx.includes('rounded-full'),
+    'HorizontalScrollMenu must use rounded clipping and frosted blur feather caps'
+  );
+
+  const dzikirDoaTsx = fs.readFileSync(path.join(ROOT, 'src/features/reading/DzikirDoaView.tsx'), 'utf8');
+  assert.ok(dzikirDoaTsx.includes('HorizontalScrollMenu'), 'DzikirDoaView must wrap need filter chips in HorizontalScrollMenu');
+
+  const berandaTsx = fs.readFileSync(path.join(ROOT, 'src/features/dashboard/BerandaView.tsx'), 'utf8');
+  assert.ok(!berandaTsx.includes('handleResetLocation'), 'BerandaView prayer card must not render redundant reset/sync button');
+
+  const tahlilTsx = fs.readFileSync(path.join(ROOT, 'src/features/reading/TahlilView.tsx'), 'utf8');
+  assert.ok(!tahlilTsx.includes('GripVertical'), 'TahlilView custom editor must remove GripVertical grip dots');
+  assert.ok(tahlilTsx.includes('Gabungkan Ayat / Bacaan?'), 'TahlilView must show merge confirmation modal on drop');
+  assert.ok(
+    tahlilTsx.includes('handleReaderDeleteItem') && tahlilTsx.includes('handleOpenReaderEdit'),
+    'TahlilView must wire direct reader edit & delete creating instant custom Tahlil forks'
   );
 });
