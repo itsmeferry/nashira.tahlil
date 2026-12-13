@@ -152,12 +152,9 @@ export function CariAyatView({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Cari Ayat Al-Qur’an</h1>
-        <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-          Cari berdasarkan nama atau nomor surah, format surah:ayat (misal 2:124), terjemahan Indonesia, maupun teks Arab.
-        </p>
-      </div>
+      <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+        Cari berdasarkan nama atau nomor surah, format surah:ayat (misal 2:124), terjemahan Indonesia, maupun teks Arab.
+      </p>
 
       <form
         onSubmit={(e) => {

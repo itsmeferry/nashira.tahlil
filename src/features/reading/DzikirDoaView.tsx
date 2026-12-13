@@ -52,6 +52,7 @@ interface DzikirDoaViewProps {
   onOpenShalawatItem?: (shalawatId: string) => void;
   onBack: () => void;
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
+  onSubTitleChange?: (title: string | null) => void;
 }
 
 const DOA_COMPLETED_KEY = 'nashira.doa.completed.v1';
@@ -80,6 +81,7 @@ export function DzikirDoaView({
   onOpenQuranSurah,
   onOpenShalawatItem,
   onRegisterBackHandler,
+  onSubTitleChange,
 }: DzikirDoaViewProps) {
   const [tab, setTab] = useState<DzikirDoaTab>(initialTab);
   const [pagiPetangMode, setPagiPetangMode] = useState<'pagi' | 'petang'>(
@@ -300,6 +302,17 @@ export function DzikirDoaView({
     () => (selectedWiridId ? WIRID_NU_ENTRIES.find((w) => w.id === selectedWiridId) ?? null : null),
     [selectedWiridId]
   );
+
+  useEffect(() => {
+    if (tab === 'doa-harian' && selectedDoa) {
+      onSubTitleChange?.(selectedDoa.title);
+    } else if (tab === 'wirid' && selectedWirid) {
+      onSubTitleChange?.(selectedWirid.title);
+    } else {
+      onSubTitleChange?.('Wirid & Doa');
+    }
+    return () => onSubTitleChange?.(null);
+  }, [onSubTitleChange, selectedDoa, selectedWirid, tab]);
 
   const arabPx = Math.round(25 * prefs.arabicScale);
   const latinPx = Math.round(14.5 * prefs.latinScale);
@@ -634,12 +647,9 @@ export function DzikirDoaView({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Wirid &amp; Doa</h1>
-        <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-          {allDoaCatalog.length} Doa harian lengkap dalam 16+ kategori kebutuhan, {WIRID_NU_ENTRIES.length} Wirid tradisi pesantren, serta dzikir sholat.
-        </p>
-      </div>
+      <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+        {allDoaCatalog.length} Doa harian lengkap dalam 16+ kategori kebutuhan, {WIRID_NU_ENTRIES.length} Wirid tradisi pesantren, serta dzikir sholat.
+      </p>
 
       {/* 4-Tab Mode Switcher */}
       <div

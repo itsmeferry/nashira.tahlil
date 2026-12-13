@@ -28,6 +28,7 @@ interface KhutbahViewProps {
   }) => void;
   onBack: () => void;
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
+  onSubTitleChange?: (title: string | null) => void;
 }
 
 export function KhutbahView({
@@ -38,6 +39,7 @@ export function KhutbahView({
   onToggleBookmark,
   onBack,
   onRegisterBackHandler,
+  onSubTitleChange,
 }: KhutbahViewProps) {
   const [category, setCategory] = useState<'all' | KhutbahCategoryId>(initialCategory || 'all');
   const [query, setQuery] = useState('');
@@ -49,6 +51,12 @@ export function KhutbahView({
   useEffect(() => {
     if (initialKhutbahId) setSelectedId(initialKhutbahId);
   }, [initialKhutbahId]);
+
+  useEffect(() => {
+    const active = selectedId ? KHUTBAH_COLLECTION.find((k) => k.id === selectedId) : null;
+    onSubTitleChange?.(active ? active.title : 'Naskah Khutbah');
+    return () => onSubTitleChange?.(null);
+  }, [onSubTitleChange, selectedId]);
 
   useEffect(() => {
     if (!onRegisterBackHandler) return;
@@ -281,12 +289,9 @@ export function KhutbahView({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Naskah Khutbah</h1>
-        <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-          Naskah khutbah Jumat, Idul Fitri, dan Idul Adha lengkap dengan rukun khutbah, teks Arab mukadimah, dalil, dan doa penutup.
-        </p>
-      </div>
+      <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+        Naskah khutbah Jumat, Idul Fitri, dan Idul Adha lengkap dengan rukun khutbah, teks Arab mukadimah, dalil, dan doa penutup.
+      </p>
 
       <div className="relative">
         <Search

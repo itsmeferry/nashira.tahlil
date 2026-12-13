@@ -253,14 +253,9 @@ export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanVi
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold tracking-tight">
-            Hitung Selametan (3–1000 Hari)
-          </h2>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            Hitung otomatis jadwal kirim doa tahlil Geblag, 3, 7, 40, 100 hari, Pendhak 1–2, hingga Nyewu lengkap dengan Hijriah &amp; Weton Jawa.
-          </p>
-        </div>
+        <p className="text-xs sm:text-sm flex-1 min-w-[200px]" style={{ color: 'var(--nashira-text-muted)' }}>
+          Hitung otomatis jadwal kirim doa tahlil Geblag, 3, 7, 40, 100 hari, Pendhak 1–2, hingga Nyewu lengkap dengan Hijriah &amp; Weton Jawa.
+        </p>
 
         {onOpenTahlil && (
           <button

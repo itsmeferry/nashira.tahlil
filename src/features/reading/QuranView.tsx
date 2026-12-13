@@ -2192,12 +2192,9 @@ export function QuranView({
         </div>
       </div>
 
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Al-Qur’an &amp; Tafsir</h1>
-        <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-          114 surah · Terjemah {translationLang}, Tafsir Wajiz &amp; Tahlili, Halaman Juz, serta murottal Qari pilihan.
-        </p>
-      </div>
+      <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+        114 surah · Terjemah {translationLang}, Tafsir Wajiz &amp; Tahlili, Halaman Juz, serta murottal Qari pilihan.
+      </p>
 
       {lastRead && (
         <button

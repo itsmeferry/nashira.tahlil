@@ -166,14 +166,9 @@ export function AhliKuburView({ onOpenTahlil }: AhliKuburViewProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold tracking-tight">
-            Daftar Ahli Kubur &amp; Kirim Doa
-          </h2>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            Simpan nama-nama almarhum/almarhumah keluarga (bin/binti) untuk dibaca saat tawassul Tahlil &amp; ziarah kubur.
-          </p>
-        </div>
+        <p className="text-xs sm:text-sm flex-1 min-w-[200px]" style={{ color: 'var(--nashira-text-muted)' }}>
+          Simpan nama-nama almarhum/almarhumah keluarga (bin/binti) untuk dibaca saat tawassul Tahlil &amp; ziarah kubur.
+        </p>
 
         {onOpenTahlil && (
           <button

@@ -17,8 +17,12 @@ import {
   selectLatestReleaseFromList,
 } from '../src/services/apkUpdateService.ts';
 import {
+  NotificationCenterModal,
+  filterArchivedNotifications,
   filterClearedNotifications,
+  mergeArchivedNotificationIds,
   mergeClearedNotificationIds,
+  removeArchivedNotificationId,
   type NotificationFeedItem,
 } from '../src/components/NotificationCenterModal.tsx';
 import {
@@ -282,10 +286,24 @@ test('0.0.7-beta features: localized countdown, atmospheric prayer scenes, and r
   const visible = filterClearedNotifications(withNewArrival, clearedIds);
   assert.equal(visible.length, 1);
   assert.equal(visible[0].id, 'notif-3-new');
+
+  // Verify swipe-left archive & restore state helpers
+  assert.equal(typeof NotificationCenterModal, 'function');
+  const archivedIds = mergeArchivedNotificationIds([], [withNewArrival[0]]);
+  assert.equal(
+    filterArchivedNotifications(withNewArrival, archivedIds, 'exclude-archived').length,
+    2
+  );
+  assert.equal(
+    filterArchivedNotifications(withNewArrival, archivedIds, 'only-archived')[0].id,
+    'notif-1'
+  );
+  const restored = removeArchivedNotificationId(archivedIds, 'notif-1');
+  assert.equal(restored.length, 0);
 });
 
-test('0.0.8-beta to 0.3.3-beta features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta/alpha APK selector & version bump', () => {
-  assert.equal(NASHIRA_VERSION, '0.3.3-beta');
+test('0.0.8-beta to 0.3.4-beta features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta/alpha APK selector & version bump', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.4-beta');
   assert.equal(QARI_OPTIONS.length, 12);
   assert.equal(resolveValidQariId('ar.minshawi'), 'ar.minshawi');
   assert.equal(resolveValidQariId('ar.hudhaify'), 'ar.hudhaify');

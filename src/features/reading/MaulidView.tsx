@@ -282,12 +282,9 @@ export function MaulidView({
         </span>
       </div>
 
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Maulid &amp; Qasidah</h1>
-        <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-          Tujuh kitab maulid mu’tabar ({TOTAL_MAULID_SECTIONS} fasal lengkap dengan Arab, Latin, terjemah, Auto-Baca, &amp; markah) beserta Qasidah pilihan.
-        </p>
-      </div>
+      <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+        Tujuh kitab maulid mu’tabar ({TOTAL_MAULID_SECTIONS} fasal lengkap dengan Arab, Latin, terjemah, Auto-Baca, &amp; markah) beserta Qasidah pilihan.
+      </p>
 
       <div className="relative">
         <Search

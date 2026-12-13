@@ -264,20 +264,22 @@ export function IbadahHub({
     <div className="space-y-5">
       {/* Header + 4-Tab Worship Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <div
-            dir="rtl"
-            lang="ar"
-            className="font-arabic text-left text-base sm:text-lg leading-snug"
-            style={{ color: 'var(--nashira-primary)' }}
-          >
-            أَوْقَاتُ الصَّلَاةِ وَالعِبَادَةِ
+        {activeTab === 'jadwal' && (
+          <div>
+            <div
+              dir="rtl"
+              lang="ar"
+              className="font-arabic text-left text-base sm:text-lg leading-snug"
+              style={{ color: 'var(--nashira-primary)' }}
+            >
+              أَوْقَاتُ الصَّلَاةِ وَالعِبَادَةِ
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight">{t.nav.ibadah}</h2>
+            <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+              {t.ibadah.subtitle}
+            </p>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight">{t.nav.ibadah}</h2>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            {t.ibadah.subtitle}
-          </p>
-        </div>
+        )}
 
         <div
           className="grid grid-cols-4 sm:inline-flex rounded-full p-1 border gap-1 self-stretch lg:self-auto"

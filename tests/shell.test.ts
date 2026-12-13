@@ -343,4 +343,34 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
     tahlilTsx.includes('handleReaderDeleteItem') && tahlilTsx.includes('handleOpenReaderEdit'),
     'TahlilView must wire direct reader edit & delete creating instant custom Tahlil forks'
   );
+
+  // v0.3.4-beta refinements: elliptical rounded fade mask, modern NotificationCenterModal w/ bidirectional swipes, Material You palette->dynamicColor off, & TopAppBar sub-menu promotion
+  assert.ok(
+    hScrollTsx.includes('radial-gradient(ellipse'),
+    'HorizontalScrollMenu must use elliptical radial feather fade near < and >'
+  );
+
+  const notifModalTsx = fs.readFileSync(path.join(ROOT, 'src/components/NotificationCenterModal.tsx'), 'utf8');
+  assert.ok(
+    notifModalTsx.includes('Belum Dibaca') &&
+      notifModalTsx.includes('Sudah Dibaca') &&
+      notifModalTsx.includes('Diarsipkan') &&
+      notifModalTsx.includes('Tandai semua dibaca') &&
+      notifModalTsx.includes('onArchiveNotification') &&
+      notifModalTsx.includes('dragX >= 76') &&
+      notifModalTsx.includes('dragX <= -76'),
+    'NotificationCenterModal must implement Unread/Read/Archived tabs, mark-all-read, and right-delete / left-archive swipes'
+  );
+
+  assert.ok(
+    lainnyaTsx.includes('if (dynamicColor) onChangeDynamicColor(false);'),
+    'LainnyaView palette click must disable system dynamic color so chosen palette applies immediately'
+  );
+
+  assert.ok(
+    appTsx.includes('onSubTitleChange={setBacaanSubTitle}') &&
+      appTsx.includes('t.settings.themeScreenTitle') &&
+      dzikirDoaTsx.includes('onSubTitleChange'),
+    'App shell must promote active sub-menu titles into sticky TopAppBar'
+  );
 });

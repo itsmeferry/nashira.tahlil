@@ -75,12 +75,9 @@ export function TutorialIbadahView({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-lg sm:text-xl font-bold tracking-tight">Tutorial Ibadah Praktis</h2>
-        <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-          Panduan langkah demi langkah Bersuci, Shalat, Puasa, Tata Cara Pengurusan Kematian, hingga ringkasan Zakat.
-        </p>
-      </div>
+      <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+        Panduan langkah demi langkah Bersuci, Shalat, Puasa, Tata Cara Pengurusan Kematian, hingga ringkasan Zakat.
+      </p>
 
       <div className="relative">
         <Search

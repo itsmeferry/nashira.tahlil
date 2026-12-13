@@ -119,6 +119,7 @@ interface BacaanHubProps {
   onToggleDarkTheme?: () => void;
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
   onContinuousReaderActiveChange?: (active: boolean) => void;
+  onSubTitleChange?: (title: string | null) => void;
 }
 
 export function BacaanHub({
@@ -141,6 +142,7 @@ export function BacaanHub({
   onToggleDarkTheme,
   onRegisterBackHandler,
   onContinuousReaderActiveChange,
+  onSubTitleChange,
 }: BacaanHubProps) {
   const t = useAppStrings(language);
   const [previewingQariId, setPreviewingQariId] = useState<QariId | null>(null);
@@ -158,6 +160,16 @@ export function BacaanHub({
     onContinuousReaderActiveChange?.(active);
     return () => onContinuousReaderActiveChange?.(false);
   }, [maulidReaderActive, onContinuousReaderActiveChange, quranReaderActive, subView, tahlilReaderActive]);
+
+  useEffect(() => {
+    if (
+      subView.type !== 'dzikir-doa' &&
+      subView.type !== 'khutbah' &&
+      subView.type !== 'tahlil'
+    ) {
+      onSubTitleChange?.(null);
+    }
+  }, [onSubTitleChange, subView.type]);
 
   useEffect(() => {
     return () => {
@@ -617,6 +629,7 @@ export function BacaanHub({
           }
           onBack={() => onChangeSubView({ type: 'role-select' })}
           onRegisterBackHandler={onRegisterBackHandler}
+          onSubTitleChange={onSubTitleChange}
         />
       </Suspense>
     );
@@ -638,6 +651,7 @@ export function BacaanHub({
           onBack={() => onChangeSubView({ type: 'role-select' })}
           onRegisterBackHandler={onRegisterBackHandler}
           onReaderHeaderActiveChange={setTahlilReaderActive}
+          onSubTitleChange={onSubTitleChange}
         />
       </Suspense>
     );
@@ -654,6 +668,7 @@ export function BacaanHub({
           onToggleBookmark={(payload) => onToggleGenericBookmark(payload)}
           onBack={() => onChangeSubView({ type: 'role-select' })}
           onRegisterBackHandler={onRegisterBackHandler}
+          onSubTitleChange={onSubTitleChange}
         />
       </Suspense>
     );
@@ -719,12 +734,9 @@ export function BacaanHub({
 
     return (
       <div className="max-w-3xl mx-auto space-y-6 pb-28">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t.bacaan.prefsTitle}</h1>
-          <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            {t.bacaan.prefsSubtitle}
-          </p>
-        </div>
+        <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+          {t.bacaan.prefsSubtitle}
+        </p>
 
         <div
           className="rounded-3xl border p-5 sm:p-6 space-y-6"
@@ -1116,12 +1128,9 @@ export function BacaanHub({
   if (subView.type === 'bookmarks') {
     return (
       <div className="max-w-3xl mx-auto space-y-5">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t.bacaan.bookmarksTitle}</h1>
-          <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            {t.bacaan.bookmarksSubtitle}
-          </p>
-        </div>
+        <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+          {t.bacaan.bookmarksSubtitle}
+        </p>
 
         {bookmarks.length === 0 ? (
           <div

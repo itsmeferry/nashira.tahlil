@@ -725,14 +725,9 @@ export function MasjidTerdekatView({ prayerTracker }: MasjidTerdekatViewProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold tracking-tight">
-            Masjid &amp; Mushola Terdekat
-          </h2>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            Pencarian masjid dan mushola radius 5 km di sekitar lokasi aktif Anda ({activeCity}).
-          </p>
-        </div>
+        <p className="text-xs sm:text-sm flex-1 min-w-[200px]" style={{ color: 'var(--nashira-text-muted)' }}>
+          Pencarian masjid dan mushola radius 5 km di sekitar lokasi aktif Anda ({activeCity}).
+        </p>
 
         <div className="flex flex-wrap items-center gap-2">
           <button

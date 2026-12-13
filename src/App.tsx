@@ -19,8 +19,11 @@ import { InAppPrayerAlertBanner } from './components/InAppPrayerAlertBanner';
 import {
   NotificationCenterModal,
   buildNotificationFeed,
+  filterArchivedNotifications,
   filterClearedNotifications,
+  mergeArchivedNotificationIds,
   mergeClearedNotificationIds,
+  removeArchivedNotificationId,
   type NotificationFeedItem,
 } from './components/NotificationCenterModal';
 import { OfflineIndicator } from './components/PWAInstallBanner';
@@ -74,6 +77,7 @@ function TabSuspenseFallback() {
   );
 }
 import {
+  NOTIF_ARCHIVED_IDS_KEY,
   NOTIF_CLEARED_IDS_KEY,
   NOTIF_READ_IDS_KEY,
   appendActivityLogEntry,
@@ -180,10 +184,14 @@ export default function App() {
   const [history, setHistory] = useState<ActivityHistoryRecord[]>(loadCommunityHistory);
 
   const [akunSubView, setAkunSubView] = useState<LainnyaSubView>('menu');
+  const [bacaanSubTitle, setBacaanSubTitle] = useState<string | null>(null);
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifReadIds, setNotifReadIds] = useState<string[]>(() =>
     loadStringArrayStorage(NOTIF_READ_IDS_KEY)
+  );
+  const [notifArchivedIds, setNotifArchivedIds] = useState<string[]>(() =>
+    loadStringArrayStorage(NOTIF_ARCHIVED_IDS_KEY)
   );
   const [notifClearedIds, setNotifClearedIds] = useState<string[]>(() =>
     loadStringArrayStorage(NOTIF_CLEARED_IDS_KEY)
@@ -208,6 +216,7 @@ export default function App() {
       setQueues(loadCommunityQueues());
       setHistory(loadCommunityHistory());
       setNotifReadIds(loadStringArrayStorage(NOTIF_READ_IDS_KEY));
+      setNotifArchivedIds(loadStringArrayStorage(NOTIF_ARCHIVED_IDS_KEY));
       setNotifClearedIds(loadStringArrayStorage(NOTIF_CLEARED_IDS_KEY));
     });
     return () => {
@@ -1284,8 +1293,48 @@ export default function App() {
   );
 
   const unreadNotifCount = useMemo(
-    () => notifications.filter((n) => !notifReadIds.includes(n.id)).length,
-    [notifReadIds, notifications]
+    () =>
+      filterArchivedNotifications(notifications, notifArchivedIds, 'exclude-archived').filter(
+        (n) => !notifReadIds.includes(n.id)
+      ).length,
+    [notifArchivedIds, notifReadIds, notifications]
+  );
+
+  const handleMarkNotificationRead = useCallback(
+    (item: NotificationFeedItem) => {
+      if (notifReadIds.includes(item.id)) return;
+      const nextRead = [...notifReadIds, item.id];
+      setNotifReadIds(nextRead);
+      saveStringArrayStorage(NOTIF_READ_IDS_KEY, nextRead);
+    },
+    [notifReadIds]
+  );
+
+  const handleMarkAllNotificationsRead = useCallback(
+    (itemsToMark: NotificationFeedItem[]) => {
+      const merged = Array.from(new Set([...notifReadIds, ...itemsToMark.map((n) => n.id)]));
+      setNotifReadIds(merged);
+      saveStringArrayStorage(NOTIF_READ_IDS_KEY, merged);
+    },
+    [notifReadIds]
+  );
+
+  const handleArchiveNotification = useCallback(
+    (item: NotificationFeedItem) => {
+      const nextArchived = mergeArchivedNotificationIds(notifArchivedIds, [item]);
+      setNotifArchivedIds(nextArchived);
+      saveStringArrayStorage(NOTIF_ARCHIVED_IDS_KEY, nextArchived);
+    },
+    [notifArchivedIds]
+  );
+
+  const handleUnarchiveNotification = useCallback(
+    (item: NotificationFeedItem) => {
+      const nextArchived = removeArchivedNotificationId(notifArchivedIds, item.id);
+      setNotifArchivedIds(nextArchived);
+      saveStringArrayStorage(NOTIF_ARCHIVED_IDS_KEY, nextArchived);
+    },
+    [notifArchivedIds]
   );
 
   const handleSelectNotification = useCallback(
@@ -1480,7 +1529,99 @@ export default function App() {
     }),
     [t.nav]
   );
-  const localizedPageTitle = navLabels[activeNav] ?? activeItem.pageTitle;
+
+  const localizedPageTitle = useMemo(() => {
+    if (activeNav === 'bacaan') {
+      if (readingSubView.type === 'role-select') return navLabels.bacaan ?? activeItem.pageTitle;
+      if (readingSubView.type === 'quran') return 'Al-Qur’an & Tafsir';
+      if (readingSubView.type === 'cari-ayat') return 'Cari Ayat Al-Qur’an';
+      if (readingSubView.type === 'maulid') return 'Maulid & Qasidah';
+      if (readingSubView.type === 'dzikir-doa') return bacaanSubTitle || 'Wirid & Doa';
+      if (readingSubView.type === 'asmaul-husna') return '99 Asmaul Husna';
+      if (readingSubView.type === 'tahlil') return bacaanSubTitle || t.beranda.cardTahlilTitle;
+      if (readingSubView.type === 'khutbah') return bacaanSubTitle || 'Naskah Khutbah';
+      if (readingSubView.type === 'shalawat') return t.shalawat.pageTitle;
+      if (readingSubView.type === 'preferences') return t.bacaan.prefsTitle;
+      if (readingSubView.type === 'bookmarks') return t.bacaan.bookmarksTitle;
+      if (readingSubView.type === 'reader') {
+        const meta = OFFICER_ROLE_METADATA[readingSubView.category];
+        return meta?.label ?? (navLabels.bacaan ?? activeItem.pageTitle);
+      }
+    }
+
+    if (activeNav === 'ibadah' && ibadahTab !== 'jadwal') {
+      const ibadahTitles: Partial<Record<IbadahSubTab, string>> = {
+        pengingat: 'Pengingat Adzan',
+        kiblat: 'Kompas Kiblat',
+        tasbih: 'Tasbih Digital',
+        'panduan-sholat': 'Panduan Sholat',
+        tutorial: t.ibadah.pillTutorial,
+        zakat: t.ibadah.pillZakat,
+        'zakat-info': 'Zakat & Sedekah',
+        waris: t.ibadah.pillWaris,
+        ramadhan: t.ibadah.pillRamadhan,
+        kalender: 'Kalender Hijriah & Weton',
+        selametan: t.ibadah.pillSelametan,
+        'ahli-kubur': 'Daftar Ahli Kubur',
+        'masjid-terdekat': t.ibadah.pillMasjid,
+      };
+      return ibadahTitles[ibadahTab] ?? (navLabels.ibadah ?? activeItem.pageTitle);
+    }
+
+    if (activeNav === 'komunitas') {
+      if (komunitasSection === 'jadwal' && jadwalSubView.type !== 'calendar') {
+        if (jadwalSubView.type === 'form') {
+          return jadwalSubView.editingId ? t.jadwal.editEventTitle : t.jadwal.addEventTitle;
+        }
+        return t.jadwal.detailTitle;
+      }
+      if (komunitasSection === 'petugas' && petugasSubView.type !== 'roster') {
+        if (petugasSubView.type === 'form') {
+          return petugasSubView.editingId ? 'Ubah Data Petugas' : 'Tambah Petugas Baru';
+        }
+        return 'Atur Penugasan Petugas';
+      }
+    }
+
+    if (activeNav === 'akun' && akunSubView !== 'menu') {
+      if (akunSubView === 'prayer-notifications') return t.settings.rowPrayerTitle;
+      if (akunSubView === 'theme') return t.settings.themeScreenTitle;
+      if (akunSubView === 'language') return t.settings.languageScreenTitle;
+      if (akunSubView === 'backup') return t.settings.backupScreenTitle;
+      if (akunSubView === 'about' || akunSubView === 'apk-update') return t.settings.rowAboutTitle;
+    }
+
+    return navLabels[activeNav] ?? activeItem.pageTitle;
+  }, [
+    activeItem.pageTitle,
+    activeNav,
+    akunSubView,
+    bacaanSubTitle,
+    ibadahTab,
+    jadwalSubView,
+    komunitasSection,
+    navLabels,
+    petugasSubView,
+    readingSubView,
+    t.bacaan.bookmarksTitle,
+    t.bacaan.prefsTitle,
+    t.beranda.cardTahlilTitle,
+    t.ibadah.pillMasjid,
+    t.ibadah.pillRamadhan,
+    t.ibadah.pillSelametan,
+    t.ibadah.pillTutorial,
+    t.ibadah.pillWaris,
+    t.ibadah.pillZakat,
+    t.jadwal.addEventTitle,
+    t.jadwal.detailTitle,
+    t.jadwal.editEventTitle,
+    t.settings.backupScreenTitle,
+    t.settings.languageScreenTitle,
+    t.settings.rowAboutTitle,
+    t.settings.rowPrayerTitle,
+    t.settings.themeScreenTitle,
+    t.shalawat.pageTitle,
+  ]);
 
   return (
     <>
@@ -1542,6 +1683,7 @@ export default function App() {
                 onToggleDarkTheme={() => setMode(resolvedDark ? 'light' : 'dark')}
                 onRegisterBackHandler={registerNestedBackHandler}
                 onContinuousReaderActiveChange={setContinuousReaderActive}
+                onSubTitleChange={setBacaanSubTitle}
               />
             </Suspense>
           </div>
@@ -1745,15 +1887,24 @@ export default function App() {
         timezone={prayerTracker.regionSelection.region.timezone}
         items={notifications}
         readIds={notifReadIds}
+        archivedIds={notifArchivedIds}
         notificationPermission={prayerTracker.notificationPermission}
         onRequestNotificationPermission={prayerTracker.requestNotificationPermission}
         onDismissNotification={(item) => {
           const next = mergeClearedNotificationIds(notifClearedIds, [item]);
           setNotifClearedIds(next);
           saveStringArrayStorage(NOTIF_CLEARED_IDS_KEY, next);
+          if (notifArchivedIds.includes(item.id)) {
+            handleUnarchiveNotification(item);
+          }
         }}
-        onClearAll={() => {
-          const next = mergeClearedNotificationIds(notifClearedIds, notifications);
+        onArchiveNotification={handleArchiveNotification}
+        onUnarchiveNotification={handleUnarchiveNotification}
+        onMarkOneRead={handleMarkNotificationRead}
+        onMarkAllRead={handleMarkAllNotificationsRead}
+        onClearAll={(itemsToClear) => {
+          const batch = itemsToClear && itemsToClear.length > 0 ? itemsToClear : notifications;
+          const next = mergeClearedNotificationIds(notifClearedIds, batch);
           setNotifClearedIds(next);
           saveStringArrayStorage(NOTIF_CLEARED_IDS_KEY, next);
         }}

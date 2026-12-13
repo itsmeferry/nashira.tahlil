@@ -61,10 +61,15 @@ export function HorizontalScrollMenu({
   };
 
   const maskGradient = `linear-gradient(to right, ${
-    canPrev ? 'transparent 0px, rgba(0,0,0,0.45) 12px, black 26px' : 'black 0px'
+    canPrev ? 'transparent 0px, rgba(0,0,0,0.18) 10px, rgba(0,0,0,0.62) 22px, rgba(0,0,0,0.92) 34px, black 44px' : 'black 0px'
   }, ${
-    canNext ? 'black calc(100% - 26px), rgba(0,0,0,0.45) calc(100% - 12px), transparent 100%' : 'black 100%'
+    canNext ? 'black calc(100% - 44px), rgba(0,0,0,0.92) calc(100% - 34px), rgba(0,0,0,0.62) calc(100% - 22px), rgba(0,0,0,0.18) calc(100% - 10px), transparent 100%' : 'black 100%'
   })`;
+
+  const leftRoundedFadeMask =
+    'radial-gradient(ellipse 95% 82% at 0% 50%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 45%, rgba(0,0,0,0.18) 76%, transparent 100%)';
+  const rightRoundedFadeMask =
+    'radial-gradient(ellipse 95% 82% at 100% 50%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.65) 45%, rgba(0,0,0,0.18) 76%, transparent 100%)';
 
   return (
     <div className={`relative flex items-center gap-1.5 min-w-0 rounded-full ${className}`}>
@@ -91,7 +96,7 @@ export function HorizontalScrollMenu({
           role="region"
           aria-label={ariaLabel}
           onScroll={syncEdges}
-          className="nashira-horizontal-strip w-full flex items-center gap-2 overflow-x-auto scroll-smooth py-0.5 px-1"
+          className="nashira-horizontal-strip w-full flex items-center gap-2 overflow-x-auto scroll-smooth py-0.5 px-1.5"
           style={{
             WebkitMaskImage: maskGradient,
             maskImage: maskGradient,
@@ -100,26 +105,50 @@ export function HorizontalScrollMenu({
           {children}
         </div>
 
-        {/* Rounded Frosted Blur Feather Caps near < and > */}
+        {/* Rounded Feather Fade + Tucked Pill Edge Blur (zero sharp vertical glass box edge) */}
         {canPrev && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-6 rounded-l-full backdrop-blur-[2px]"
-            style={{
-              background:
-                'linear-gradient(to right, color-mix(in srgb, var(--nashira-bg) 78%, transparent) 0%, transparent 100%)',
-            }}
-          />
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-10 rounded-full"
+              style={{
+                background:
+                  'radial-gradient(ellipse 100% 85% at 0% 50%, var(--nashira-bg) 0%, color-mix(in srgb, var(--nashira-bg) 72%, transparent) 44%, transparent 100%)',
+                WebkitMaskImage: leftRoundedFadeMask,
+                maskImage: leftRoundedFadeMask,
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0.5 left-0 w-3.5 rounded-full backdrop-blur-[2px]"
+              style={{
+                background:
+                  'linear-gradient(to right, color-mix(in srgb, var(--nashira-bg) 55%, transparent), transparent)',
+              }}
+            />
+          </>
         )}
         {canNext && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-6 rounded-r-full backdrop-blur-[2px]"
-            style={{
-              background:
-                'linear-gradient(to left, color-mix(in srgb, var(--nashira-bg) 78%, transparent) 0%, transparent 100%)',
-            }}
-          />
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-10 rounded-full"
+              style={{
+                background:
+                  'radial-gradient(ellipse 100% 85% at 100% 50%, var(--nashira-bg) 0%, color-mix(in srgb, var(--nashira-bg) 72%, transparent) 44%, transparent 100%)',
+                WebkitMaskImage: rightRoundedFadeMask,
+                maskImage: rightRoundedFadeMask,
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0.5 right-0 w-3.5 rounded-full backdrop-blur-[2px]"
+              style={{
+                background:
+                  'linear-gradient(to left, color-mix(in srgb, var(--nashira-bg) 55%, transparent), transparent)',
+              }}
+            />
+          </>
         )}
       </div>
 
