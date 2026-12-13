@@ -1,4 +1,4 @@
-import { BookOpen, Compass, Home, User, Users, type LucideIcon } from 'lucide-react';
+import { BookOpenText, Home, MoonStar, UserRound, Users, type LucideIcon } from 'lucide-react';
 
 export type PrimaryNavId = 'beranda' | 'bacaan' | 'ibadah' | 'komunitas' | 'akun';
 
@@ -32,7 +32,7 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     pageTitle: 'Bacaan',
     arabicTitle: 'القِرَاءَةُ وَالأَذْكَارُ',
     description: 'Kumpulan Yasin, Tahlil, Doa, dan Shalawat akan tersedia pada tahap implementasi berikutnya.',
-    icon: BookOpen,
+    icon: BookOpenText,
   },
   {
     id: 'ibadah',
@@ -40,7 +40,7 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     pageTitle: 'Ibadah',
     arabicTitle: 'أَوْقَاتُ الصَّلَاةِ وَالعِبَادَةِ',
     description: 'Pengingat waktu sholat, arah ibadah, dan penjadwalan amalan harian akan hadir di sini.',
-    icon: Compass,
+    icon: MoonStar,
   },
   {
     id: 'komunitas',
@@ -57,7 +57,7 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
     pageTitle: 'Akun',
     arabicTitle: 'الحِسَابُ وَالتَّفْضِيلَاتُ',
     description: 'Pengaturan profil, tampilan, bahasa, dan cadangan data pengguna akan tersedia di sini.',
-    icon: User,
+    icon: UserRound,
   },
 ] as const;
 

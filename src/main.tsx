@@ -45,4 +45,39 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   }
 }
 
+function syncAndroidSafeAreaInsets() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const probe = document.createElement('div');
+  probe.style.cssText =
+    'position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);pointer-events:none;visibility:hidden;';
+  document.body?.appendChild(probe);
+  const computed = probe ? window.getComputedStyle(probe) : null;
+  const envTop = computed ? parseFloat(computed.paddingTop || '0') : 0;
+  const envBottom = computed ? parseFloat(computed.paddingBottom || '0') : 0;
+  probe.remove();
+
+  const win = window as unknown as {
+    NashiraAndroidInsets?: { getTopInsetPx?: () => number; getBottomInsetPx?: () => number };
+    __nashiraSetSafeInsets?: (topPx: number, bottomPx: number) => void;
+  };
+
+  win.__nashiraSetSafeInsets = (topPx: number, bottomPx: number) => {
+    const safeTop = Math.max(0, Math.round(topPx));
+    const safeBottom = Math.max(0, Math.round(bottomPx));
+    if (safeTop > 0) root.style.setProperty('--nashira-safe-top', `${safeTop}px`);
+    if (safeBottom > 0) root.style.setProperty('--nashira-safe-bottom', `${safeBottom}px`);
+  };
+
+  if (envTop <= 0 && win.NashiraAndroidInsets?.getTopInsetPx) {
+    const nativeTop = Number(win.NashiraAndroidInsets.getTopInsetPx() || 0);
+    if (nativeTop > 0) root.style.setProperty('--nashira-safe-top', `${Math.round(nativeTop)}px`);
+  }
+  if (envBottom <= 0 && win.NashiraAndroidInsets?.getBottomInsetPx) {
+    const nativeBottom = Number(win.NashiraAndroidInsets.getBottomInsetPx() || 0);
+    if (nativeBottom > 0) root.style.setProperty('--nashira-safe-bottom', `${Math.round(nativeBottom)}px`);
+  }
+}
+
+syncAndroidSafeAreaInsets();
 createRoot(document.getElementById('root')!).render(<App />);

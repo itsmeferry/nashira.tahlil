@@ -9,8 +9,8 @@ export interface BottomNavigationBarProps {
 }
 
 /**
- * Reusable Floating Rounded Capsule Bottom Navigation Bar for Android Phone (compact viewports).
- * Adopts NASHIRA rounded capsule aesthetics while strictly preserving the 5 Owner-approved destinations.
+ * Dynamic Material You Expanding Capsule Bottom Navigation Bar for Android Phone (compact viewports).
+ * Inactive tabs show clean outline icons; the active tab expands dynamically into an inner pill with icon + label.
  */
 export function BottomNavigationBar({
   items,
@@ -21,20 +21,20 @@ export function BottomNavigationBar({
 }: BottomNavigationBarProps) {
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-30 pt-6 px-2 sm:px-3 pb-[max(12px,env(safe-area-inset-bottom))] pointer-events-none transition-all duration-200 motion-reduce:transition-none ${
+      className={`fixed inset-x-0 bottom-0 z-30 pt-4 px-2.5 sm:px-4 pb-[max(12px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px))] pointer-events-none transition-[transform,opacity] duration-200 motion-reduce:transition-none transform-gpu ${
         hidden ? 'translate-y-[calc(100%+24px)] opacity-0' : 'translate-y-0 opacity-100'
       }`}
       style={{
         background:
-          'linear-gradient(to top, var(--nashira-bg) 38%, color-mix(in srgb, var(--nashira-bg) 82%, transparent) 70%, transparent 100%)',
+          'linear-gradient(to top, var(--nashira-bg) 36%, color-mix(in srgb, var(--nashira-bg) 78%, transparent) 70%, transparent 100%)',
       }}
     >
       <nav
         aria-label="Navigasi utama"
-        className="pointer-events-auto mx-auto w-full max-w-[440px] rounded-full border backdrop-blur-xl px-1.5 sm:px-2.5 h-[72px] grid grid-cols-5 items-center"
+        className="pointer-events-auto mx-auto w-full max-w-[440px] rounded-full border backdrop-blur-xl px-2 h-[64px] flex items-center justify-between gap-1"
         style={{
           backgroundColor:
-            'color-mix(in srgb, var(--nashira-surface-container) 90%, var(--nashira-surface))',
+            'color-mix(in srgb, var(--nashira-surface-container) 94%, var(--nashira-surface))',
           borderColor: 'color-mix(in srgb, var(--nashira-primary) 16%, var(--nashira-outline))',
           boxShadow: 'var(--nashira-elevation-3)',
         }}
@@ -47,52 +47,42 @@ export function BottomNavigationBar({
             <button
               key={item.id}
               type="button"
-              onClick={() => {
-                onSelect(item.id);
-              }}
+              onClick={() => onSelect(item.id)}
+              aria-label={label}
               aria-current={isActive ? 'page' : undefined}
-              className="nashira-tap group relative min-h-[54px] w-full flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-full cursor-pointer whitespace-nowrap transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_8%,transparent)]"
+              title={label}
+              className={`nashira-tap relative min-h-[46px] flex items-center justify-center rounded-full cursor-pointer whitespace-nowrap transition-all duration-200 ease-out ${
+                isActive
+                  ? 'h-[46px] px-3 sm:px-4 gap-1.5 sm:gap-2 shrink-0'
+                  : 'w-[44px] h-[44px] sm:w-11 sm:h-11 shrink-0 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
+              }`}
               style={{
-                color: isActive ? 'var(--nashira-primary)' : 'var(--nashira-text-muted)',
+                backgroundColor: isActive ? 'var(--nashira-primary-container)' : 'transparent',
+                color: isActive
+                  ? 'var(--nashira-on-primary-container)'
+                  : 'var(--nashira-text-muted)',
+                boxShadow: isActive
+                  ? 'inset 0 0 0 1px color-mix(in srgb, var(--nashira-primary) 22%, transparent), var(--nashira-elevation-1)'
+                  : 'none',
               }}
             >
               <span
-                className="w-11 sm:w-12 h-7 sm:h-[30px] rounded-full flex items-center justify-center transition-all duration-200"
+                className="flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: isActive
-                    ? 'var(--nashira-primary-container)'
-                    : 'transparent',
-                  color: isActive
-                    ? 'var(--nashira-on-primary-container)'
-                    : 'var(--nashira-text-muted)',
-                  boxShadow: isActive
-                    ? 'inset 0 0 0 1px color-mix(in srgb, var(--nashira-primary) 18%, transparent)'
-                    : 'none',
+                  color: isActive ? 'var(--nashira-primary)' : 'currentColor',
                 }}
               >
-                <Icon className="w-[18px] h-[18px] sm:w-5 sm:h-5" strokeWidth={isActive ? 2.2 : 1.85} />
+                <Icon
+                  className="w-5 h-5"
+                  strokeWidth={isActive ? 2.35 : 1.9}
+                />
               </span>
 
-              <span
-                className={`text-[10px] sm:text-[11px] leading-tight tracking-[0.01em] truncate max-w-full transition-colors duration-150 ${
-                  isActive ? 'font-bold' : 'font-medium'
-                }`}
-              >
-                {label}
-              </span>
-
-              <span
-                aria-hidden="true"
-                className={`h-[2.5px] rounded-full transition-all duration-200 ${
-                  isActive ? 'w-5 opacity-100' : 'w-0 opacity-0'
-                }`}
-                style={{
-                  backgroundColor: 'var(--nashira-primary)',
-                  boxShadow: isActive
-                    ? '0 0 8px color-mix(in srgb, var(--nashira-primary) 65%, transparent)'
-                    : 'none',
-                }}
-              />
+              {isActive && (
+                <span className="text-[12.5px] sm:text-[13px] font-semibold tracking-[0.01em] leading-none whitespace-nowrap">
+                  {label}
+                </span>
+              )}
             </button>
           );
         })}

@@ -78,10 +78,10 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Perbaikan celah terpotong di bagian bawah kartu jadwal sholat, seluruh widget (2×1, 4×1, 4×2), serta banner notifikasi.',
-  'Pembaruan menyeluruh 24 latar masjid real-time & ilustrasi notifikasi sholat beresolusi presisi tanpa distorsi.',
-  'Penjadwalan ulang pengingat Wirid & Doa Pagi–Sore di jeda antar-sholat agar tidak bertumpuk dengan waktu Adzan.',
-  'Peningkatan stabilitas widget Android dan pembaruan otomatis jadwal ibadah harian.',
+  'Bilah navigasi bawah kapsul dinamis Android 17 Material You, tombol navigasi geser menu, dan tampilan Tema ringkas.',
+  'Floating pill pengaturan huruf saat membaca serta pembatasan fitur Auto-Scroll eksklusif pada pembacaan Al-Qur’an.',
+  'Perbaikan safe-area status bar agar tidak menabrak puncak layar, sticky header stabil, dan optimasi scroll super halus.',
+  'Kurasi ringkas daftar Fitur Utama NASHIRA serta perbaikan tata letak di seluruh menu.',
 ];
 
 /**

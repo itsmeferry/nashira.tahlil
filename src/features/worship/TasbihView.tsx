@@ -6,6 +6,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { HorizontalScrollMenu } from '../../components/HorizontalScrollMenu';
 import {
   loadTasbihState,
   saveTasbihState,
@@ -187,7 +188,7 @@ export function TasbihView() {
           </span>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <HorizontalScrollMenu ariaLabel="Pilih bacaan dzikir" scrollStepPx={200}>
           {TASBIH_PHRASES.map((phrase) => {
             const active = phrase.id === state.phraseId;
             return (
@@ -203,7 +204,7 @@ export function TasbihView() {
                     updatedAt: new Date().toISOString(),
                   }))
                 }
-                className="nashira-tap min-h-[42px] px-3.5 py-2 rounded-2xl border text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0 transition-colors"
+                className="nashira-tap min-h-[40px] px-3.5 py-2 rounded-full border text-xs font-semibold whitespace-nowrap cursor-pointer shrink-0 transition-colors"
                 style={{
                   backgroundColor: active
                     ? 'var(--nashira-primary)'
@@ -216,7 +217,7 @@ export function TasbihView() {
               </button>
             );
           })}
-        </div>
+        </HorizontalScrollMenu>
       </div>
 
       {/* Main Tactile Counter Surface */}

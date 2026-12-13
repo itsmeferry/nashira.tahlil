@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { BookmarkItem, ReadingPreferences } from '../../../shared/domain/models';
 import { ContinuousReader, type ReadableSectionItem } from '../../components/ContinuousReader';
+import { HorizontalScrollMenu } from '../../components/HorizontalScrollMenu';
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import {
@@ -237,7 +238,7 @@ export function ShalawatView({
       </div>
 
       {/* Interactive Category Filter Chips */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <HorizontalScrollMenu ariaLabel="Filter kategori shalawat" scrollStepPx={200}>
         {SHALAWAT_CATEGORIES.map((cat) => {
           const active = selectedCategory === cat;
           return (
@@ -258,7 +259,7 @@ export function ShalawatView({
             </button>
           );
         })}
-      </div>
+      </HorizontalScrollMenu>
 
       {/* Original Material You Squircle Shalawat Cards */}
       {filteredItems.length === 0 ? (

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowUpDown,
   Bookmark,
   BookOpen,
@@ -7,9 +8,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Cloud,
   Copy,
-  HardDrive,
   MoreVertical,
   Moon,
   Pause,
@@ -33,7 +32,15 @@ import type {
   QuranTranslationLanguage,
   ReadingPreferences,
 } from '../../../shared/domain/models';
-import { Android17ProgressBar, Android17Slider } from '../../components/Android17Controls';
+import {
+  Android17ProgressBar,
+  Android17Slider,
+  Android17Switch,
+} from '../../components/Android17Controls';
+import {
+  FloatingTypographyPill,
+  type AutoScrollSpeed,
+} from '../../components/FloatingTypographyPill';
 import {
   JUZ_BOUNDARIES_30,
   URUTAN_TURUN_114,
@@ -79,6 +86,7 @@ interface QuranViewProps {
   onOpenCariAyat?: () => void;
   onBack: () => void;
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
+  onReaderActiveChange?: (active: boolean) => void;
 }
 
 type QuranIndexTab = 'surah' | 'juz' | 'turun';
@@ -229,6 +237,7 @@ export function QuranView({
   onOpenCariAyat,
   onBack,
   onRegisterBackHandler,
+  onReaderActiveChange,
 }: QuranViewProps) {
   const [surahs, setSurahs] = useState<QuranSurahSummary[]>([]);
   const [, setListSource] = useState<ContentFetchSource>('online');
@@ -284,8 +293,113 @@ export function QuranView({
   const isyaratMode = Boolean(prefs.isyaratMode);
   const audioSpeed = prefs.audioSpeed ?? 1;
   const keepScreenOnEnabled = prefs.keepScreenOn !== false;
+  const quranReaderActive = activeSurahNumber !== null || activeJuzNumber !== null;
 
-  useKeepScreenOn(keepScreenOnEnabled && (activeSurahNumber !== null || activeJuzNumber !== null));
+  // Al-Qur'an Exclusive Smooth Auto-Scroll State (strictly scoped to active Surah/Juz reading)
+  const quranScrollSpeed = (prefs.scrollSpeed as AutoScrollSpeed | undefined) ?? 1;
+  const [autoScrollPlaying, setAutoScrollPlaying] = useState<boolean>(() =>
+    Boolean(prefs.autoScrollEnabled)
+  );
+  const [autoScrollTouchPaused, setAutoScrollTouchPaused] = useState(false);
+  const autoScrollFloatYRef = useRef(0);
+  const autoScrollProgrammaticUntilRef = useRef(0);
+  const autoScrollWheelResumeRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setAutoScrollPlaying(Boolean(prefs.autoScrollEnabled));
+    setAutoScrollTouchPaused(false);
+  }, [prefs.autoScrollEnabled]);
+
+  useEffect(() => {
+    setAutoScrollTouchPaused(false);
+  }, [activeSurahNumber, activeJuzNumber]);
+
+  useEffect(() => {
+    onReaderActiveChange?.(quranReaderActive);
+    return () => onReaderActiveChange?.(false);
+  }, [onReaderActiveChange, quranReaderActive]);
+
+  useKeepScreenOn(keepScreenOnEnabled && quranReaderActive);
+
+  // Ultra-smooth Al-Qur'an-only Auto-Scroll Engine (160Hz+ friendly sub-pixel float accumulation)
+  useEffect(() => {
+    if (!quranReaderActive || detailLoading || !autoScrollPlaying) return;
+
+    const clearWheelTimer = () => {
+      if (autoScrollWheelResumeRef.current !== null) {
+        window.clearTimeout(autoScrollWheelResumeRef.current);
+        autoScrollWheelResumeRef.current = null;
+      }
+    };
+
+    const onTouchStart = () => {
+      clearWheelTimer();
+      setAutoScrollTouchPaused(true);
+    };
+
+    const onTouchEnd = () => {
+      clearWheelTimer();
+      autoScrollWheelResumeRef.current = window.setTimeout(() => {
+        autoScrollFloatYRef.current = window.scrollY;
+        setAutoScrollTouchPaused(false);
+      }, 650);
+    };
+
+    const onWheel = () => {
+      clearWheelTimer();
+      setAutoScrollTouchPaused(true);
+      autoScrollWheelResumeRef.current = window.setTimeout(() => {
+        autoScrollFloatYRef.current = window.scrollY;
+        setAutoScrollTouchPaused(false);
+      }, 900);
+    };
+
+    const onScroll = () => {
+      if (performance.now() >= autoScrollProgrammaticUntilRef.current) {
+        autoScrollFloatYRef.current = window.scrollY;
+      }
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    let rafId = 0;
+    if (!autoScrollTouchPaused) {
+      autoScrollFloatYRef.current = window.scrollY;
+      let lastTs = performance.now();
+      const pxPerSec = 38 * quranScrollSpeed;
+
+      const step = (now: number) => {
+        const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+        lastTs = now;
+        autoScrollFloatYRef.current += pxPerSec * dt;
+        const maxScrollY = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+        if (autoScrollFloatYRef.current >= maxScrollY - 2) {
+          window.scrollTo({ top: maxScrollY, behavior: 'auto' });
+          setAutoScrollPlaying(false);
+          return;
+        }
+        autoScrollProgrammaticUntilRef.current = performance.now() + 80;
+        window.scrollTo({ top: autoScrollFloatYRef.current, behavior: 'auto' });
+        rafId = requestAnimationFrame(step);
+      };
+      rafId = requestAnimationFrame(step);
+    }
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      clearWheelTimer();
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [autoScrollPlaying, autoScrollTouchPaused, detailLoading, quranReaderActive, quranScrollSpeed]);
 
   const fetchList = useCallback(async () => {
     setListLoading(true);
@@ -1011,6 +1125,55 @@ export function QuranView({
               />
             </div>
 
+            {/* Al-Qur'an Auto-Scroll Setting */}
+            <div
+              className="rounded-2xl border p-3.5 space-y-3"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container-low)',
+                borderColor: 'var(--nashira-outline)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-semibold text-xs">Auto-Scroll Al-Qur’an</div>
+                  <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                    Menggulir otomatis hanya saat membaca Surah atau Juz Al-Qur’an
+                  </div>
+                </div>
+                <Android17Switch
+                  checked={Boolean(prefs.autoScrollEnabled)}
+                  ariaLabel="Aktifkan Auto-Scroll Al-Qur'an"
+                  onChange={(nextVal) => {
+                    setAutoScrollPlaying(nextVal);
+                    onUpdatePrefs?.({ ...prefs, autoScrollEnabled: nextVal });
+                  }}
+                />
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5">
+                {([0.5, 1, 1.5, 2] as const).map((spd) => {
+                  const selected = quranScrollSpeed === spd;
+                  return (
+                    <button
+                      key={spd}
+                      type="button"
+                      onClick={() => onUpdatePrefs?.({ ...prefs, scrollSpeed: spd })}
+                      className="min-h-[34px] rounded-full border text-xs font-bold tabular-nums cursor-pointer"
+                      style={{
+                        backgroundColor: selected
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-surface-container)',
+                        borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                        color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                      }}
+                    >
+                      {spd}x
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {[
                 { key: 'tajwidEnabled' as const, label: 'Tajwid Warna', val: tajwidEnabled },
@@ -1026,7 +1189,7 @@ export function QuranView({
                   onClick={() =>
                     onUpdatePrefs?.({ ...prefs, [tItem.key]: !tItem.val })
                   }
-                  className="min-h-[40px] px-3 rounded-xl border text-xs font-semibold text-left flex items-center justify-between cursor-pointer"
+                  className="min-h-[40px] px-3 rounded-full border text-xs font-semibold text-left flex items-center justify-between cursor-pointer"
                   style={{
                     backgroundColor: tItem.val
                       ? 'var(--nashira-primary-container)'
@@ -1128,7 +1291,7 @@ export function QuranView({
       <article
         key={`${surahMeta.nomor}_${ayah.nomorAyat}`}
         id={`quran-ayah-${surahMeta.nomor}-${ayah.nomorAyat}`}
-        className={`rounded-3xl ${elderMode ? 'border-2 p-5 sm:p-6 space-y-4' : 'border p-4 sm:p-5 space-y-3'} transition-colors`}
+        className={`nashira-scroll-card rounded-3xl ${elderMode ? 'border-2 p-5 sm:p-6 space-y-4' : 'border p-4 sm:p-5 space-y-3'} transition-colors duration-150`}
         style={{
           backgroundColor: isPlaying
             ? 'color-mix(in srgb, var(--nashira-primary-container) 40%, var(--nashira-surface))'
@@ -1441,21 +1604,52 @@ export function QuranView({
   if (activeJuzNumber !== null) {
     const boundary = JUZ_BOUNDARIES_30[activeJuzNumber - 1];
     return (
-      <div className="space-y-4 pb-24">
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="nashira-tap min-h-[40px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            style={{
-              backgroundColor: 'var(--nashira-surface)',
-              borderColor: 'var(--nashira-outline)',
-            }}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Pengaturan</span>
-          </button>
-        </div>
+      <div className="space-y-4 pb-44">
+        <header
+          className="nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] border-b backdrop-blur-md"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 94%, transparent)',
+            borderColor: 'var(--nashira-outline)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <div className="min-h-[56px] w-full flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => {
+                  stopAudio();
+                  setAutoScrollPlaying(false);
+                  setActiveJuzNumber(null);
+                }}
+                aria-label="Kembali ke daftar Al-Qur'an"
+                className="nashira-tap w-10 h-10 -ml-1.5 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+                style={{ color: 'var(--nashira-text)' }}
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <div className="min-w-0">
+                <h1 className="text-base font-bold truncate leading-tight">Juz {activeJuzNumber}</h1>
+                <p className="text-[11px] truncate" style={{ color: 'var(--nashira-primary)' }}>
+                  {boundary?.label}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="nashira-tap min-h-[40px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-outline)',
+              }}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Pengaturan</span>
+            </button>
+          </div>
+        </header>
 
         <section
           className="rounded-3xl border p-5 space-y-2"
@@ -1548,6 +1742,51 @@ export function QuranView({
             </div>
           ))}
 
+        <FloatingTypographyPill
+          showArab={prefs.showArabic}
+          showLatin={prefs.showLatin}
+          showTranslation={prefs.showTranslation}
+          elderMode={elderMode}
+          arabicFontSize={arabPx}
+          onToggleArab={() => onUpdatePrefs?.({ ...prefs, showArabic: !prefs.showArabic })}
+          onToggleLatin={() => onUpdatePrefs?.({ ...prefs, showLatin: !prefs.showLatin })}
+          onToggleTranslation={() =>
+            onUpdatePrefs?.({ ...prefs, showTranslation: !prefs.showTranslation })
+          }
+          onToggleElderly={() => onUpdatePrefs?.({ ...prefs, elderMode: !elderMode })}
+          onDecreaseFont={() =>
+            onUpdatePrefs?.({
+              ...prefs,
+              arabicScale: Math.max(22, arabPx - 2) / 28,
+              latinScale: Math.max(13, latinPx - 1) / 15.5,
+              translationScale: Math.max(13, transPx - 1) / 14.5,
+            })
+          }
+          onIncreaseFont={() =>
+            onUpdatePrefs?.({
+              ...prefs,
+              arabicScale: Math.min(46, arabPx + 2) / 28,
+              latinScale: Math.min(28, latinPx + 1) / 15.5,
+              translationScale: Math.min(22, transPx + 1) / 14.5,
+            })
+          }
+          onOpenFullPrefs={() => setSettingsOpen(true)}
+          showAutoScrollControls
+          autoScrollEnabled={autoScrollPlaying}
+          autoScrollSpeed={quranScrollSpeed}
+          onToggleAutoScroll={() => {
+            const next = !autoScrollPlaying;
+            setAutoScrollTouchPaused(false);
+            setAutoScrollPlaying(next);
+            onUpdatePrefs?.({ ...prefs, autoScrollEnabled: next });
+          }}
+          onCycleAutoScrollSpeed={() => {
+            const speeds: readonly AutoScrollSpeed[] = [0.5, 1, 1.5, 2];
+            const nextIdx = (speeds.indexOf(quranScrollSpeed) + 1) % speeds.length;
+            onUpdatePrefs?.({ ...prefs, scrollSpeed: speeds[nextIdx] });
+          }}
+          bottomOffsetClass={playingTrack ? 'bottom-[142px] md:bottom-[72px]' : 'bottom-[90px] md:bottom-5'}
+        />
         {renderFloatingAudioBar()}
         {renderSettingsDrawer()}
       </div>
@@ -1557,45 +1796,79 @@ export function QuranView({
   // Surah Detail Reader View
   if (activeSurahNumber !== null) {
     return (
-      <div className="space-y-4 pb-24">
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <div className="flex items-center gap-1.5 relative">
-            <button
-              type="button"
-              onClick={() => setSurahPickerOpen((o) => !o)}
-              className="nashira-tap min-h-[40px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-              style={{
-                backgroundColor: 'var(--nashira-surface)',
-                borderColor: 'var(--nashira-outline)',
-              }}
-            >
-              <span>Pilih Surah</span>
-              <ChevronDown className="w-3.5 h-3.5" />
-            </button>
+      <div className="space-y-4 pb-44">
+        <header
+          className="nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] border-b backdrop-blur-md"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 94%, transparent)',
+            borderColor: 'var(--nashira-outline)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <div className="min-h-[56px] w-full flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => {
+                  stopAudio();
+                  setAutoScrollPlaying(false);
+                  setActiveSurahNumber(null);
+                }}
+                aria-label="Kembali ke daftar surah"
+                className="nashira-tap w-10 h-10 -ml-1.5 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+                style={{ color: 'var(--nashira-text)' }}
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <div className="min-w-0">
+                <h1 className="text-base font-bold truncate leading-tight">
+                  {surahDetail ? `${surahDetail.nomor}. ${surahDetail.namaLatin}` : `Surah ${activeSurahNumber}`}
+                </h1>
+                {surahDetail && (
+                  <p className="text-[11px] truncate" style={{ color: 'var(--nashira-primary)' }}>
+                    {surahDetail.jumlahAyat} Ayat · {surahDetail.tempatTurun}
+                  </p>
+                )}
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="Pengaturan Al-Qur'an"
-              className="nashira-tap min-h-[40px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-              style={{
-                backgroundColor: 'var(--nashira-surface)',
-                borderColor: 'var(--nashira-outline)',
-              }}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Pengaturan</span>
-            </button>
-
-            {surahPickerOpen && (
-              <div
-                className="absolute right-0 top-12 z-40 w-72 sm:w-80 rounded-2xl border p-3 space-y-2"
+            <div className="flex items-center gap-1.5 relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setSurahPickerOpen((o) => !o)}
+                className="nashira-tap min-h-[40px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 style={{
-                  backgroundColor: 'var(--nashira-surface)',
+                  backgroundColor: 'var(--nashira-surface-container)',
                   borderColor: 'var(--nashira-outline)',
-                  boxShadow: 'var(--nashira-elevation-3)',
                 }}
               >
+                <span>Pilih Surah</span>
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="Pengaturan Al-Qur'an"
+                className="nashira-tap min-h-[40px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Pengaturan</span>
+              </button>
+
+              {surahPickerOpen && (
+                <div
+                  className="absolute right-0 top-12 z-40 w-72 sm:w-80 max-w-[calc(100vw-24px)] rounded-2xl border p-3 space-y-2"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface)',
+                    borderColor: 'var(--nashira-outline)',
+                    boxShadow: 'var(--nashira-elevation-3)',
+                  }}
+                >
                 <input
                   type="search"
                   value={surahPickerSearch}
@@ -1628,9 +1901,10 @@ export function QuranView({
                   ))}
                 </div>
               </div>
-            )}
+              )}
+            </div>
           </div>
-        </div>
+        </header>
 
         {detailLoading && (
           <div
@@ -1830,6 +2104,51 @@ export function QuranView({
           </>
         )}
 
+        <FloatingTypographyPill
+          showArab={prefs.showArabic}
+          showLatin={prefs.showLatin}
+          showTranslation={prefs.showTranslation}
+          elderMode={elderMode}
+          arabicFontSize={arabPx}
+          onToggleArab={() => onUpdatePrefs?.({ ...prefs, showArabic: !prefs.showArabic })}
+          onToggleLatin={() => onUpdatePrefs?.({ ...prefs, showLatin: !prefs.showLatin })}
+          onToggleTranslation={() =>
+            onUpdatePrefs?.({ ...prefs, showTranslation: !prefs.showTranslation })
+          }
+          onToggleElderly={() => onUpdatePrefs?.({ ...prefs, elderMode: !elderMode })}
+          onDecreaseFont={() =>
+            onUpdatePrefs?.({
+              ...prefs,
+              arabicScale: Math.max(22, arabPx - 2) / 28,
+              latinScale: Math.max(13, latinPx - 1) / 15.5,
+              translationScale: Math.max(13, transPx - 1) / 14.5,
+            })
+          }
+          onIncreaseFont={() =>
+            onUpdatePrefs?.({
+              ...prefs,
+              arabicScale: Math.min(46, arabPx + 2) / 28,
+              latinScale: Math.min(28, latinPx + 1) / 15.5,
+              translationScale: Math.min(22, transPx + 1) / 14.5,
+            })
+          }
+          onOpenFullPrefs={() => setSettingsOpen(true)}
+          showAutoScrollControls
+          autoScrollEnabled={autoScrollPlaying}
+          autoScrollSpeed={quranScrollSpeed}
+          onToggleAutoScroll={() => {
+            const next = !autoScrollPlaying;
+            setAutoScrollTouchPaused(false);
+            setAutoScrollPlaying(next);
+            onUpdatePrefs?.({ ...prefs, autoScrollEnabled: next });
+          }}
+          onCycleAutoScrollSpeed={() => {
+            const speeds: readonly AutoScrollSpeed[] = [0.5, 1, 1.5, 2];
+            const nextIdx = (speeds.indexOf(quranScrollSpeed) + 1) % speeds.length;
+            onUpdatePrefs?.({ ...prefs, scrollSpeed: speeds[nextIdx] });
+          }}
+          bottomOffsetClass={playingTrack ? 'bottom-[142px] md:bottom-[72px]' : 'bottom-[90px] md:bottom-5'}
+        />
         {renderFloatingAudioBar()}
         {renderSettingsDrawer()}
       </div>
@@ -2073,7 +2392,7 @@ export function QuranView({
               key={b.juz}
               type="button"
               onClick={() => void openJuz(b.juz)}
-              className="nashira-tap rounded-2xl border p-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--nashira-surface-container-low)]"
+              className="nashira-tap nashira-scroll-card rounded-2xl border p-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--nashira-surface-container-low)]"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
                 borderColor: 'var(--nashira-outline)',
@@ -2157,7 +2476,7 @@ export function QuranView({
               onClick={() => {
                 void openSurah(s.nomor);
               }}
-              className="nashira-tap rounded-2xl border p-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--nashira-surface-container-low)]"
+              className="nashira-scroll-card nashira-tap rounded-2xl border p-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[var(--nashira-surface-container-low)]"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
                 borderColor: 'var(--nashira-outline)',

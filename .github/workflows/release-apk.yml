@@ -1775,13 +1775,32 @@ jobs:
           import android.webkit.WebView;
           import androidx.activity.EdgeToEdge;
           import androidx.activity.OnBackPressedCallback;
+          import androidx.core.graphics.Insets;
           import androidx.core.splashscreen.SplashScreen;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowInsetsCompat;
           import androidx.webkit.WebSettingsCompat;
           import androidx.webkit.WebViewFeature;
           import com.getcapacitor.BridgeActivity;
           import com.google.android.material.color.DynamicColors;
 
           public class MainActivity extends BridgeActivity {
+            private float lastSafeTopDp = 0f;
+            private float lastSafeBottomDp = 0f;
+
+            private void pushSafeInsetsToWebView() {
+              WebView webView = (this.bridge != null) ? this.bridge.getWebView() : null;
+              if (webView == null) return;
+              final String js = String.format(
+                  java.util.Locale.US,
+                  "if(window.__nashiraSetSafeInsets){window.__nashiraSetSafeInsets(%.2f,%.2f);}"
+                  + "else{document.documentElement.style.setProperty('--nashira-safe-top','%.2fpx');"
+                  + "document.documentElement.style.setProperty('--nashira-safe-bottom','%.2fpx');}",
+                  lastSafeTopDp, lastSafeBottomDp, lastSafeTopDp, lastSafeBottomDp
+              );
+              webView.post(() -> webView.evaluateJavascript(js, null));
+            }
+
             public void notifyPermissionsUpdated() {
               WebView webView = (this.bridge != null) ? this.bridge.getWebView() : null;
               if (webView == null) return;
@@ -1892,6 +1911,20 @@ jobs:
                     new NashiraThemeBridge(this),
                     "NashiraAndroidTheme"
                 );
+
+                View rootView = getWindow() != null ? getWindow().getDecorView() : webView;
+                ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, insets) -> {
+                  Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                  float density = getResources().getDisplayMetrics().density;
+                  if (density <= 0f) density = 1f;
+                  lastSafeTopDp = Math.max(0f, sys.top / density);
+                  lastSafeBottomDp = Math.max(0f, sys.bottom / density);
+                  pushSafeInsetsToWebView();
+                  return insets;
+                });
+                ViewCompat.requestApplyInsets(rootView);
+                webView.postDelayed(this::pushSafeInsetsToWebView, 350);
+                webView.postDelayed(this::pushSafeInsetsToWebView, 1100);
               }
 
               dispatchNotificationRoute(getIntent());
@@ -1915,6 +1948,7 @@ jobs:
             @Override
             public void onResume() {
               super.onResume();
+              pushSafeInsetsToWebView();
               NashiraWidgetHelper.saveStateAndUpdateAll(this, null);
             }
 
@@ -3818,7 +3852,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.1-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.2-beta}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -3836,7 +3870,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.1-beta"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.2-beta"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -3854,7 +3888,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 3012
+              version_code = 3022
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -3904,7 +3938,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.1-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.2-beta}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -3920,7 +3954,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.1-beta").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.2-beta").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""
@@ -3959,9 +3993,9 @@ jobs:
           if not notes:
               notes = (
                   f"### Apa yang Baru di NASHIRA {tag}\n\n"
-                  "- Perbaikan bilah terpotong di bagian bawah kartu jadwal sholat, seluruh widget, dan notifikasi gambar.\n"
-                  "- Pembaruan lengkap 24 latar masjid real-time serta gambar banner notifikasi sholat beresolusi presisi.\n"
-                  "- Penjadwalan ulang pengingat Wirid Pagi & Sore di jeda antar-sholat agar tidak bertumpuk dengan adzan."
+                  "- Bilah navigasi kapsul dinamis Android 17 Material You, tombol geser menu cepat, dan tampilan Tema ringkas.\n"
+                  "- Floating pill pengaturan huruf saat membaca serta pembatasan fitur Auto-Scroll eksklusif di Al-Qur'an.\n"
+                  "- Perbaikan safe-area status bar, sticky header, dan optimasi kelancaran scroll hingga 160Hz+."
               )
 
           Path("release-notes.md").write_text(notes.strip() + "\n", encoding="utf-8")

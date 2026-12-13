@@ -58,13 +58,13 @@ export function AppShell({
         data-device-category={layout.deviceCategory}
         data-nav-mode={layout.navigationMode}
         data-posture={layout.posture}
-        className="min-h-dvh w-full flex flex-col overflow-x-hidden"
+        className="min-h-dvh w-full flex flex-col overflow-x-clip"
         style={{
           backgroundColor: 'var(--nashira-bg)',
           color: 'var(--nashira-text)',
         }}
       >
-        <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-[max(24px,env(safe-area-inset-bottom))]">
+        <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-[max(24px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px))]">
           {children}
         </main>
       </div>
@@ -78,7 +78,7 @@ export function AppShell({
   const mainBottomPadding =
     isBottomBar && !layout.keyboardOpen
       ? 'pb-[calc(104px+env(safe-area-inset-bottom))]'
-      : 'pb-[max(24px,env(safe-area-inset-bottom))]';
+      : 'pb-[max(24px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px))]';
 
   const mainTopPadding = hideTopBar ? 'pt-0' : 'pt-6';
 
@@ -90,7 +90,7 @@ export function AppShell({
       data-device-category={layout.deviceCategory}
       data-nav-mode={layout.navigationMode}
       data-posture={layout.posture}
-      className="min-h-dvh w-full flex overflow-x-hidden"
+      className="min-h-dvh w-full flex overflow-x-clip"
       style={{
         backgroundColor: 'var(--nashira-bg)',
         color: 'var(--nashira-text)',

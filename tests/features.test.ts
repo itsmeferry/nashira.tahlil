@@ -59,7 +59,7 @@ test('APP_I18N covers all 12 official languages with complete UI sections', () =
     assert.ok(strings.beranda.cardShalawatDesc(14).includes('14'));
     assert.ok(strings.bacaan.bookmarksBtn(3).includes('3'));
     assert.ok(strings.shalawat.versesCount(2).includes('2'));
-    assert.ok(strings.settings.aboutFeatures.length >= 6);
+    assert.ok(strings.settings.aboutFeatures.length >= 6 && strings.settings.aboutFeatures.length <= 7);
     assert.ok(strings.notifications.title.length > 0);
     assert.ok(strings.notifications.unreadCount(4).includes('4'));
     assert.ok(strings.apkUpdate.rowTitle.length > 0);
@@ -284,8 +284,8 @@ test('0.0.7-beta features: localized countdown, atmospheric prayer scenes, and r
   assert.equal(visible[0].id, 'notif-3-new');
 });
 
-test('0.0.8-beta to 0.3.1-beta features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta/alpha APK selector & version bump', () => {
-  assert.equal(NASHIRA_VERSION, '0.3.1-beta');
+test('0.0.8-beta to 0.3.2-beta features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta/alpha APK selector & version bump', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.2-beta');
   assert.equal(QARI_OPTIONS.length, 12);
   assert.equal(resolveValidQariId('ar.minshawi'), 'ar.minshawi');
   assert.equal(resolveValidQariId('ar.hudhaify'), 'ar.hudhaify');

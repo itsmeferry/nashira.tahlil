@@ -1,4 +1,52 @@
+import { Check } from 'lucide-react';
 import { useState } from 'react';
+
+interface Android17SwitchProps {
+  checked: boolean;
+  onChange: (nextChecked: boolean) => void;
+  ariaLabel?: string;
+  disabled?: boolean;
+}
+
+/**
+ * Android 17 Material You Expressive Toggle Switch:
+ * - Pill track with smooth tonal transition
+ * - Circular thumb that expands when checked and displays a crisp Check icon
+ */
+export function Android17Switch({
+  checked,
+  onChange,
+  ariaLabel,
+  disabled = false,
+}: Android17SwitchProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="nashira-tap relative inline-flex items-center shrink-0 w-[52px] h-[32px] rounded-full p-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 border"
+      style={{
+        backgroundColor: checked ? 'var(--nashira-primary)' : 'var(--nashira-surface-high)',
+        borderColor: checked ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+      }}
+    >
+      <span
+        className={`flex items-center justify-center rounded-full shadow-sm transition-transform duration-200 ease-out ${
+          checked ? 'w-6 h-6 translate-x-5' : 'w-4 h-4 translate-x-1'
+        }`}
+        style={{
+          backgroundColor: checked ? 'var(--nashira-on-primary)' : 'var(--nashira-text-muted)',
+          color: checked ? 'var(--nashira-primary)' : 'transparent',
+        }}
+      >
+        {checked && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
+      </span>
+    </button>
+  );
+}
 
 interface Android17SliderProps {
   min: number;
