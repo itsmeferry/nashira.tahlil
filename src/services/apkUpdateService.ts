@@ -78,10 +78,10 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Otomatisasi doa Khususon Ahli Kubur ke Tahlil/MC/Yasin serta generator undangan majelis siap sebar.',
-  'Pengingat H-1 Selametan otomatis ke Jadwal Majelis & pusat notifikasi aplikasi.',
-  'Unduh audio murottal luring pilihan, Mode Ramah Lansia, dan Pelacak Khatam Al-Qur’an 604 halaman + Puasa/Qadha.',
-  'Pencarian Global satu pintu & Panduan Optimasi Baterai Adzan agar alarm waktu sholat selalu akurat.',
+  'Perbaikan celah terpotong di bagian bawah kartu jadwal sholat, seluruh widget (2×1, 4×1, 4×2), serta banner notifikasi.',
+  'Pembaruan menyeluruh 24 latar masjid real-time & ilustrasi notifikasi sholat beresolusi presisi tanpa distorsi.',
+  'Penjadwalan ulang pengingat Wirid & Doa Pagi–Sore di jeda antar-sholat agar tidak bertumpuk dengan waktu Adzan.',
+  'Peningkatan stabilitas widget Android dan pembaruan otomatis jadwal ibadah harian.',
 ];
 
 /**

@@ -83,9 +83,10 @@ jobs:
 
           # Copy atmospheric prayer notification PNG banners & widget previews
           mkdir -p android/app/src/main/res/drawable
-          for pkey in tahajud subuh dhuha dzuhur ashar maghrib isya; do
+          for pkey in tahajud subuh dhuha dzuhur ashar maghrib isya wirid-pagi wirid-sore; do
             if [ -f "public/notif-scenes/${pkey}.png" ]; then
-              cp -f "public/notif-scenes/${pkey}.png" "android/app/src/main/res/drawable/notif_scene_${pkey}.png"
+              res_key="${pkey//-/_}"
+              cp -f "public/notif-scenes/${pkey}.png" "android/app/src/main/res/drawable/notif_scene_${res_key}.png"
             fi
           done
           for sz in compact medium large; do
@@ -610,10 +611,10 @@ jobs:
                 return "notif_scene_" + clean;
               }
               if ("wirid-pagi".equals(clean)) {
-                return "notif_scene_subuh";
+                return "notif_scene_wirid_pagi";
               }
               if ("wirid-sore".equals(clean)) {
-                return "notif_scene_ashar";
+                return "notif_scene_wirid_sore";
               }
               return null;
             }
@@ -817,12 +818,18 @@ jobs:
               Bitmap sceneBitmap = null;
               if (sceneName != null) {
                 int sceneResId = context.getResources().getIdentifier(sceneName, "drawable", context.getPackageName());
+                if (sceneResId == 0 && "notif_scene_wirid_pagi".equals(sceneName)) {
+                  sceneResId = context.getResources().getIdentifier("notif_scene_subuh", "drawable", context.getPackageName());
+                } else if (sceneResId == 0 && "notif_scene_wirid_sore".equals(sceneName)) {
+                  sceneResId = context.getResources().getIdentifier("notif_scene_ashar", "drawable", context.getPackageName());
+                }
                 if (sceneResId != 0) {
                   try {
-                    sceneBitmap = applyWeatherOverlay(
-                        context,
-                        BitmapFactory.decodeResource(context.getResources(), sceneResId)
-                    );
+                    BitmapFactory.Options sceneOpts = new BitmapFactory.Options();
+                    sceneOpts.inScaled = false;
+                    sceneOpts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                    Bitmap rawScene = BitmapFactory.decodeResource(context.getResources(), sceneResId, sceneOpts);
+                    sceneBitmap = applyWeatherOverlay(context, rawScene);
                   } catch (Throwable ignored) {}
                 }
               }
@@ -2047,6 +2054,13 @@ jobs:
               <stroke android:width="1dp" android:color="#33FFFFFF" />
           </shape>
           ''',
+              "widget_border_overlay.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="24dp" />
+              <solid android:color="#00000000" />
+              <stroke android:width="1dp" android:color="#33FFFFFF" />
+          </shape>
+          ''',
               "widget_slot_bg.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
               <corners android:radius="11dp" />
@@ -2190,13 +2204,15 @@ jobs:
               android:id="@+id/widget_root"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
+              android:clipToOutline="true"
+              android:foreground="@drawable/widget_border_overlay"
               android:background="@drawable/widget_bg_malam">
 
               <ImageView
                   android:id="@+id/widget_backdrop_image"
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
-                  android:scaleType="fitXY"
+                  android:scaleType="centerCrop"
                   android:src="@drawable/widget_mosque_preview"
                   android:contentDescription="@null" />
 
@@ -2318,13 +2334,15 @@ jobs:
               android:id="@+id/widget_root"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
+              android:clipToOutline="true"
+              android:foreground="@drawable/widget_border_overlay"
               android:background="@drawable/widget_bg_malam">
 
               <ImageView
                   android:id="@+id/widget_backdrop_image"
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
-                  android:scaleType="fitXY"
+                  android:scaleType="centerCrop"
                   android:src="@drawable/widget_mosque_preview"
                   android:contentDescription="@null" />
 
@@ -2497,13 +2515,15 @@ jobs:
               android:id="@+id/widget_root"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
+              android:clipToOutline="true"
+              android:foreground="@drawable/widget_border_overlay"
               android:background="@drawable/widget_bg_malam">
 
               <ImageView
                   android:id="@+id/widget_backdrop_image"
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
-                  android:scaleType="fitXY"
+                  android:scaleType="centerCrop"
                   android:src="@drawable/widget_mosque_preview"
                   android:contentDescription="@null" />
 
@@ -3216,13 +3236,7 @@ jobs:
               int h = Math.max(100, Math.min(205, heightPx));
               Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
               Canvas c = new Canvas(bmp);
-
-              float radius = Math.min(w, h) * 0.14f;
-              radius = Math.max(18f, Math.min(34f, radius));
-              Path clip = new Path();
-              clip.addRoundRect(new RectF(0f, 0f, w, h), radius, radius, Path.Direction.CW);
               c.save();
-              c.clipPath(clip);
 
               String hh = String.format(Locale.US, "%02d", Math.max(0, Math.min(23, hourOfDay)));
               Bitmap photoBmp = decodeAssetBitmap(context, "public/backdrops/jam_" + hh + ".webp", 2);
@@ -3391,12 +3405,6 @@ jobs:
                   Shader.TileMode.CLAMP
               ));
               c.drawRect(0f, 0f, w, h, scrimPaint);
-
-              Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-              borderPaint.setStyle(Paint.Style.STROKE);
-              borderPaint.setStrokeWidth(Math.max(2f, h * 0.01f));
-              borderPaint.setColor(Color.argb(64, 255, 255, 255));
-              c.drawRoundRect(new RectF(1f, 1f, w - 1f, h - 1f), radius, radius, borderPaint);
 
               c.restore();
               return bmp;
@@ -3810,7 +3818,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.0-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.1-beta}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -3828,7 +3836,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.0-beta"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.1-beta"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -3846,7 +3854,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 3002
+              version_code = 3012
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -3896,7 +3904,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.0-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.1-beta}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -3912,7 +3920,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.0-beta").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.1-beta").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""
@@ -3951,9 +3959,9 @@ jobs:
           if not notes:
               notes = (
                   f"### Apa yang Baru di NASHIRA {tag}\n\n"
-                  "- Perbaikan bilah putih dan logo biru tertekan di bagian paling atas aplikasi Android.\n"
-                  "- Sinkronisasi penuh area penuh layar (Edge-to-Edge) dan latar belakang Material You.\n"
-                  "- Penerapan permanen aturan penomoran versi 4 fase (alpha, beta, rc, stable)."
+                  "- Perbaikan bilah terpotong di bagian bawah kartu jadwal sholat, seluruh widget, dan notifikasi gambar.\n"
+                  "- Pembaruan lengkap 24 latar masjid real-time serta gambar banner notifikasi sholat beresolusi presisi.\n"
+                  "- Penjadwalan ulang pengingat Wirid Pagi & Sore di jeda antar-sholat agar tidak bertumpuk dengan adzan."
               )
 
           Path("release-notes.md").write_text(notes.strip() + "\n", encoding="utf-8")

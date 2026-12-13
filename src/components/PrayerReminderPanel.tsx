@@ -20,6 +20,7 @@ import {
   getBatteryOptimizationStatus,
   openExactAlarmSettings,
   requestIgnoreBatteryOptimization,
+  resolveOptimalWiridTimes,
   type BatteryOptimizationStatus,
   type BrowserNotificationPermission,
 } from '../services/prayerNotificationService';
@@ -415,6 +416,7 @@ export function PrayerReminderPanel({
   const activeLeadIdx = leadOptions.findIndex((o) => o.val === settings.leadMinutes);
   const prePrayer10mEnabled = settings.prePrayer10mEnabled ?? true;
   const wiridReminderEnabled = settings.wiridReminderEnabled ?? true;
+  const wiridTimes = resolveOptimalWiridTimes(schedule);
 
   return (
     <div className="space-y-4">
@@ -767,6 +769,11 @@ export function PrayerReminderPanel({
               <div className="text-sm font-semibold leading-snug">{t.settings.wiridReminderTitle}</div>
               <div className="text-xs leading-snug mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
                 {t.settings.wiridReminderDesc}
+              </div>
+              <div className="text-[11px] font-medium mt-1" style={{ color: 'var(--nashira-primary)' }}>
+                {isEn
+                  ? `Active today: Morning ${wiridTimes.pagiFormatted} · Evening ${wiridTimes.soreFormatted} ${regionSelection.region.timezone}`
+                  : `Jadwal aktif hari ini: Pagi ${wiridTimes.pagiFormatted} · Sore ${wiridTimes.soreFormatted} ${regionSelection.region.timezone}`}
               </div>
             </div>
           </div>

@@ -1,7 +1,7 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.0-beta" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.1-beta" width="112" />
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.3.0--beta-0E7C66?style=for-the-badge" alt="Version 0.3.0-beta" />
+  <img src="https://img.shields.io/badge/Version-0.3.1--beta-0E7C66?style=for-the-badge" alt="Version 0.3.1-beta" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -21,10 +21,16 @@
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir + Unduh Murottal Luring Pilihan, Mode Ramah Lansia, Pencarian Global Satu Pintu, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian + Pelacak Khatam (604 hal) & Puasa/Qadha, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sunnah + Panduan Optimasi Baterai Adzan, Kalkulator Zakat & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari dengan Pengingat H-1, Masjid & Mushola Terdekat GPS Presisi, Widget 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Majelis Tahlil Warga lengkap Generator Undangan.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.0-beta" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.1-beta" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v0.3.1-beta
+
+- **Perbaikan Celah Bawah Latar Sholat, Widget & Notifikasi (`BerandaView.tsx`, `PrayerWidgetModal.tsx`, `NotificationCenterModal.tsx`, `release-apk.yml`)**: Menghilangkan celah terpotong di sisi bawah kartu jadwal sholat, ketiga widget (`2×1`, `4×1`, `4×2` web & layar utama HP), serta banner notifikasi dengan pengisian tepi penuh (`clipToOutline`) dan rasio banner `12:5`.
+- **Pembaruan Lengkap 24 Latar Masjid & Banner Notifikasi (`public/backdrops/`, `public/notif-scenes/`)**: Mengganti seluruh 24 latar waktu sholat (`jam_00`–`jam_23`) dan seluruh ilustrasi notifikasi sholat serta banner khusus **Wirid Pagi & Sore** beresolusi presisi (`1080×450`).
+- **Penjadwalan Ulang Wirid Pagi–Sore Tanpa Bertumpuk (`prayerNotificationService.ts`, `PrayerReminderPanel.tsx`)**: Menggeser otomatis pengingat Wirid & Doa Pagi ke jeda Dhuha–Dzuhur dan Wirid Sore ke titik tengah Ashar–Maghrib agar selalu terpisah rapi dari pengingat sholat maupun Adzan.
 
 ## Sorotan Pembaruan v0.3.0-beta
 
@@ -144,7 +150,7 @@ NASHIRA disusun atas **5 tab utama** adaptif (kapsul navigasi bawah pada ponsel,
 
 | Sub-Fitur | Fitur Unggulan |
 | --- | --- |
-| **Jadwal Sholat Fardhu, Tahajud & Dhuha** | Kalkulasi Kemenag RI (`Fajr 20°`, `Isha 18°`, `+2 menit ihtiyati`) untuk 123 kota/GPS lengkap jadwal **Sholat Sunnah Tahajud** dan **Dhuha**, pengingat **10 menit sebelum sholat**, audio **Adzan** anti-ganda, notifikasi visual bercuaca real-time, serta pengingat **Wirid Pagi (`06:00`) & Sore (`16:45`)**. |
+| **Jadwal Sholat Fardhu, Tahajud & Dhuha** | Kalkulasi Kemenag RI (`Fajr 20°`, `Isha 18°`, `+2 menit ihtiyati`) untuk 123 kota/GPS lengkap jadwal **Sholat Sunnah Tahajud** dan **Dhuha**, pengingat **10 menit sebelum sholat**, audio **Adzan** anti-ganda, notifikasi visual bercuaca real-time, serta pengingat **Wirid Pagi & Sore** di jeda antar-sholat. |
 | **Hitung Selametan (3–1000 Hari)** | Penghitung otomatis hari peringatan tahlil (*Geblag, 3, 7, 40, 100 Hari, Pendhak 1–2, hingga Nyewu 1000 Hari*) lengkap tanggal Masehi, Hijriah, Weton Jawa + Neptu, serta simpan catatan keluarga & salin jadwal. |
 | **Daftar Ahli Kubur** | Simpan nama almarhum/almarhumah keluarga (`bin` / `binti`) secara luring dengan pratinjau otomatis lafadz tawassul **Khususon ila ruhi** siap salin & pintasan ke bacaan Tahlil. |
 | **Masjid & Mushola Terdekat** | Pencarian masjid & mushola radius **5–12 km** dari koordinat GPS/kota aktif lengkap filter jenis, jarak presisi, arah mata angin, serta tautan navigasi peta. |
@@ -231,8 +237,8 @@ npm run build     # Membuat build produksi PWA ke folder dist/
 Build APK dikelola otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
 
 ```bash
-git tag v0.3.0-beta
-git push origin v0.3.0-beta
+git tag v0.3.1-beta
+git push origin v0.3.1-beta
 ```
 
 Unduh APK dan lihat catatan versi melalui [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases), [CHANGELOG.md](CHANGELOG.md), dan [docs/VERSIONING.md](docs/VERSIONING.md).

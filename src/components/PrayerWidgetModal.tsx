@@ -453,7 +453,7 @@ export function PrayerWidgetModal({
                 <div
                   data-widget-preview="compact"
                   data-weather-condition={payload.weatherCondition}
-                  className="relative overflow-hidden rounded-[22px] p-3 text-white border space-y-2"
+                  className="relative overflow-hidden rounded-[22px] p-3 text-white border"
                   style={{
                     background: cardBackground,
                     borderColor: 'rgba(255,255,255,0.24)',
@@ -469,35 +469,37 @@ export function PrayerWidgetModal({
                     idPrefix="widget-compact"
                   />
 
-                  <div className="relative z-10 flex items-center justify-between gap-2">
-                    <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold truncate max-w-[180px]"
-                      style={{ backgroundColor: 'rgba(8, 16, 36, 0.38)' }}
-                    >
-                      <MapPin className="w-2.5 h-2.5 shrink-0" />
-                      <span className="truncate">{payload.cityName}</span>
-                    </span>
-                    <div className="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-                      <WidgetCelestialBadgeIcon
-                        weather={payload.weatherCondition}
-                        skyPeriod={payload.skyPeriod}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="relative z-10 flex items-end justify-between gap-2 pt-0.5">
-                    <div className="flex items-baseline gap-1 min-w-0">
-                      <span className="font-display-clock text-[1.45rem] font-extrabold tabular-nums leading-none">
-                        {liveClockHHMM}
+                  <div className="relative z-10 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold truncate max-w-[180px]"
+                        style={{ backgroundColor: 'rgba(8, 16, 36, 0.38)' }}
+                      >
+                        <MapPin className="w-2.5 h-2.5 shrink-0" />
+                        <span className="truncate">{payload.cityName}</span>
                       </span>
-                      <span className="text-[10px] font-semibold text-white/80">{payload.timezone}</span>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-[10px] font-medium text-white/80 leading-tight">
-                        {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel}
+                      <div className="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                        <WidgetCelestialBadgeIcon
+                          weather={payload.weatherCondition}
+                          skyPeriod={payload.skyPeriod}
+                        />
                       </div>
-                      <div className="font-display-clock text-sm font-extrabold tabular-nums leading-tight">
-                        {payload.nextPrayerTime}
+                    </div>
+
+                    <div className="flex items-end justify-between gap-2 pt-0.5">
+                      <div className="flex items-baseline gap-1 min-w-0">
+                        <span className="font-display-clock text-[1.45rem] font-extrabold tabular-nums leading-none">
+                          {liveClockHHMM}
+                        </span>
+                        <span className="text-[10px] font-semibold text-white/80">{payload.timezone}</span>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-[10px] font-medium text-white/80 leading-tight">
+                          {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel}
+                        </div>
+                        <div className="font-display-clock text-sm font-extrabold tabular-nums leading-tight">
+                          {payload.nextPrayerTime}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -537,7 +539,7 @@ export function PrayerWidgetModal({
               <div
                 data-widget-preview="medium"
                 data-weather-condition={payload.weatherCondition}
-                className="relative overflow-hidden rounded-[24px] p-3.5 text-white border space-y-2.5"
+                className="relative overflow-hidden rounded-[24px] p-3.5 text-white border"
                 style={{
                   background: cardBackground,
                   borderColor: 'rgba(255,255,255,0.24)',
@@ -553,46 +555,48 @@ export function PrayerWidgetModal({
                   idPrefix="widget-medium"
                 />
 
-                <div className="relative z-10 flex items-center justify-between gap-2 text-[11px]">
-                  <span
-                    className="font-semibold flex items-center gap-1 px-2.5 py-0.5 rounded-full truncate"
-                    style={{ backgroundColor: 'rgba(8, 16, 36, 0.36)' }}
-                  >
-                    <MapPin className="w-3 h-3 shrink-0" />
-                    <span className="truncate">
-                      {payload.cityName} · {payload.timezone}
-                    </span>
-                  </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="font-display-clock text-sm font-extrabold tabular-nums">
-                      {liveClockHHMM}
-                    </span>
+                <div className="relative z-10 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span
-                      className="px-2 py-0.5 rounded-full font-bold"
-                      style={{ backgroundColor: 'rgba(8, 16, 36, 0.42)' }}
+                      className="font-semibold flex items-center gap-1 px-2.5 py-0.5 rounded-full truncate"
+                      style={{ backgroundColor: 'rgba(8, 16, 36, 0.36)' }}
                     >
-                      {payload.nextPrayerLabel} {payload.nextPrayerTime}
+                      <MapPin className="w-3 h-3 shrink-0" />
+                      <span className="truncate">
+                        {payload.cityName} · {payload.timezone}
+                      </span>
                     </span>
-                  </div>
-                </div>
-
-                <div className="relative z-10 grid grid-cols-5 gap-1.5 text-center">
-                  {payload.slots.map((slot) => (
-                    <div
-                      key={slot.key}
-                      className="rounded-xl py-1.5 px-1 border"
-                      style={{
-                        backgroundColor: slot.isNext
-                          ? 'rgba(255,255,255,0.95)'
-                          : 'rgba(8, 16, 36, 0.42)',
-                        borderColor: slot.isNext ? '#FFFFFF' : 'rgba(255,255,255,0.18)',
-                        color: slot.isNext ? payload.activeSlotTextColor : '#FFFFFF',
-                      }}
-                    >
-                      <div className="text-[10px] font-medium truncate opacity-85">{slot.label}</div>
-                      <div className="text-[11px] font-bold tabular-nums">{slot.time}</div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="font-display-clock text-sm font-extrabold tabular-nums">
+                        {liveClockHHMM}
+                      </span>
+                      <span
+                        className="px-2 py-0.5 rounded-full font-bold"
+                        style={{ backgroundColor: 'rgba(8, 16, 36, 0.42)' }}
+                      >
+                        {payload.nextPrayerLabel} {payload.nextPrayerTime}
+                      </span>
                     </div>
-                  ))}
+                  </div>
+
+                  <div className="grid grid-cols-5 gap-1.5 text-center">
+                    {payload.slots.map((slot) => (
+                      <div
+                        key={slot.key}
+                        className="rounded-xl py-1.5 px-1 border"
+                        style={{
+                          backgroundColor: slot.isNext
+                            ? 'rgba(255,255,255,0.95)'
+                            : 'rgba(8, 16, 36, 0.42)',
+                          borderColor: slot.isNext ? '#FFFFFF' : 'rgba(255,255,255,0.18)',
+                          color: slot.isNext ? payload.activeSlotTextColor : '#FFFFFF',
+                        }}
+                      >
+                        <div className="text-[10px] font-medium truncate opacity-85">{slot.label}</div>
+                        <div className="text-[11px] font-bold tabular-nums">{slot.time}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -629,7 +633,7 @@ export function PrayerWidgetModal({
               <div
                 data-widget-preview="large"
                 data-weather-condition={payload.weatherCondition}
-                className="relative overflow-hidden rounded-[24px] p-4 text-white border space-y-2.5"
+                className="relative overflow-hidden rounded-[24px] p-4 text-white border"
                 style={{
                   background: cardBackground,
                   borderColor: 'rgba(255,255,255,0.24)',
@@ -645,82 +649,84 @@ export function PrayerWidgetModal({
                   idPrefix="widget-large"
                 />
 
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  <div
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold truncate max-w-[80%]"
-                    style={{ backgroundColor: 'rgba(8, 16, 36, 0.36)' }}
-                  >
-                    <MapPin className="w-3 h-3 shrink-0" />
-                    <span className="truncate">
-                      {payload.cityName} · {payload.timezone}
-                    </span>
-                  </div>
-                  <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-                    <WidgetCelestialBadgeIcon
-                      weather={payload.weatherCondition}
-                      skyPeriod={payload.skyPeriod}
-                    />
-                  </div>
-                </div>
-
-                <div className="relative z-10 flex items-baseline justify-between gap-3">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="font-display-clock text-[1.9rem] font-extrabold tabular-nums leading-none">
-                      {liveClockHHMM}
-                    </span>
-                    <span className="text-[11px] font-semibold text-white/80">{payload.timezone}</span>
-                  </div>
-                  <div
-                    className="px-2.5 py-1 rounded-xl border text-xs font-bold truncate"
-                    style={{
-                      backgroundColor: 'rgba(8, 16, 36, 0.36)',
-                      borderColor: 'rgba(255,255,255,0.16)',
-                    }}
-                  >
-                    {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel} · {payload.nextPrayerTime}
-                  </div>
-                </div>
-
-                <div className="relative z-10 grid grid-cols-2 gap-2 text-[11px]">
-                  <div
-                    className="rounded-xl border px-2.5 py-1.5 flex items-center gap-1.5 truncate"
-                    style={{
-                      backgroundColor: 'rgba(8, 16, 36, 0.36)',
-                      borderColor: 'rgba(255,255,255,0.14)',
-                    }}
-                  >
-                    <Calendar className="w-3.5 h-3.5 shrink-0 text-white/80" />
-                    <span className="truncate font-semibold">{payload.masehiDate}</span>
-                  </div>
-                  <div
-                    className="rounded-xl border px-2.5 py-1.5 flex items-center gap-1.5 truncate"
-                    style={{
-                      backgroundColor: 'rgba(8, 16, 36, 0.36)',
-                      borderColor: 'rgba(255,255,255,0.14)',
-                    }}
-                  >
-                    <Moon className="w-3.5 h-3.5 shrink-0 text-white/80" />
-                    <span className="truncate font-semibold">{payload.hijriDate}</span>
-                  </div>
-                </div>
-
-                <div className="relative z-10 grid grid-cols-5 gap-1.5 text-center">
-                  {payload.slots.map((slot) => (
+                <div className="relative z-10 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
                     <div
-                      key={slot.key}
-                      className="rounded-xl border py-1.5 px-1"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold truncate max-w-[80%]"
+                      style={{ backgroundColor: 'rgba(8, 16, 36, 0.36)' }}
+                    >
+                      <MapPin className="w-3 h-3 shrink-0" />
+                      <span className="truncate">
+                        {payload.cityName} · {payload.timezone}
+                      </span>
+                    </div>
+                    <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                      <WidgetCelestialBadgeIcon
+                        weather={payload.weatherCondition}
+                        skyPeriod={payload.skyPeriod}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-3">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-display-clock text-[1.9rem] font-extrabold tabular-nums leading-none">
+                        {liveClockHHMM}
+                      </span>
+                      <span className="text-[11px] font-semibold text-white/80">{payload.timezone}</span>
+                    </div>
+                    <div
+                      className="px-2.5 py-1 rounded-xl border text-xs font-bold truncate"
                       style={{
-                        backgroundColor: slot.isNext
-                          ? 'rgba(255,255,255,0.95)'
-                          : 'rgba(8, 16, 36, 0.42)',
-                        borderColor: slot.isNext ? '#FFFFFF' : 'rgba(255,255,255,0.18)',
-                        color: slot.isNext ? payload.activeSlotTextColor : '#FFFFFF',
+                        backgroundColor: 'rgba(8, 16, 36, 0.36)',
+                        borderColor: 'rgba(255,255,255,0.16)',
                       }}
                     >
-                      <div className="text-[10px] font-medium truncate opacity-85">{slot.label}</div>
-                      <div className="text-[11px] font-bold tabular-nums">{slot.time}</div>
+                      {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel} · {payload.nextPrayerTime}
                     </div>
-                  ))}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div
+                      className="rounded-xl border px-2.5 py-1.5 flex items-center gap-1.5 truncate"
+                      style={{
+                        backgroundColor: 'rgba(8, 16, 36, 0.36)',
+                        borderColor: 'rgba(255,255,255,0.14)',
+                      }}
+                    >
+                      <Calendar className="w-3.5 h-3.5 shrink-0 text-white/80" />
+                      <span className="truncate font-semibold">{payload.masehiDate}</span>
+                    </div>
+                    <div
+                      className="rounded-xl border px-2.5 py-1.5 flex items-center gap-1.5 truncate"
+                      style={{
+                        backgroundColor: 'rgba(8, 16, 36, 0.36)',
+                        borderColor: 'rgba(255,255,255,0.14)',
+                      }}
+                    >
+                      <Moon className="w-3.5 h-3.5 shrink-0 text-white/80" />
+                      <span className="truncate font-semibold">{payload.hijriDate}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-5 gap-1.5 text-center">
+                    {payload.slots.map((slot) => (
+                      <div
+                        key={slot.key}
+                        className="rounded-xl border py-1.5 px-1"
+                        style={{
+                          backgroundColor: slot.isNext
+                            ? 'rgba(255,255,255,0.95)'
+                            : 'rgba(8, 16, 36, 0.42)',
+                          borderColor: slot.isNext ? '#FFFFFF' : 'rgba(255,255,255,0.18)',
+                          color: slot.isNext ? payload.activeSlotTextColor : '#FFFFFF',
+                        }}
+                      >
+                        <div className="text-[10px] font-medium truncate opacity-85">{slot.label}</div>
+                        <div className="text-[11px] font-bold tabular-nums">{slot.time}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

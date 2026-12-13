@@ -144,7 +144,7 @@ export function PrayerCardBackdropSvg({
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none select-none absolute inset-0 overflow-hidden"
+      className="pointer-events-none select-none absolute inset-0 !m-0 overflow-hidden"
     >
       {/* Static 24-Hour Real-Time Mosque Backdrop Image (lightweight, exact local hour jam_00..jam_23) */}
       <img
@@ -152,7 +152,7 @@ export function PrayerCardBackdropSvg({
         alt=""
         loading="eager"
         decoding="async"
-        className="absolute inset-0 w-full h-full object-cover object-center"
+        className="absolute inset-0 block !m-0 w-full h-full object-cover object-center"
       />
 
       {/* Light Atmospheric Weather Tint */}
@@ -217,7 +217,7 @@ export function PrayerCardBackdropSvg({
       <svg
         viewBox="0 0 420 220"
         preserveAspectRatio="xMidYMax slice"
-        className="absolute inset-0 w-full h-full"
+        className="absolute inset-0 block !m-0 w-full h-full"
       >
         <defs>
           <linearGradient id={`nashiraPhotoScrim-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">

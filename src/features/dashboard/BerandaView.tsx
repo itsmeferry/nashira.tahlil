@@ -1443,7 +1443,7 @@ export function BerandaView({
         data-sky-phase={skyPhase}
         data-weather-condition={weatherCondition}
         data-widget-size={widgetPrefs.homeSize}
-        className="relative overflow-hidden rounded-[26px] p-4 sm:p-5 text-white space-y-2.5 border transition-colors duration-500"
+        className="relative overflow-hidden rounded-[26px] p-4 sm:p-5 text-white border transition-colors duration-500"
         style={{
           background: skyBackdrop,
           borderColor: 'color-mix(in srgb, var(--nashira-primary) 42%, rgba(255,255,255,0.22))',
