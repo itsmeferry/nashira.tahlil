@@ -2,6 +2,22 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.3.2-beta] — 2026-12-13 (Desain Kapsul Dinamis Android 17 Material You, Floating Pill Huruf, Auto-Scroll Eksklusif Al-Qur’an, Safe-Area Sticky Header & Performa Scroll 160Hz+)
+
+### Added — UI/UX & Navigasi Material You
+- **Bottom Navbar Kapsul Dinamis (`BottomNavigationBar`, `navigationConfig`)**: Mengubah bilah navigasi bawah ponsel menjadi kapsul mengambang *pill-in-pill* bergaya Android 17 Material You—tab aktif melebar dengan kapsul penuh berisi ikon & label, sementara tab tidak aktif tampil ringkas dan selaras (`Home`, `BookOpenText`, `MoonStar`, `Users`, `UserRound`).
+- **Floating Pill Pengaturan Huruf (`FloatingTypographyPill`, `ContinuousReader`, `QuranView`, `BacaanHub`)**: Menambahkan kapsul kontrol mengambang untuk mengubah tampilan Arab/Latin/Terjemah, ukuran huruf cepat, Mode Lansia, dan kontrol Auto-Scroll Al-Qur’an tanpa harus kembali menggulir ke atas layar.
+- **Tombol Navigasi Geser `<` `>` (`HorizontalScrollMenu`, `IbadahHub`, `TasbihView`, `ShalawatView`)**: Menyediakan tombol panah kiri/kanan pada deretan menu *pill* horizontal agar pengguna tidak perlu menggeser layar berulang kali hingga ujung.
+- **Menu Appearance & Pemilihan Tema Ringkas (`LainnyaView`, `Android17Controls`)**: Memperbarui pilihan mode **Sistem / Terang / Gelap** dengan tiga kartu pratinjau visual antarmuka mini, menambahkan komponen `Android17Switch` berikon centang di dalam thumb, serta memadatkan grid kartu palet warna Material You agar lebih ringkas digulir.
+
+### Fixed — Auto-Scroll, Safe-Area Status Bar, Sticky Header & Tata Letak
+- **Pembatasan Auto-Scroll Eksklusif di Al-Qur’an (`QuranView`, `ContinuousReader`)**: Menghapus mesin Auto-Scroll dari pembaca Yasin/Tahlil/MC/Doa/Shalawat sehingga Auto-Scroll berkecepatan sub-piksel hanya berjalan di halaman pembacaan **Surah dan Juz Al-Qur’an**.
+- **Perbaikan Safe-Area & Sticky Header (`AppShell`, `TopAppBar`, `MainActivity`, `main.tsx`)**: Mengganti `overflow-x-hidden` menjadi `overflow-x-clip` agar header menempel (*sticky*) stabil saat scroll, menambahkan sinkronisasi `WindowInsetsCompat` Android native + `env(safe-area-inset-top/bottom)` agar bilah atas tidak bertabrakan dengan status bar HP, serta merapikan *padding* bawah daftar dan pemilih Surah di layar kecil.
+
+### Changed — Performa Scroll & Kurasi Fitur Utama
+- **Optimasi Scroll Laju Tinggi (`index.css`, `QuranView`, `ContinuousReader`)**: Menambahkan isolasi rendering `.nashira-scroll-card` (`content-visibility: auto`, `contain: layout style`), lapisan komposit GPU pada header menempel, serta akumulasi koordinat pecahan pada `requestAnimationFrame` agar guliran terasa mulus di layar 120Hz–160Hz+.
+- **Kurasi Daftar Fitur Utama NASHIRA (`i18n.ts`)**: Merampingkan daftar *Fitur Utama NASHIRA* di menu *Tentang Aplikasi* menjadi **6 fitur unggulan paling relevan** dan memperjelas deskripsi Auto-Scroll khusus Al-Qur’an di seluruh 12 bahasa.
+
 ## [0.3.1-beta] — 2026-12-13 (Perbaikan Celah Bawah Latar & Notifikasi, Pembaruan 24 Latar Masjid + Banner Notifikasi, serta Penjadwalan Jeda Wirid Pagi–Sore)
 
 ### Fixed — Tata Letak Latar Kartu Sholat, Widget & Banner Notifikasi

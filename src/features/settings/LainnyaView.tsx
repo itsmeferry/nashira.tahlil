@@ -23,7 +23,7 @@ import {
   type ThemeMode,
   type ThemePaletteId,
 } from '../../../shared/domain/models';
-import { Android17ProgressBar } from '../../components/Android17Controls';
+import { Android17ProgressBar, Android17Switch } from '../../components/Android17Controls';
 import { NashiraBrandMark } from '../../components/NashiraBrandMark';
 import { PWAInstallCard } from '../../components/PWAInstallBanner';
 import { PrayerReminderPanel } from '../../components/PrayerReminderPanel';
@@ -329,13 +329,25 @@ export function LainnyaView({
     );
   }
 
-  // 3. Visual Android 17 Theme & Display Mode Screen (9 Palettes + Segmented Pill + Live Mini Preview)
+  // 3. Visual Android 17 Theme & Appearance Screen (System/Light/Dark Miniature Preview Cards + Dynamic Color + Compact Palettes)
   if (subView === 'theme') {
-    const modeOptions: ThemeMode[] = ['light', 'dark', 'system'];
-    const activeModeIdx = Math.max(0, modeOptions.indexOf(mode));
+    const modeCards: Array<{
+      id: ThemeMode;
+      label: string;
+    }> = [
+      { id: 'system', label: t.settings.themeSystem },
+      { id: 'light', label: t.settings.themeLight },
+      { id: 'dark', label: t.settings.themeDark },
+    ];
+    const activeModeLabel =
+      mode === 'light'
+        ? t.settings.themeLight
+        : mode === 'dark'
+          ? t.settings.themeDark
+          : t.settings.themeSystem;
 
     return (
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="max-w-4xl mx-auto space-y-5 pb-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{t.settings.themeScreenTitle}</h1>
           <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -343,189 +355,242 @@ export function LainnyaView({
           </p>
         </div>
 
-        {/* Display Mode Horizontal Segmented Pill + Dynamic Color Card */}
+        {/* Appearance & Material You Card (Gambar 6 Pattern) */}
         <div
-          className="rounded-3xl border p-5 space-y-4"
+          className="rounded-3xl border p-4 sm:p-5 space-y-4"
           style={{
             backgroundColor: 'var(--nashira-surface)',
             borderColor: 'var(--nashira-outline)',
             boxShadow: 'var(--nashira-elevation-1)',
           }}
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className="text-sm font-bold">{t.settings.themeModeHeading}</h2>
-            <div
-              className="relative grid grid-cols-3 rounded-full p-1 border overflow-hidden sm:w-72"
-              style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
-              }}
-            >
-              <div
-                aria-hidden="true"
-                className="absolute top-1 bottom-1 rounded-full transition-all duration-200 ease-out"
-                style={{
-                  left: '4px',
-                  width: 'calc((100% - 8px) / 3)',
-                  transform: `translateX(${activeModeIdx * 100}%)`,
-                  backgroundColor: 'var(--nashira-primary)',
-                }}
-              />
-              {modeOptions.map((m) => {
-                const label =
-                  m === 'light'
-                    ? t.settings.themeLight
-                    : m === 'dark'
-                      ? t.settings.themeDark
-                      : t.settings.themeSystem;
-                const active = mode === m;
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => onChangeMode(m)}
-                    className="nashira-tap relative z-10 min-h-[38px] px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors"
-                    style={{
-                      color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
-                    }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <Palette className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+              <h2 className="text-sm sm:text-base font-bold truncate">
+                {t.settings.themeModeHeading} &amp; Material You
+              </h2>
             </div>
+            <span
+              className="text-xs font-semibold shrink-0"
+              style={{ color: 'var(--nashira-primary)' }}
+            >
+              {activeModeLabel}
+            </span>
           </div>
 
+          {/* 3 Side-by-Side Miniature Theme Screen Preview Cards */}
           <div
-            className="pt-4 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="rounded-2xl p-3 grid grid-cols-3 gap-2.5 sm:gap-3"
+            style={{ backgroundColor: 'var(--nashira-surface-container-low)' }}
+          >
+            {modeCards.map((m) => {
+              const selected = mode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => onChangeMode(m.id)}
+                  aria-pressed={selected}
+                  className="nashira-tap flex flex-col items-center gap-2 cursor-pointer group"
+                >
+                  <div
+                    className="relative w-full aspect-[4/4.2] max-w-[118px] rounded-2xl overflow-hidden border-2 transition-all duration-150"
+                    style={{
+                      borderColor: selected
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-outline)',
+                      boxShadow: selected
+                        ? '0 0 0 2px color-mix(in srgb, var(--nashira-primary) 24%, transparent)'
+                        : 'none',
+                    }}
+                  >
+                    {m.id === 'system' ? (
+                      <div className="w-full h-full grid grid-cols-2">
+                        {/* Left Half: Light Preview */}
+                        <div className="bg-[#f3f5f8] p-2 flex flex-col justify-between items-center">
+                          <div className="w-5 h-1 rounded-full bg-[#64748b]/60 mt-0.5" />
+                          <div className="w-full space-y-1">
+                            <div className="h-4 rounded-md bg-white/95 border border-[#cbd5e1]" />
+                            <div className="h-2 rounded-full bg-[#3b82f6]/80" />
+                          </div>
+                        </div>
+                        {/* Right Half: Dark Preview */}
+                        <div className="bg-[#111827] p-2 flex flex-col justify-between items-center">
+                          <div className="w-5 h-1 rounded-full bg-[#94a3b8]/45 mt-0.5" />
+                          <div className="w-full space-y-1">
+                            <div className="h-4 rounded-md bg-[#1e293b] border border-[#334155]" />
+                            <div className="h-2 rounded-full bg-[#60a5fa]/85" />
+                          </div>
+                        </div>
+                      </div>
+                    ) : m.id === 'light' ? (
+                      <div className="w-full h-full bg-[#f3f5f8] p-2.5 flex flex-col justify-between items-center">
+                        <div className="w-8 h-1 rounded-full bg-[#64748b]/60 mt-0.5" />
+                        <div className="w-full rounded-xl bg-white border border-[#dbe2ea] p-2 space-y-1.5">
+                          <div className="h-2 w-2/3 rounded-full bg-[#cbd5e1]" />
+                          <div className="h-2.5 w-full rounded-full bg-[#3b82f6]/30" />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="w-full h-full bg-[#111827] p-2.5 flex flex-col justify-between items-center">
+                        <div className="w-8 h-1 rounded-full bg-[#94a3b8]/45 mt-0.5" />
+                        <div className="w-full rounded-xl bg-[#1e293b] border border-[#334155] p-2 space-y-1.5">
+                          <div className="h-2 w-2/3 rounded-full bg-[#475569]" />
+                          <div className="h-2.5 w-full rounded-full bg-[#3b82f6]/45" />
+                        </div>
+                      </div>
+                    )}
+
+                    {selected && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-2 bottom-2 w-5 h-5 rounded-full flex items-center justify-center shadow-sm"
+                        style={{
+                          backgroundColor: 'var(--nashira-primary)',
+                          color: 'var(--nashira-on-primary)',
+                        }}
+                      >
+                        <Check className="w-3 h-3" strokeWidth={3} />
+                      </span>
+                    )}
+                  </div>
+
+                  <span
+                    className={`text-xs whitespace-nowrap ${
+                      selected ? 'font-bold' : 'font-medium'
+                    }`}
+                    style={{
+                      color: selected ? 'var(--nashira-text)' : 'var(--nashira-text-muted)',
+                    }}
+                  >
+                    {m.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Material You Dynamic Color Row */}
+          <div
+            className="pt-3.5 border-t flex items-center justify-between gap-3"
             style={{ borderColor: 'var(--nashira-outline)' }}
           >
-            <div className="space-y-1 max-w-2xl">
-              <div className="text-sm font-semibold">Dynamic Color (Android 17 Material You)</div>
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
-                {systemDynamicColorAvailable
-                  ? DYNAMIC_COLOR_POLICY.android
-                  : `${DYNAMIC_COLOR_POLICY.web} (${activePaletteMeta.label})`}
-              </p>
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  borderColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary-container)',
+                }}
+              >
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold truncate">Material You Dynamic Color</div>
+                <p
+                  className="text-xs leading-snug line-clamp-2"
+                  style={{ color: 'var(--nashira-text-muted)' }}
+                >
+                  {systemDynamicColorAvailable
+                    ? DYNAMIC_COLOR_POLICY.android
+                    : `${DYNAMIC_COLOR_POLICY.web} (${activePaletteMeta.label})`}
+                </p>
+              </div>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={dynamicColor}
-              onClick={() => onChangeDynamicColor(!dynamicColor)}
-              className="nashira-tap min-h-[40px] px-4 py-2 rounded-full border text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap"
-              style={{
-                backgroundColor: dynamicColor
-                  ? 'var(--nashira-primary-container)'
-                  : 'var(--nashira-surface-container)',
-                borderColor: dynamicColor ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                color: dynamicColor ? 'var(--nashira-on-primary-container)' : 'var(--nashira-text)',
-              }}
-            >
-              {dynamicColor ? t.bacaan.prefsActive : t.petugas.inactiveLabel}
-            </button>
+
+            <Android17Switch
+              checked={dynamicColor}
+              ariaLabel="Aktifkan Material You Dynamic Color"
+              onChange={(nextVal) => onChangeDynamicColor(nextVal)}
+            />
           </div>
         </div>
 
-        {/* 9 Coordinated Android 17 Palettes with Mini UI Card Previews */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {PALETTE_LIST.map((p) => {
-            const preview = resolvedDark ? p.dark : p.light;
-            const isSelected = palette === p.id;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => onChangePalette(p.id)}
-                className="nashira-tap rounded-3xl border p-4 text-left space-y-3 cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--nashira-surface)',
-                  borderColor: isSelected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                  boxShadow: isSelected
-                    ? `0 0 0 1.5px ${preview.primary}`
-                    : 'var(--nashira-elevation-1)',
-                }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-sm truncate">{p.label}</span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {/* 3 Distinct Color Dots (Primary, Secondary, Tertiary) */}
-                    <span
-                      className="w-3.5 h-3.5 rounded-full border"
-                      style={{ backgroundColor: preview.primary, borderColor: preview.outline }}
-                      title="Primary"
-                    />
-                    <span
-                      className="w-3.5 h-3.5 rounded-full border"
-                      style={{ backgroundColor: preview.secondary, borderColor: preview.outline }}
-                      title="Secondary"
-                    />
-                    <span
-                      className="w-3.5 h-3.5 rounded-full border"
-                      style={{ backgroundColor: preview.tertiary, borderColor: preview.outline }}
-                      title="Tertiary"
-                    />
-                    {isSelected && (
-                      <CheckCircle2 className="w-4 h-4 ml-1" style={{ color: 'var(--nashira-primary)' }} />
-                    )}
-                  </div>
-                </div>
+        {/* Compact 9 Android 17 Palettes Grid (Reduced Card Height for Faster Selection) */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h2 className="text-sm font-bold">Palet Warna Material You</h2>
+            <span className="text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
+              {PALETTE_LIST.length} pilihan
+            </span>
+          </div>
 
-                {/* Miniature Interactive Android 17 UI Card Preview */}
-                <div
-                  aria-hidden="true"
-                  className="rounded-2xl border p-2.5 space-y-2"
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            {PALETTE_LIST.map((p) => {
+              const preview = resolvedDark ? p.dark : p.light;
+              const isSelected = palette === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => onChangePalette(p.id)}
+                  className="nashira-tap rounded-2xl border p-3 text-left space-y-2 cursor-pointer"
                   style={{
-                    backgroundColor: preview.background,
-                    borderColor: preview.outline,
+                    backgroundColor: isSelected
+                      ? 'color-mix(in srgb, var(--nashira-primary-container) 28%, var(--nashira-surface))'
+                      : 'var(--nashira-surface)',
+                    borderColor: isSelected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                    boxShadow: isSelected
+                      ? `0 0 0 1.5px ${preview.primary}`
+                      : 'var(--nashira-elevation-1)',
                   }}
                 >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="font-bold text-xs sm:text-[13px] truncate">{p.label}</span>
+                    {isSelected && (
+                      <CheckCircle2
+                        className="w-4 h-4 shrink-0"
+                        style={{ color: 'var(--nashira-primary)' }}
+                      />
+                    )}
+                  </div>
+
+                  {/* Compact Single-Row Tonal Swatch Bar */}
                   <div
-                    className="rounded-xl px-2.5 py-2 flex items-center justify-between"
+                    aria-hidden="true"
+                    className="h-9 rounded-xl border px-2 flex items-center justify-between gap-1.5"
                     style={{
-                      backgroundColor: preview.primaryContainer,
-                      color: preview.onPrimaryContainer,
+                      backgroundColor: preview.background,
+                      borderColor: preview.outline,
                     }}
                   >
-                    <div className="space-y-1">
-                      <div className="h-2 w-14 rounded-full" style={{ backgroundColor: preview.onPrimaryContainer, opacity: 0.85 }} />
-                      <div className="h-1.5 w-10 rounded-full" style={{ backgroundColor: preview.onPrimaryContainer, opacity: 0.45 }} />
-                    </div>
                     <div
-                      className="h-5 w-5 rounded-lg"
-                      style={{ backgroundColor: preview.primary }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-2 px-0.5">
-                    <div
-                      className="flex-1 rounded-xl p-2 border flex items-center gap-2"
-                      style={{
-                        backgroundColor: preview.surface,
-                        borderColor: preview.outline,
-                      }}
+                      className="h-5 flex-1 rounded-full px-1.5 flex items-center"
+                      style={{ backgroundColor: preview.primaryContainer }}
                     >
                       <span
-                        className="w-3.5 h-3.5 rounded-md shrink-0"
-                        style={{ backgroundColor: preview.secondaryContainer }}
-                      />
-                      <span
-                        className="h-1.5 flex-1 rounded-full"
-                        style={{ backgroundColor: preview.onSurfaceMuted, opacity: 0.5 }}
+                        className="h-1.5 w-8 rounded-full"
+                        style={{ backgroundColor: preview.primary }}
                       />
                     </div>
-                    <span
-                      className="h-6 w-12 rounded-full"
-                      style={{ backgroundColor: preview.primary }}
-                    />
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: preview.primary }}
+                      />
+                      <span
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: preview.secondary }}
+                      />
+                      <span
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: preview.tertiary }}
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <p className="text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {p.description}
-                </p>
-              </button>
-            );
-          })}
+                  <p
+                    className="text-[11px] leading-tight truncate"
+                    style={{ color: 'var(--nashira-text-muted)' }}
+                  >
+                    {p.description}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     );

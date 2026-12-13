@@ -32,6 +32,7 @@ import {
 import { PrayerCountdownTicker } from '../../components/PrayerCountdownTicker';
 import { PrayerReminderPanel } from '../../components/PrayerReminderPanel';
 import { RegionPickerModal } from '../../components/RegionPickerModal';
+import { HorizontalScrollMenu } from '../../components/HorizontalScrollMenu';
 
 const QiblaCompassView = lazy(() =>
   import('./QiblaCompassView').then((m) => ({ default: m.QiblaCompassView }))
@@ -317,7 +318,7 @@ export function IbadahHub({
       </div>
 
       {/* Secondary Layanan Ibadah & Muamalah Bar */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+      <HorizontalScrollMenu ariaLabel="Layanan Ibadah & Muamalah" scrollStepPx={240}>
         {(
           [
             { id: 'panduan-sholat', label: t.ibadah.pillPanduanSholat, icon: BookOpenCheck, match: (tab: IbadahSubTab) => tab === 'panduan-sholat' },
@@ -340,7 +341,7 @@ export function IbadahHub({
               onClick={() => {
                 onChangeTab(item.id);
               }}
-              className="nashira-tap min-h-[34px] px-3 py-1 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+              className="nashira-tap min-h-[36px] px-3.5 py-1.5 rounded-full border text-[11.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors whitespace-nowrap"
               style={{
                 backgroundColor: active
                   ? 'var(--nashira-primary-container)'
@@ -356,7 +357,7 @@ export function IbadahHub({
             </button>
           );
         })}
-      </div>
+      </HorizontalScrollMenu>
 
       {statusMessage && (
         <div

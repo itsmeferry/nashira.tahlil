@@ -276,4 +276,40 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
   assert.ok(ibadahTsx.includes('PrayerCountdownTicker'), 'IbadahHub must reuse PrayerCountdownTicker');
   assert.ok(ibadahTsx.includes('PrayerReminderPanel'), 'IbadahHub must reuse PrayerReminderPanel');
   assert.ok(ibadahTsx.includes('RegionPickerModal'), 'IbadahHub must reuse RegionPickerModal');
+  assert.ok(ibadahTsx.includes('HorizontalScrollMenu'), 'IbadahHub must wrap secondary services in HorizontalScrollMenu');
+
+  assert.ok(fs.existsSync(path.join(ROOT, 'src/components/HorizontalScrollMenu.tsx')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'src/components/FloatingTypographyPill.tsx')));
+
+  assert.ok(appShellTsx.includes('overflow-x-clip'), 'AppShell must use overflow-x-clip so sticky headers function');
+  assert.ok(!appShellTsx.includes('overflow-x-hidden'), 'AppShell must not use overflow-x-hidden');
+
+  const continuousReaderTsx = fs.readFileSync(
+    path.join(ROOT, 'src/components/ContinuousReader.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    !continuousReaderTsx.includes('requestAnimationFrame'),
+    'Auto-scroll RAF must NOT run inside ContinuousReader (Quran only)'
+  );
+  assert.ok(
+    continuousReaderTsx.includes('FloatingTypographyPill'),
+    'ContinuousReader must render FloatingTypographyPill in quick font settings'
+  );
+  assert.ok(
+    continuousReaderTsx.includes('--nashira-safe-top'),
+    'ContinuousReader header must respect safe-area top inset'
+  );
+
+  const quranTsx = fs.readFileSync(path.join(ROOT, 'src/features/reading/QuranView.tsx'), 'utf8');
+  assert.ok(quranTsx.includes('autoScroll'), 'QuranView must own Al-Qur’an-exclusive autoScroll');
+  assert.ok(quranTsx.includes('onReaderActiveChange'), 'QuranView must report active reader state');
+  assert.ok(quranTsx.includes('FloatingTypographyPill'), 'QuranView must render FloatingTypographyPill');
+
+  const lainnyaTsx = fs.readFileSync(path.join(ROOT, 'src/features/settings/LainnyaView.tsx'), 'utf8');
+  assert.ok(lainnyaTsx.includes('Android17Switch'), 'LainnyaView must use Android17Switch');
+  assert.ok(
+    lainnyaTsx.includes('themeSystem') && lainnyaTsx.includes('themeLight') && lainnyaTsx.includes('themeDark'),
+    'LainnyaView theme chooser must include Sistem, Terang, and Gelap cards'
+  );
 });

@@ -21,8 +21,9 @@ import {
   type OfficerRoleKey,
   type ReadingPreferences,
 } from '../../../shared/domain/models';
-import { Android17Slider } from '../../components/Android17Controls';
+import { Android17Slider, Android17Switch } from '../../components/Android17Controls';
 import { ContinuousReader, type ReadableSectionItem } from '../../components/ContinuousReader';
+import { FloatingTypographyPill } from '../../components/FloatingTypographyPill';
 import { OfflineMurottalManagerPanel } from '../../components/OfflineMurottalManagerPanel';
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
@@ -145,16 +146,18 @@ export function BacaanHub({
   const [previewingQariId, setPreviewingQariId] = useState<QariId | null>(null);
   const [maulidReaderActive, setMaulidReaderActive] = useState(false);
   const [tahlilReaderActive, setTahlilReaderActive] = useState(false);
+  const [quranReaderActive, setQuranReaderActive] = useState(false);
 
   useEffect(() => {
     const active =
       subView.type === 'reader' ||
+      (subView.type === 'quran' && quranReaderActive) ||
       (subView.type === 'shalawat' && subView.selectedId !== null) ||
       (subView.type === 'maulid' && maulidReaderActive) ||
       (subView.type === 'tahlil' && tahlilReaderActive);
     onContinuousReaderActiveChange?.(active);
     return () => onContinuousReaderActiveChange?.(false);
-  }, [maulidReaderActive, onContinuousReaderActiveChange, subView, tahlilReaderActive]);
+  }, [maulidReaderActive, onContinuousReaderActiveChange, quranReaderActive, subView, tahlilReaderActive]);
 
   useEffect(() => {
     return () => {
@@ -550,6 +553,7 @@ export function BacaanHub({
           onOpenCariAyat={() => onChangeSubView({ type: 'cari-ayat' })}
           onBack={() => onChangeSubView({ type: 'role-select' })}
           onRegisterBackHandler={onRegisterBackHandler}
+          onReaderActiveChange={setQuranReaderActive}
         />
       </Suspense>
     );
@@ -714,7 +718,7 @@ export function BacaanHub({
     const activeScrollIdx = Math.max(0, scrollSpeedOptions.indexOf(currentScrollSpeed as 0.5 | 1 | 1.5 | 2));
 
     return (
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="max-w-3xl mx-auto space-y-6 pb-28">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{t.bacaan.prefsTitle}</h1>
           <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -723,7 +727,7 @@ export function BacaanHub({
         </div>
 
         <div
-          className="rounded-3xl border p-6 space-y-6"
+          className="rounded-3xl border p-5 sm:p-6 space-y-6"
           style={{
             backgroundColor: 'var(--nashira-surface)',
             borderColor: 'var(--nashira-outline)',
@@ -732,7 +736,7 @@ export function BacaanHub({
         >
           <div className="space-y-3">
             <h2 className="text-sm font-semibold">{t.bacaan.prefsLayersHeading}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {[
                 { key: 'showArabic' as const, label: t.bacaan.prefsArabicLayer },
                 { key: 'showLatin' as const, label: t.bacaan.prefsLatinLayer },
@@ -745,7 +749,7 @@ export function BacaanHub({
                     type="button"
                     onClick={() => toggleKey(item.key)}
                     aria-pressed={active}
-                    className="min-h-[48px] px-4 py-2.5 rounded-2xl border text-sm font-medium flex items-center justify-between gap-2 cursor-pointer"
+                    className="nashira-tap min-h-[46px] px-4 py-2 rounded-full border text-sm font-medium flex items-center justify-between gap-2 cursor-pointer"
                     style={{
                       backgroundColor: active
                         ? 'var(--nashira-primary-container)'
@@ -754,8 +758,8 @@ export function BacaanHub({
                       color: active ? 'var(--nashira-on-primary-container)' : 'var(--nashira-text)',
                     }}
                   >
-                    <span>{item.label}</span>
-                    <span className="text-xs">
+                    <span className="truncate">{item.label}</span>
+                    <span className="text-xs font-bold shrink-0">
                       {active ? t.bacaan.prefsActive : t.bacaan.prefsHidden}
                     </span>
                   </button>
@@ -831,39 +835,19 @@ export function BacaanHub({
               borderColor: 'var(--nashira-outline)',
             }}
           >
-            <button
-              type="button"
-              role="switch"
-              aria-checked={currentAutoScroll}
-              onClick={() => onUpdatePrefs({ ...prefs, autoScrollEnabled: !currentAutoScroll })}
-              className="w-full flex items-center justify-between gap-3 text-left cursor-pointer nashira-tap"
-            >
+            <div className="w-full flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-sm font-bold">{t.bacaan.prefsAutoScrollTitle}</div>
                 <div className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
                   {t.bacaan.prefsAutoScrollSwitch}
                 </div>
               </div>
-              <span
-                className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200"
-                style={{
-                  backgroundColor: currentAutoScroll
-                    ? 'var(--nashira-primary)'
-                    : 'var(--nashira-surface-high)',
-                  borderColor: currentAutoScroll ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                }}
-              >
-                <span
-                  className="inline-block h-5 w-5 rounded-full transition-transform duration-200"
-                  style={{
-                    transform: currentAutoScroll ? 'translateX(22px)' : 'translateX(3px)',
-                    backgroundColor: currentAutoScroll
-                      ? 'var(--nashira-on-primary)'
-                      : 'var(--nashira-text-muted)',
-                  }}
-                />
-              </span>
-            </button>
+              <Android17Switch
+                checked={currentAutoScroll}
+                ariaLabel={t.bacaan.prefsAutoScrollTitle}
+                onChange={(next) => onUpdatePrefs({ ...prefs, autoScrollEnabled: next })}
+              />
+            </div>
 
             <div className="space-y-2 pt-2 border-t text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
               <div className="font-semibold">{t.bacaan.prefsScrollSpeed}</div>
@@ -995,128 +979,56 @@ export function BacaanHub({
               </div>
             </div>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={currentAutoFollow}
-              onClick={() => {
-                onUpdatePrefs({ ...prefs, autoFollow: !currentAutoFollow });
-              }}
-              className="w-full flex items-center justify-between gap-3 pt-1 text-left cursor-pointer nashira-tap"
-            >
+            <div className="w-full flex items-center justify-between gap-3 pt-1">
               <span className="text-xs font-medium">{t.bacaan.prefsAutoFollow}</span>
-              <span
-                className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200"
-                style={{
-                  backgroundColor: currentAutoFollow
-                    ? 'var(--nashira-primary)'
-                    : 'var(--nashira-surface-high)',
-                  borderColor: currentAutoFollow ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                }}
-              >
-                <span
-                  className="inline-block h-5 w-5 rounded-full transition-transform duration-200"
-                  style={{
-                    transform: currentAutoFollow ? 'translateX(22px)' : 'translateX(3px)',
-                    backgroundColor: currentAutoFollow
-                      ? 'var(--nashira-on-primary)'
-                      : 'var(--nashira-text-muted)',
-                  }}
-                />
-              </span>
-            </button>
+              <Android17Switch
+                checked={currentAutoFollow}
+                ariaLabel={t.bacaan.prefsAutoFollow}
+                onChange={(next) => onUpdatePrefs({ ...prefs, autoFollow: next })}
+              />
+            </div>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={prefs.keepScreenOn !== false}
-              onClick={() => {
-                onUpdatePrefs({ ...prefs, keepScreenOn: !(prefs.keepScreenOn !== false) });
-              }}
-              className="w-full flex items-center justify-between gap-3 pt-1 text-left cursor-pointer nashira-tap"
-            >
+            <div className="w-full flex items-center justify-between gap-3 pt-1">
               <div>
                 <div className="text-xs font-medium">Layar Tetap Menyala Saat Membaca</div>
                 <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
                   Mencegah layar mati otomatis saat membaca Al-Qur’an, Yasin, dan Tahlil
                 </div>
               </div>
-              <span
-                className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200"
-                style={{
-                  backgroundColor:
-                    prefs.keepScreenOn !== false
-                      ? 'var(--nashira-primary)'
-                      : 'var(--nashira-surface-high)',
-                  borderColor:
-                    prefs.keepScreenOn !== false
-                      ? 'var(--nashira-primary)'
-                      : 'var(--nashira-outline)',
-                }}
-              >
-                <span
-                  className="inline-block h-5 w-5 rounded-full transition-transform duration-200"
-                  style={{
-                    transform: prefs.keepScreenOn !== false ? 'translateX(22px)' : 'translateX(3px)',
-                    backgroundColor:
-                      prefs.keepScreenOn !== false
-                        ? 'var(--nashira-on-primary)'
-                        : 'var(--nashira-text-muted)',
-                  }}
-                />
-              </span>
-            </button>
+              <Android17Switch
+                checked={prefs.keepScreenOn !== false}
+                ariaLabel="Layar Tetap Menyala Saat Membaca"
+                onChange={(next) => onUpdatePrefs({ ...prefs, keepScreenOn: next })}
+              />
+            </div>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={Boolean(prefs.elderMode)}
-              onClick={() => {
-                const nextElder = !prefs.elderMode;
-                onUpdatePrefs({
-                  ...prefs,
-                  elderMode: nextElder,
-                  arabicScale: nextElder ? Math.max(prefs.arabicScale, 1.32) : prefs.arabicScale,
-                  latinScale: nextElder ? Math.max(prefs.latinScale, 1.15) : prefs.latinScale,
-                  translationScale: nextElder ? Math.max(prefs.translationScale, 1.2) : prefs.translationScale,
-                });
-              }}
-              className="w-full flex items-center justify-between gap-3 pt-1 text-left cursor-pointer nashira-tap"
-            >
+            <div className="w-full flex items-center justify-between gap-3 pt-1">
               <div>
                 <div className="text-xs font-medium">Mode Ramah Lansia / Baca Bersama</div>
                 <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
                   Perbesar huruf Arab (≥36px), Latin &amp; Terjemahan dengan bingkai kontras tinggi
                 </div>
               </div>
-              <span
-                className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200"
-                style={{
-                  backgroundColor: prefs.elderMode
-                    ? 'var(--nashira-primary)'
-                    : 'var(--nashira-surface-high)',
-                  borderColor: prefs.elderMode
-                    ? 'var(--nashira-primary)'
-                    : 'var(--nashira-outline)',
+              <Android17Switch
+                checked={Boolean(prefs.elderMode)}
+                ariaLabel="Mode Ramah Lansia"
+                onChange={(nextElder) => {
+                  onUpdatePrefs({
+                    ...prefs,
+                    elderMode: nextElder,
+                    arabicScale: nextElder ? Math.max(prefs.arabicScale, 1.32) : prefs.arabicScale,
+                    latinScale: nextElder ? Math.max(prefs.latinScale, 1.15) : prefs.latinScale,
+                    translationScale: nextElder ? Math.max(prefs.translationScale, 1.2) : prefs.translationScale,
+                  });
                 }}
-              >
-                <span
-                  className="inline-block h-5 w-5 rounded-full transition-transform duration-200"
-                  style={{
-                    transform: prefs.elderMode ? 'translateX(22px)' : 'translateX(3px)',
-                    backgroundColor: prefs.elderMode
-                      ? 'var(--nashira-on-primary)'
-                      : 'var(--nashira-text-muted)',
-                  }}
-                />
-              </span>
-            </button>
+              />
+            </div>
           </div>
 
           <OfflineMurottalManagerPanel qariId={currentQariId} />
 
           <div
-            className="rounded-2xl border p-5 space-y-3 text-center"
+            className="rounded-3xl border p-5 space-y-3 text-center"
             style={{
               backgroundColor: 'var(--nashira-surface-container)',
               borderColor: 'var(--nashira-outline)',
@@ -1157,6 +1069,45 @@ export function BacaanHub({
             )}
           </div>
         </div>
+
+        {/* Floating Quick Pill so layers, font sizing & Lansia toggle remain reachable after scrolling down */}
+        <FloatingTypographyPill
+          showArab={prefs.showArabic}
+          showLatin={prefs.showLatin}
+          showTranslation={prefs.showTranslation}
+          elderMode={Boolean(prefs.elderMode)}
+          arabicFontSize={arabicPx}
+          onToggleArab={() => toggleKey('showArabic')}
+          onToggleLatin={() => toggleKey('showLatin')}
+          onToggleTranslation={() => toggleKey('showTranslation')}
+          onToggleElderly={() => {
+            const nextElder = !prefs.elderMode;
+            onUpdatePrefs({
+              ...prefs,
+              elderMode: nextElder,
+              arabicScale: nextElder ? Math.max(prefs.arabicScale, 1.32) : prefs.arabicScale,
+              latinScale: nextElder ? Math.max(prefs.latinScale, 1.15) : prefs.latinScale,
+              translationScale: nextElder ? Math.max(prefs.translationScale, 1.2) : prefs.translationScale,
+            });
+          }}
+          onDecreaseFont={() => {
+            onUpdatePrefs({
+              ...prefs,
+              arabicScale: Math.max(22, arabicPx - 2) / 28,
+              latinScale: Math.max(14, latinPx - 1) / 18,
+              translationScale: Math.max(13, transPx - 1) / 15,
+            });
+          }}
+          onIncreaseFont={() => {
+            onUpdatePrefs({
+              ...prefs,
+              arabicScale: Math.min(44, arabicPx + 2) / 28,
+              latinScale: Math.min(28, latinPx + 1) / 18,
+              translationScale: Math.min(22, transPx + 1) / 15,
+            });
+          }}
+          bottomOffsetClass="bottom-[88px] md:bottom-5"
+        />
       </div>
     );
   }

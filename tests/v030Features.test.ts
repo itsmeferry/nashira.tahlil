@@ -108,9 +108,9 @@ function withMockBrowser<T>(fn: (win: Record<string, unknown>) => T): T {
   }
 }
 
-test('v0.3.1-beta version metadata, CI versionCode (3012), & elderMode reading preference', () => {
-  assert.equal(NASHIRA_VERSION, '0.3.1-beta');
-  assert.equal(compareAppVersions('0.3.0-beta', 'v0.3.1-beta'), 1);
+test('v0.3.2-beta version metadata, CI versionCode (3022), & elderMode reading preference', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.2-beta');
+  assert.equal(compareAppVersions('0.3.1-beta', 'v0.3.2-beta'), 1);
   assert.equal(DEFAULT_READING_PREFS.elderMode, false);
 
   withMockBrowser(() => {
@@ -121,9 +121,9 @@ test('v0.3.1-beta version metadata, CI versionCode (3012), & elderMode reading p
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     version: string;
   };
-  assert.equal(pkg.version, '0.3.1-beta');
+  assert.equal(pkg.version, '0.3.2-beta');
 
-  const bullets = extractReleaseFeatureBullets('', '0.3.1-beta');
+  const bullets = extractReleaseFeatureBullets('', '0.3.2-beta');
   assert.ok(bullets.length >= 2);
 });
 
