@@ -2,6 +2,17 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.3.1-beta] — 2026-12-13 (Perbaikan Celah Bawah Latar & Notifikasi, Pembaruan 24 Latar Masjid + Banner Notifikasi, serta Penjadwalan Jeda Wirid Pagi–Sore)
+
+### Fixed — Tata Letak Latar Kartu Sholat, Widget & Banner Notifikasi
+- Menghilangkan celah warna terpotong di bagian bawah kartu jadwal sholat Beranda dan ketiga pratinjau widget (`2×1`, `4×1`, `4×2`) dengan memindahkan aturan spasi ke pembungkus konten dalam (`PrayerCardBackdropSvg`, `BerandaView`, `PrayerWidgetModal`).
+- Menambahkan pemangkasan tepi presisi (`clipToOutline`) serta bingkai luar pada tata letak widget layar utama Android (`widget_prayer_compact`, `widget_prayer_medium`, `widget_prayer_large`, dan `NashiraWidgetHelper`) agar gambar latar 24 jam penuh tepi ke tepi tanpa bocoran warna dasar di sudut maupun sisi bawah.
+- Merapikan rasio tampilan banner notifikasi (`aspect-[12/5]`) di Pusat Notifikasi serta menonaktifkan penskalaan DPI berlebih pada bitmap `BigPictureStyle` Android.
+
+### Changed — Pembaruan Visual 24 Jam & Penjadwalan Ulang Wirid Pagi–Sore
+- Mengganti seluruh **24 gambar latar masjid 24 jam (`jam_00`–`jam_23`)** serta **ilustrasi banner notifikasi** seluruh waktu sholat dengan aset terbarukan yang selaras waktu setempat dan bebas artefak di sisi bawah, lengkap banner khusus **Wirid Pagi** dan **Wirid Sore**.
+- Memindahkan waktu notifikasi **Wirid & Doa Pagi** ke jeda tenang antara Dhuha dan Dzuhur serta **Wirid & Doa Sore** ke titik tengah antara Ashar dan Maghrib agar tidak muncul berdekatan dengan pengingat Subuh, -10 menit pra-sholat, maupun Adzan (`prayerNotificationService`, `NotificationCenterModal`, `PrayerReminderPanel`).
+
 ## [0.3.0-beta] — 2026-12-13 (Otomatisasi Ahli Kubur & Majelis, Unduh Murottal Luring, Pelacak Khatam & Puasa/Qadha, Pencarian Global, Mode Lansia & Optimasi Baterai Adzan)
 
 ### Added — Otomatisasi Ibadah & Majelis Warga

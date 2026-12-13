@@ -22,6 +22,7 @@ import type { BrowserNotificationPermission } from '../services/prayerNotificati
 import {
   getPrayerAtmosphere,
   resolveCurrentAtmospherePrayer,
+  resolveOptimalWiridTimes,
 } from '../services/prayerNotificationService';
 import { getActiveSelametanH1Alerts } from '../services/selametanReminderService';
 import type { IndonesiaTimezone } from '../data/indonesiaRegions';
@@ -166,9 +167,13 @@ export function buildNotificationFeed(params: {
     nextPrayerChip: `${nextPrayerName} · ${prayerSchedule.nextPrayerTimeFormatted} ${tz} · ${regionSelection.region.name}`,
   });
 
-  // 4. Daily Wirid & Doa Pagi (06:00) / Sore (16:45) direct navigation notification
+  // 4. Daily Wirid & Doa Pagi / Sore scheduled cleanly between prayer windows
   if (wiridReminderEnabled) {
-    const isAfternoonWindow = nowMinutes >= 15 * 60 && nowMinutes < 20 * 60;
+    const wiridTimes = resolveOptimalWiridTimes(prayerSchedule);
+    const dzuhurSlot = prayerSchedule.slots.find((s) => s.key === 'dzuhur');
+    const [dzH, dzM] = (dzuhurSlot?.timeFormatted ?? '12:00').split(':').map(Number);
+    const dzuhurMin = Number.isFinite(dzH) && Number.isFinite(dzM) ? dzH * 60 + dzM : 12 * 60;
+    const isAfternoonWindow = nowMinutes >= dzuhurMin + 45 && nowMinutes < 20 * 60;
     list.push({
       id: `notif-wirid-${isAfternoonWindow ? 'sore' : 'pagi'}-${nowParts.year}-${nowParts.month}-${nowParts.day}`,
       category: 'wirid',
@@ -179,7 +184,7 @@ export function buildNotificationFeed(params: {
         ? notificationsStrings.wiridPetangSubtitle
         : notificationsStrings.wiridPagiSubtitle,
       meta: notificationsStrings.metaWirid,
-      timestampLabel: `${isAfternoonWindow ? '16:45' : '06:00'} ${tz}`,
+      timestampLabel: `${isAfternoonWindow ? wiridTimes.soreFormatted : wiridTimes.pagiFormatted} ${tz}`,
       actionType: 'wirid-pagi-petang',
       targetId: isAfternoonWindow ? 'petang' : 'pagi',
     });
@@ -510,7 +515,7 @@ function SwipeableNotificationCard({
               <img
                 src={item.sceneUrl}
                 alt={item.skyBadge ?? 'Suasana Sholat'}
-                className="w-full h-32 sm:h-36 object-cover block"
+                className="w-full aspect-[12/5] object-cover object-center block"
               />
               <div
                 className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"

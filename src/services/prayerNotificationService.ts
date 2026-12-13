@@ -1027,6 +1027,64 @@ function getZoneTimestampMs(
   return Date.UTC(year, month - 1, day, hour - offsetHours, minute, 0, 0);
 }
 
+export interface WiridOptimalWindow {
+  pagiHour: number;
+  pagiMinute: number;
+  pagiFormatted: string;
+  soreHour: number;
+  soreMinute: number;
+  soreFormatted: string;
+}
+
+/**
+ * Computes optimal morning & afternoon Wirid reminder times positioned cleanly in the
+ * mid-window gap between adjacent prayer times so they never collide with Adzan or -10m alerts.
+ */
+export function resolveOptimalWiridTimes(schedule: ComputedPrayerSchedule): WiridOptimalWindow {
+  const parseHHMM = (hhmm: string | undefined, fallbackMin: number): number => {
+    if (!hhmm) return fallbackMin;
+    const [h, m] = hhmm.split(':').map(Number);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : fallbackMin;
+  };
+  const slotMin = (key: PrayerKey, fallbackMin: number): number =>
+    parseHHMM(schedule.slots.find((s) => s.key === key)?.timeFormatted, fallbackMin);
+
+  const terbitMin = parseHHMM(schedule.terbitFormatted, 5 * 60 + 35);
+  const dhuhaMin = parseHHMM(
+    schedule.sunnahSlots?.find((s) => s.key === 'dhuha')?.timeFormatted,
+    terbitMin + 20
+  );
+  const dzuhurMin = slotMin('dzuhur', 11 * 60 + 55);
+  const asharMin = slotMin('ashar', 15 * 60 + 15);
+  const maghribMin = slotMin('maghrib', 18 * 60);
+
+  // Mid-morning well after Subuh/Terbit/Dhuha and well before Dzuhur (~08:00-09:10 WIB/WITA/WIT)
+  const pagiMinRaw = Math.round(dhuhaMin + (dzuhurMin - dhuhaMin) * 0.42);
+  const pagiMin = Math.max(dhuhaMin + 90, Math.min(dzuhurMin - 90, pagiMinRaw));
+
+  // Exact midpoint between Ashar & Maghrib (~75-90 mins after Ashar and ~75-90 mins before Maghrib)
+  const soreMinRaw = Math.round((asharMin + maghribMin) / 2);
+  const soreMin = Math.max(asharMin + 45, Math.min(maghribMin - 45, soreMinRaw));
+
+  const fmt = (min: number) => {
+    const wrapped = ((Math.round(min) % 1440) + 1440) % 1440;
+    const h = Math.floor(wrapped / 60);
+    const m = wrapped % 60;
+    return { h, m, label: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` };
+  };
+
+  const p = fmt(pagiMin);
+  const s = fmt(soreMin);
+  return {
+    pagiHour: p.h,
+    pagiMinute: p.m,
+    pagiFormatted: p.label,
+    soreHour: s.h,
+    soreMinute: s.m,
+    soreFormatted: s.label,
+  };
+}
+
 export function buildUpcomingReminderItems(
   schedule: ComputedPrayerSchedule,
   regionSelection: RegionSelection,
@@ -1087,12 +1145,13 @@ export function buildUpcomingReminderItems(
   }
 
   if (settings.wiridReminderEnabled !== false) {
+    const wiridTimes = resolveOptimalWiridTimes(schedule);
     const pagiTriggerBase = getZoneTimestampMs(
       parts.year,
       parts.month,
       parts.day,
-      6,
-      0,
+      wiridTimes.pagiHour,
+      wiridTimes.pagiMinute,
       regionSelection.region.timezone
     );
     const pagiTriggerMs =
@@ -1104,8 +1163,8 @@ export function buildUpcomingReminderItems(
       parts.year,
       parts.month,
       parts.day,
-      16,
-      45,
+      wiridTimes.soreHour,
+      wiridTimes.soreMinute,
       regionSelection.region.timezone
     );
     const soreTriggerMs =
@@ -1118,9 +1177,9 @@ export function buildUpcomingReminderItems(
       prayerKey: 'wirid-pagi',
       kind: 'wirid',
       routeTarget: 'wirid-pagi',
-      title: 'Waktunya Wirid & Doa Pagi Hari',
-      body: 'Ketuk untuk membuka bacaan Dzikir & Doa Pagi sesuai sunnah.',
-      image: '/notif-scenes/subuh.png',
+      title: `Waktunya Wirid & Doa Pagi Hari (${wiridTimes.pagiFormatted} ${regionSelection.region.timezone})`,
+      body: 'Di antara waktu Dhuha & Dzuhur · Ketuk untuk membuka Dzikir & Doa Pagi.',
+      image: '/notif-scenes/wirid-pagi.png',
       triggerAtMs: pagiTriggerMs,
       sound: settings.soundEnabled,
       vibrate: settings.vibrateEnabled,
@@ -1131,9 +1190,9 @@ export function buildUpcomingReminderItems(
       prayerKey: 'wirid-sore',
       kind: 'wirid',
       routeTarget: 'wirid-petang',
-      title: 'Waktunya Wirid & Doa Sore Hari',
-      body: 'Ketuk untuk membuka bacaan Dzikir & Doa Petang sebelum Maghrib.',
-      image: '/notif-scenes/ashar.png',
+      title: `Waktunya Wirid & Doa Sore Hari (${wiridTimes.soreFormatted} ${regionSelection.region.timezone})`,
+      body: 'Di antara waktu Ashar & Maghrib · Ketuk untuk membuka Dzikir & Doa Petang.',
+      image: '/notif-scenes/wirid-sore.png',
       triggerAtMs: soreTriggerMs,
       sound: settings.soundEnabled,
       vibrate: settings.vibrateEnabled,

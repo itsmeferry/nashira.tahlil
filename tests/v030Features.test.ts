@@ -43,7 +43,16 @@ import {
   toggleDailyFast,
 } from '../src/services/dailyIbadahService.ts';
 import { parseSurahAyahJump } from '../src/components/GlobalSearchModal.tsx';
-import { getBatteryOptimizationStatus } from '../src/services/prayerNotificationService.ts';
+import {
+  buildUpcomingReminderItems,
+  getBatteryOptimizationStatus,
+  resolveOptimalWiridTimes,
+} from '../src/services/prayerNotificationService.ts';
+import {
+  DEFAULT_REMINDER_SETTINGS,
+  calculateKemenagPrayerSchedule,
+} from '../src/services/prayerTimesService.ts';
+import type { IndonesiaTimezone } from '../src/data/indonesiaRegions.ts';
 import { compareAppVersions, extractReleaseFeatureBullets } from '../src/services/apkUpdateService.ts';
 
 class MemoryStorage {
@@ -99,9 +108,9 @@ function withMockBrowser<T>(fn: (win: Record<string, unknown>) => T): T {
   }
 }
 
-test('v0.3.0-beta version metadata, CI versionCode (3002), & elderMode reading preference', () => {
-  assert.equal(NASHIRA_VERSION, '0.3.0-beta');
-  assert.equal(compareAppVersions('0.2.1-beta', 'v0.3.0-beta'), 1);
+test('v0.3.1-beta version metadata, CI versionCode (3012), & elderMode reading preference', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.1-beta');
+  assert.equal(compareAppVersions('0.3.0-beta', 'v0.3.1-beta'), 1);
   assert.equal(DEFAULT_READING_PREFS.elderMode, false);
 
   withMockBrowser(() => {
@@ -112,9 +121,9 @@ test('v0.3.0-beta version metadata, CI versionCode (3002), & elderMode reading p
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     version: string;
   };
-  assert.equal(pkg.version, '0.3.0-beta');
+  assert.equal(pkg.version, '0.3.1-beta');
 
-  const bullets = extractReleaseFeatureBullets('', '0.3.0-beta');
+  const bullets = extractReleaseFeatureBullets('', '0.3.1-beta');
   assert.ok(bullets.length >= 2);
 });
 
@@ -346,4 +355,123 @@ test('Point 3: Battery optimization bridge checks browser fallback, native bridg
   assert.ok(workflowSrc.includes('requestIgnoreBatteryOptimizations'));
   assert.ok(workflowSrc.includes('openExactAlarmSettings'));
   assert.ok(workflowSrc.includes('PowerManager'));
+});
+
+test('v0.3.1-beta assets integrity, clipping layout fixes & non-overlapping Wirid scheduling', () => {
+  // 1. All 24 hourly masjid backdrop WebP images exist and are substantial (> 40 KB)
+  for (let h = 0; h < 24; h++) {
+    const hh = String(h).padStart(2, '0');
+    const filePath = path.join(process.cwd(), 'public', 'backdrops', `jam_${hh}.webp`);
+    assert.ok(fs.existsSync(filePath), `Missing backdrop jam_${hh}.webp`);
+    const stat = fs.statSync(filePath);
+    assert.ok(stat.size > 40_000, `Backdrop jam_${hh}.webp unexpectedly small (${stat.size} bytes)`);
+  }
+
+  // 2. All 7 prayer notification PNG scenes + 2 dedicated Wirid scenes exist, start with PNG magic, and stay < 1 MB
+  const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (const key of ['tahajud', 'subuh', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya', 'wirid-pagi', 'wirid-sore']) {
+    const filePath = path.join(process.cwd(), 'public', 'notif-scenes', `${key}.png`);
+    assert.ok(fs.existsSync(filePath), `Missing notif-scene ${key}.png`);
+    const buf = fs.readFileSync(filePath);
+    assert.ok(buf.subarray(0, 8).equals(pngHeader), `${key}.png is not a valid PNG`);
+    assert.ok(buf.byteLength < 1_000_000, `${key}.png exceeds 1 MB (${buf.byteLength} bytes)`);
+  }
+
+  // 3. Web & Android widget clipping regression checks (no space-y margin on inset-0 backdrop parent)
+  const berandaSrc = fs.readFileSync(path.join(process.cwd(), 'src/features/dashboard/BerandaView.tsx'), 'utf8');
+  const prayerSectionIdx = berandaSrc.indexOf('data-home-section="prayer-schedule"');
+  assert.ok(prayerSectionIdx > 0);
+  const prayerSectionTag = berandaSrc.slice(Math.max(0, prayerSectionIdx - 90), prayerSectionIdx + 360);
+  assert.equal(prayerSectionTag.includes('space-y-'), false, 'Beranda prayer-schedule outer section must not use space-y-*');
+
+  const widgetModalSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/PrayerWidgetModal.tsx'), 'utf8');
+  for (const size of ['compact', 'medium', 'large']) {
+    const idx = widgetModalSrc.indexOf(`data-widget-preview="${size}"`);
+    assert.ok(idx > 0);
+    const snippet = widgetModalSrc.slice(Math.max(0, idx - 260), idx + 120);
+    assert.equal(snippet.includes('space-y-'), false, `Widget preview ${size} outer container must not use space-y-*`);
+  }
+
+  const backdropSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/PrayerCardBackdropSvg.tsx'), 'utf8');
+  assert.ok(backdropSrc.includes('!m-0'));
+
+  const notifModalSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/NotificationCenterModal.tsx'), 'utf8');
+  assert.ok(notifModalSrc.includes('aspect-[12/5]'));
+
+  const workflowSrc = fs.readFileSync(path.join(process.cwd(), '.github/workflows/release-apk.yml'), 'utf8');
+  assert.ok(workflowSrc.includes('notif_scene_wirid_pagi'));
+  assert.ok(workflowSrc.includes('notif_scene_wirid_sore'));
+  assert.ok(workflowSrc.includes('inScaled = false'));
+  assert.ok(workflowSrc.includes('widget_border_overlay'));
+  assert.equal((workflowSrc.match(/android:clipToOutline="true"/g) ?? []).length >= 3, true);
+
+  // 4. Non-overlapping Wirid Pagi & Sore scheduling across WIB, WITA & WIT cities
+  const sampleCities: Array<{ name: string; lat: number; lon: number; tz: IndonesiaTimezone; iana: 'Asia/Jakarta' | 'Asia/Makassar' | 'Asia/Jayapura'; offset: 7 | 8 | 9 }> = [
+    { name: 'Jakarta Pusat', lat: -6.1805, lon: 106.8284, tz: 'WIB', iana: 'Asia/Jakarta', offset: 7 },
+    { name: 'Kabupaten Malang', lat: -8.0462, lon: 112.5678, tz: 'WIB', iana: 'Asia/Jakarta', offset: 7 },
+    { name: 'Banda Aceh', lat: 5.5483, lon: 95.3238, tz: 'WIB', iana: 'Asia/Jakarta', offset: 7 },
+    { name: 'Makassar', lat: -5.1477, lon: 119.4327, tz: 'WITA', iana: 'Asia/Makassar', offset: 8 },
+    { name: 'Jayapura', lat: -2.5916, lon: 140.669, tz: 'WIT', iana: 'Asia/Jayapura', offset: 9 },
+  ];
+
+  const refDate = new Date('2026-12-13T00:00:00.000Z');
+  for (const city of sampleCities) {
+    const schedule = calculateKemenagPrayerSchedule({ latitude: city.lat, longitude: city.lon }, city.tz, refDate);
+    const wirid = resolveOptimalWiridTimes(schedule);
+    const pagiTotal = wirid.pagiHour * 60 + wirid.pagiMinute;
+    const soreTotal = wirid.soreHour * 60 + wirid.soreMinute;
+
+    const toMin = (hhmm: string) => {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    };
+
+    const subuhMin = toMin(schedule.slots.find((s) => s.key === 'subuh')!.timeFormatted);
+    const dzuhurMin = toMin(schedule.slots.find((s) => s.key === 'dzuhur')!.timeFormatted);
+    const asharMin = toMin(schedule.slots.find((s) => s.key === 'ashar')!.timeFormatted);
+    const maghribMin = toMin(schedule.slots.find((s) => s.key === 'maghrib')!.timeFormatted);
+    const dhuhaMin = toMin(schedule.sunnahSlots.find((s) => s.key === 'dhuha')!.timeFormatted);
+
+    // Morning Wirid sits calmly between Dhuha and Dzuhur with >= 60m clearance
+    assert.ok(pagiTotal >= dhuhaMin + 60, `${city.name} pagi too close to Dhuha (${wirid.pagiFormatted})`);
+    assert.ok(pagiTotal <= dzuhurMin - 60, `${city.name} pagi too close to Dzuhur (${wirid.pagiFormatted})`);
+    assert.ok(pagiTotal - subuhMin >= 180, `${city.name} pagi must be hours after Subuh`);
+
+    // Afternoon Wirid sits calmly between Ashar and Maghrib with >= 45m clearance
+    assert.ok(soreTotal >= asharMin + 45, `${city.name} sore too close to Ashar (${wirid.soreFormatted})`);
+    assert.ok(soreTotal <= maghribMin - 45, `${city.name} sore too close to Maghrib (${wirid.soreFormatted})`);
+
+    // Also verify buildUpcomingReminderItems emits wirid-pagi/wirid-sore with new PNG paths & >=45m separation from all prayer alerts
+    const upcoming = buildUpcomingReminderItems(
+      schedule,
+      {
+        mode: 'manual',
+        region: {
+          id: city.name.toLowerCase(),
+          name: city.name,
+          province: city.name,
+          latitude: city.lat,
+          longitude: city.lon,
+          timezone: city.tz,
+          ianaTimezone: city.iana,
+          utcOffsetHours: city.offset,
+        },
+        coordinates: { latitude: city.lat, longitude: city.lon },
+        updatedAt: refDate.toISOString(),
+      },
+      { ...DEFAULT_REMINDER_SETTINGS, prePrayer10mEnabled: true, wiridReminderEnabled: true },
+      refDate
+    );
+    const wPagiItem = upcoming.find((i) => i.prayerKey === 'wirid-pagi');
+    const wSoreItem = upcoming.find((i) => i.prayerKey === 'wirid-sore');
+    assert.equal(wPagiItem?.image, '/notif-scenes/wirid-pagi.png');
+    assert.equal(wSoreItem?.image, '/notif-scenes/wirid-sore.png');
+
+    for (const pItem of upcoming.filter((i) => i.kind === 'prayer' || i.kind === 'pre-prayer' || i.kind === 'sunnah')) {
+      const diffPagi = Math.abs((wPagiItem?.triggerAtMs ?? 0) - pItem.triggerAtMs);
+      const diffSore = Math.abs((wSoreItem?.triggerAtMs ?? 0) - pItem.triggerAtMs);
+      assert.ok(diffPagi >= 44 * 60 * 1000, `${city.name} wirid-pagi overlapped ${pItem.id}`);
+      assert.ok(diffSore >= 44 * 60 * 1000, `${city.name} wirid-sore overlapped ${pItem.id}`);
+    }
+  }
 });

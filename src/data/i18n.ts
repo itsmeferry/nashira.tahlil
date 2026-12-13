@@ -814,7 +814,7 @@ const ID_STRINGS: AppStrings = {
       'Kompas Kiblat trigonometri sferis & Tasbih Digital dengan target & getar',
       'Jadwal Sholat akurat Kemenag RI (GPS & manual) + pengingat 10 menit sebelum sholat & Adzan',
       'Panduan lengkap Surah Yasin (83 ayat), Tahlil (Ringkas/Lengkap/Kustom), Pembawa Acara, & Doa Arwah',
-      'Pengingat otomatis Wirid & Doa Pagi (06:00) dan Petang (16:45) langsung menuju halaman doa',
+      'Pengingat otomatis Wirid & Doa Pagi (jeda Dhuha–Dzuhur) dan Petang (jeda Ashar–Maghrib) tanpa bertumpuk dengan adzan',
       'Mode Komunitas Opsional untuk jadwal majelis & rotasi adil petugas',
       '9 Palet Tema Material You, dukungan 12 bahasa aktif, dan cadangan JSON luring',
     ],
@@ -830,7 +830,7 @@ const ID_STRINGS: AppStrings = {
     prePrayer10mTitle: 'Pengingat 10 Menit Sebelum Sholat',
     prePrayer10mDesc: 'Kirim notifikasi persiapan 10 menit sebelum adzan tanpa suara adzan',
     wiridReminderTitle: 'Pengingat Wirid & Doa Pagi–Sore',
-    wiridReminderDesc: 'Notifikasi harian pukul 06:00 (Pagi) & 16:45 (Sore) langsung ke halaman doa',
+    wiridReminderDesc: 'Notifikasi harian di sela Dhuha–Dzuhur (Pagi) & Ashar–Maghrib (Sore) agar tidak bertumpuk dengan adzan',
   },
   notifications: {
     title: 'Notifikasi',
@@ -1297,7 +1297,7 @@ const EN_STRINGS: AppStrings = mergeStrings({
       'Spherical-trigonometry Qibla Compass & Digital Tasbih with targets and haptics',
       'Accurate Kemenag RI prayer times (GPS & manual) with 10-min pre-prayer & Adhan alerts',
       'Complete Surah Yasin (83 verses), Tahlil (Short/Complete/Custom), MC script, and Closing Prayers',
-      'Automatic Morning (06:00) & Evening (16:45) Wirid & Dua notifications linking straight to prayers',
+      'Automatic Morning (mid Dhuha–Dhuhr) & Evening (mid Asr–Maghrib) Wirid & Dua alerts spaced away from Adhan',
       'Optional Community Mode for gathering schedules and fair 4-role officer rotation',
       '9 Material You palettes, real-time 12-language support, and JSON backup',
     ],
@@ -1313,7 +1313,7 @@ const EN_STRINGS: AppStrings = mergeStrings({
     prePrayer10mTitle: '10-Minute Pre-Prayer Reminder',
     prePrayer10mDesc: 'Send a quiet preparation alert 10 minutes before each prayer without Adhan audio',
     wiridReminderTitle: 'Morning & Evening Wirid Reminders',
-    wiridReminderDesc: 'Daily notifications at 06:00 & 16:45 opening directly to the Wirid & Dua page',
+    wiridReminderDesc: 'Daily notifications between Dhuha–Dhuhr & Asr–Maghrib so they never overlap with Adhan',
   },
   notifications: {
     title: 'Notifications',
@@ -1589,7 +1589,7 @@ const MS_STRINGS: AppStrings = mergeStrings({
     prePrayer10mTitle: 'Peringatan 10 Minit Sebelum Solat',
     prePrayer10mDesc: 'Hantar notifikasi persediaan 10 minit sebelum azan tanpa suara azan',
     wiridReminderTitle: 'Peringatan Wirid & Doa Pagi–Petang',
-    wiridReminderDesc: 'Notifikasi harian pada 06:00 & 16:45 terus ke halaman doa',
+    wiridReminderDesc: 'Notifikasi harian di antara Dhuha–Zohor & Asar–Maghrib agar tidak bertindih dengan azan',
   },
   notifications: {
     title: 'Notifikasi',
@@ -1849,7 +1849,7 @@ const JV_STRINGS: AppStrings = mergeStrings({
     prePrayer10mTitle: 'Pangeling 10 Menit Sadurunge Sholat',
     prePrayer10mDesc: 'Kirim notifikasi 10 menit sadurunge wektu sholat tanpa swara adzan',
     wiridReminderTitle: 'Pangeling Wirid & Donga Esuk–Sore',
-    wiridReminderDesc: 'Notifikasi saben dina jam 06:00 & 16:45 langsung menyang kaca donga',
+    wiridReminderDesc: 'Notifikasi saben dina ing antarane Dhuha–Luhur & Asar–Maghrib supaya ora bareng adzan',
   },
   notifications: {
     title: 'Notifikasi',
@@ -2033,7 +2033,7 @@ const SU_STRINGS: AppStrings = mergeStrings({
     prePrayer10mTitle: 'Pangéling 10 Menit Sateuacan Solat',
     prePrayer10mDesc: 'Kirim béwara persiapan 10 menit sateuacan solat tanpa sora adan',
     wiridReminderTitle: 'Pangéling Wirid & Doa Isuk–Soré',
-    wiridReminderDesc: 'Béwara unggal poé tabuh 06:00 & 16:45 langsung ka halaman doa',
+    wiridReminderDesc: 'Béwara unggal poé di sela Dhuha–Lohor & Asar–Magrib supados henteu pabaliut jeung adan',
   },
   notifications: {
     title: 'Notifikasi',
