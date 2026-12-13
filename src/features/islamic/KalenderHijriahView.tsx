@@ -343,12 +343,9 @@ export function KalenderHijriahView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold tracking-tight">Kalender Hijriah &amp; Weton Jawa</h2>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            Penanggalan Masehi–Hijriah, Weton &amp; Neptu Jawa, jadwal puasa sunnah, momen NU, dan konverter tanggal.
-          </p>
-        </div>
+        <p className="text-xs sm:text-sm flex-1 min-w-[200px]" style={{ color: 'var(--nashira-text-muted)' }}>
+          Penanggalan Masehi–Hijriah, Weton &amp; Neptu Jawa, jadwal puasa sunnah, momen NU, dan konverter tanggal.
+        </p>
 
         <button
           type="button"

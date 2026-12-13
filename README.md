@@ -1,7 +1,7 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.3-beta" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.4-beta" width="112" />
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.3.3--beta-0E7C66?style=for-the-badge" alt="Version 0.3.3-beta" />
+  <img src="https://img.shields.io/badge/Version-0.3.4--beta-0E7C66?style=for-the-badge" alt="Version 0.3.4-beta" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -21,10 +21,17 @@
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir + Unduh Murottal Luring Pilihan, Mode Ramah Lansia, Pencarian Global Satu Pintu, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian + Pelacak Khatam (604 hal) & Puasa/Qadha, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sunnah + Panduan Optimasi Baterai Adzan, Kalkulator Zakat & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari dengan Pengingat H-1, Masjid & Mushola Terdekat GPS Presisi, Widget 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Majelis Tahlil Warga lengkap Generator Undangan.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.3-beta" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.4-beta" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v0.3.4-beta
+
+- **Panel Pusat Notifikasi Terstruktur + Gestur Geser Hapus & Arsip (`NotificationCenterModal.tsx`, `appStorageService.ts`)**: Merombak total tampilan notifikasi dengan tab tersegmentasi (**Belum Dibaca · Sudah Dibaca · Diarsipkan**), pengelompokan **Hari Ini** dan **Jadwal & Aktivitas** berpenghitung jumlah serta tombol **Lihat Semua**, kaki bar **Tandai Semua Dibaca** + **Atur**, serta gestur geser terpisah (**geser ke kanan untuk Hapus**, **geser ke kiri untuk Arsipkan / Pulihkan**).
+- **Ujung Menu Geser Bulat Lembut Tanpa Garis Kaca Kotak (`HorizontalScrollMenu.tsx`)**: Menyempurnakan ujung kapsul geser horizontal di dekat tombol panah `<` dan `>` menggunakan transisi pudar radial melingkar + *micro-blur* tepi membulat agar tidak memunculkan blok kaca kotak di Android WebView.
+- **Perbaikan Toggle Material You Dynamic Color & Palet Warna (`LainnyaView.tsx`)**: Menyelaraskan fungsi sakelar **Material You Dynamic Color** agar memilih salah satu dari 9 palet preset otomatis menonaktifkan timpaan warna wallpaper sistem dan langsung menerapkan palet pilihan, disertai status deskripsi yang lugas tanpa terpotong.
+- **Promosi Judul Sub-Menu Langsung ke Header Atas (`App.tsx`, seluruh hub & sub-halaman)**: Mengangkat judul aktif sub-menu (seperti *Wirid & Doa*, *Tema & Mode Tampilan*, *Zakat & Sedekah*, *Naskah Khutbah*, *99 Asmaul Husna*, *Kalender Hijriah & Weton*, *Pengaturan Huruf & Auto-Baca*, serta formulir Komunitas) ke bilah header menempel teratas dan membersihkan judul ganda pada badan layar.
 
 ## Sorotan Pembaruan v0.3.3-beta
 
@@ -250,8 +257,8 @@ npm run build     # Membuat build produksi PWA ke folder dist/
 Build APK dikelola otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
 
 ```bash
-git tag v0.3.3-beta
-git push origin v0.3.3-beta
+git tag v0.3.4-beta
+git push origin v0.3.4-beta
 ```
 
 Unduh APK dan lihat catatan versi melalui [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases), [CHANGELOG.md](CHANGELOG.md), dan [docs/VERSIONING.md](docs/VERSIONING.md).

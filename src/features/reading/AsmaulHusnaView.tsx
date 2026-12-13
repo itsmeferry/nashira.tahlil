@@ -53,12 +53,9 @@ export function AsmaulHusnaView({
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">99 Asmaul Husna</h1>
-        <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-          Nama-nama indah Allah SWT beserta teks Arab, transliterasi, dan arti Bahasa Indonesia.
-        </p>
-      </div>
+      <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+        Nama-nama indah Allah SWT beserta teks Arab, transliterasi, dan arti Bahasa Indonesia.
+      </p>
 
       <div className="relative">
         <Search

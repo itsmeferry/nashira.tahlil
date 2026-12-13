@@ -140,14 +140,9 @@ export function PetugasView({
 
     return (
       <div className="max-w-2xl mx-auto space-y-5">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            {editingOfficer ? 'Ubah Data Petugas' : 'Tambah Petugas Baru'}
-          </h1>
-          <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            Tetapkan nama tampilan warga dan kelayakan peran petugas tahlil.
-          </p>
-        </div>
+        <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+          Tetapkan nama tampilan warga dan kelayakan peran petugas tahlil.
+        </p>
 
         <form
           onSubmit={(e) => {

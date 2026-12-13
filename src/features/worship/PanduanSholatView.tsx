@@ -408,10 +408,7 @@ export function PanduanSholatView({
           >
             <BookOpenCheck className="w-5 h-5" />
           </div>
-          <div className="min-w-0 space-y-0.5">
-            <h2 className="text-lg sm:text-xl font-bold tracking-tight">
-              Panduan Niat &amp; Hukum Sholat
-            </h2>
+          <div className="min-w-0">
             <p className="text-xs sm:text-sm leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
               Kumpulan lengkap niat sholat Wajib &amp; Sunnah (Mazhab Syafi’i) lengkap pilihan posisi{' '}
               <strong style={{ color: 'var(--nashira-text)' }}>Sendiri</strong>,{' '}

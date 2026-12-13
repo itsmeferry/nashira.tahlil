@@ -156,16 +156,11 @@ export function JadwalView({
   if (subView.type === 'form') {
     return (
       <div className="max-w-2xl mx-auto space-y-5">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            {editingSchedule ? t.jadwal.editEventTitle : t.jadwal.addEventTitle}
-          </h1>
-          <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            {activeWorkspaceName
-              ? `Lengkapi rincian pertemuan untuk ${activeWorkspaceName}.`
-              : 'Lengkapi rincian pertemuan jadwal tahlil di perangkat Anda.'}
-          </p>
-        </div>
+        <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+          {activeWorkspaceName
+            ? `Lengkapi rincian pertemuan untuk ${activeWorkspaceName}.`
+            : 'Lengkapi rincian pertemuan jadwal tahlil di perangkat Anda.'}
+        </p>
 
         <form
           onSubmit={(e) => {

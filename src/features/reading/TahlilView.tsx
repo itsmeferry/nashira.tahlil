@@ -49,6 +49,7 @@ interface TahlilViewProps {
   onBack: () => void;
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
   onReaderHeaderActiveChange?: (active: boolean) => void;
+  onSubTitleChange?: (title: string | null) => void;
 }
 
 const PROGRESS_MAP_KEY = 'nashira.tahlil.versionProgress.v1';
@@ -78,6 +79,7 @@ export function TahlilView({
   onBack,
   onRegisterBackHandler,
   onReaderHeaderActiveChange,
+  onSubTitleChange,
 }: TahlilViewProps) {
   const [version, setVersion] = useState<TahlilVersionId>(() => {
     if (initialVersion) return initialVersion;
@@ -162,8 +164,12 @@ export function TahlilView({
   useEffect(() => {
     const readerActive = version !== 'kustom' || readingTemplateId !== null;
     onReaderHeaderActiveChange?.(readerActive);
-    return () => onReaderHeaderActiveChange?.(false);
-  }, [onReaderHeaderActiveChange, readingTemplateId, version]);
+    onSubTitleChange?.(version === 'kustom' ? 'Tahlil Kustom Pribadi' : 'Tahlil');
+    return () => {
+      onReaderHeaderActiveChange?.(false);
+      onSubTitleChange?.(null);
+    };
+  }, [onReaderHeaderActiveChange, onSubTitleChange, readingTemplateId, version]);
 
   useEffect(() => {
     if (!onRegisterBackHandler) return;
@@ -1644,12 +1650,9 @@ export function TahlilView({
         {versionSwitcher}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight">Tahlil Kustom Pribadi</h1>
-            <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-              Susun urutan Tahlil sesuai kebiasaan majelis Anda dan simpan secara lokal.
-            </p>
-          </div>
+          <p className="text-xs sm:text-sm flex-1 min-w-[200px]" style={{ color: 'var(--nashira-text-muted)' }}>
+            Susun urutan Tahlil sesuai kebiasaan majelis Anda dan simpan secara lokal.
+          </p>
           <button
             type="button"
             onClick={() => setNewTplModalOpen(true)}

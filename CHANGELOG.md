@@ -2,6 +2,17 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.3.4-beta] — 2026-12-13 (Panel Notifikasi Terstruktur + Swipe Hapus/Arsip, Blur Geser Bulat Halus, Perbaikan Toggle Dynamic Color & Judul Sub-Menu di Header Atas)
+
+### Added — Pusat Notifikasi Tersegmentasi & Gestur Geser Dua Arah
+- **Tata Letak Baru Pusat Notifikasi (`NotificationCenterModal`, `appStorageService`)**: Memperbarui panel notifikasi dengan pengelompokan tab **Belum Dibaca**, **Sudah Dibaca**, dan **Diarsipkan**, grup kategori **Hari Ini** & **Jadwal & Aktivitas** berpenghitung jumlah + tombol **Lihat Semua**, titik penanda belum dibaca, tombol cepat **Buka** / **Tandai Dibaca**, serta bilah bawah **Tandai semua dibaca** + **Atur** + **Hapus**.
+- **Gestur Geser Kanan Hapus & Geser Kiri Arsipkan**: Menggeser kartu notifikasi **ke kanan** membuka panel merah **Hapus**, sedangkan menggeser **ke kiri** membuka panel **Arsipkan** (atau **Pulihkan** pada tab Arsip) dengan penyimpanan persisten ke IndexedDB/localStorage.
+
+### Fixed — Ujung Menu Geser Horizontal, Toggle Material You Dynamic Color & Judul Sub-Menu Header
+- **Transisi Ujung Geser Bulat Lembut (`HorizontalScrollMenu`)**: Menghilangkan efek potongan kotak kaca di dekat tombol `<` dan `>` pada WebView Android dengan lapisan pudar radial elips (`rounded-full`) dan micro-blur tepi melengkung.
+- **Konsistensi Toggle Material You Dynamic Color (`LainnyaView`)**: Memperbaiki konflik saat Dynamic Color aktif di Android 12+—kini mengetuk salah satu dari 9 palet preset otomatis menonaktifkan Dynamic Color agar palet pilihan langsung diterapkan, dan indikator centang hanya muncul saat palet manual benar-benar aktif.
+- **Judul Sub-Menu Langsung di Header Menempel (`App`, `BacaanHub`, `IbadahHub`, `KomunitasHub`, `LainnyaView`)**: Mempromosikan judul aktif seluruh sub-menu (*Wirid & Doa*, *Tema & Mode Tampilan*, *Zakat*, *Panduan Sholat*, *Naskah Khutbah*, *99 Asmaul Husna*, *Kalender Hijriah & Weton*, *Pengaturan Huruf*, dll.) ke `TopAppBar` teratas sambil membersihkan judul duplikat pada badan layar.
+
 ## [0.3.3-beta] — 2026-12-13 (Kapsul Bawah Outline-to-Filled, Blur Geser Rounded, Perapihan Pembaca & Filter Doa, Gabung Kartu Tahlil Kustom & Edit/Hapus Instan di Pembaca Tahlil)
 
 ### Changed — UI/UX Navigasi, Kartu Sholat & Geser Horizontal

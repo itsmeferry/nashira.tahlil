@@ -78,10 +78,10 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Bilah navigasi bawah kapsul dinamis (ikon outline saat diam & kapsul teks saat dipilih), serta penyederhanaan kartu jadwal sholat Beranda.',
-  'Perapihan filter kategori Doa ke satu baris geser dengan ujung kapsul blur serta pembaca Tahlil/Yasin tanpa bilah huruf bertumpuk.',
-  'Editor Tahlil Kustom kini mendukung tahan & geser kartu untuk menggabungkan bacaan lengkap dialog konfirmasi.',
-  'Edit dan hapus ayat/bacaan langsung dari halaman baca Tahlil yang otomatis menyimpannya sebagai Tahlil Kustom baru.',
+  'Pembaruan desain Pusat Notifikasi modern: tab Belum Dibaca, Sudah Dibaca & Diarsipkan, pengelompokan Hari Ini, Tandai Semua Dibaca, serta gestur geser kanan untuk Hapus dan geser kiri untuk Arsip/Pulihkan.',
+  'Perhalus transisi blur ujung menu geser horizontal bertepi bulat sempurna tanpa garis batas kaca kotak di sekitar tombol < dan >.',
+  'Perbaikan logika toggle Material You Dynamic Color agar pemilihan palet manual langsung aktif dan status wallpaper sistem tergambar jelas.',
+  'Promosi judul setiap sub-menu (seperti Wirid & Doa, Tema & Mode Tampilan, Zakat, Khutbah) langsung ke bilah atas aplikasi tanpa pengulangan judul ganda.',
 ];
 
 /**

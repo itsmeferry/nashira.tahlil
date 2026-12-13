@@ -55,6 +55,7 @@ export const COMMUNITY_SCHEDULES_KEY = 'nashira.community.schedules.v1';
 export const COMMUNITY_QUEUES_KEY = 'nashira.community.queues.v1';
 export const COMMUNITY_HISTORY_KEY = 'nashira.community.history.v1';
 export const NOTIF_READ_IDS_KEY = 'nashira.notifications.read.v1';
+export const NOTIF_ARCHIVED_IDS_KEY = 'nashira.notifications.archived.v1';
 export const NOTIF_CLEARED_IDS_KEY = 'nashira.notifications.cleared.v1';
 
 export const ALL_PERSISTED_KEYS: readonly string[] = [
@@ -73,6 +74,7 @@ export const ALL_PERSISTED_KEYS: readonly string[] = [
   COMMUNITY_QUEUES_KEY,
   COMMUNITY_HISTORY_KEY,
   NOTIF_READ_IDS_KEY,
+  NOTIF_ARCHIVED_IDS_KEY,
   NOTIF_CLEARED_IDS_KEY,
   'nashira.quran.lastread.v1',
   'nashira.tasbih.state.v1',

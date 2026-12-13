@@ -86,9 +86,9 @@ import {
 import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.3.3-beta release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.3.3-beta');
-  assert.equal(compareAppVersions('0.3.2-beta', 'v0.3.3-beta'), 1);
+test('v0.3.4-beta release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.4-beta');
+  assert.equal(compareAppVersions('0.3.3-beta', 'v0.3.4-beta'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -1118,7 +1118,7 @@ test('v0.1.10-alpha Masjid & Mushola classification/GPS mutex, 10 BMKG weather s
     path.join(process.cwd(), 'src/features/islamic/MasjidTerdekatView.tsx'),
     'utf8'
   );
-  assert.ok(masjidSrc.includes('Masjid &amp; Mushola Terdekat'));
+  assert.ok(masjidSrc.includes('Pencarian masjid dan mushola radius 5 km'));
   assert.ok(masjidSrc.includes('photon.komoot.io/api/'));
   assert.ok(masjidSrc.includes('nashira-masjid-cache-v4'));
 
@@ -1249,6 +1249,7 @@ test('v0.2.1-beta Android top-bar white/splash glitch fix & permanent 4-phase ve
     '0.3.1-beta',
     '0.3.2-beta',
     '0.3.3-beta',
+    '0.3.4-beta',
     '0.9.0-beta',
     '1.0.1-rc',
     '1.0.9-rc',

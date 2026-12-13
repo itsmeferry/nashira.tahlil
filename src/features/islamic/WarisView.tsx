@@ -475,12 +475,9 @@ export function WarisView() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-lg sm:text-xl font-bold tracking-tight">Kalkulator Waris (Faraid Syafi’i)</h2>
-        <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-          Perhitungan pembagian harta warisan Islam lengkap dengan hukum Hijab (Mahjub), Ashabah, ‘Awl, dan Radd.
-        </p>
-      </div>
+      <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+        Perhitungan pembagian harta warisan Islam lengkap dengan hukum Hijab (Mahjub), Ashabah, ‘Awl, dan Radd.
+      </p>
 
       {/* Harta Inputs */}
       <section

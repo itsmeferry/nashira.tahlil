@@ -165,12 +165,9 @@ export function LainnyaView({
   if (subView === 'prayer-notifications') {
     return (
       <div className="max-w-2xl mx-auto space-y-5">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t.settings.rowPrayerTitle}</h1>
-          <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            {t.settings.prayerDesc}
-          </p>
-        </div>
+        <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+          {t.settings.prayerDesc}
+        </p>
 
         <div
           className="rounded-3xl border p-4 flex flex-wrap items-center justify-between gap-3"
@@ -305,12 +302,9 @@ export function LainnyaView({
 
     return (
       <div className="max-w-2xl mx-auto space-y-6">
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight">{t.settings.languageScreenTitle}</h1>
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
-            {t.settings.languageScreenSubtitle}
-          </p>
-        </div>
+        <p className="text-sm leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+          {t.settings.languageScreenSubtitle}
+        </p>
 
         <div
           className="rounded-3xl border px-4 py-3.5 text-xs leading-relaxed"
@@ -348,12 +342,9 @@ export function LainnyaView({
 
     return (
       <div className="max-w-4xl mx-auto space-y-5 pb-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t.settings.themeScreenTitle}</h1>
-          <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            {t.settings.themeScreenSubtitle}
-          </p>
-        </div>
+        <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+          {t.settings.themeScreenSubtitle}
+        </p>
 
         {/* Appearance & Material You Card (Gambar 6 Pattern) */}
         <div
@@ -488,14 +479,18 @@ export function LainnyaView({
                 <Sparkles className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-bold truncate">Material You Dynamic Color</div>
+                <div className="text-sm font-bold">Material You Dynamic Color</div>
                 <p
-                  className="text-xs leading-snug line-clamp-2"
+                  className="text-xs leading-relaxed mt-0.5"
                   style={{ color: 'var(--nashira-text-muted)' }}
                 >
                   {systemDynamicColorAvailable
-                    ? DYNAMIC_COLOR_POLICY.android
-                    : `${DYNAMIC_COLOR_POLICY.web} (${activePaletteMeta.label})`}
+                    ? dynamicColor
+                      ? 'Aktif: menyesuaikan warna otomatis dari wallpaper sistem Android 12+.'
+                      : 'Nonaktif: memakai palet warna manual pilihan Anda di bawah.'
+                    : dynamicColor
+                      ? `Aktif (pratinjau web): menyelaraskan aksen dengan palet ${activePaletteMeta.label}.`
+                      : `Nonaktif: memakai palet ${activePaletteMeta.label} (${DYNAMIC_COLOR_POLICY.android.includes('Android') ? 'wallpaper sistem tersedia di APK Android' : ''}).`}
                 </p>
               </div>
             </div>
@@ -508,24 +503,42 @@ export function LainnyaView({
           </div>
         </div>
 
-        {/* Compact 9 Android 17 Palettes Grid (Reduced Card Height for Faster Selection) */}
+        {/* Compact 9 Android 17 Palettes Grid (Choosing any palette disables system Dynamic Color so manual choice takes effect immediately) */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2 px-1">
             <h2 className="text-sm font-bold">Palet Warna Material You</h2>
             <span className="text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
-              {PALETTE_LIST.length} pilihan
+              {dynamicColor && systemDynamicColorAvailable
+                ? 'Mode Wallpaper Sistem Aktif'
+                : `${PALETTE_LIST.length} pilihan`}
             </span>
           </div>
+
+          {dynamicColor && systemDynamicColorAvailable && (
+            <div
+              className="rounded-2xl border px-3.5 py-2.5 text-xs leading-snug"
+              style={{
+                backgroundColor: 'var(--nashira-primary-container)',
+                borderColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary-container)',
+              }}
+            >
+              Warna wallpaper sistem sedang aktif. Ketuk salah satu palet di bawah untuk langsung beralih ke palet manual.
+            </div>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {PALETTE_LIST.map((p) => {
               const preview = resolvedDark ? p.dark : p.light;
-              const isSelected = palette === p.id;
+              const isSelected = !(dynamicColor && systemDynamicColorAvailable) && palette === p.id;
               return (
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => onChangePalette(p.id)}
+                  onClick={() => {
+                    if (dynamicColor) onChangeDynamicColor(false);
+                    onChangePalette(p.id);
+                  }}
                   className="nashira-tap rounded-2xl border p-3 text-left space-y-2 cursor-pointer"
                   style={{
                     backgroundColor: isSelected
@@ -600,12 +613,9 @@ export function LainnyaView({
   if (subView === 'backup') {
     return (
       <div className="max-w-3xl mx-auto space-y-5">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t.settings.backupScreenTitle}</h1>
-          <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            {t.settings.backupScreenSubtitle}
-          </p>
-        </div>
+        <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+          {t.settings.backupScreenSubtitle}
+        </p>
 
         <div
           className="rounded-3xl border p-6 space-y-5"

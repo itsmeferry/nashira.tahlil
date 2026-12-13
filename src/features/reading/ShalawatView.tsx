@@ -168,14 +168,11 @@ export function ShalawatView({
   // Library View (Original Android 17 Material You Design with Squircle Numbers & Calligraphy Snippets)
   return (
     <div className="space-y-5">
-      {/* Header + Action Buttons */}
+      {/* Subtitle + Action Buttons (title promoted to TopAppBar) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t.shalawat.pageTitle}</h1>
-          <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            {t.shalawat.pageSubtitle}
-          </p>
-        </div>
+        <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
+          {t.shalawat.pageSubtitle}
+        </p>
 
         <div className="flex items-center gap-2 shrink-0">
           <button

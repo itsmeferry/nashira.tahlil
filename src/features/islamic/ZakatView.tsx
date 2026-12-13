@@ -388,12 +388,9 @@ export function ZakatView({ initialMode = 'calculator' }: ZakatViewProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg sm:text-xl font-bold tracking-tight">Zakat &amp; Sedekah</h2>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-            Kalkulator 8 jenis zakat (termasuk Zakat Tani &amp; Ternak serta Zakat Emas / Mal) berdasarkan harga emas terkini.
-          </p>
-        </div>
+        <p className="text-xs sm:text-sm flex-1 min-w-[200px]" style={{ color: 'var(--nashira-text-muted)' }}>
+          Kalkulator 8 jenis zakat (termasuk Zakat Tani &amp; Ternak serta Zakat Emas / Mal) berdasarkan harga emas terkini.
+        </p>
 
         <div
           className="inline-grid grid-cols-2 rounded-full p-1 border"
