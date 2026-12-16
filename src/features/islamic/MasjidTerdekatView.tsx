@@ -719,6 +719,17 @@ export function MasjidTerdekatView({ prayerTracker }: MasjidTerdekatViewProps) {
     }
 
     const url = `https://www.google.com/maps/search/?api=1&query=${m.latitude.toFixed(6)},${m.longitude.toFixed(6)}`;
+    if (typeof document !== 'undefined') {
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      return;
+    }
     window.location.assign(url);
   };
 

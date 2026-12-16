@@ -418,6 +418,7 @@ export function IbadahHub({
             <WarisView />
           ) : activeTab === 'ramadhan' ? (
             <RamadhanView
+              language={language}
               prayerTracker={prayerTracker}
               onOpenRegionPicker={() => setRegionModalOpen(true)}
               onOpenQuran={() => _onOpenQuran?.(null)}
@@ -426,7 +427,7 @@ export function IbadahHub({
               onOpenTutorialPuasa={() => onChangeTab('tutorial')}
             />
           ) : activeTab === 'kalender' ? (
-            <KalenderHijriahView />
+            <KalenderHijriahView language={language} />
           ) : activeTab === 'selametan' ? (
             <SelametanView
               onOpenTahlil={onOpenTahlil}

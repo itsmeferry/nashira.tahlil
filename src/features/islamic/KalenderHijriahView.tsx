@@ -8,6 +8,7 @@ import {
   Plus,
   Sparkles,
 } from 'lucide-react';
+import type { AppLanguageCode } from '../../data/languages';
 import {
   adjustQadhaDebt,
   loadKhatamFastingState,
@@ -15,101 +16,32 @@ import {
   type FastKind,
   type KhatamFastingState,
 } from '../../services/dailyIbadahService';
+import {
+  HIJRI_MONTH_NAMES_ID,
+  HIJRI_MONTH_NAMES_EN,
+  HIJRI_MONTH_NAMES_MS,
+  getHijriMonthNames,
+  getHijriMonthLength,
+  gregorianToHijri,
+  gregorianPartsToHijri,
+  hijriToGregorian,
+  type HijriDateInfo,
+} from '../../services/hijriCalendarService';
 
-export const HIJRI_MONTH_NAMES_ID = [
-  'Muharram',
-  'Shafar',
-  'Rabiul Awal',
-  'Rabiul Akhir',
-  'Jumadil Awal',
-  'Jumadil Akhir',
-  'Rajab',
-  'Sya’ban',
-  'Ramadhan',
-  'Syawal',
-  'Dzulqa’dah',
-  'Dzulhijjah',
-];
+export {
+  HIJRI_MONTH_NAMES_ID,
+  HIJRI_MONTH_NAMES_EN,
+  HIJRI_MONTH_NAMES_MS,
+  getHijriMonthNames,
+  getHijriMonthLength,
+  gregorianToHijri,
+  gregorianPartsToHijri,
+  hijriToGregorian,
+  type HijriDateInfo,
+};
 
 export const PASARAN_JAWA = ['Legi', 'Pahing', 'Pon', 'Wage', 'Kliwon'] as const;
 export type PasaranJawa = (typeof PASARAN_JAWA)[number];
-
-export interface HijriDateInfo {
-  year: number;
-  month: number; // 1..12
-  day: number; // 1..30
-  monthName: string;
-}
-
-// Algorithmic Umm al-Qura / Kuwaiti tabular Hijri converter
-function gregorianToJd(y: number, m: number, d: number): number {
-  let yy = y;
-  let mm = m;
-  if (mm <= 2) {
-    yy -= 1;
-    mm += 12;
-  }
-  const a = Math.floor(yy / 100);
-  const b = 2 - a + Math.floor(a / 4);
-  return (
-    Math.floor(365.25 * (yy + 4716)) +
-    Math.floor(30.6001 * (mm + 1)) +
-    d +
-    b -
-    1524
-  );
-}
-
-function jdToGregorian(jd: number): Date {
-  const z = jd;
-  const alpha = Math.floor((z - 1867216.25) / 36524.25);
-  const a = z + 1 + alpha - Math.floor(alpha / 4);
-  const b = a + 1524;
-  const c = Math.floor((b - 122.1) / 365.25);
-  const d = Math.floor(365.25 * c);
-  const e = Math.floor((b - d) / 30.6001);
-  const day = b - d - Math.floor(30.6001 * e);
-  const month = e < 14 ? e - 1 : e - 13;
-  const year = month > 2 ? c - 4716 : c - 4715;
-  return new Date(year, month - 1, day);
-}
-
-export function gregorianToHijri(date: Date): HijriDateInfo {
-  // Tabular Islamic calendar aligned with Nusantara calculation
-  const jd = gregorianToJd(date.getFullYear(), date.getMonth() + 1, date.getDate());
-  const l = jd - 1948440 + 10632;
-  const n = Math.floor((l - 1) / 10631);
-  const l2 = l - 10631 * n + 354;
-  const j =
-    Math.floor((10985 - l2) / 5316) * Math.floor((50 * l2) / 17719) +
-    Math.floor(l2 / 5670) * Math.floor((43 * l2) / 15238);
-  const l3 =
-    l2 -
-    Math.floor((30 - j) / 15) * Math.floor((17719 * j) / 50) -
-    Math.floor(j / 16) * Math.floor((15238 * j) / 43) +
-    29;
-  const month = Math.floor((24 * l3) / 709);
-  const day = l3 - Math.floor((709 * month) / 24);
-  const year = 30 * n + j - 30;
-  return {
-    year,
-    month,
-    day,
-    monthName: HIJRI_MONTH_NAMES_ID[month - 1] ?? `Bulan ${month}`,
-  };
-}
-
-export function hijriToGregorian(hYear: number, hMonth: number, hDay: number): Date {
-  const jd =
-    Math.floor((11 * hYear + 3) / 30) +
-    354 * hYear +
-    30 * hMonth -
-    Math.floor((hMonth - 1) / 2) +
-    hDay +
-    1948440 -
-    385;
-  return jdToGregorian(jd);
-}
 
 /**
  * 1970-01-01 adalah hari Kamis Wage (indeks Pasaran = 3).
@@ -248,7 +180,17 @@ const MONTH_NAMES_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
+const MONTH_NAMES_EN = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const MONTH_NAMES_MS = [
+  'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun',
+  'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember',
+];
 const DAY_SHORT_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const DAY_SHORT_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_SHORT_MS = ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'];
 const NOTES_STORAGE_KEY = 'nashira.kalender.notes.v1';
 
 function loadNotesMap(): Record<string, string> {
@@ -263,8 +205,32 @@ function loadNotesMap(): Record<string, string> {
   }
 }
 
-export function KalenderHijriahView() {
-  const today = useMemo(() => new Date(), []);
+export function formatHijriSpanLabel(
+  startHijri: HijriDateInfo,
+  endHijri: HijriDateInfo
+): string {
+  if (startHijri.year === endHijri.year) {
+    if (startHijri.month === endHijri.month) {
+      return `${startHijri.monthName} ${startHijri.year} H`;
+    }
+    return `${startHijri.monthName} – ${endHijri.monthName} ${startHijri.year} H`;
+  }
+  return `${startHijri.monthName} ${startHijri.year} – ${endHijri.monthName} ${endHijri.year} H`;
+}
+
+interface KalenderHijriahViewProps {
+  language?: AppLanguageCode;
+}
+
+export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProps) {
+  const isEn = language === 'EN';
+  const isMs = language === 'MS';
+  const gregorianMonths = isEn ? MONTH_NAMES_EN : isMs ? MONTH_NAMES_MS : MONTH_NAMES_ID;
+  const dayShorts = isEn ? DAY_SHORT_EN : isMs ? DAY_SHORT_MS : DAY_SHORT_ID;
+  const hijriMonthNames = getHijriMonthNames(language);
+  const intlLocale = isEn ? 'en-US' : isMs ? 'ms-MY' : 'id-ID';
+
+  const [today, setToday] = useState(() => new Date());
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [selectedDay, setSelectedDay] = useState(today.getDate());
@@ -273,45 +239,97 @@ export function KalenderHijriahView() {
   const [fastState, setFastState] = useState<KhatamFastingState>(loadKhatamFastingState);
 
   useEffect(() => {
-    const sync = () => setFastState(loadKhatamFastingState());
-    window.addEventListener('nashira-khatam-fasting-updated', sync);
-    return () => window.removeEventListener('nashira-khatam-fasting-updated', sync);
+    const syncFasting = () => setFastState(loadKhatamFastingState());
+    window.addEventListener('nashira-khatam-fasting-updated', syncFasting);
+    return () => window.removeEventListener('nashira-khatam-fasting-updated', syncFasting);
+  }, []);
+
+  // Refresh today automatically across midnight or visibility resume in keep-alive tabs
+  useEffect(() => {
+    const syncToday = () => {
+      const now = new Date();
+      setToday((prev) =>
+        prev.getFullYear() === now.getFullYear() &&
+        prev.getMonth() === now.getMonth() &&
+        prev.getDate() === now.getDate()
+          ? prev
+          : now
+      );
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncToday();
+    };
+    const now = new Date();
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+    const midnightTimer = window.setTimeout(syncToday, Math.max(1000, nextMidnight.getTime() - now.getTime()));
+    const interval = window.setInterval(syncToday, 60_000);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearTimeout(midnightTimer);
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, []);
 
   // Konverter Masehi <-> Hijriah state
   const [convGregorianStr, setConvGregorianStr] = useState(
     `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   );
-  const initHijri = useMemo(() => gregorianToHijri(today), [today]);
+  const initHijri = useMemo(() => gregorianToHijri(today, language), [language, today]);
   const [convHYear, setConvHYear] = useState(initHijri.year);
   const [convHMonth, setConvHMonth] = useState(initHijri.month);
   const [convHDay, setConvHDay] = useState(initHijri.day);
 
+  const maxConvHijriDay = useMemo(
+    () => getHijriMonthLength(convHYear, convHMonth),
+    [convHMonth, convHYear]
+  );
+  const clampedConvHDay = Math.min(convHDay, maxConvHijriDay);
+
+  useEffect(() => {
+    if (convHDay > maxConvHijriDay) {
+      setConvHDay(maxConvHijriDay);
+    }
+  }, [convHDay, maxConvHijriDay]);
+
   const daysInMonth = useMemo(() => new Date(viewYear, viewMonth + 1, 0).getDate(), [viewYear, viewMonth]);
   const firstWeekday = useMemo(() => new Date(viewYear, viewMonth, 1).getDay(), [viewYear, viewMonth]);
 
+  const headerHijriSpan = useMemo(() => {
+    const startH = gregorianToHijri(new Date(viewYear, viewMonth, 1), language);
+    const endH = gregorianToHijri(new Date(viewYear, viewMonth, daysInMonth), language);
+    return formatHijriSpanLabel(startH, endH);
+  }, [daysInMonth, language, viewMonth, viewYear]);
+
+  const safeSelectedDay = Math.min(selectedDay, daysInMonth);
   const selectedDate = useMemo(
-    () => new Date(viewYear, viewMonth, Math.min(selectedDay, daysInMonth)),
-    [daysInMonth, selectedDay, viewMonth, viewYear]
+    () => new Date(viewYear, viewMonth, safeSelectedDay),
+    [safeSelectedDay, viewMonth, viewYear]
   );
-  const selectedHijri = useMemo(() => gregorianToHijri(selectedDate), [selectedDate]);
+  const selectedHijri = useMemo(
+    () => gregorianToHijri(selectedDate, language),
+    [language, selectedDate]
+  );
   const selectedWeton = useMemo(() => calculateWetonNeptu(selectedDate), [selectedDate]);
-  const selectedMoments = useMemo(() => getMomentsForDate(selectedDate, selectedHijri), [selectedDate, selectedHijri]);
+  const selectedMoments = useMemo(
+    () => getMomentsForDate(selectedDate, selectedHijri),
+    [selectedDate, selectedHijri]
+  );
   const selectedIso = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`;
 
   const convHijriResult = useMemo(() => {
     const parsed = new Date(`${convGregorianStr}T12:00:00`);
     if (Number.isNaN(parsed.getTime())) return null;
     return {
-      hijri: gregorianToHijri(parsed),
+      hijri: gregorianToHijri(parsed, language),
       weton: calculateWetonNeptu(parsed),
     };
-  }, [convGregorianStr]);
+  }, [convGregorianStr, language]);
 
   const convGregResult = useMemo(() => {
-    const d = hijriToGregorian(convHYear, convHMonth, convHDay);
+    const d = hijriToGregorian(convHYear, convHMonth, clampedConvHDay);
     return {
-      dateStr: new Intl.DateTimeFormat('id-ID', {
+      dateStr: new Intl.DateTimeFormat(intlLocale, {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -319,7 +337,17 @@ export function KalenderHijriahView() {
       }).format(d),
       weton: calculateWetonNeptu(d),
     };
-  }, [convHDay, convHMonth, convHYear]);
+  }, [clampedConvHDay, convHMonth, convHYear, intlLocale]);
+
+  const handleShiftMonth = (delta: -1 | 1) => {
+    const nextDate = new Date(viewYear, viewMonth + delta, 1);
+    const ny = nextDate.getFullYear();
+    const nm = nextDate.getMonth();
+    const maxNextDays = new Date(ny, nm + 1, 0).getDate();
+    setViewYear(ny);
+    setViewMonth(nm);
+    setSelectedDay((prev) => Math.min(prev, maxNextDays));
+  };
 
   const saveDateNote = () => {
     const trimmed = noteDraft.trim();
@@ -340,19 +368,29 @@ export function KalenderHijriahView() {
     setNoteDraft('');
   };
 
+  const todayYear = today.getFullYear();
+  const todayMonth = today.getMonth();
+  const todayDateNum = today.getDate();
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs sm:text-sm flex-1 min-w-[200px]" style={{ color: 'var(--nashira-text-muted)' }}>
-          Penanggalan Masehi–Hijriah, Weton &amp; Neptu Jawa, jadwal puasa sunnah, momen NU, dan konverter tanggal.
+          {isEn
+            ? 'Umm al-Qura Hijri & Gregorian dates, Javanese Weton & Neptu, Sunnah fasting tracker, Islamic moments, and converter.'
+            : isMs
+              ? 'Takwim Masihi–Hijrah Umm al-Qura, Weton & Neptu Jawa, jadual puasa sunat, hari kebesaran Islam & penukar tarikh.'
+              : 'Penanggalan Masehi–Hijriah (Umm al-Qura), Weton & Neptu Jawa, jadwal puasa sunnah, momen NU, dan konverter tanggal.'}
         </p>
 
         <button
           type="button"
           onClick={() => {
-            setViewYear(today.getFullYear());
-            setViewMonth(today.getMonth());
-            setSelectedDay(today.getDate());
+            const now = new Date();
+            setToday(now);
+            setViewYear(now.getFullYear());
+            setViewMonth(now.getMonth());
+            setSelectedDay(now.getDate());
           }}
           className="nashira-tap min-h-[38px] px-3.5 rounded-full text-xs font-semibold cursor-pointer"
           style={{
@@ -360,7 +398,7 @@ export function KalenderHijriahView() {
             color: 'var(--nashira-on-primary-container)',
           }}
         >
-          Kembali ke Hari Ini
+          {isEn ? 'Back to Today' : isMs ? 'Kembali ke Hari Ini' : 'Kembali ke Hari Ini'}
         </button>
       </div>
 
@@ -376,40 +414,26 @@ export function KalenderHijriahView() {
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              aria-label="Bulan sebelumnya"
-              onClick={() => {
-                if (viewMonth === 0) {
-                  setViewMonth(11);
-                  setViewYear((y) => y - 1);
-                } else {
-                  setViewMonth((m) => m - 1);
-                }
-              }}
-              className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center cursor-pointer"
+              aria-label={isEn ? 'Previous month' : 'Bulan sebelumnya'}
+              onClick={() => handleShiftMonth(-1)}
+              className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center cursor-pointer nashira-tap"
               style={{ backgroundColor: 'var(--nashira-surface-container)', borderColor: 'var(--nashira-outline)' }}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <div className="text-center">
+            <div className="text-center min-w-0">
               <div className="text-sm sm:text-base font-bold">
-                {MONTH_NAMES_ID[viewMonth]} {viewYear}
+                {gregorianMonths[viewMonth]} {viewYear}
               </div>
-              <div className="text-[11px]" style={{ color: 'var(--nashira-primary)' }}>
-                {selectedHijri.monthName} {selectedHijri.year} H
+              <div className="text-[11px] font-medium truncate" style={{ color: 'var(--nashira-primary)' }}>
+                {headerHijriSpan}
               </div>
             </div>
             <button
               type="button"
-              aria-label="Bulan berikutnya"
-              onClick={() => {
-                if (viewMonth === 11) {
-                  setViewMonth(0);
-                  setViewYear((y) => y + 1);
-                } else {
-                  setViewMonth((m) => m + 1);
-                }
-              }}
-              className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center cursor-pointer"
+              aria-label={isEn ? 'Next month' : 'Bulan berikutnya'}
+              onClick={() => handleShiftMonth(1)}
+              className="min-h-[40px] min-w-[40px] rounded-xl border flex items-center justify-center cursor-pointer nashira-tap"
               style={{ backgroundColor: 'var(--nashira-surface-container)', borderColor: 'var(--nashira-outline)' }}
             >
               <ChevronRight className="w-4 h-4" />
@@ -417,7 +441,7 @@ export function KalenderHijriahView() {
           </div>
 
           <div className="grid grid-cols-7 text-center text-[11px] font-semibold" style={{ color: 'var(--nashira-text-muted)' }}>
-            {DAY_SHORT_ID.map((d) => (
+            {dayShorts.map((d) => (
               <div key={d} className="py-1">
                 {d}
               </div>
@@ -431,31 +455,43 @@ export function KalenderHijriahView() {
             {Array.from({ length: daysInMonth }, (_, i) => {
               const day = i + 1;
               const dObj = new Date(viewYear, viewMonth, day);
-              const hObj = gregorianToHijri(dObj);
+              const hObj = gregorianToHijri(dObj, language);
               const moments = getMomentsForDate(dObj, hObj);
               const hasHoliday = moments.some((m) => m.kind !== 'puasa');
-              const hasPuasa = moments.some((m) => m.kind === 'puasa');
-              const isSelected = selectedDay === day;
+              const hasPuasaMoment = moments.some((m) => m.kind === 'puasa');
+              const isSelected = safeSelectedDay === day;
+              const isToday =
+                viewYear === todayYear && viewMonth === todayMonth && day === todayDateNum;
               const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const hasUserFast = Boolean(fastState.fastingHistory[iso]);
               const hasNote = Boolean(notesMap[iso]);
+
+              const bgColor = isSelected
+                ? 'var(--nashira-primary)'
+                : hasHoliday
+                  ? 'color-mix(in srgb, var(--nashira-primary-container) 55%, var(--nashira-surface-container-low))'
+                  : isToday
+                    ? 'color-mix(in srgb, var(--nashira-primary) 12%, var(--nashira-surface-container-low))'
+                    : 'var(--nashira-surface-container-low)';
 
               return (
                 <button
                   key={day}
                   type="button"
+                  aria-current={isToday ? 'date' : undefined}
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedDay(day)}
-                  className="min-h-[48px] rounded-2xl border p-1 flex flex-col items-center justify-center cursor-pointer transition-colors"
+                  className={`relative min-h-[50px] rounded-2xl border p-1 flex flex-col items-center justify-center cursor-pointer transition-colors ${
+                    isToday && !isSelected ? 'ring-2 ring-[var(--nashira-primary)]' : ''
+                  }`}
                   style={{
-                    backgroundColor: isSelected
-                      ? 'var(--nashira-primary)'
-                      : hasHoliday
-                        ? 'var(--nashira-primary-container)'
-                        : 'var(--nashira-surface-container-low)',
-                    borderColor: isSelected
-                      ? 'var(--nashira-primary)'
-                      : hasPuasa || hasNote
+                    backgroundColor: bgColor,
+                    borderColor:
+                      isSelected || isToday
                         ? 'var(--nashira-primary)'
-                        : 'var(--nashira-outline)',
+                        : hasHoliday
+                          ? 'color-mix(in srgb, var(--nashira-primary) 55%, var(--nashira-outline))'
+                          : 'var(--nashira-outline)',
                     color: isSelected
                       ? 'var(--nashira-on-primary)'
                       : hasHoliday
@@ -467,9 +503,69 @@ export function KalenderHijriahView() {
                   <span className="text-[10px] opacity-80 tabular-nums mt-0.5 leading-none">
                     {hObj.day}
                   </span>
+                  {(hasHoliday || hasPuasaMoment || hasUserFast || hasNote) && (
+                    <span className="flex items-center gap-0.5 mt-0.5 h-1.5" aria-hidden="true">
+                      {hasHoliday && (
+                        <span
+                          className="w-1 h-1 rounded-full"
+                          style={{
+                            backgroundColor: isSelected
+                              ? 'var(--nashira-on-primary)'
+                              : 'var(--nashira-primary)',
+                          }}
+                        />
+                      )}
+                      {(hasPuasaMoment || hasUserFast) && (
+                        <span
+                          className="w-1 h-1 rounded-full"
+                          style={{
+                            backgroundColor: isSelected
+                              ? 'var(--nashira-on-primary)'
+                              : 'color-mix(in srgb, var(--nashira-primary) 72%, var(--nashira-text))',
+                          }}
+                        />
+                      )}
+                      {hasNote && (
+                        <span
+                          className="w-1 h-1 rounded-full"
+                          style={{
+                            backgroundColor: isSelected ? 'var(--nashira-on-primary)' : '#F59E0B',
+                          }}
+                        />
+                      )}
+                    </span>
+                  )}
                 </button>
               );
             })}
+          </div>
+
+          <div
+            className="flex flex-wrap items-center gap-3 pt-1 text-[10px]"
+            style={{ color: 'var(--nashira-text-muted)' }}
+          >
+            <span className="inline-flex items-center gap-1">
+              <span
+                className="w-2.5 h-2.5 rounded-full border-2"
+                style={{ borderColor: 'var(--nashira-primary)' }}
+              />
+              <span>{isEn ? 'Today' : 'Hari Ini'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span
+                className="w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: 'var(--nashira-primary-container)' }}
+              />
+              <span>{isEn ? 'Islamic / NU Moment' : 'Momen Islam / NU'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--nashira-primary)' }} />
+              <span>{isEn ? 'Sunnah Fast' : 'Puasa Sunnah'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#F59E0B' }} />
+              <span>{isEn ? 'Note' : 'Catatan'}</span>
+            </span>
           </div>
         </section>
 
@@ -495,7 +591,7 @@ export function KalenderHijriahView() {
                 </span>
               </div>
               <h3 className="text-base font-bold">
-                {selectedDate.getDate()} {MONTH_NAMES_ID[selectedDate.getMonth()]} {selectedDate.getFullYear()}
+                {selectedDate.getDate()} {gregorianMonths[selectedDate.getMonth()]} {selectedDate.getFullYear()}
               </h3>
               <div className="text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
                 {selectedHijri.day} {selectedHijri.monthName} {selectedHijri.year} H · Dino {selectedWeton.neptuHari} + Pasaran {selectedWeton.neptuPasaran}
@@ -527,7 +623,7 @@ export function KalenderHijriahView() {
             </div>
           ) : (
             <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-              Hari biasa tanpa hari besar khusus.
+              {isEn ? 'Regular day without a special Islamic commemoration.' : 'Hari biasa tanpa hari besar khusus.'}
             </p>
           )}
 
@@ -536,10 +632,12 @@ export function KalenderHijriahView() {
             <div className="flex items-center justify-between gap-2">
               <div className="text-xs font-bold flex items-center gap-1.5">
                 <Moon className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
-                <span>Catat Puasa Tanggal Ini</span>
+                <span>{isEn ? 'Log Fasting for Date' : 'Catat Puasa Tanggal Ini'}</span>
               </div>
               <div className="flex items-center gap-1 text-[11px]">
-                <span style={{ color: 'var(--nashira-text-muted)' }}>Hutang Qadha:</span>
+                <span style={{ color: 'var(--nashira-text-muted)' }}>
+                  {isEn ? 'Qadha Debt:' : 'Hutang Qadha:'}
+                </span>
                 <button
                   type="button"
                   onClick={() => setFastState(adjustQadhaDebt(fastState, -1))}
@@ -550,7 +648,7 @@ export function KalenderHijriahView() {
                   -
                 </button>
                 <span className="font-bold tabular-nums min-w-[2rem] text-center">
-                  {fastState.qadhaDebt} hr
+                  {fastState.qadhaDebt} {isEn ? 'd' : 'hr'}
                 </span>
                 <button
                   type="button"
@@ -566,9 +664,9 @@ export function KalenderHijriahView() {
             <div className="grid grid-cols-3 gap-1.5">
               {(
                 [
-                  { id: 'senin-kamis', label: 'Senin/Kamis' },
+                  { id: 'senin-kamis', label: isEn ? 'Mon/Thu' : 'Senin/Kamis' },
                   { id: 'ayyamul-bidh', label: 'Ayyamul Bidh' },
-                  { id: 'qadha', label: 'Qadha Ramadhan' },
+                  { id: 'qadha', label: isEn ? 'Qadha Fast' : 'Qadha Ramadhan' },
                 ] as ReadonlyArray<{ id: FastKind; label: string }>
               ).map((opt) => {
                 const active = fastState.fastingHistory[selectedIso] === opt.id;
@@ -596,7 +694,9 @@ export function KalenderHijriahView() {
 
           {/* Personal Note */}
           <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--nashira-outline)' }}>
-            <div className="text-xs font-bold">Catatan Pribadi Tanggal Ini</div>
+            <div className="text-xs font-bold">
+              {isEn ? 'Personal Note for Date' : 'Catatan Pribadi Tanggal Ini'}
+            </div>
             {notesMap[selectedIso] && (
               <div
                 className="rounded-2xl border p-2.5 text-xs"
@@ -614,7 +714,7 @@ export function KalenderHijriahView() {
                 type="text"
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value)}
-                placeholder="Tambah catatan pribadi..."
+                placeholder={isEn ? 'Add personal note...' : 'Tambah catatan pribadi...'}
                 className="flex-1 min-h-[38px] px-3 rounded-xl border text-xs"
                 style={{ backgroundColor: 'var(--nashira-surface-container)', borderColor: 'var(--nashira-outline)' }}
               />
@@ -625,7 +725,7 @@ export function KalenderHijriahView() {
                 style={{ backgroundColor: 'var(--nashira-primary)', color: 'var(--nashira-on-primary)' }}
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Simpan</span>
+                <span>{isEn ? 'Save' : 'Simpan'}</span>
               </button>
             </div>
           </div>
@@ -642,7 +742,9 @@ export function KalenderHijriahView() {
       >
         <div className="flex items-center gap-2 text-sm font-bold">
           <ArrowLeftRight className="w-4 h-4" style={{ color: 'var(--nashira-primary)' }} />
-          <span>Konverter Tanggal Masehi ↔ Hijriah</span>
+          <span>
+            {isEn ? 'Gregorian ↔ Hijri Date Converter' : 'Konverter Tanggal Masehi ↔ Hijriah'}
+          </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -650,7 +752,9 @@ export function KalenderHijriahView() {
             className="rounded-2xl border p-3.5 space-y-2"
             style={{ backgroundColor: 'var(--nashira-surface-container-low)', borderColor: 'var(--nashira-outline)' }}
           >
-            <div className="font-bold">Masehi → Hijriah &amp; Pasaran Jawa</div>
+            <div className="font-bold">
+              {isEn ? 'Gregorian → Hijri & Javanese Pasaran' : 'Masehi → Hijriah & Pasaran Jawa'}
+            </div>
             <input
               type="date"
               value={convGregorianStr}
@@ -670,14 +774,16 @@ export function KalenderHijriahView() {
             className="rounded-2xl border p-3.5 space-y-2"
             style={{ backgroundColor: 'var(--nashira-surface-container-low)', borderColor: 'var(--nashira-outline)' }}
           >
-            <div className="font-bold">Hijriah → Masehi &amp; Pasaran Jawa</div>
+            <div className="font-bold">
+              {isEn ? 'Hijri → Gregorian & Javanese Pasaran' : 'Hijriah → Masehi & Pasaran Jawa'}
+            </div>
             <div className="grid grid-cols-3 gap-1.5">
               <input
                 type="number"
                 min={1}
-                max={30}
-                value={convHDay}
-                onChange={(e) => setConvHDay(Math.min(30, Math.max(1, Number(e.target.value) || 1)))}
+                max={maxConvHijriDay}
+                value={clampedConvHDay}
+                onChange={(e) => setConvHDay(Math.min(maxConvHijriDay, Math.max(1, Number(e.target.value) || 1)))}
                 className="min-h-[40px] px-2 rounded-xl border text-xs tabular-nums"
                 style={{ backgroundColor: 'var(--nashira-surface)', borderColor: 'var(--nashira-outline)' }}
               />
@@ -687,7 +793,7 @@ export function KalenderHijriahView() {
                 className="min-h-[40px] px-2 rounded-xl border text-xs"
                 style={{ backgroundColor: 'var(--nashira-surface)', borderColor: 'var(--nashira-outline)' }}
               >
-                {HIJRI_MONTH_NAMES_ID.map((m, idx) => (
+                {hijriMonthNames.map((m, idx) => (
                   <option key={m} value={idx + 1}>
                     {m}
                   </option>
@@ -698,13 +804,13 @@ export function KalenderHijriahView() {
                 min={1300}
                 max={1600}
                 value={convHYear}
-                onChange={(e) => setConvHYear(Math.max(1, Number(e.target.value) || 1447))}
+                onChange={(e) => setConvHYear(Math.max(1, Number(e.target.value) || 1448))}
                 className="min-h-[40px] px-2 rounded-xl border text-xs tabular-nums"
                 style={{ backgroundColor: 'var(--nashira-surface)', borderColor: 'var(--nashira-outline)' }}
               />
             </div>
             <div className="font-semibold pt-1" style={{ color: 'var(--nashira-primary)' }}>
-              {convGregResult.dateStr} · Weton {convGregResult.weton.pasaran} (Neptu {convGregResult.weton.neptu})
+              {convGregResult.dateStr} · Weton {convGregResult.weton.hari} {convGregResult.weton.pasaran} (Neptu {convGregResult.weton.neptu})
             </div>
           </div>
         </div>

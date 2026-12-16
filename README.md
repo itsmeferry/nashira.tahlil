@@ -1,7 +1,7 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.4-beta" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.5-beta" width="112" />
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.3.4--beta-0E7C66?style=for-the-badge" alt="Version 0.3.4-beta" />
+  <img src="https://img.shields.io/badge/Version-0.3.5--beta-0E7C66?style=for-the-badge" alt="Version 0.3.5-beta" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -21,10 +21,17 @@
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir + Unduh Murottal Luring Pilihan, Mode Ramah Lansia, Pencarian Global Satu Pintu, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian + Pelacak Khatam (604 hal) & Puasa/Qadha, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sunnah + Panduan Optimasi Baterai Adzan, Kalkulator Zakat & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari dengan Pengingat H-1, Masjid & Mushola Terdekat GPS Presisi, Widget 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Majelis Tahlil Warga lengkap Generator Undangan.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.4-beta" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.5-beta" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v0.3.5-beta
+
+- **Mesin Kalender Hijriah Presisi Umm al-Qura (`hijriCalendarService.ts`, `KalenderHijriahView.tsx`)**: Mengganti formula tabular yang bergeser 1 hari dengan tabel Umm al-Qura 1356–1500 H yang akurat (`1 Desember 2026 = 21 Jumadil Akhir 1448 H`, `10 Desember 2026 = 1 Rajab 1448 H`, Ayyamul Bidh `13–15 Rajab = 22–24 Desember 2026`).
+- **Penyempurnaan Kalender, Weton Konverter & Pergantian Tengah Malam (`KalenderHijriahView.tsx`, `RamadhanView.tsx`, `SelametanView.tsx`, `JadwalView.tsx`)**: Menampilkan rentang dua bulan Hijriah di header kalender, pembatasan tanggal valid saat berpindah bulan & di konverter (29/30 hari), nama hari penuh pada hasil Weton konverter, penanda visual terpisah antara Hari Ini vs tanggal dipilih, serta penyegaran tanggal otomatis saat melewati tengah malam.
+- **Sinkronisasi Tanggal Zona Waktu & Widget Android (`BerandaView.tsx`, `prayerWidgetService.ts`, `NashiraWidgetHelper.java`)**: Menyelaraskan tanggal Masehi & Hijriah di Beranda dan seluruh ukuran widget terhadap zona waktu wilayah aktif (`WIB`/`WITA`/`WIT`) lengkap pergantian tanggal otomatis tengah malam di widget layar utama Android.
+- **Pelokalan Judul Sub-Menu Ibadah & Pembuka Peta Aman (`App.tsx`, `IbadahHub.tsx`, `MasjidTerdekatView.tsx`)**: Melokalkan seluruh judul sub-menu Ibadah di bilah header atas agar seragam dengan bahasa aktif serta mencegah penggantian tab browser saat membuka peta lokasi masjid.
 
 ## Sorotan Pembaruan v0.3.4-beta
 
@@ -257,8 +264,8 @@ npm run build     # Membuat build produksi PWA ke folder dist/
 Build APK dikelola otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
 
 ```bash
-git tag v0.3.4-beta
-git push origin v0.3.4-beta
+git tag v0.3.5-beta
+git push origin v0.3.5-beta
 ```
 
 Unduh APK dan lihat catatan versi melalui [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases), [CHANGELOG.md](CHANGELOG.md), dan [docs/VERSIONING.md](docs/VERSIONING.md).

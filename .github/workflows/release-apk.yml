@@ -3003,6 +3003,7 @@ jobs:
           import android.view.View;
           import android.widget.RemoteViews;
           import java.io.InputStream;
+          import java.text.SimpleDateFormat;
           import java.util.Calendar;
           import java.util.Locale;
           import java.util.TimeZone;
@@ -3151,6 +3152,89 @@ jobs:
                 return Math.max(0, Math.min(23, cal.get(Calendar.HOUR_OF_DAY)));
               } catch (Throwable ignored) {
                 return Math.max(0, Math.min(23, Calendar.getInstance().get(Calendar.HOUR_OF_DAY)));
+              }
+            }
+
+            private static final int[] UMMALQURA_MONTH_MASKS = new int[]{
+              0xeaa, 0xe94, 0xd2a, 0xc56, 0x4ae, 0xa6d, 0x56a, 0xd55, 0xd4a, 0xa93, 0x52b, 0xa5b, 0x53a, 0x6b5,
+              0xea9, 0xd52, 0xd29, 0xa55, 0x4ad, 0x56d, 0xaea, 0x6e4, 0xed1, 0xda2, 0xaaa, 0x95a, 0x2da, 0x5b9,
+              0xbb2, 0x764, 0x6c9, 0x555, 0x2ab, 0x4db, 0xaba, 0x5b4, 0xda9, 0xd52, 0xaa5, 0x92d, 0x26d, 0x8ed,
+              0x2da, 0xad5, 0xaa5, 0xa4b, 0x497, 0x937, 0x2b6, 0x975, 0xd69, 0xd52, 0xc95, 0x92b, 0x25b, 0x4db,
+              0x9d5, 0x5d2, 0xda5, 0xd4a, 0xa95, 0x54d, 0xaad, 0x3aa, 0xbd2, 0xbc4, 0xb89, 0xa95, 0x52d, 0x5ad,
+              0xb6a, 0x6d4, 0xdc9, 0xd92, 0xaa6, 0x956, 0x2ae, 0x56d, 0x36a, 0xb55, 0xaaa, 0x94d, 0x49d, 0x95d,
+              0x2ba, 0x5b5, 0x5aa, 0xd55, 0xa9a, 0x92e, 0x26e, 0x55d, 0xada, 0x6d4, 0x6a5, 0xb27, 0xa4d, 0x4ad,
+              0x56d, 0xb5a, 0x754, 0xf49, 0xe92, 0xd26, 0xa56, 0x356, 0x6b5, 0xbaa, 0xb92, 0xb25, 0x68b, 0xa9b,
+              0x55a, 0xada, 0x5b4, 0xda9, 0xb52, 0xa9a, 0x536, 0x276, 0x575, 0xaf2, 0x6d4, 0x6a9, 0x555, 0x2ad,
+              0x4bd, 0x9ba, 0x574, 0xb69, 0xb52, 0xa95, 0x52d, 0xa5d, 0x4da, 0xad9, 0x6b2, 0xe95, 0xe2a, 0xc96,
+              0x92e, 0xaad, 0x56a, 0xd65, 0xd4a
+            };
+            private static final String[] HIJRI_MONTHS_ID = new String[]{
+              "Muharram", "Shafar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir",
+              "Rajab", "Sya’ban", "Ramadhan", "Syawal", "Dzulqa’dah", "Dzulhijjah"
+            };
+
+            private static String formatHijriDateForCalendar(Calendar zoneCal) {
+              try {
+                Calendar utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+                utcCal.clear();
+                utcCal.set(
+                    zoneCal.get(Calendar.YEAR),
+                    zoneCal.get(Calendar.MONTH),
+                    zoneCal.get(Calendar.DAY_OF_MONTH),
+                    0,
+                    0,
+                    0
+                );
+                long utcDay = utcCal.getTimeInMillis() / 86_400_000L;
+                long rel = utcDay - (-11981L);
+                if (rel >= 0L) {
+                  for (int i = 0; i < UMMALQURA_MONTH_MASKS.length; i++) {
+                    int mask = UMMALQURA_MONTH_MASKS[i];
+                    int yearDays = 0;
+                    for (int m = 0; m < 12; m++) {
+                      yearDays += ((mask & (1 << m)) != 0) ? 30 : 29;
+                    }
+                    if (rel < yearDays) {
+                      int rem = (int) rel;
+                      for (int m = 0; m < 12; m++) {
+                        int mLen = ((mask & (1 << m)) != 0) ? 30 : 29;
+                        if (rem < mLen) {
+                          return (rem + 1) + " " + HIJRI_MONTHS_ID[m] + " " + (1356 + i) + " H";
+                        }
+                        rem -= mLen;
+                      }
+                    }
+                    rel -= yearDays;
+                  }
+                }
+              } catch (Throwable ignored) {}
+              return "";
+            }
+
+            private static String formatTodayMasehiForZone(Calendar zoneCal, TimeZone tz) {
+              try {
+                SimpleDateFormat sdf = new SimpleDateFormat("EEE, d MMM yyyy", new Locale("id", "ID"));
+                sdf.setTimeZone(tz);
+                return sdf.format(zoneCal.getTime());
+              } catch (Throwable ignored) {
+                return "";
+              }
+            }
+
+            private static boolean isUpdatedTodayInZone(String updatedAtIso, Calendar nowZoneCal, TimeZone tz) {
+              if (updatedAtIso == null || updatedAtIso.isEmpty()) return false;
+              try {
+                SimpleDateFormat isoFmt = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+                isoFmt.setTimeZone(TimeZone.getTimeZone("UTC"));
+                String prefix = updatedAtIso.length() >= 19 ? updatedAtIso.substring(0, 19) : updatedAtIso;
+                java.util.Date parsed = isoFmt.parse(prefix);
+                if (parsed == null) return false;
+                Calendar savedCal = Calendar.getInstance(tz);
+                savedCal.setTime(parsed);
+                return savedCal.get(Calendar.YEAR) == nowZoneCal.get(Calendar.YEAR)
+                    && savedCal.get(Calendar.DAY_OF_YEAR) == nowZoneCal.get(Calendar.DAY_OF_YEAR);
+              } catch (Throwable ignored) {
+                return false;
               }
             }
 
@@ -3596,6 +3680,17 @@ jobs:
                   activeSlotTextColor = obj.optString("activeSlotTextColor", activeSlotTextColor);
                   JSONArray parsedSlots = obj.optJSONArray("slots");
                   if (parsedSlots != null) slots = parsedSlots;
+                  String updatedAtIso = obj.optString("updatedAtIso", "");
+                  TimeZone activeTz = TimeZone.getTimeZone(resolveIanaTimeZone(timezone));
+                  Calendar nowZoneCal = Calendar.getInstance(activeTz);
+                  if (!isUpdatedTodayInZone(updatedAtIso, nowZoneCal, activeTz)) {
+                    String rolledMasehi = formatTodayMasehiForZone(nowZoneCal, activeTz);
+                    String rolledHijri = formatHijriDateForCalendar(nowZoneCal);
+                    if (!rolledMasehi.isEmpty()) masehiDate = rolledMasehi;
+                    if (!rolledHijri.isEmpty()) hijriDate = rolledHijri;
+                    skyPeriod = resolveFallbackPeriod(liveHour);
+                    skyPhase = resolveFallbackPhase(skyPeriod);
+                  }
                 }
               } catch (Throwable ignored) {}
 
@@ -3852,7 +3947,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.4-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.5-beta}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -3870,7 +3965,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.4-beta"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.5-beta"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -3888,7 +3983,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 3042
+              version_code = 3052
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -3938,7 +4033,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.4-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.5-beta}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -3954,7 +4049,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.4-beta").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.5-beta").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""
@@ -3993,9 +4088,9 @@ jobs:
           if not notes:
               notes = (
                   f"### Apa yang Baru di NASHIRA {tag}\n\n"
-                  "- Bilah navigasi bawah kapsul dinamis outline-to-filled & kartu jadwal sholat Beranda yang lebih bersih.\n"
-                  "- Filter kebutuhan Doa satu baris geser, ujung bilah geser membulat ber-blur, & halaman baca lebih lapang.\n"
-                  "- Editor Tahlil Kustom mendukung tahan-dan-geser untuk gabung bacaan + edit/hapus instan saat membaca."
+                  "- Mesin Kalender Hijriah Umm al-Qura presisi (10 Desember 2026 = 1 Rajab 1448 H) & rentang dua bulan di header.\n"
+                  "- Sinkronisasi tanggal Masehi/Hijriah sesuai zona waktu aktif (WIB/WITA/WIT) hingga widget Android.\n"
+                  "- Penanda Hari Ini & pembatasan hari bulan kalender/konverter lebih akurat beserta perbaikan judul multibahasa."
               )
 
           Path("release-notes.md").write_text(notes.strip() + "\n", encoding="utf-8")

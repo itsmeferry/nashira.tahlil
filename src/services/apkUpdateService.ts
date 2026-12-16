@@ -78,10 +78,10 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Pembaruan desain Pusat Notifikasi modern: tab Belum Dibaca, Sudah Dibaca & Diarsipkan, pengelompokan Hari Ini, Tandai Semua Dibaca, serta gestur geser kanan untuk Hapus dan geser kiri untuk Arsip/Pulihkan.',
-  'Perhalus transisi blur ujung menu geser horizontal bertepi bulat sempurna tanpa garis batas kaca kotak di sekitar tombol < dan >.',
-  'Perbaikan logika toggle Material You Dynamic Color agar pemilihan palet manual langsung aktif dan status wallpaper sistem tergambar jelas.',
-  'Promosi judul setiap sub-menu (seperti Wirid & Doa, Tema & Mode Tampilan, Zakat, Khutbah) langsung ke bilah atas aplikasi tanpa pengulangan judul ganda.',
+  'Perbaikan menyeluruh mesin penanggalan Hijriah menjadi standar presisi Umm al-Qura (1356–1500 H) sehingga 1 Desember 2026 tepat 21 Jumadil Akhir 1448 H dan 10 Desember 2026 tepat 1 Rajab 1448 H.',
+  'Penyempurnaan Kalender Hijriah & Konverter: rentang dua bulan Hijriah di header kalender, penanda Hari Ini terpisah dari tanggal dipilih, Weton lengkap nama hari pada konverter, serta pembatasan jumlah hari valid (29/30) dan pergantian tanggal otomatis tengah malam.',
+  'Sinkronisasi tanggal Masehi & Hijriah sesuai zona waktu wilayah aktif (WIB/WITA/WIT) pada Beranda, widget aplikasi, serta rollover tengah malam pada widget layar utama Android.',
+  'Pelokalan judul sub-menu Ibadah di header atas, persistensi status Tarawih per tanggal di Ramadhan, dan pembukaan tautan peta web yang lebih aman.',
 ];
 
 /**

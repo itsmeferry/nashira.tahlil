@@ -2,6 +2,14 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.3.5-beta] — 2026-12-16 (Kalender Hijriah Umm al-Qura Presisi, Sinkronisasi Tanggal Zona Waktu & Perbaikan Kalender/UI Menyeluruh)
+
+### Fixed — Penanggalan Hijriah Umm al-Qura, Weton Konverter, Zona Waktu & Tampilan Kalender
+- **Mesin Kalender Hijriah Presisi Umm al-Qura (`hijriCalendarService.ts`, `KalenderHijriahView.tsx`)**: Mengganti perhitungan aritmatika tabular yang bergeser −1 hari dengan tabel presisi Umm al-Qura (1356–1500 H / 1937–2077 M), sehingga `1 Desember 2026` tepat menjadi **21 Jumadil Akhir 1448 H**, `9 Desember 2026` = **29 Jumadil Akhir 1448 H**, `10 Desember 2026` = **1 Rajab 1448 H**, dan Ayyamul Bidh Rajab jatuh tepat pada `22–24 Desember 2026` (13–15 Rajab 1448 H).
+- **Perbaikan Kalender Hijriah & Konverter (`KalenderHijriahView.tsx`)**: Menampilkan rentang dua bulan Hijriah pada header bulan (*Jumadil Akhir – Rajab 1448 H*), membatasi tanggal terpilih serta input konverter sesuai jumlah hari bulan (28–31 Masehi / 29–30 Hijriah), melengkapi nama hari pada hasil Weton konverter Hijriah → Masehi, serta membedakan visual **Hari Ini** (*ring*), **Tanggal Dipilih**, dan titik penanda **Momen / Puasa / Catatan**.
+- **Sinkronisasi Tanggal Zona Waktu & Pergantian Tengah Malam (`BerandaView.tsx`, `prayerWidgetService.ts`, `RamadhanView.tsx`, `SelametanView.tsx`, `JadwalView.tsx`, `NashiraWidgetHelper.java`)**: Menghitung tanggal Masehi dan Hijriah di Beranda maupun Widget Android tepat sesuai zona waktu aktif (`WIB`/`WITA`/`WIT`), menambahkan penyegaran tanggal otomatis saat melewati pukul 00:00 di seluruh tab *keep-alive* dan widget layar utama Android, menyimpan status Tarawih Ramadhan secara persisten per tanggal, serta menghitung mundur Ramadhan/Syawal bebas selisih DST.
+- **Pelokalan Judul Sub-Menu Ibadah & Tautan Peta Web (`App.tsx`, `IbadahHub.tsx`, `MasjidTerdekatView.tsx`)**: Melokalkan seluruh judul sub-menu Ibadah di `TopAppBar` (seperti *Hijri Calendar & Weton* / *Adhan Reminders* / *Qibla Compass* saat berbahasa Inggris), meneruskan bahasa aktif ke tampilan Kalender & Ramadhan, dan mencegah pengalihan tab SPA saat membuka tautan Google Maps di browser web.
+
 ## [0.3.4-beta] — 2026-12-13 (Panel Notifikasi Terstruktur + Swipe Hapus/Arsip, Blur Geser Bulat Halus, Perbaikan Toggle Dynamic Color & Judul Sub-Menu di Header Atas)
 
 ### Added — Pusat Notifikasi Tersegmentasi & Gestur Geser Dua Arah

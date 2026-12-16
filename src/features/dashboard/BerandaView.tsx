@@ -44,7 +44,7 @@ import { RegionPickerModal } from '../../components/RegionPickerModal';
 import { ALL_APPROVED_MENUS, SemuaMenuModal } from '../../components/SemuaMenuModal';
 import type { ThemePaletteId } from '../../../shared/domain/models';
 import type { PrimaryNavId } from '../../components/shell/navigationConfig';
-import type { IndonesiaRegion } from '../../data/indonesiaRegions';
+import type { IndonesiaRegion, IndonesiaTimezone } from '../../data/indonesiaRegions';
 import { useAppStrings } from '../../data/i18n';
 import { OFFICIAL_TAGLINE, type AppLanguageCode } from '../../data/languages';
 import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
@@ -55,9 +55,11 @@ import {
   saveMenuUtamaConfig,
   type MenuUtamaConfig,
 } from '../../services/appStorageService';
-import { gregorianToHijri } from '../islamic/KalenderHijriahView';
+import { gregorianPartsToHijri } from '../../services/hijriCalendarService';
 import {
   createDefaultRegionSelection,
+  getTimezoneIanaName,
+  getZoneCalendarParts,
   type PrayerKey,
   type RegionSelection,
 } from '../../services/prayerTimesService';
@@ -601,13 +603,9 @@ function renderDynamicCelestialCorner(
   );
 }
 
-function formatHijriDateReliable(date: Date): string {
-  const h = gregorianToHijri(date);
-  return `${h.day} ${h.monthName} ${h.year} H`;
-}
-
 function getCompactCalendarBoxes(
   language: AppLanguageCode,
+  timezone: IndonesiaTimezone = 'WIB',
   date = new Date()
 ): {
   masehiShort: string;
@@ -615,16 +613,19 @@ function getCompactCalendarBoxes(
   gregorianFull: string;
 } {
   const intlLocale = language === 'EN' ? 'en-US' : language === 'MS' ? 'ms-MY' : 'id-ID';
+  const ianaTz = getTimezoneIanaName(timezone);
   let masehiShort = '';
   let gregorianFull = '';
   try {
     masehiShort = new Intl.DateTimeFormat(intlLocale, {
+      timeZone: ianaTz,
       weekday: 'short',
       day: 'numeric',
       month: 'short',
       year: 'numeric',
     }).format(date);
     gregorianFull = new Intl.DateTimeFormat(intlLocale, {
+      timeZone: ianaTz,
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -635,7 +636,9 @@ function getCompactCalendarBoxes(
     gregorianFull = masehiShort;
   }
 
-  const hijriShort = formatHijriDateReliable(date);
+  const zoneParts = getZoneCalendarParts(date, timezone);
+  const h = gregorianPartsToHijri(zoneParts.year, zoneParts.month, zoneParts.day, language);
+  const hijriShort = `${h.day} ${h.monthName} ${h.year} H`;
 
   return { masehiShort, hijriShort, gregorianFull };
 }
@@ -862,7 +865,11 @@ export function BerandaView({
 
   const activeSnapshot = storageState.snapshot;
 
-  const calendarBoxes = getCompactCalendarBoxes(language, nowClock);
+  const calendarBoxes = getCompactCalendarBoxes(
+    language,
+    regionSelection.region.timezone,
+    nowClock
+  );
   const { skyPeriod, skyPhase } = resolveRealtimeAtmosphere(
     hasConfiguredLocation ? schedule : null,
     regionSelection.region.timezone,

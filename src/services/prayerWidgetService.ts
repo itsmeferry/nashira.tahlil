@@ -1,9 +1,10 @@
 import type { ThemePaletteId } from '../../shared/domain/models';
 import type { AppLanguageCode } from '../data/languages';
 import { NASHIRA_PALETTES } from '../design-system/tokens';
-import { gregorianToHijri } from '../features/islamic/KalenderHijriahView';
+import { gregorianPartsToHijri } from './hijriCalendarService';
 import { idbSetItem } from './indexedDbService';
 import {
+  getTimezoneIanaName,
   getZoneCalendarParts,
   type ComputedPrayerSchedule,
   type PrayerKey,
@@ -379,11 +380,13 @@ export function buildWidgetStatePayload(params: {
     nowDate
   );
 
+  const zoneTz = params.regionSelection.region.timezone;
   const intlLocale =
     params.language === 'EN' ? 'en-US' : params.language === 'MS' ? 'ms-MY' : 'id-ID';
   let masehiDate = '';
   try {
     masehiDate = new Intl.DateTimeFormat(intlLocale, {
+      timeZone: getTimezoneIanaName(zoneTz),
       weekday: 'short',
       day: 'numeric',
       month: 'short',
@@ -392,7 +395,13 @@ export function buildWidgetStatePayload(params: {
   } catch {
     masehiDate = nowDate.toLocaleDateString();
   }
-  const h = gregorianToHijri(nowDate);
+  const zoneParts = getZoneCalendarParts(nowDate, zoneTz);
+  const h = gregorianPartsToHijri(
+    zoneParts.year,
+    zoneParts.month,
+    zoneParts.day,
+    params.language ?? 'ID'
+  );
   const hijriDate = `${h.day} ${h.monthName} ${h.year} H`;
   const weatherCondition = params.weatherCondition ?? getActiveRealtimeWeatherCondition();
   const paletteId: ThemePaletteId = params.palette ?? 'nashira-green';
