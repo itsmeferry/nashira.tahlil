@@ -5,12 +5,12 @@ import {
   downloadApkWithProgress,
   extractReleaseFeatureBullets,
   getEffectiveInstalledVersion,
-  hasNativeAndroidApkUpdater,
   loadCachedApkCheck,
-  startNativeAndroidApkUpdate,
+  startNativeAndroidApkBackgroundDownload,
   triggerApkInstall,
   type ApkCheckResult,
   type ApkDownloadProgress,
+  type ApkReleaseInfo,
   type NativeAndroidApkProgressDetail,
 } from '../services/apkUpdateService';
 import { dispatchPrayerNotification } from '../services/prayerNotificationService';
@@ -44,13 +44,37 @@ export function useApkUpdater() {
   const abortRef = useRef<AbortController | null>(null);
   const autoCheckedRef = useRef(false);
   const lastCheckAtRef = useRef(0);
+  const latestCheckResultRef = useRef<ApkCheckResult>(checkResult);
+  const downloadedTagRef = useRef<string | null>(null);
+  const downloadPhaseRef = useRef<ApkDownloadProgress['phase']>('idle');
+  const previousBlobUrlRef = useRef<string | null>(null);
 
-  // Listen to native Android APK downloader & FileProvider installer events
+  latestCheckResultRef.current = checkResult;
+
+  // Cleanup any created blob URL on unmount
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      if (previousBlobUrlRef.current?.startsWith('blob:')) {
+        try {
+          URL.revokeObjectURL(previousBlobUrlRef.current);
+        } catch {
+          // Ignore revoke error
+        }
+      }
+    };
+  }, []);
+
+  // Listen to native Android APK downloader events (background download completes without auto-install)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onNativeProgress = (ev: Event) => {
       const detail = (ev as CustomEvent<NativeAndroidApkProgressDetail>).detail;
       if (!detail) return;
+      downloadPhaseRef.current = detail.phase;
+      if (detail.phase === 'error') {
+        downloadedTagRef.current = null;
+      }
       setDownloadProgress((prev) => ({
         phase: detail.phase,
         percent: detail.percent ?? (detail.phase === 'ready' ? 100 : prev.percent),
@@ -59,7 +83,7 @@ export function useApkUpdater() {
         speedBps: detail.speedBps ?? 0,
         installMode: 'native-bridge',
         downloadedObjectUrl:
-          checkResult.release?.apkDownloadUrl ?? prev.downloadedObjectUrl,
+          latestCheckResultRef.current.release?.apkDownloadUrl ?? prev.downloadedObjectUrl,
         filename: detail.filename ?? prev.filename,
         errorMessage: detail.errorMessage,
       }));
@@ -68,13 +92,133 @@ export function useApkUpdater() {
     return () => {
       window.removeEventListener('nashira-native-apk-progress', onNativeProgress);
     };
-  }, [checkResult.release?.apkDownloadUrl]);
+  }, []);
+
+  const beginBackgroundDownload = useCallback(async (release: ApkReleaseInfo) => {
+    // Guard against re-downloading the exact same release tag while downloading or already ready
+    if (
+      downloadedTagRef.current === release.tagName &&
+      (downloadPhaseRef.current === 'downloading' || downloadPhaseRef.current === 'ready')
+    ) {
+      return;
+    }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    if (previousBlobUrlRef.current?.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(previousBlobUrlRef.current);
+      } catch {
+        // Ignore
+      }
+      previousBlobUrlRef.current = null;
+    }
+
+    downloadedTagRef.current = release.tagName;
+    downloadPhaseRef.current = 'downloading';
+    setDownloadProgress({
+      phase: 'downloading',
+      percent: 0,
+      downloadedBytes: 0,
+      totalBytes: release.apkSizeBytes,
+      speedBps: 0,
+      filename: release.apkName,
+    });
+
+    // Prefer native Android silent background downloader (stores file without opening installer)
+    if (startNativeAndroidApkBackgroundDownload(release.apkDownloadUrl, release.apkName)) {
+      setDownloadProgress((prev) => ({
+        ...prev,
+        installMode: 'native-bridge',
+        downloadedObjectUrl: release.apkDownloadUrl,
+      }));
+      return;
+    }
+
+    // Non-native PWA/browser fallback: fetch APK into blob URL without auto-triggering install
+    try {
+      const { objectUrl, filename } = await downloadApkWithProgress(
+        release.apkDownloadUrl,
+        release.apkSizeBytes,
+        release.apkName,
+        (next) => {
+          if (controller.signal.aborted) return;
+          downloadPhaseRef.current = next.phase;
+          setDownloadProgress({
+            ...next,
+            installMode: 'browser-download',
+          });
+        },
+        controller.signal
+      );
+
+      if (controller.signal.aborted) return;
+      previousBlobUrlRef.current = objectUrl;
+      downloadPhaseRef.current = 'ready';
+      setDownloadProgress((prev) => ({
+        ...prev,
+        phase: 'ready',
+        percent: 100,
+        installMode: 'browser-download',
+        downloadedObjectUrl: objectUrl,
+        filename,
+      }));
+    } catch (err) {
+      if (controller.signal.aborted) {
+        downloadedTagRef.current = null;
+        downloadPhaseRef.current = 'idle';
+        setDownloadProgress({
+          phase: 'idle',
+          percent: 0,
+          downloadedBytes: 0,
+          totalBytes: 0,
+          speedBps: 0,
+        });
+        return;
+      }
+
+      // If browser CORS blocks direct asset fetch in PWA mode, prepare direct download URL for manual click
+      if (
+        err instanceof TypeError ||
+        /cors|failed to fetch|network/i.test(err instanceof Error ? err.message : '')
+      ) {
+        downloadPhaseRef.current = 'ready';
+        setDownloadProgress({
+          phase: 'ready',
+          percent: 100,
+          downloadedBytes: release.apkSizeBytes,
+          totalBytes: release.apkSizeBytes,
+          speedBps: 0,
+          installMode: 'browser-download',
+          downloadedObjectUrl: release.apkDownloadUrl,
+          filename: release.apkName,
+        });
+        return;
+      }
+
+      downloadedTagRef.current = null;
+      downloadPhaseRef.current = 'error';
+      setDownloadProgress({
+        phase: 'error',
+        percent: 0,
+        downloadedBytes: 0,
+        totalBytes: release.apkSizeBytes,
+        speedBps: 0,
+        errorMessage:
+          err instanceof Error
+            ? err.message
+            : 'Unduhan latar belakang terganggu. Gunakan tautan unduh langsung di bawah.',
+      });
+    }
+  }, []);
 
   const runCheck = useCallback(
     async (opts?: { isAuto?: boolean; force?: boolean }) => {
       const now = Date.now();
       if (opts?.isAuto && !opts?.force && now - lastCheckAtRef.current < AUTO_CHECK_MIN_INTERVAL_MS) {
-        return checkResult;
+        return latestCheckResultRef.current;
       }
       lastCheckAtRef.current = now;
 
@@ -90,6 +234,9 @@ export function useApkUpdater() {
         compareAppVersions(currentInstalled, res.release!.version) === 1;
 
       if (trulyNewer && res.release) {
+        // Automatically download APK silently in background without waiting for user click
+        void beginBackgroundDownload(res.release);
+
         let dismissedTag: string | null = null;
         let lastNotifiedTag: string | null = null;
         try {
@@ -131,7 +278,7 @@ export function useApkUpdater() {
 
       return res;
     },
-    [checkResult]
+    [beginBackgroundDownload]
   );
 
   // Real-time update watcher: on app launch, foreground resume, online reconnect, and periodic polling
@@ -165,107 +312,48 @@ export function useApkUpdater() {
 
   const dismissPopup = useCallback(() => {
     setPopupOpen(false);
-    if (checkResult.release?.tagName) {
+    if (latestCheckResultRef.current.release?.tagName) {
       try {
-        window.localStorage.setItem(DISMISSED_VERSION_KEY, checkResult.release.tagName);
+        window.localStorage.setItem(
+          DISMISSED_VERSION_KEY,
+          latestCheckResultRef.current.release.tagName
+        );
       } catch {
         // Ignore storage error
       }
     }
-  }, [checkResult.release?.tagName]);
+  }, []);
 
-  const startDownloadAndInstall = useCallback(async () => {
-    const release = checkResult.release;
-    if (!release) return;
-
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    setDownloadProgress({
-      phase: 'downloading',
-      percent: 0,
-      downloadedBytes: 0,
-      totalBytes: release.apkSizeBytes,
-      speedBps: 0,
-      filename: release.apkName,
-    });
-
-    if (
-      hasNativeAndroidApkUpdater() &&
-      startNativeAndroidApkUpdate(release.apkDownloadUrl, release.apkName)
-    ) {
-      setDownloadProgress((prev) => ({
-        ...prev,
-        installMode: 'native-bridge',
-      }));
+  const installDownloadedApk = useCallback(() => {
+    const release = latestCheckResultRef.current.release;
+    if (downloadPhaseRef.current !== 'ready') {
+      if (release) {
+        void beginBackgroundDownload(release);
+      }
       return;
     }
 
-    try {
-      const { objectUrl, filename } = await downloadApkWithProgress(
-        release.apkDownloadUrl,
-        release.apkSizeBytes,
-        release.apkName,
-        (next) => setDownloadProgress(next),
-        controller.signal
-      );
+    const targetUrl =
+      downloadProgress.downloadedObjectUrl || release?.apkDownloadUrl || '';
+    const targetName =
+      downloadProgress.filename || release?.apkName || 'nashira-update.apk';
+    if (!targetUrl && !release) return;
 
-      const installMode = triggerApkInstall(objectUrl, filename);
-      setDownloadProgress((prev) => ({
-        ...prev,
-        phase: 'ready',
-        percent: 100,
-        installMode,
-        downloadedObjectUrl: objectUrl,
-        filename,
-      }));
-    } catch (err) {
-      if (controller.signal.aborted) {
-        setDownloadProgress({
-          phase: 'idle',
-          percent: 0,
-          downloadedBytes: 0,
-          totalBytes: 0,
-          speedBps: 0,
-        });
-        return;
-      }
+    triggerApkInstall(targetUrl, targetName);
+  }, [beginBackgroundDownload, downloadProgress.downloadedObjectUrl, downloadProgress.filename]);
 
-      const fallbackMode = triggerApkInstall(release.apkDownloadUrl, release.apkName);
-      if (
-        err instanceof TypeError ||
-        /cors|failed to fetch|network/i.test(err instanceof Error ? err.message : '')
-      ) {
-        setDownloadProgress({
-          phase: 'ready',
-          percent: 100,
-          downloadedBytes: release.apkSizeBytes,
-          totalBytes: release.apkSizeBytes,
-          speedBps: 0,
-          installMode: fallbackMode,
-          downloadedObjectUrl: release.apkDownloadUrl,
-          filename: release.apkName,
-        });
-        return;
-      }
-
-      setDownloadProgress({
-        phase: 'error',
-        percent: 0,
-        downloadedBytes: 0,
-        totalBytes: release.apkSizeBytes,
-        speedBps: 0,
-        errorMessage:
-          err instanceof Error
-            ? err.message
-            : 'Unduhan langsung terganggu. Gunakan tombol unduh langsung di bawah.',
-      });
-    }
-  }, [checkResult.release]);
+  const retryBackgroundDownload = useCallback(async () => {
+    const release = latestCheckResultRef.current.release;
+    if (!release) return;
+    downloadedTagRef.current = null;
+    downloadPhaseRef.current = 'idle';
+    await beginBackgroundDownload(release);
+  }, [beginBackgroundDownload]);
 
   const cancelDownload = useCallback(() => {
     abortRef.current?.abort();
+    downloadedTagRef.current = null;
+    downloadPhaseRef.current = 'idle';
   }, []);
 
   return {
@@ -277,7 +365,8 @@ export function useApkUpdater() {
     dismissPopup,
     downloadProgress,
     manualCheckForUpdates: () => runCheck({ isAuto: false, force: true }),
-    startDownloadAndInstall,
+    installDownloadedApk,
+    retryBackgroundDownload,
     cancelDownload,
   };
 }

@@ -1470,7 +1470,13 @@ export default function App() {
   );
 
   const topBarActions = (
-    <div className="flex items-center gap-2">
+    <div
+      className="inline-flex items-center min-h-[44px] p-[1px] gap-0.5 rounded-full border backdrop-blur-md"
+      style={{
+        backgroundColor: 'color-mix(in srgb, var(--nashira-surface-container) 88%, transparent)',
+        borderColor: 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)',
+      }}
+    >
       <button
         type="button"
         onClick={() => {
@@ -1478,18 +1484,14 @@ export default function App() {
         }}
         aria-label={t.notifications.title}
         title={t.notifications.title}
-        className="relative nashira-tap min-h-[44px] min-w-[44px] rounded-full border flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[var(--nashira-surface-high)]"
-        style={{
-          backgroundColor: 'var(--nashira-surface-container)',
-          borderColor: 'var(--nashira-outline)',
-          color: 'var(--nashira-text)',
-        }}
+        className="relative nashira-tap min-w-[42px] min-h-[42px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        style={{ color: 'var(--nashira-text)' }}
       >
         <Bell className="w-[18px] h-[18px]" />
         {unreadNotifCount > 0 && (
           <span
             aria-label={`${unreadNotifCount} belum dibaca`}
-            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums"
+            className="absolute -top-0.5 right-0 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums pointer-events-none"
             style={{
               backgroundColor: 'var(--nashira-primary)',
               color: 'var(--nashira-on-primary)',
@@ -1500,6 +1502,12 @@ export default function App() {
         )}
       </button>
 
+      <span
+        aria-hidden="true"
+        className="w-px h-4 shrink-0"
+        style={{ backgroundColor: 'color-mix(in srgb, var(--nashira-outline) 50%, transparent)' }}
+      />
+
       <button
         type="button"
         onClick={() => {
@@ -1507,12 +1515,8 @@ export default function App() {
         }}
         aria-label={resolvedDark ? t.nav.lightMode : t.nav.darkMode}
         title={resolvedDark ? 'Mode Terang' : 'Mode Gelap'}
-        className="nashira-tap min-h-[44px] min-w-[44px] rounded-full border flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[var(--nashira-surface-high)]"
-        style={{
-          backgroundColor: 'var(--nashira-surface-container)',
-          borderColor: 'var(--nashira-outline)',
-          color: 'var(--nashira-text)',
-        }}
+        className="nashira-tap min-w-[42px] min-h-[42px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        style={{ color: 'var(--nashira-text)' }}
       >
         {resolvedDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
       </button>
@@ -1934,10 +1938,10 @@ export default function App() {
         onCheckAgain={() => {
           void apkUpdater.manualCheckForUpdates();
         }}
-        onStartDownload={() => {
-          void apkUpdater.startDownloadAndInstall();
+        onInstallUpdate={apkUpdater.installDownloadedApk}
+        onRetryDownload={() => {
+          void apkUpdater.retryBackgroundDownload();
         }}
-        onCancelDownload={apkUpdater.cancelDownload}
       />
 
       {exitPromptVisible && (

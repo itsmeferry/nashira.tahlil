@@ -1,15 +1,12 @@
 import { useEffect } from 'react';
-import { CheckCircle2, Download, ExternalLink, RefreshCw, Sparkles, X } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import {
   extractReleaseFeatureBullets,
   formatBytesMb,
-  formatTransferSpeed,
   getEffectiveInstalledVersion,
-  triggerApkInstall,
   type ApkCheckResult,
   type ApkDownloadProgress,
 } from '../services/apkUpdateService';
-import { Android17ProgressBar } from './Android17Controls';
 
 interface ApkUpdateModalProps {
   open: boolean;
@@ -18,8 +15,8 @@ interface ApkUpdateModalProps {
   checking: boolean;
   downloadProgress: ApkDownloadProgress;
   onCheckAgain: () => void;
-  onStartDownload: () => void;
-  onCancelDownload: () => void;
+  onInstallUpdate: () => void;
+  onRetryDownload?: () => void;
 }
 
 export function ApkUpdateModal({
@@ -29,8 +26,8 @@ export function ApkUpdateModal({
   checking,
   downloadProgress,
   onCheckAgain,
-  onStartDownload,
-  onCancelDownload,
+  onInstallUpdate,
+  onRetryDownload,
 }: ApkUpdateModalProps) {
   useEffect(() => {
     if (!open || typeof window === 'undefined') return;
@@ -57,6 +54,8 @@ export function ApkUpdateModal({
   const releaseHighlights = release
     ? extractReleaseFeatureBullets(release.releaseNotes, release.version)
     : [];
+  const isReadyToInstall = downloadProgress.phase === 'ready';
+  const isPreparing = downloadProgress.phase === 'downloading' || downloadProgress.phase === 'idle';
 
   return (
     <div
@@ -152,41 +151,6 @@ export function ApkUpdateModal({
                 </ul>
               </div>
 
-              {/* Android 17 Progress Bar */}
-              {(downloadProgress.phase === 'downloading' || downloadProgress.phase === 'ready') && (
-                <div
-                  className="rounded-2xl border p-4 space-y-2.5"
-                  style={{
-                    backgroundColor: 'var(--nashira-primary-container)',
-                    borderColor: 'var(--nashira-primary)',
-                    color: 'var(--nashira-on-primary-container)',
-                  }}
-                >
-                  <div className="flex items-center justify-between text-xs font-bold tabular-nums">
-                    <span>
-                      {downloadProgress.phase === 'ready'
-                        ? 'Unduhan Selesai — Siap Dipasang'
-                        : 'Mengunduh Paket APK…'}
-                    </span>
-                    <span>{downloadProgress.percent}%</span>
-                  </div>
-
-                  <Android17ProgressBar
-                    percent={downloadProgress.percent}
-                    height="lg"
-                    trackBg="rgba(255,255,255,0.35)"
-                  />
-
-                  <div className="flex items-center justify-between text-[11px] tabular-nums opacity-90">
-                    <span>
-                      {formatBytesMb(downloadProgress.downloadedBytes)} /{' '}
-                      {formatBytesMb(downloadProgress.totalBytes)}
-                    </span>
-                    <span>{formatTransferSpeed(downloadProgress.speedBps)}</span>
-                  </div>
-                </div>
-              )}
-
               {downloadProgress.phase === 'error' && (
                 <div
                   className="rounded-2xl border p-3.5 text-xs space-y-2"
@@ -195,7 +159,10 @@ export function ApkUpdateModal({
                     borderColor: 'var(--nashira-primary)',
                   }}
                 >
-                  <p style={{ color: 'var(--nashira-text-muted)' }}>{downloadProgress.errorMessage}</p>
+                  <p style={{ color: 'var(--nashira-text-muted)' }}>
+                    {downloadProgress.errorMessage ||
+                      'Pembaruan otomatis terganggu. Unduh langsung melalui browser.'}
+                  </p>
                   <a
                     href={release.apkDownloadUrl}
                     target="_blank"
@@ -210,48 +177,45 @@ export function ApkUpdateModal({
               )}
 
               <div className="flex flex-wrap items-center gap-2.5">
-                {downloadProgress.phase === 'downloading' ? (
+                {isReadyToInstall ? (
                   <button
                     type="button"
-                    onClick={onCancelDownload}
-                    className="w-full min-h-[46px] px-5 rounded-2xl border text-xs font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--nashira-surface-container)',
-                      borderColor: 'var(--nashira-outline)',
-                    }}
-                  >
-                    Batalkan Unduhan
-                  </button>
-                ) : downloadProgress.phase === 'ready' && downloadProgress.downloadedObjectUrl ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      triggerApkInstall(
-                        downloadProgress.downloadedObjectUrl!,
-                        downloadProgress.filename || release.apkName
-                      )
-                    }
-                    className="w-full min-h-[46px] px-5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                    onClick={onInstallUpdate}
+                    className="nashira-tap w-full min-h-[46px] px-5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                     style={{
                       backgroundColor: 'var(--nashira-primary)',
                       color: 'var(--nashira-on-primary)',
                     }}
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Buka &amp; Pasang APK ({release.apkName})</span>
+                    <span>Update Sekarang</span>
+                  </button>
+                ) : isPreparing ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full min-h-[46px] px-5 rounded-2xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 opacity-80 cursor-wait"
+                    style={{
+                      backgroundColor: 'var(--nashira-surface-container)',
+                      borderColor: 'var(--nashira-outline)',
+                      color: 'var(--nashira-text)',
+                    }}
+                  >
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Menyiapkan Pembaruan…</span>
                   </button>
                 ) : (
                   <button
                     type="button"
-                    onClick={onStartDownload}
-                    className="w-full min-h-[46px] px-5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                    onClick={onRetryDownload ?? onCheckAgain}
+                    className="nashira-tap w-full min-h-[46px] px-5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                     style={{
                       backgroundColor: 'var(--nashira-primary)',
                       color: 'var(--nashira-on-primary)',
                     }}
                   >
-                    <Download className="w-4 h-4" />
-                    <span>Unduh &amp; Pasang Sekarang</span>
+                    <RefreshCw className="w-4 h-4" />
+                    <span>Coba Siapkan Lagi</span>
                   </button>
                 )}
               </div>
