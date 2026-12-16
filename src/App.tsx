@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Moon, Sun } from 'lucide-react';
+import { Bell, Moon, Search, SlidersHorizontal, Sun } from 'lucide-react';
 import {
   NASHIRA_APP_ID,
   OFFICER_ROLE_METADATA,
@@ -1471,7 +1471,13 @@ export default function App() {
     [shalawatList]
   );
 
-  const topBarActions = (
+  const [quranSettingsSignal, setQuranSettingsSignal] = useState(0);
+
+  const isHomeTopBar = activeNav === 'beranda' && !hasNestedBack;
+  const isQuranDirectoryTopBar =
+    activeNav === 'bacaan' && readingSubView.type === 'quran';
+
+  const topBarActions = isHomeTopBar ? (
     <HeaderActionPill>
       <button
         type="button"
@@ -1513,7 +1519,39 @@ export default function App() {
         {resolvedDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
       </button>
     </HeaderActionPill>
-  );
+  ) : isQuranDirectoryTopBar ? (
+    <HeaderActionPill>
+      <button
+        type="button"
+        onClick={() => {
+          setReadingSubView({ type: 'cari-ayat' });
+        }}
+        aria-label="Cari Ayat Al-Qur'an"
+        title="Cari Ayat"
+        className="nashira-tap min-h-[42px] px-2.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        style={{ color: 'var(--nashira-primary)' }}
+      >
+        <Search className="w-3.5 h-3.5 shrink-0" />
+        <span>Cari Ayat</span>
+      </button>
+
+      <HeaderPillDivider />
+
+      <button
+        type="button"
+        onClick={() => {
+          setQuranSettingsSignal((c) => c + 1);
+        }}
+        aria-label="Pengaturan Al-Qur'an"
+        title="Pengaturan"
+        className="nashira-tap min-h-[42px] px-2.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        style={{ color: 'var(--nashira-text)' }}
+      >
+        <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+        <span>Pengaturan</span>
+      </button>
+    </HeaderActionPill>
+  ) : undefined;
 
   const navLabels: Partial<Record<PrimaryNavId, string>> = useMemo(
     () => ({
@@ -1689,6 +1727,7 @@ export default function App() {
                 onRegisterBackHandler={registerNestedBackHandler}
                 onContinuousReaderActiveChange={setContinuousReaderActive}
                 onSubTitleChange={setBacaanSubTitle}
+                quranSettingsSignal={quranSettingsSignal}
               />
             </Suspense>
           </div>

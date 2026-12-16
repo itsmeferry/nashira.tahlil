@@ -78,9 +78,9 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Seluruh header halaman bacaan (Al-Qur’an Juz/Surah, Yasin, Tahlil, Wirid, Doa, Maulid, dan Khutbah) kini seragam memakai gradasi scrim mulus tanpa garis potong keras.',
-  'Seluruh tombol aksi kanan di setiap halaman bacaan kini menyatu dalam satu kapsul pill Material You berkaca lembut yang ringkas dan nyaman disentuh.',
-  'Pembaruan APK tetap diunduh senyap di latar belakang dan siap dipasang saat tombol Update Sekarang ditekan.',
+  'Kapsul Bel Notifikasi dan Toggle Terang/Gelap di pojok kanan atas kini tampil khusus di halaman utama Home/Beranda agar halaman lain tampil lebih tenang.',
+  'Tombol Cari Ayat dan Pengaturan di halaman Al-Qur’an & Tafsir kini menyatu dalam satu kapsul pill di pojok kanan header atas.',
+  'Tata letak judul Al-Qur’an & Tafsir dan kapsul aksi tetap rapi serta responsif di layar ponsel sempit (360px).',
 ];
 
 /**

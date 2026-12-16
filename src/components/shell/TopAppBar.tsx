@@ -35,8 +35,8 @@ export function TopAppBar({
       className="nashira-sticky-bar sticky top-0 z-30 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2"
     >
       <HeaderScrimLayer />
-      <div className="relative z-10 w-full max-w-6xl mx-auto min-h-[58px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="relative z-10 w-full max-w-6xl mx-auto min-h-[58px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {leadingAction ? (
             <div className="shrink-0">{leadingAction}</div>
           ) : canGoBack && onBack ? (
