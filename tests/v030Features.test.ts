@@ -108,9 +108,9 @@ function withMockBrowser<T>(fn: (win: Record<string, unknown>) => T): T {
   }
 }
 
-test('v0.3.5-beta version metadata, CI versionCode (3052), & elderMode reading preference', () => {
-  assert.equal(NASHIRA_VERSION, '0.3.5-beta');
-  assert.equal(compareAppVersions('0.3.4-beta', 'v0.3.5-beta'), 1);
+test('v0.3.6-beta version metadata, CI versionCode (3062), & elderMode reading preference', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.6-beta');
+  assert.equal(compareAppVersions('0.3.5-beta', 'v0.3.6-beta'), 1);
   assert.equal(DEFAULT_READING_PREFS.elderMode, false);
 
   withMockBrowser(() => {
@@ -121,9 +121,9 @@ test('v0.3.5-beta version metadata, CI versionCode (3052), & elderMode reading p
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     version: string;
   };
-  assert.equal(pkg.version, '0.3.5-beta');
+  assert.equal(pkg.version, '0.3.6-beta');
 
-  const bullets = extractReleaseFeatureBullets('', '0.3.5-beta');
+  const bullets = extractReleaseFeatureBullets('', '0.3.6-beta');
   assert.ok(bullets.length >= 2);
 });
 
@@ -615,4 +615,59 @@ test('v0.3.5-beta Umm al-Qura Hijri accuracy, converter clamping, dual-month spa
   );
   assert.ok(workflowSrc.includes('UMMALQURA_MONTH_MASKS'));
   assert.ok(workflowSrc.includes('formatHijriDateForCalendar'));
+});
+
+test('v0.3.6-beta smooth gradient TopAppBar scrim, unified action pill & silent background APK auto-download', () => {
+  const topBarSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/shell/TopAppBar.tsx'),
+    'utf8'
+  );
+  assert.equal(topBarSrc.includes('border-b'), false);
+  assert.ok(topBarSrc.includes('linear-gradient(180deg, var(--nashira-bg)'));
+  assert.ok(topBarSrc.includes('backdrop-blur-[6px]'));
+  assert.ok(topBarSrc.includes('--nashira-safe-top'));
+
+  const appShellSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/shell/AppShell.tsx'),
+    'utf8'
+  );
+  assert.ok(appShellSrc.includes("hideTopBar ? 'pt-0' : 'pt-4'"));
+
+  const appSrc = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
+  const topBarIdx = appSrc.indexOf('const topBarActions = (');
+  const navLabelsIdx = appSrc.indexOf('const navLabels:', topBarIdx);
+  const topBarBlock = appSrc.slice(topBarIdx, navLabelsIdx);
+  assert.ok(topBarBlock.includes('min-h-[44px]'));
+  assert.ok(topBarBlock.includes('rounded-full border backdrop-blur-md'));
+  assert.ok(topBarBlock.includes('min-w-[42px] min-h-[42px]'));
+  assert.ok(topBarBlock.includes('unreadNotifCount > 0'));
+  assert.ok(appSrc.includes('onInstallUpdate={apkUpdater.installDownloadedApk}'));
+
+  const workflowSrc = fs.readFileSync(
+    path.join(process.cwd(), '.github/workflows/release-apk.yml'),
+    'utf8'
+  );
+  assert.ok(workflowSrc.includes('public void downloadApkInBackground('));
+  assert.ok(workflowSrc.includes('performApkDownload(downloadUrl, rawFilename, false);'));
+  assert.ok(workflowSrc.includes('public void installLastDownloadedApk()'));
+
+  const hookSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/hooks/useApkUpdater.ts'),
+    'utf8'
+  );
+  assert.ok(hookSrc.includes('startNativeAndroidApkBackgroundDownload'));
+  assert.ok(hookSrc.includes('downloadedTagRef.current === release.tagName'));
+  assert.ok(hookSrc.includes('void beginBackgroundDownload(res.release)'));
+  assert.ok(hookSrc.includes('installDownloadedApk'));
+
+  const modalSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/ApkUpdateModal.tsx'),
+    'utf8'
+  );
+  assert.equal(modalSrc.includes('Android17ProgressBar'), false);
+  assert.equal(modalSrc.includes('Mengunduh Paket APK'), false);
+  assert.equal(modalSrc.includes('Batalkan Unduhan'), false);
+  assert.ok(modalSrc.includes('Update Sekarang'));
+  assert.ok(modalSrc.includes('Menyiapkan Pembaruan…'));
+  assert.ok(modalSrc.includes('Unduh APK Langsung via Browser'));
 });

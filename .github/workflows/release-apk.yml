@@ -372,7 +372,19 @@ jobs:
             }
 
             @JavascriptInterface
+            public void downloadApkInBackground(final String downloadUrl, final String rawFilename) {
+              performApkDownload(downloadUrl, rawFilename, false);
+            }
+
+            @JavascriptInterface
             public void downloadAndInstallApk(final String downloadUrl, final String rawFilename) {
+              performApkDownload(downloadUrl, rawFilename, true);
+            }
+
+            private void performApkDownload(
+                final String downloadUrl,
+                final String rawFilename,
+                final boolean autoTriggerInstall) {
               final String safeName = (rawFilename == null || rawFilename.isEmpty())
                   ? "nashira-update.apk"
                   : rawFilename.replaceAll("[^a-zA-Z0-9._-]", "_");
@@ -392,6 +404,7 @@ jobs:
                   File outDir = new File(baseDir, "nashira-updates");
                   if (!outDir.exists()) outDir.mkdirs();
                   File outFile = new File(outDir, safeName);
+                  File tempFile = new File(outDir, safeName + ".part");
 
                   byte[] buf = new byte[16384];
                   long downloaded = 0L;
@@ -399,7 +412,7 @@ jobs:
                   long lastEmitAt = 0L;
 
                   try (InputStream in = new BufferedInputStream(conn.getInputStream());
-                       FileOutputStream fos = new FileOutputStream(outFile)) {
+                       FileOutputStream fos = new FileOutputStream(tempFile)) {
                     int read;
                     while ((read = in.read(buf)) != -1) {
                       fos.write(buf, 0, read);
@@ -420,6 +433,13 @@ jobs:
                     fos.flush();
                   }
 
+                  if (outFile.exists()) {
+                    outFile.delete();
+                  }
+                  if (!tempFile.renameTo(outFile)) {
+                    throw new IllegalStateException("Gagal menyimpan berkas APK");
+                  }
+
                   lastDownloadedApk = outFile;
                   emitProgress("{\"phase\":\"ready\",\"percent\":100"
                       + ",\"downloadedBytes\":" + downloaded
@@ -427,7 +447,9 @@ jobs:
                       + ",\"speedBps\":0"
                       + ",\"filename\":\"" + escapeJson(safeName) + "\"}");
 
-                  mainHandler.post(() -> triggerInstallIntent(outFile));
+                  if (autoTriggerInstall) {
+                    mainHandler.post(() -> triggerInstallIntent(outFile));
+                  }
                 } catch (Exception ex) {
                   emitProgress("{\"phase\":\"error\",\"errorMessage\":\"" + escapeJson(ex.getMessage()) + "\"}");
                 } finally {
@@ -3947,7 +3969,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.5-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.6-beta}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -3965,7 +3987,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.5-beta"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.6-beta"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -3983,7 +4005,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 3052
+              version_code = 3062
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -4033,7 +4055,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.5-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.6-beta}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -4049,7 +4071,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.5-beta").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.6-beta").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""
@@ -4088,9 +4110,9 @@ jobs:
           if not notes:
               notes = (
                   f"### Apa yang Baru di NASHIRA {tag}\n\n"
-                  "- Mesin Kalender Hijriah Umm al-Qura presisi (10 Desember 2026 = 1 Rajab 1448 H) & rentang dua bulan di header.\n"
-                  "- Sinkronisasi tanggal Masehi/Hijriah sesuai zona waktu aktif (WIB/WITA/WIT) hingga widget Android.\n"
-                  "- Penanda Hari Ini & pembatasan hari bulan kalender/konverter lebih akurat beserta perbaikan judul multibahasa."
+                  "- Header atas kini menyatu lembut tanpa garis pemotong dengan tombol notifikasi & tema dalam satu kapsul pill.\n"
+                  "- Pembaruan APK otomatis diunduh senyap di latar belakang dan siap dipasang langsung saat tombol Update ditekan.\n"
+                  "- Tampilan jendela pembaruan lebih ringkas tanpa kotak progres unduhan yang mengganggu."
               )
 
           Path("release-notes.md").write_text(notes.strip() + "\n", encoding="utf-8")

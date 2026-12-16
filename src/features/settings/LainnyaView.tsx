@@ -11,6 +11,7 @@ import {
   Globe,
   Info,
   LayoutGrid,
+  Loader2,
   MapPin,
   Moon,
   Palette,
@@ -23,7 +24,7 @@ import {
   type ThemeMode,
   type ThemePaletteId,
 } from '../../../shared/domain/models';
-import { Android17ProgressBar, Android17Switch } from '../../components/Android17Controls';
+import { Android17Switch } from '../../components/Android17Controls';
 import { NashiraBrandMark } from '../../components/NashiraBrandMark';
 import { PWAInstallCard } from '../../components/PWAInstallBanner';
 import { PrayerReminderPanel } from '../../components/PrayerReminderPanel';
@@ -45,9 +46,7 @@ import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
 import {
   extractReleaseFeatureBullets,
   formatBytesMb,
-  formatTransferSpeed,
   getEffectiveInstalledVersion,
-  triggerApkInstall,
 } from '../../services/apkUpdateService';
 import {
   parseAndValidateBackupArchive,
@@ -971,58 +970,29 @@ export function LainnyaView({
                   </ul>
                 </div>
 
-                {(downloadProgress.phase === 'downloading' || downloadProgress.phase === 'ready') && (
-                  <div className="space-y-2 pt-1">
-                    <div className="flex items-center justify-between text-xs font-bold tabular-nums">
-                      <span>
-                        {downloadProgress.phase === 'ready'
-                          ? 'Unduhan Selesai — Siap Dipasang'
-                          : 'Mengunduh APK…'}
-                      </span>
-                      <span>{downloadProgress.percent}%</span>
-                    </div>
-                    <Android17ProgressBar
-                      percent={downloadProgress.percent}
-                      height="lg"
-                    />
-                    <div className="flex items-center justify-between text-[11px] tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
-                      <span>
-                        {formatBytesMb(downloadProgress.downloadedBytes)} /{' '}
-                        {formatBytesMb(downloadProgress.totalBytes)}
-                      </span>
-                      <span>{formatTransferSpeed(downloadProgress.speedBps)}</span>
-                    </div>
+                {downloadProgress.phase === 'error' && (
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium" style={{ color: 'var(--nashira-text)' }}>
+                      {downloadProgress.errorMessage}
+                    </p>
+                    <a
+                      href={release.apkDownloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold underline"
+                      style={{ color: 'var(--nashira-primary)' }}
+                    >
+                      <span>Unduh APK Langsung via Browser</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
                   </div>
                 )}
 
-                {downloadProgress.phase === 'error' && (
-                  <p className="text-xs font-medium" style={{ color: 'var(--nashira-text)' }}>
-                    {downloadProgress.errorMessage}
-                  </p>
-                )}
-
                 <div className="flex flex-wrap gap-2.5 pt-1">
-                  {downloadProgress.phase === 'downloading' ? (
+                  {downloadProgress.phase === 'ready' ? (
                     <button
                       type="button"
-                      onClick={apkUpdater.cancelDownload}
-                      className="nashira-tap flex-1 min-h-[42px] px-4 rounded-full border text-xs font-semibold cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--nashira-surface-container)',
-                        borderColor: 'var(--nashira-outline)',
-                      }}
-                    >
-                      Batalkan Unduhan
-                    </button>
-                  ) : downloadProgress.phase === 'ready' && downloadProgress.downloadedObjectUrl ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        triggerApkInstall(
-                          downloadProgress.downloadedObjectUrl!,
-                          downloadProgress.filename || release.apkName
-                        )
-                      }
+                      onClick={apkUpdater.installDownloadedApk}
                       className="nashira-tap flex-1 min-h-[42px] px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
                       style={{
                         backgroundColor: 'var(--nashira-primary)',
@@ -1030,13 +1000,27 @@ export function LainnyaView({
                       }}
                     >
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Buka &amp; Pasang APK</span>
+                      <span>Update Sekarang</span>
+                    </button>
+                  ) : downloadProgress.phase === 'downloading' || downloadProgress.phase === 'idle' ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="flex-1 min-h-[42px] px-4 rounded-full border text-xs font-semibold flex items-center justify-center gap-2 opacity-80 cursor-wait"
+                      style={{
+                        backgroundColor: 'var(--nashira-surface-container)',
+                        borderColor: 'var(--nashira-outline)',
+                        color: 'var(--nashira-text)',
+                      }}
+                    >
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Menyiapkan Pembaruan…</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => {
-                        void apkUpdater.startDownloadAndInstall();
+                        void apkUpdater.retryBackgroundDownload();
                       }}
                       className="nashira-tap flex-1 min-h-[42px] px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
                       style={{
@@ -1044,8 +1028,8 @@ export function LainnyaView({
                         color: 'var(--nashira-on-primary)',
                       }}
                     >
-                      <Download className="w-4 h-4" />
-                      <span>Unduh &amp; Pasang Sekarang</span>
+                      <RefreshCw className="w-4 h-4" />
+                      <span>Coba Siapkan Lagi</span>
                     </button>
                   )}
                 </div>

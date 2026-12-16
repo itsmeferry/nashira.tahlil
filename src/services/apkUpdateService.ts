@@ -78,10 +78,9 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Perbaikan menyeluruh mesin penanggalan Hijriah menjadi standar presisi Umm al-Qura (1356–1500 H) sehingga 1 Desember 2026 tepat 21 Jumadil Akhir 1448 H dan 10 Desember 2026 tepat 1 Rajab 1448 H.',
-  'Penyempurnaan Kalender Hijriah & Konverter: rentang dua bulan Hijriah di header kalender, penanda Hari Ini terpisah dari tanggal dipilih, Weton lengkap nama hari pada konverter, serta pembatasan jumlah hari valid (29/30) dan pergantian tanggal otomatis tengah malam.',
-  'Sinkronisasi tanggal Masehi & Hijriah sesuai zona waktu wilayah aktif (WIB/WITA/WIT) pada Beranda, widget aplikasi, serta rollover tengah malam pada widget layar utama Android.',
-  'Pelokalan judul sub-menu Ibadah di header atas, persistensi status Tarawih per tanggal di Ramadhan, dan pembukaan tautan peta web yang lebih aman.',
+  'Header menu atas kini hadir dengan gradasi mulus tanpa garis pembatas serta tombol Notifikasi dan Mode Gelap/Terang menyatu dalam satu kapsul pill Material You.',
+  'Pembaruan APK kini diunduh otomatis di latar belakang begitu rilis baru terdeteksi dan siap dipasang saat Anda menekan tombol Update Sekarang.',
+  'Modal pembaruan tampil lebih bersih tanpa kotak progres unduhan yang mengganggu sambil tetap menampilkan rincian perubahan terbaru.',
 ];
 
 /**
@@ -486,9 +485,10 @@ export interface NativeAndroidApkProgressDetail {
   errorMessage?: string;
 }
 
-interface NashiraAndroidUpdaterBridge {
+export interface NashiraAndroidUpdaterBridge {
   getInstalledVersionName?: () => string;
   getInstalledVersionCode?: () => number;
+  downloadApkInBackground?: (url: string, filename: string) => void;
   downloadAndInstallApk?: (url: string, filename: string) => void;
   installLastDownloadedApk?: () => void;
   installApk?: (url: string, filename: string) => void;
@@ -505,7 +505,26 @@ function getAndroidUpdaterBridge(): NashiraAndroidUpdaterBridge | null {
 
 export function hasNativeAndroidApkUpdater(): boolean {
   const bridge = getAndroidUpdaterBridge();
-  return typeof bridge?.downloadAndInstallApk === 'function';
+  return (
+    typeof bridge?.downloadApkInBackground === 'function' ||
+    typeof bridge?.downloadAndInstallApk === 'function'
+  );
+}
+
+export function startNativeAndroidApkBackgroundDownload(
+  downloadUrl: string,
+  filename: string
+): boolean {
+  const bridge = getAndroidUpdaterBridge();
+  if (bridge?.downloadApkInBackground) {
+    try {
+      bridge.downloadApkInBackground(downloadUrl, filename);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
 }
 
 export function startNativeAndroidApkUpdate(downloadUrl: string, filename: string): boolean {

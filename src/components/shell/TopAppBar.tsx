@@ -31,13 +31,19 @@ export function TopAppBar({
   return (
     <header
       role="banner"
-      className="nashira-sticky-bar sticky top-0 z-30 border-b backdrop-blur-md pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))]"
-      style={{
-        backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 92%, transparent)',
-        borderColor: 'var(--nashira-outline)',
-      }}
+      className="nashira-sticky-bar sticky top-0 z-30 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2"
     >
-      <div className="w-full max-w-6xl mx-auto min-h-[60px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 backdrop-blur-[6px]"
+        style={{
+          background:
+            'linear-gradient(180deg, var(--nashira-bg) 0%, color-mix(in srgb, var(--nashira-bg) 78%, transparent) 58%, transparent 100%)',
+          maskImage: 'linear-gradient(180deg, #000 0%, #000 60%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(180deg, #000 0%, #000 60%, transparent 100%)',
+        }}
+      />
+      <div className="relative z-10 w-full max-w-6xl mx-auto min-h-[58px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           {leadingAction ? (
             <div className="shrink-0">{leadingAction}</div>

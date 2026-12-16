@@ -80,7 +80,7 @@ export function AppShell({
       ? 'pb-[calc(104px+env(safe-area-inset-bottom))]'
       : 'pb-[max(24px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px))]';
 
-  const mainTopPadding = hideTopBar ? 'pt-0' : 'pt-6';
+  const mainTopPadding = hideTopBar ? 'pt-0' : 'pt-4';
 
   const hasDualPane = layout.posture === 'foldable-dual-pane' && layout.dualPane !== null;
   const hasTabletopSplit = layout.posture === 'foldable-tabletop' && layout.verticalPane !== null;
@@ -165,7 +165,7 @@ export function AppShell({
         ) : hasTabletopSplit && layout.verticalPane ? (
           <main
             data-foldable-split="tabletop"
-            className={`flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 ${hideTopBar ? 'pt-0' : 'pt-4'} flex flex-col ${mainBottomPadding}`}
+            className={`flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 ${hideTopBar ? 'pt-0' : 'pt-3'} flex flex-col ${mainBottomPadding}`}
           >
             <div
               data-foldable-pane="upper"

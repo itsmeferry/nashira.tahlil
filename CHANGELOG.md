@@ -2,6 +2,16 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.3.6-beta] — 2026-12-16 (Header Scrim Gradasi Halus, Kapsul Aksi Gabungan & Auto-Download APK Latar Belakang)
+
+### Changed — Header Scrim Tanpa Garis Potong & Action Pill Terpadu
+- **Header Gradient Scrim Halus (`TopAppBar`, `AppShell`)**: Menghapus `border-b` dan latar buram solid pada `<header>` lalu menggantinya dengan lapisan *smooth gradient scrim* bertahap (`--nashira-bg` ke `transparent` dengan `maskImage` + `backdrop-blur-[6px]`) sehingga konten gulir mengalir mulus di belakang header tanpa potongan garis kaku sembari tetap menjaga jarak atas awal (`scrollY = 0`) dan *safe-area* atas perangkat.
+- **Penggabungan Kapsul Bel Notifikasi & Toggle Light/Dark (`App`)**: Menggabungkan tombol **Bel Notifikasi** dan tombol **Toggle Terang/Gelap** pada `topBarActions` menjadi satu kapsul *floating pill* `rounded-full` Material You berlapis kaca halus dengan jarak sentuh nyaman (`min-w-[42px] min-h-[42px]`), efek tekan `nashira-tap`, serta badge angka notifikasi belum dibaca yang tetap utuh di tepi bel.
+
+### Changed — Alur Auto-Download APK Latar Belakang & Instalasi Manual
+- **Pemisahan Unduhan Latar Belakang & Pemicu Instalasi Android (`NashiraUpdaterBridge`, `apkUpdateService`, `useApkUpdater`)**: Menambahkan `@JavascriptInterface downloadApkInBackground` pada `NashiraUpdaterBridge` (via helper unduhan ke berkas `.part` lalu rename aman) yang memancarkan status `ready` tanpa langsung memicu `triggerInstallIntent`; memperbarui `useApkUpdater` agar langsung mengunduh APK di latar belakang saat rilis baru terdeteksi (dengan penjagaan anti-duplikasi tag versi), membiarkan fallback non-native menyimpan `downloadedObjectUrl` tanpa memasang otomatis, dan hanya menjalankan pemasangan melalui `installDownloadedApk()` saat tombol **Update Sekarang** diklik.
+- **Tampilan Modal Pembaruan Ringkas (`ApkUpdateModal`, `LainnyaView`)**: Menyembunyikan kotak bar progres unduhan beserta tombol **Batalkan Unduhan** sambil tetap mempertahankan header versi, kartu **Apa yang Baru** beserta badge ukuran APK, indikator tunggu ringkas *Menyiapkan Pembaruan…* saat unduhan latar belakang masih berjalan, tombol **Update Sekarang** begitu siap, serta pesan error + tautan unduh langsung via browser bila terjadi kendala.
+
 ## [0.3.5-beta] — 2026-12-16 (Kalender Hijriah Umm al-Qura Presisi, Sinkronisasi Tanggal Zona Waktu & Perbaikan Kalender/UI Menyeluruh)
 
 ### Fixed — Penanggalan Hijriah Umm al-Qura, Weton Konverter, Zona Waktu & Tampilan Kalender
