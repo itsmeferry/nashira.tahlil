@@ -7,6 +7,11 @@ export {
   NeutralSecondaryPane,
   type NeutralPagePlaceholderProps,
 } from './NeutralPagePlaceholder';
+export {
+  HeaderActionPill,
+  HeaderPillDivider,
+  HeaderScrimLayer,
+} from './HeaderChrome';
 export { TopAppBar, type TopAppBarProps } from './TopAppBar';
 export {
   PRIMARY_NAV_ITEMS,

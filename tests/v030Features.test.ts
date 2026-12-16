@@ -108,9 +108,9 @@ function withMockBrowser<T>(fn: (win: Record<string, unknown>) => T): T {
   }
 }
 
-test('v0.3.6-beta version metadata, CI versionCode (3062), & elderMode reading preference', () => {
-  assert.equal(NASHIRA_VERSION, '0.3.6-beta');
-  assert.equal(compareAppVersions('0.3.5-beta', 'v0.3.6-beta'), 1);
+test('v0.3.7-beta version metadata, CI versionCode (3072), & elderMode reading preference', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.7-beta');
+  assert.equal(compareAppVersions('0.3.6-beta', 'v0.3.7-beta'), 1);
   assert.equal(DEFAULT_READING_PREFS.elderMode, false);
 
   withMockBrowser(() => {
@@ -121,9 +121,9 @@ test('v0.3.6-beta version metadata, CI versionCode (3062), & elderMode reading p
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     version: string;
   };
-  assert.equal(pkg.version, '0.3.6-beta');
+  assert.equal(pkg.version, '0.3.7-beta');
 
-  const bullets = extractReleaseFeatureBullets('', '0.3.6-beta');
+  const bullets = extractReleaseFeatureBullets('', '0.3.7-beta');
   assert.ok(bullets.length >= 2);
 });
 
@@ -618,13 +618,27 @@ test('v0.3.5-beta Umm al-Qura Hijri accuracy, converter clamping, dual-month spa
 });
 
 test('v0.3.6-beta smooth gradient TopAppBar scrim, unified action pill & silent background APK auto-download', () => {
+  const indexCss = fs.readFileSync(path.join(process.cwd(), 'src/index.css'), 'utf8');
+  assert.ok(indexCss.includes('.nashira-header-scrim'));
+  assert.ok(indexCss.includes('linear-gradient('));
+  assert.ok(indexCss.includes('blur(6px)'));
+  assert.ok(indexCss.includes('.nashira-action-pill'));
+
+  const chromeSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/shell/HeaderChrome.tsx'),
+    'utf8'
+  );
+  assert.ok(chromeSrc.includes('nashira-header-scrim'));
+  assert.ok(chromeSrc.includes('nashira-action-pill'));
+  assert.ok(chromeSrc.includes('min-h-[44px]'));
+  assert.ok(chromeSrc.includes('rounded-full'));
+
   const topBarSrc = fs.readFileSync(
     path.join(process.cwd(), 'src/components/shell/TopAppBar.tsx'),
     'utf8'
   );
   assert.equal(topBarSrc.includes('border-b'), false);
-  assert.ok(topBarSrc.includes('linear-gradient(180deg, var(--nashira-bg)'));
-  assert.ok(topBarSrc.includes('backdrop-blur-[6px]'));
+  assert.ok(topBarSrc.includes('HeaderScrimLayer'));
   assert.ok(topBarSrc.includes('--nashira-safe-top'));
 
   const appShellSrc = fs.readFileSync(
@@ -637,8 +651,8 @@ test('v0.3.6-beta smooth gradient TopAppBar scrim, unified action pill & silent 
   const topBarIdx = appSrc.indexOf('const topBarActions = (');
   const navLabelsIdx = appSrc.indexOf('const navLabels:', topBarIdx);
   const topBarBlock = appSrc.slice(topBarIdx, navLabelsIdx);
-  assert.ok(topBarBlock.includes('min-h-[44px]'));
-  assert.ok(topBarBlock.includes('rounded-full border backdrop-blur-md'));
+  assert.ok(topBarBlock.includes('<HeaderActionPill>'));
+  assert.ok(topBarBlock.includes('<HeaderPillDivider />'));
   assert.ok(topBarBlock.includes('min-w-[42px] min-h-[42px]'));
   assert.ok(topBarBlock.includes('unreadNotifCount > 0'));
   assert.ok(appSrc.includes('onInstallUpdate={apkUpdater.installDownloadedApk}'));
@@ -670,4 +684,46 @@ test('v0.3.6-beta smooth gradient TopAppBar scrim, unified action pill & silent 
   assert.ok(modalSrc.includes('Update Sekarang'));
   assert.ok(modalSrc.includes('Menyiapkan Pembaruan…'));
   assert.ok(modalSrc.includes('Unduh APK Langsung via Browser'));
+});
+
+test('v0.3.7-beta unified gradient scrim headers & HeaderActionPill across ContinuousReader, QuranView, and NashiraShell', () => {
+  const continuousSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/ContinuousReader.tsx'),
+    'utf8'
+  );
+  const crStart = continuousSrc.indexOf('<header');
+  const crEnd = continuousSrc.indexOf('</header>', crStart);
+  const crHeader = continuousSrc.slice(crStart, crEnd);
+  assert.equal(crHeader.includes('border-b'), false);
+  assert.equal(crHeader.includes('elevation-1'), false);
+  assert.ok(crHeader.includes('<HeaderScrimLayer />'));
+  assert.ok(crHeader.includes('<HeaderActionPill>'));
+  assert.equal(crHeader.includes('rounded-full border'), false);
+
+  const quranSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/reading/QuranView.tsx'),
+    'utf8'
+  );
+  const qHeaders = [...quranSrc.matchAll(/<header[\s\S]*?<\/header>/g)].map((m) => m[0]);
+  assert.equal(qHeaders.length, 2, 'Expected both Juz Reader and Surah Detail Reader headers');
+  for (const h of qHeaders) {
+    assert.equal(h.includes('border-b'), false);
+    assert.equal(h.includes('elevation-1'), false);
+    assert.ok(h.includes('<HeaderScrimLayer />'));
+    assert.ok(h.includes('<HeaderActionPill>'));
+  }
+  assert.ok(qHeaders[1].includes('<HeaderPillDivider />'));
+  assert.ok(qHeaders[1].includes('top-[50px]'));
+
+  const legacyShellSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/components/NashiraShell.tsx'),
+    'utf8'
+  );
+  const legStart = legacyShellSrc.indexOf('<header');
+  const legEnd = legacyShellSrc.indexOf('</header>', legStart);
+  const legHeader = legacyShellSrc.slice(legStart, legEnd);
+  assert.equal(legHeader.includes('border-b'), false);
+  assert.equal(legHeader.includes('elevation-1'), false);
+  assert.ok(legHeader.includes('<HeaderScrimLayer />'));
+  assert.ok(legHeader.includes('<HeaderActionPill>'));
 });

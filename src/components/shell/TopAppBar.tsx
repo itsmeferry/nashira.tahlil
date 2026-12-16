@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { NashiraBrandMark } from '../NashiraBrandMark';
+import { HeaderScrimLayer } from './HeaderChrome';
 
 export interface TopAppBarProps {
   title: string;
@@ -16,7 +17,7 @@ export interface TopAppBarProps {
 /**
  * Reusable Material 3 Top App Bar.
  * Supports safe-area top spacing, single-line page title, optional back navigation,
- * and contextual trailing actions without static pills or telemetry clutter.
+ * smooth gradient scrim fade, and contextual trailing actions without hard border cuts.
  */
 export function TopAppBar({
   title,
@@ -33,16 +34,7 @@ export function TopAppBar({
       role="banner"
       className="nashira-sticky-bar sticky top-0 z-30 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 backdrop-blur-[6px]"
-        style={{
-          background:
-            'linear-gradient(180deg, var(--nashira-bg) 0%, color-mix(in srgb, var(--nashira-bg) 78%, transparent) 58%, transparent 100%)',
-          maskImage: 'linear-gradient(180deg, #000 0%, #000 60%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(180deg, #000 0%, #000 60%, transparent 100%)',
-        }}
-      />
+      <HeaderScrimLayer />
       <div className="relative z-10 w-full max-w-6xl mx-auto min-h-[58px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           {leadingAction ? (

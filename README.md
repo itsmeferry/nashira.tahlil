@@ -1,7 +1,7 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.6-beta" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.7-beta" width="112" />
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.3.6--beta-0E7C66?style=for-the-badge" alt="Version 0.3.6-beta" />
+  <img src="https://img.shields.io/badge/Version-0.3.7--beta-0E7C66?style=for-the-badge" alt="Version 0.3.7-beta" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -21,10 +21,15 @@
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir + Unduh Murottal Luring Pilihan, Mode Ramah Lansia, Pencarian Global Satu Pintu, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian + Pelacak Khatam (604 hal) & Puasa/Qadha, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sunnah + Panduan Optimasi Baterai Adzan, Kalkulator Zakat & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari dengan Pengingat H-1, Masjid & Mushola Terdekat GPS Presisi, Widget 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Majelis Tahlil Warga lengkap Generator Undangan.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.6-beta" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.7-beta" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v0.3.7-beta
+
+- **Penyeragaman Header Gradient Scrim di Seluruh Halaman (`index.css`, `HeaderChrome.tsx`, `TopAppBar.tsx`, `ContinuousReader.tsx`, `QuranView.tsx`, `NashiraShell.tsx`)**: Membuat komponen dan kelas utilitas bersama `.nashira-header-scrim` (`HeaderScrimLayer`) agar header Home, pembaca kontinu (*Yasin, Tahlil, Wirid, Doa, Maulid, Khutbah*), serta pembaca Al-Qur’an *Juz & Surah* menyatu lembut ke latar belakang tanpa garis batas `border-b` atau bayangan kaku.
+- **Kapsul Aksi Gabungan Terpadu (`HeaderActionPill`, `HeaderPillDivider`)**: Menyatukan seluruh tombol aksi sisi kanan pada pembaca kontinu (`Bookmark`, `Daftar Isi`, `Fullscreen`, `Aa`), *Surah Detail Reader* (`Pilih Surah`, `Pengaturan`), *Juz Reader* (`Pengaturan`), maupun shell utama ke dalam satu kontainer `rounded-full` berkaca lembut dengan penyorotan status aktif di dalam kapsul serta lebar responsif untuk layar ponsel `360px`.
 
 ## Sorotan Pembaruan v0.3.6-beta
 
@@ -269,8 +274,8 @@ npm run build     # Membuat build produksi PWA ke folder dist/
 Build APK dikelola otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
 
 ```bash
-git tag v0.3.6-beta
-git push origin v0.3.6-beta
+git tag v0.3.7-beta
+git push origin v0.3.7-beta
 ```
 
 Unduh APK dan lihat catatan versi melalui [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases), [CHANGELOG.md](CHANGELOG.md), dan [docs/VERSIONING.md](docs/VERSIONING.md).

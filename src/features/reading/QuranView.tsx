@@ -42,6 +42,11 @@ import {
   type AutoScrollSpeed,
 } from '../../components/FloatingTypographyPill';
 import {
+  HeaderActionPill,
+  HeaderPillDivider,
+  HeaderScrimLayer,
+} from '../../components/shell/HeaderChrome';
+import {
   JUZ_BOUNDARIES_30,
   URUTAN_TURUN_114,
   loadJuzContinuous,
@@ -1605,15 +1610,9 @@ export function QuranView({
     const boundary = JUZ_BOUNDARIES_30[activeJuzNumber - 1];
     return (
       <div className="space-y-4 pb-44">
-        <header
-          className="nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] border-b backdrop-blur-md"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 94%, transparent)',
-            borderColor: 'var(--nashira-outline)',
-            boxShadow: 'var(--nashira-elevation-1)',
-          }}
-        >
-          <div className="min-h-[56px] w-full flex items-center justify-between gap-2">
+        <header className="nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2">
+          <HeaderScrimLayer />
+          <div className="relative z-10 min-h-[58px] w-full flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
@@ -1623,7 +1622,7 @@ export function QuranView({
                   setActiveJuzNumber(null);
                 }}
                 aria-label="Kembali ke daftar Al-Qur'an"
-                className="nashira-tap w-10 h-10 -ml-1.5 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+                className="nashira-tap min-h-[44px] min-w-[44px] -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
                 style={{ color: 'var(--nashira-text)' }}
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -1636,18 +1635,17 @@ export function QuranView({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              className="nashira-tap min-h-[40px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-              style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
-              }}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Pengaturan</span>
-            </button>
+            <HeaderActionPill>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                className="nashira-tap min-h-[40px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+                style={{ color: 'var(--nashira-text)' }}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Pengaturan</span>
+              </button>
+            </HeaderActionPill>
           </div>
         </header>
 
@@ -1797,15 +1795,9 @@ export function QuranView({
   if (activeSurahNumber !== null) {
     return (
       <div className="space-y-4 pb-44">
-        <header
-          className="nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] border-b backdrop-blur-md"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 94%, transparent)',
-            borderColor: 'var(--nashira-outline)',
-            boxShadow: 'var(--nashira-elevation-1)',
-          }}
-        >
-          <div className="min-h-[56px] w-full flex items-center justify-between gap-2">
+        <header className="nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2">
+          <HeaderScrimLayer />
+          <div className="relative z-10 min-h-[58px] w-full flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
@@ -1815,7 +1807,7 @@ export function QuranView({
                   setActiveSurahNumber(null);
                 }}
                 aria-label="Kembali ke daftar surah"
-                className="nashira-tap w-10 h-10 -ml-1.5 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+                className="nashira-tap min-h-[44px] min-w-[44px] -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
                 style={{ color: 'var(--nashira-text)' }}
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -1832,37 +1824,48 @@ export function QuranView({
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setSurahPickerOpen((o) => !o)}
-                className="nashira-tap min-h-[40px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  borderColor: 'var(--nashira-outline)',
-                }}
-              >
-                <span>Pilih Surah</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
+            <div className="relative shrink-0">
+              <HeaderActionPill>
+                <button
+                  type="button"
+                  onClick={() => setSurahPickerOpen((o) => !o)}
+                  className={`nashira-tap min-h-[40px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors duration-150 ${
+                    surahPickerOpen
+                      ? ''
+                      : 'hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
+                  }`}
+                  style={{
+                    backgroundColor: surahPickerOpen
+                      ? 'var(--nashira-primary-container)'
+                      : 'transparent',
+                    color: surahPickerOpen
+                      ? 'var(--nashira-on-primary-container)'
+                      : 'var(--nashira-text)',
+                  }}
+                >
+                  <span>Pilih Surah</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-150 ${surahPickerOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                aria-label="Pengaturan Al-Qur'an"
-                className="nashira-tap min-h-[40px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  borderColor: 'var(--nashira-outline)',
-                }}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Pengaturan</span>
-              </button>
+                <HeaderPillDivider />
+
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  aria-label="Pengaturan Al-Qur'an"
+                  className="nashira-tap min-h-[40px] min-w-[40px] px-2.5 sm:px-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+                  style={{ color: 'var(--nashira-text)' }}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Pengaturan</span>
+                </button>
+              </HeaderActionPill>
 
               {surahPickerOpen && (
                 <div
-                  className="absolute right-0 top-12 z-40 w-72 sm:w-80 max-w-[calc(100vw-24px)] rounded-2xl border p-3 space-y-2"
+                  className="absolute right-0 top-[50px] z-40 w-72 sm:w-80 max-w-[calc(100vw-24px)] rounded-2xl border p-3 space-y-2"
                   style={{
                     backgroundColor: 'var(--nashira-surface)',
                     borderColor: 'var(--nashira-outline)',
