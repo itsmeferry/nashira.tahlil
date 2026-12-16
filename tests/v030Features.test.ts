@@ -108,9 +108,9 @@ function withMockBrowser<T>(fn: (win: Record<string, unknown>) => T): T {
   }
 }
 
-test('v0.3.7-beta version metadata, CI versionCode (3072), & elderMode reading preference', () => {
-  assert.equal(NASHIRA_VERSION, '0.3.7-beta');
-  assert.equal(compareAppVersions('0.3.6-beta', 'v0.3.7-beta'), 1);
+test('v0.3.8-beta version metadata, CI versionCode (3082), & elderMode reading preference', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.8-beta');
+  assert.equal(compareAppVersions('0.3.7-beta', 'v0.3.8-beta'), 1);
   assert.equal(DEFAULT_READING_PREFS.elderMode, false);
 
   withMockBrowser(() => {
@@ -121,9 +121,9 @@ test('v0.3.7-beta version metadata, CI versionCode (3072), & elderMode reading p
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     version: string;
   };
-  assert.equal(pkg.version, '0.3.7-beta');
+  assert.equal(pkg.version, '0.3.8-beta');
 
-  const bullets = extractReleaseFeatureBullets('', '0.3.7-beta');
+  const bullets = extractReleaseFeatureBullets('', '0.3.8-beta');
   assert.ok(bullets.length >= 2);
 });
 
@@ -648,7 +648,7 @@ test('v0.3.6-beta smooth gradient TopAppBar scrim, unified action pill & silent 
   assert.ok(appShellSrc.includes("hideTopBar ? 'pt-0' : 'pt-4'"));
 
   const appSrc = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
-  const topBarIdx = appSrc.indexOf('const topBarActions = (');
+  const topBarIdx = appSrc.indexOf('const topBarActions =');
   const navLabelsIdx = appSrc.indexOf('const navLabels:', topBarIdx);
   const topBarBlock = appSrc.slice(topBarIdx, navLabelsIdx);
   assert.ok(topBarBlock.includes('<HeaderActionPill>'));
@@ -726,4 +726,41 @@ test('v0.3.7-beta unified gradient scrim headers & HeaderActionPill across Conti
   assert.equal(legHeader.includes('elevation-1'), false);
   assert.ok(legHeader.includes('<HeaderScrimLayer />'));
   assert.ok(legHeader.includes('<HeaderActionPill>'));
+});
+
+test('v0.3.8-beta Home-only Notification/Theme pill & Quran TopAppBar Cari Ayat + Pengaturan pill', () => {
+  const appSrc = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes("activeNav === 'beranda' && !hasNestedBack"));
+  assert.ok(
+    appSrc.includes("activeNav === 'bacaan' && readingSubView.type === 'quran'")
+  );
+
+  const topBarIdx = appSrc.indexOf('const topBarActions =');
+  const navLabelsIdx = appSrc.indexOf('const navLabels:', topBarIdx);
+  const topBarBlock = appSrc.slice(topBarIdx, navLabelsIdx);
+  assert.ok(topBarBlock.includes('isHomeTopBar ?'));
+  assert.ok(topBarBlock.includes(': isQuranDirectoryTopBar ?'));
+  assert.ok(topBarBlock.includes(': undefined'));
+  assert.ok(topBarBlock.includes("setReadingSubView({ type: 'cari-ayat' })"));
+  assert.ok(topBarBlock.includes('setQuranSettingsSignal'));
+  assert.ok(topBarBlock.includes('Cari Ayat'));
+  assert.ok(topBarBlock.includes('Pengaturan'));
+
+  const quranSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/reading/QuranView.tsx'),
+    'utf8'
+  );
+  const dirStart = quranSrc.indexOf('// Directory of 114 Surahs');
+  const dirIntro = quranSrc.slice(dirStart, dirStart + 320);
+  assert.equal(dirIntro.includes('Cari Ayat'), false);
+  assert.equal(dirIntro.includes('Pengaturan'), false);
+  assert.ok(quranSrc.includes('settingsOpenSignal'));
+  assert.ok(quranSrc.includes('nashira-open-quran-settings'));
+
+  const bacaanSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/reading/BacaanHub.tsx'),
+    'utf8'
+  );
+  assert.ok(bacaanSrc.includes('quranSettingsSignal'));
+  assert.ok(bacaanSrc.includes('settingsOpenSignal={quranSettingsSignal}'));
 });

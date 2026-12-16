@@ -92,6 +92,7 @@ interface QuranViewProps {
   onBack: () => void;
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
   onReaderActiveChange?: (active: boolean) => void;
+  settingsOpenSignal?: number;
 }
 
 type QuranIndexTab = 'surah' | 'juz' | 'turun';
@@ -239,10 +240,11 @@ export function QuranView({
   initialSurahNumber = null,
   initialAyahNumber = null,
   initialJuzNumber = null,
-  onOpenCariAyat,
+  onOpenCariAyat: _onOpenCariAyat,
   onBack,
   onRegisterBackHandler,
   onReaderActiveChange,
+  settingsOpenSignal,
 }: QuranViewProps) {
   const [surahs, setSurahs] = useState<QuranSurahSummary[]>([]);
   const [, setListSource] = useState<ContentFetchSource>('online');
@@ -276,7 +278,27 @@ export function QuranView({
   const [surahPickerOpen, setSurahPickerOpen] = useState(false);
   const [surahPickerSearch, setSurahPickerSearch] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const prevSettingsSignalRef = useRef(settingsOpenSignal ?? 0);
   const [copiedNote, setCopiedNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (
+      settingsOpenSignal !== undefined &&
+      settingsOpenSignal !== prevSettingsSignalRef.current
+    ) {
+      prevSettingsSignalRef.current = settingsOpenSignal;
+      setSettingsOpen(true);
+    }
+  }, [settingsOpenSignal]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onOpenSettings = () => setSettingsOpen(true);
+    window.addEventListener('nashira-open-quran-settings', onOpenSettings);
+    return () => {
+      window.removeEventListener('nashira-open-quran-settings', onOpenSettings);
+    };
+  }, []);
 
   // Floating audio bar state
   const [playingTrack, setPlayingTrack] = useState<{ surah: number; ayah: number } | null>(null);
@@ -2161,40 +2183,6 @@ export function QuranView({
   // Directory of 114 Surahs, Surat Pilihan, 3 Index Tabs (Surah | Juz | Urutan Turun) & A-Z Sort
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <div className="flex items-center gap-2">
-          {onOpenCariAyat && (
-            <button
-              type="button"
-              onClick={onOpenCariAyat}
-              className="nashira-tap min-h-[40px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              style={{
-                backgroundColor: 'var(--nashira-primary-container)',
-                borderColor: 'var(--nashira-primary)',
-                color: 'var(--nashira-on-primary-container)',
-              }}
-            >
-              <Search className="w-3.5 h-3.5" />
-              <span>Cari Ayat</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            aria-label="Pengaturan Al-Qur'an"
-            className="nashira-tap min-h-[40px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-            style={{
-              backgroundColor: 'var(--nashira-surface)',
-              borderColor: 'var(--nashira-outline)',
-            }}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Pengaturan</span>
-          </button>
-        </div>
-      </div>
-
       <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
         114 surah · Terjemah {translationLang}, Tafsir Wajiz &amp; Tahlili, Halaman Juz, serta murottal Qari pilihan.
       </p>

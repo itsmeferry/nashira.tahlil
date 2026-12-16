@@ -2,6 +2,12 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.3.8-beta] — 2026-12-16 (Header Kontekstual Home & Pill Cari Ayat/Pengaturan Al-Qur’an)
+
+### Changed — Kapsul Aksi Kontekstual `TopAppBar` & Header Direktori Al-Qur’an
+- **Pill Notifikasi & Toggle Light/Dark Khusus di Home (`App.tsx`)**: Membatasi tampilan kapsul `HeaderActionPill` (**Bel Notifikasi + Toggle Terang/Gelap**) agar hanya dirender saat berada di halaman utama **Home / Beranda** (`activeNav === 'beranda' && !hasNestedBack`), sehingga seluruh tab utama lain dan sub-menu tampil lebih bersih tanpa tombol berulang di sudut kanan atas.
+- **Pemindahan "Cari Ayat" & "Pengaturan" ke Header Al-Qur’an & Tafsir (`QuranView.tsx`, `BacaanHub.tsx`, `App.tsx`, `TopAppBar.tsx`)**: Menghapus baris tombol `Cari Ayat` & `Pengaturan` dari badan halaman direktori 114 surah sehingga teks deskripsi tampil langsung rapi di bawah header, lalu memindahkannya ke slot `topBarActions` pada `TopAppBar` dalam satu kontainer `HeaderActionPill` (`rounded-full` berkaca halus dengan pembatas `HeaderPillDivider`) yang terhubung langsung ke navigasi `cari-ayat` dan drawer pengaturan Al-Qur’an serta tetap responsif dengan judul `min-w-0 truncate` di layar `360px`.
+
 ## [0.3.7-beta] — 2026-12-16 (Penyeragaman Header Scrim & Kapsul Aksi Terpadu di Seluruh Halaman)
 
 ### Changed — Konsistensi Visual Header & Action Pill Lintas Halaman

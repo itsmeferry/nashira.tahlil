@@ -120,6 +120,7 @@ interface BacaanHubProps {
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
   onContinuousReaderActiveChange?: (active: boolean) => void;
   onSubTitleChange?: (title: string | null) => void;
+  quranSettingsSignal?: number;
 }
 
 export function BacaanHub({
@@ -143,6 +144,7 @@ export function BacaanHub({
   onRegisterBackHandler,
   onContinuousReaderActiveChange,
   onSubTitleChange,
+  quranSettingsSignal,
 }: BacaanHubProps) {
   const t = useAppStrings(language);
   const [previewingQariId, setPreviewingQariId] = useState<QariId | null>(null);
@@ -566,6 +568,7 @@ export function BacaanHub({
           onBack={() => onChangeSubView({ type: 'role-select' })}
           onRegisterBackHandler={onRegisterBackHandler}
           onReaderActiveChange={setQuranReaderActive}
+          settingsOpenSignal={quranSettingsSignal}
         />
       </Suspense>
     );
