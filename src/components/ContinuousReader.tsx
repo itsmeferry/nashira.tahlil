@@ -40,6 +40,7 @@ import {
 import { useKeepScreenOn } from '../services/wakeLockService';
 import { Android17Slider } from './Android17Controls';
 import { HorizontalScrollMenu } from './HorizontalScrollMenu';
+import { HeaderActionPill, HeaderScrimLayer } from './shell/HeaderChrome';
 
 export interface ReadableSectionItem {
   id: string;
@@ -687,23 +688,19 @@ export function ContinuousReader({
           : 'max-w-3xl mx-auto space-y-4 pb-44'
       }
     >
-      {/* Clean Minimalist Safe-Area Sticky Reader Header: Back + Title/Subtitle + Actions */}
+      {/* Clean Minimalist Safe-Area Sticky Reader Header: Back + Title/Subtitle + Unified Action Pill */}
       <header
-        className="nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] border-b backdrop-blur-md"
-        style={{
-          backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 94%, transparent)',
-          borderColor: 'var(--nashira-outline)',
-          boxShadow: 'var(--nashira-elevation-1)',
-        }}
+        className="nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2"
       >
-        <div className="min-h-[56px] w-full flex items-center justify-between gap-2.5">
+        <HeaderScrimLayer />
+        <div className="relative z-10 min-h-[58px] w-full flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           {handleBackAction && (
             <button
               type="button"
               onClick={handleBackAction}
               aria-label={t.nav.back}
-              className="w-10 h-10 -ml-1.5 rounded-full flex items-center justify-center cursor-pointer nashira-tap shrink-0"
+              className="nashira-tap min-h-[44px] min-w-[44px] -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
               style={{ color: 'var(--nashira-text)' }}
             >
               <ArrowLeft className="w-5 h-5" />
@@ -719,20 +716,23 @@ export function ContinuousReader({
           </div>
         </div>
 
-        {/* Strictly 3 Clean Header Icon Buttons */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Unified Floating Glass Action Pill */}
+        <HeaderActionPill>
           {current && (
             <button
               type="button"
               onClick={() => onToggleBookmark(current)}
               aria-label={currentBookmarkActive ? 'Hapus markah' : 'Simpan markah'}
               title={currentBookmarkActive ? 'Tersimpan di Markah' : 'Markah bagian aktif'}
-              className="w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer nashira-tap"
+              className={`min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 ${
+                currentBookmarkActive
+                  ? ''
+                  : 'hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
+              }`}
               style={{
                 backgroundColor: currentBookmarkActive
                   ? 'var(--nashira-primary-container)'
-                  : 'var(--nashira-surface-container)',
-                borderColor: currentBookmarkActive ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                  : 'transparent',
                 color: currentBookmarkActive
                   ? 'var(--nashira-on-primary-container)'
                   : 'var(--nashira-text)',
@@ -747,10 +747,9 @@ export function ContinuousReader({
             onClick={() => setTocOpen(true)}
             aria-label={t.bacaan.tableOfContents}
             title={t.bacaan.tableOfContents}
-            className="w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer nashira-tap"
+            className="min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
             style={{
-              backgroundColor: 'var(--nashira-surface-container)',
-              borderColor: 'var(--nashira-outline)',
+              backgroundColor: 'transparent',
               color: 'var(--nashira-text)',
             }}
           >
@@ -762,12 +761,15 @@ export function ContinuousReader({
             onClick={() => onToggleFullscreen(!fullscreen)}
             aria-label={fullscreen ? 'Keluar layar penuh' : 'Mode baca layar penuh'}
             title={fullscreen ? 'Keluar layar penuh' : 'Mode layar penuh'}
-            className="w-10 h-10 rounded-full border flex items-center justify-center cursor-pointer nashira-tap"
+            className={`min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 ${
+              fullscreen
+                ? ''
+                : 'hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
+            }`}
             style={{
               backgroundColor: fullscreen
                 ? 'var(--nashira-primary-container)'
-                : 'var(--nashira-surface-container)',
-              borderColor: fullscreen ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                : 'transparent',
               color: fullscreen
                 ? 'var(--nashira-on-primary-container)'
                 : 'var(--nashira-text)',
@@ -781,12 +783,15 @@ export function ContinuousReader({
             onClick={() => setQuickPrefsOpen((prev) => !prev)}
             aria-label="Pengaturan huruf & tampilan (Aa)"
             title="Ukuran Huruf & Lapisan (Aa)"
-            className="w-10 h-10 rounded-full border text-xs font-extrabold flex items-center justify-center cursor-pointer nashira-tap"
+            className={`min-w-[40px] min-h-[40px] rounded-full text-xs font-extrabold flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 ${
+              quickPrefsOpen
+                ? ''
+                : 'hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
+            }`}
             style={{
               backgroundColor: quickPrefsOpen
                 ? 'var(--nashira-primary-container)'
-                : 'var(--nashira-surface-container)',
-              borderColor: quickPrefsOpen ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                : 'transparent',
               color: quickPrefsOpen
                 ? 'var(--nashira-on-primary-container)'
                 : 'var(--nashira-text)',
@@ -794,7 +799,7 @@ export function ContinuousReader({
           >
             Aa
           </button>
-        </div>
+        </HeaderActionPill>
         </div>
       </header>
 

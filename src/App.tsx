@@ -30,6 +30,8 @@ import { OfflineIndicator } from './components/PWAInstallBanner';
 import { SplashAndOnboardingModal } from './components/SplashAndOnboardingModal';
 import {
   AppShell,
+  HeaderActionPill,
+  HeaderPillDivider,
   NeutralSecondaryPane,
   getPrimaryNavItem,
   isPrimaryNavId,
@@ -1470,13 +1472,7 @@ export default function App() {
   );
 
   const topBarActions = (
-    <div
-      className="inline-flex items-center min-h-[44px] p-[1px] gap-0.5 rounded-full border backdrop-blur-md"
-      style={{
-        backgroundColor: 'color-mix(in srgb, var(--nashira-surface-container) 88%, transparent)',
-        borderColor: 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)',
-      }}
-    >
+    <HeaderActionPill>
       <button
         type="button"
         onClick={() => {
@@ -1502,11 +1498,7 @@ export default function App() {
         )}
       </button>
 
-      <span
-        aria-hidden="true"
-        className="w-px h-4 shrink-0"
-        style={{ backgroundColor: 'color-mix(in srgb, var(--nashira-outline) 50%, transparent)' }}
-      />
+      <HeaderPillDivider />
 
       <button
         type="button"
@@ -1520,7 +1512,7 @@ export default function App() {
       >
         {resolvedDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
       </button>
-    </div>
+    </HeaderActionPill>
   );
 
   const navLabels: Partial<Record<PrimaryNavId, string>> = useMemo(

@@ -2,6 +2,14 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.3.7-beta] — 2026-12-16 (Penyeragaman Header Scrim & Kapsul Aksi Terpadu di Seluruh Halaman)
+
+### Changed — Konsistensi Visual Header & Action Pill Lintas Halaman
+- **Utilitas Bersama Header Scrim & Kapsul Aksi (`src/index.css`, `HeaderChrome.tsx`, `TopAppBar.tsx`)**: Mengekstrak kelas `.nashira-header-scrim` dan `.nashira-action-pill` beserta komponen bersama `HeaderScrimLayer`, `HeaderActionPill`, dan `HeaderPillDivider` agar seluruh header di aplikasi berbagi token, ketajaman gradasi, dan efek *backdrop blur* yang identik.
+- **Penyeragaman Header Reader Kontinu (`ContinuousReader.tsx`)**: Menghapus `border-b`, `boxShadow`, dan latar `94%` solid pada header pembaca *Yasin, Tahlil, Wirid, Doa, Maulid, dan Khutbah*; menerapkan `HeaderScrimLayer`; serta menyatukan keempat tombol kanan (*Bookmark/Star*, *Daftar Isi*, *Fullscreen*, dan *Aa*) ke dalam satu kapsul `HeaderActionPill` bebas border individu dengan highlight aktif `primary-container` yang tetap ringkas di layar HP `360px`.
+- **Penyeragaman Header Al-Qur’an Juz & Surah (`QuranView.tsx`)**: Menghapus `border-b` dan latar solid pada header mode **Juz** maupun **Surah**; menggabungkan tombol *Pilih Surah* dan *Pengaturan* di pembaca Surah ke dalam satu `HeaderActionPill` dengan pemisah `HeaderPillDivider` dan penempatan dropdown `surahPickerOpen` sejajar di bawah pill; serta menerapkan gaya kapsul dan tombol kembali yang seragam pada pembaca Juz.
+- **Penyelarasan Header Legacy Shell (`NashiraShell.tsx`)**: Mengganti header `border-b` solid pada `NashiraShell` dengan `HeaderScrimLayer`, *safe-area* atas yang konsisten, serta pembungkus `HeaderActionPill`.
+
 ## [0.3.6-beta] — 2026-12-16 (Header Scrim Gradasi Halus, Kapsul Aksi Gabungan & Auto-Download APK Latar Belakang)
 
 ### Changed — Header Scrim Tanpa Garis Potong & Action Pill Terpadu

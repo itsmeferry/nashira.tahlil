@@ -10,6 +10,7 @@ import {
 import { NASHIRA_VERSION } from '../../shared/domain/models';
 import { useAppStrings } from '../data/i18n';
 import type { AppLanguageCode } from '../data/languages';
+import { HeaderActionPill, HeaderScrimLayer } from './shell/HeaderChrome';
 
 export type NavTab = 'beranda' | 'jadwal' | 'bacaan' | 'petugas' | 'lainnya';
 
@@ -144,53 +145,49 @@ export function NashiraShell({
       <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
         {/* Sticky Top App Bar - hidden cleanly when reader owns its minimalist header */}
         {!hideTopBar && (
-          <header
-            className="sticky top-0 z-30 border-b px-4 md:px-8 h-13 md:h-14 flex items-center justify-between gap-4 backdrop-blur-md"
-            style={{
-              backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 94%, transparent)',
-              borderColor: 'var(--nashira-outline)',
-              boxShadow: 'var(--nashira-elevation-1)',
-            }}
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              {canGoBack && onBack ? (
-                <button
-                  type="button"
-                  onClick={onBack}
-                  aria-label={t.nav.back}
-                  className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-full cursor-pointer nashira-tap shrink-0"
-                  style={{ color: 'var(--nashira-text)' }}
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                </button>
-              ) : (
-                <img
-                  src="/nashira-icon-transparent.png"
-                  alt="NASHIRA"
-                  className="w-10 h-10 md:hidden shrink-0 object-contain scale-125 drop-shadow-sm"
-                  referrerPolicy="no-referrer"
-                />
-              )}
-              <div className="min-w-0">
-                <span className="font-semibold text-base truncate whitespace-nowrap block leading-tight">
-                  {topBarTitle}
-                </span>
-                {activeTab === 'beranda' && !canGoBack && (
-                  <span
-                    className="text-[11px] leading-none block md:hidden truncate"
-                    style={{ color: 'var(--nashira-text-muted)' }}
+          <header className="nashira-sticky-bar sticky top-0 z-30 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2">
+            <HeaderScrimLayer />
+            <div className="relative z-10 px-4 md:px-8 min-h-[58px] flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                {canGoBack && onBack ? (
+                  <button
+                    type="button"
+                    onClick={onBack}
+                    aria-label={t.nav.back}
+                    className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-full cursor-pointer nashira-tap shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+                    style={{ color: 'var(--nashira-text)' }}
                   >
-                    Your Tahlil Companion
-                  </span>
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                ) : (
+                  <img
+                    src="/nashira-icon-transparent.png"
+                    alt="NASHIRA"
+                    className="w-10 h-10 md:hidden shrink-0 object-contain scale-125 drop-shadow-sm"
+                    referrerPolicy="no-referrer"
+                  />
                 )}
+                <div className="min-w-0">
+                  <span className="font-semibold text-base truncate whitespace-nowrap block leading-tight">
+                    {topBarTitle}
+                  </span>
+                  {activeTab === 'beranda' && !canGoBack && (
+                    <span
+                      className="text-[11px] leading-none block md:hidden truncate"
+                      style={{ color: 'var(--nashira-text-muted)' }}
+                    >
+                      Your Tahlil Companion
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {topBarAction ? <div className="flex items-center gap-2 shrink-0">{topBarAction}</div> : null}
+              {topBarAction ? <HeaderActionPill>{topBarAction}</HeaderActionPill> : null}
+            </div>
           </header>
         )}
 
-        <main className={hideTopBar ? 'w-full max-w-4xl mx-auto px-4 md:px-8 pb-8' : 'w-full max-w-6xl mx-auto px-4 md:px-8 py-5 md:py-7'}>
+        <main className={hideTopBar ? 'w-full max-w-4xl mx-auto px-4 md:px-8 pb-8' : 'w-full max-w-6xl mx-auto px-4 md:px-8 pt-4 pb-6 md:py-7'}>
           {children}
         </main>
       </div>

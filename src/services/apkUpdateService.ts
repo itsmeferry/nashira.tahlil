@@ -78,9 +78,9 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Header menu atas kini hadir dengan gradasi mulus tanpa garis pembatas serta tombol Notifikasi dan Mode Gelap/Terang menyatu dalam satu kapsul pill Material You.',
-  'Pembaruan APK kini diunduh otomatis di latar belakang begitu rilis baru terdeteksi dan siap dipasang saat Anda menekan tombol Update Sekarang.',
-  'Modal pembaruan tampil lebih bersih tanpa kotak progres unduhan yang mengganggu sambil tetap menampilkan rincian perubahan terbaru.',
+  'Seluruh header halaman bacaan (Al-Qur’an Juz/Surah, Yasin, Tahlil, Wirid, Doa, Maulid, dan Khutbah) kini seragam memakai gradasi scrim mulus tanpa garis potong keras.',
+  'Seluruh tombol aksi kanan di setiap halaman bacaan kini menyatu dalam satu kapsul pill Material You berkaca lembut yang ringkas dan nyaman disentuh.',
+  'Pembaruan APK tetap diunduh senyap di latar belakang dan siap dipasang saat tombol Update Sekarang ditekan.',
 ];
 
 /**
