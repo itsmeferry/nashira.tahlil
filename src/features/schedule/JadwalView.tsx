@@ -81,10 +81,31 @@ export function JadwalView({
   onOpenManualAssign,
 }: JadwalViewProps) {
   const t = useAppStrings(language);
-  const initialToday = useMemo(() => new Date(), []);
-  const initialTodayISO = `${initialToday.getFullYear()}-${String(initialToday.getMonth() + 1).padStart(2, '0')}-${String(initialToday.getDate()).padStart(2, '0')}`;
-  const [year, setYear] = useState(initialToday.getFullYear());
-  const [month, setMonth] = useState(initialToday.getMonth());
+  const [todayDate, setTodayDate] = useState(() => new Date());
+  useEffect(() => {
+    const syncToday = () => {
+      const now = new Date();
+      setTodayDate((prev) =>
+        prev.getFullYear() === now.getFullYear() &&
+        prev.getMonth() === now.getMonth() &&
+        prev.getDate() === now.getDate()
+          ? prev
+          : now
+      );
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncToday();
+    };
+    const interval = window.setInterval(syncToday, 60_000);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+  const initialTodayISO = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
+  const [year, setYear] = useState(todayDate.getFullYear());
+  const [month, setMonth] = useState(todayDate.getMonth());
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [historyQuery, setHistoryQuery] = useState('');
   const [confirmDeleteScheduleId, setConfirmDeleteScheduleId] = useState<string | null>(null);

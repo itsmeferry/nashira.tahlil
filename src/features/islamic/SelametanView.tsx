@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   CalendarCheck,
@@ -140,7 +140,24 @@ interface SelametanViewProps {
 }
 
 export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanViewProps) {
-  const todayIso = useMemo(() => formatIsoDateLocal(new Date()), []);
+  const [todayIso, setTodayIso] = useState(() => formatIsoDateLocal(new Date()));
+
+  useEffect(() => {
+    const syncToday = () => {
+      const next = formatIsoDateLocal(new Date());
+      setTodayIso((prev) => (prev === next ? prev : next));
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncToday();
+    };
+    const interval = window.setInterval(syncToday, 60_000);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
   const [nama, setNama] = useState('');
   const [relasiBin, setRelasiBin] = useState<'bin' | 'binti'>('bin');
   const [namaOrangTua, setNamaOrangTua] = useState('');

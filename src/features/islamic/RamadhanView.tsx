@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -8,16 +8,45 @@ import {
   MoonStar,
   Sun,
 } from 'lucide-react';
+import type { AppLanguageCode } from '../../data/languages';
 import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
-import { gregorianToHijri, hijriToGregorian } from './KalenderHijriahView';
+import { gregorianToHijri, hijriToGregorian } from '../../services/hijriCalendarService';
 
 interface RamadhanViewProps {
+  language?: AppLanguageCode;
   prayerTracker: ReturnType<typeof usePrayerTracker>;
   onOpenRegionPicker: () => void;
   onOpenQuran: () => void;
   onOpenKalender: () => void;
   onOpenZakat: () => void;
   onOpenTutorialPuasa: () => void;
+}
+
+const TARAWIH_STORAGE_KEY = 'nashira.ramadhan.tarawih.v1';
+
+function loadTarawihDoneForDate(dateIso: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = window.localStorage.getItem(TARAWIH_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as unknown;
+    return Boolean(parsed && typeof parsed === 'object' && (parsed as Record<string, boolean>)[dateIso]);
+  } catch {
+    return false;
+  }
+}
+
+function saveTarawihDoneForDate(dateIso: string, done: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = window.localStorage.getItem(TARAWIH_STORAGE_KEY);
+    const prev =
+      raw && typeof JSON.parse(raw) === 'object' ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    const next = { ...prev, [dateIso]: done };
+    window.localStorage.setItem(TARAWIH_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage error
+  }
 }
 
 const RAMADHAN_PRAYERS = [
@@ -44,8 +73,9 @@ const RAMADHAN_PRAYERS = [
   },
 ];
 
-function formatDateLongID(date: Date): string {
-  return new Intl.DateTimeFormat('id-ID', {
+function formatDateLong(date: Date, language: AppLanguageCode = 'ID'): string {
+  const intlLocale = language === 'EN' ? 'en-US' : language === 'MS' ? 'ms-MY' : 'id-ID';
+  return new Intl.DateTimeFormat(intlLocale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -64,6 +94,7 @@ function addMinutesToTimeFormatted(timeStr: string, deltaMinutes: number): strin
 }
 
 export function RamadhanView({
+  language = 'ID',
   prayerTracker,
   onOpenRegionPicker,
   onOpenQuran,
@@ -71,13 +102,45 @@ export function RamadhanView({
   onOpenZakat,
   onOpenTutorialPuasa,
 }: RamadhanViewProps) {
-  const [tarawihDone, setTarawihDone] = useState(false);
+  const isEn = language === 'EN';
+  const [today, setToday] = useState(() => new Date());
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const [tarawihDone, setTarawihDone] = useState(() => loadTarawihDoneForDate(todayIso));
 
-  const today = useMemo(() => new Date(), []);
-  const hijriToday = useMemo(() => gregorianToHijri(today), [today]);
+  useEffect(() => {
+    setTarawihDone(loadTarawihDoneForDate(todayIso));
+  }, [todayIso]);
+
+  useEffect(() => {
+    const syncToday = () => {
+      const now = new Date();
+      setToday((prev) =>
+        prev.getFullYear() === now.getFullYear() &&
+        prev.getMonth() === now.getMonth() &&
+        prev.getDate() === now.getDate()
+          ? prev
+          : now
+      );
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncToday();
+    };
+    const now = new Date();
+    const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+    const midnightTimer = window.setTimeout(syncToday, Math.max(1000, nextMidnight.getTime() - now.getTime()));
+    const interval = window.setInterval(syncToday, 60_000);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearTimeout(midnightTimer);
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  const hijriToday = useMemo(() => gregorianToHijri(today, language), [language, today]);
 
   const countdown = useMemo(() => {
-    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const todayUtcMs = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
     const targetYear =
       hijriToday.month > 9 || (hijriToday.month === 9 && hijriToday.day > 1)
         ? hijriToday.year + 1
@@ -90,24 +153,29 @@ export function RamadhanView({
         : hijriToday.year;
     const nextSyawal = hijriToGregorian(syawalYear, 10, 1);
 
-    const daysToRamadhan = Math.max(
-      0,
-      Math.round((nextRamadhan.getTime() - startOfToday.getTime()) / 86400000)
+    const ramadhanUtcMs = Date.UTC(
+      nextRamadhan.getFullYear(),
+      nextRamadhan.getMonth(),
+      nextRamadhan.getDate()
     );
-    const daysToSyawal = Math.max(
-      0,
-      Math.round((nextSyawal.getTime() - startOfToday.getTime()) / 86400000)
+    const syawalUtcMs = Date.UTC(
+      nextSyawal.getFullYear(),
+      nextSyawal.getMonth(),
+      nextSyawal.getDate()
     );
+
+    const daysToRamadhan = Math.max(0, Math.round((ramadhanUtcMs - todayUtcMs) / 86_400_000));
+    const daysToSyawal = Math.max(0, Math.round((syawalUtcMs - todayUtcMs) / 86_400_000));
 
     return {
       isRamadhanNow: hijriToday.month === 9,
       ramadhanDay: hijriToday.day,
       daysToRamadhan,
-      nextRamadhanDate: formatDateLongID(nextRamadhan),
+      nextRamadhanDate: formatDateLong(nextRamadhan, language),
       daysToSyawal,
-      nextSyawalDate: formatDateLongID(nextSyawal),
+      nextSyawalDate: formatDateLong(nextSyawal, language),
     };
-  }, [hijriToday, today]);
+  }, [hijriToday, language, today]);
 
   const { schedule, regionSelection } = prayerTracker;
   const subuhSlot = schedule.slots.find((s) => s.key === 'subuh');
@@ -129,7 +197,7 @@ export function RamadhanView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
             <MoonStar className="w-4 h-4" />
-            <span>Pusat Ibadah Ramadhan</span>
+            <span>{isEn ? 'Ramadhan Worship Hub' : 'Pusat Ibadah Ramadhan'}</span>
           </div>
           <button
             type="button"
@@ -149,25 +217,31 @@ export function RamadhanView({
           <div className="rounded-2xl p-4" style={{ backgroundColor: 'rgba(0,0,0,0.18)' }}>
             {countdown.isRamadhanNow ? (
               <>
-                <div className="text-xs opacity-90">Bulan Suci Berlangsung</div>
+                <div className="text-xs opacity-90">
+                  {isEn ? 'Holy Month in Progress' : 'Bulan Suci Berlangsung'}
+                </div>
                 <div className="text-2xl font-extrabold mt-0.5 tabular-nums">
-                  Hari ke-{countdown.ramadhanDay} Ramadhan
+                  {isEn ? `Day ${countdown.ramadhanDay} of Ramadhan` : `Hari ke-${countdown.ramadhanDay} Ramadhan`}
                 </div>
               </>
             ) : (
               <>
-                <div className="text-xs opacity-90">Menuju 1 Ramadhan ({countdown.nextRamadhanDate})</div>
+                <div className="text-xs opacity-90">
+                  {isEn ? `Until 1 Ramadhan (${countdown.nextRamadhanDate})` : `Menuju 1 Ramadhan (${countdown.nextRamadhanDate})`}
+                </div>
                 <div className="text-2xl font-extrabold mt-0.5 tabular-nums">
-                  {countdown.daysToRamadhan} Hari Lagi
+                  {countdown.daysToRamadhan} {isEn ? 'Days Left' : 'Hari Lagi'}
                 </div>
               </>
             )}
           </div>
 
           <div className="rounded-2xl p-4" style={{ backgroundColor: 'rgba(0,0,0,0.18)' }}>
-            <div className="text-xs opacity-90">Menuju 1 Syawal ({countdown.nextSyawalDate})</div>
+            <div className="text-xs opacity-90">
+              {isEn ? `Until 1 Shawwal (${countdown.nextSyawalDate})` : `Menuju 1 Syawal (${countdown.nextSyawalDate})`}
+            </div>
             <div className="text-2xl font-extrabold mt-0.5 tabular-nums">
-              {countdown.daysToSyawal} Hari Lagi
+              {countdown.daysToSyawal} {isEn ? 'Days Left' : 'Hari Lagi'}
             </div>
           </div>
         </div>
@@ -183,9 +257,11 @@ export function RamadhanView({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm sm:text-base font-bold">Jadwal Imsakiyah Hari Ini</h2>
+            <h2 className="text-sm sm:text-base font-bold">
+              {isEn ? 'Today’s Imsakiyah Schedule' : 'Jadwal Imsakiyah Hari Ini'}
+            </h2>
             <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-              Tersinkron ke wilayah {regionSelection.region.name} ({regionSelection.region.timezone})
+              {isEn ? 'Synced to' : 'Tersinkron ke wilayah'} {regionSelection.region.name} ({regionSelection.region.timezone})
             </p>
           </div>
           <Sun className="w-5 h-5" style={{ color: 'var(--nashira-primary)' }} />
@@ -216,7 +292,11 @@ export function RamadhanView({
               }}
             >
               <div className="text-[11px] font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
-                {slot.key === 'maghrib' ? 'Berbuka' : slot.key.charAt(0).toUpperCase() + slot.key.slice(1)}
+                {slot.key === 'maghrib'
+                  ? isEn
+                    ? 'Iftar'
+                    : 'Berbuka'
+                  : slot.key.charAt(0).toUpperCase() + slot.key.slice(1)}
               </div>
               <div className="text-sm font-bold tabular-nums mt-0.5">{slot.timeFormatted}</div>
             </div>
@@ -224,7 +304,9 @@ export function RamadhanView({
         </div>
         {maghribSlot && (
           <div className="text-xs font-medium" style={{ color: 'var(--nashira-primary)' }}>
-            Waktu berbuka puasa (Maghrib) hari ini pukul {maghribSlot.timeFormatted} {regionSelection.region.timezone}.
+            {isEn
+              ? `Iftar (Maghrib) time today is at ${maghribSlot.timeFormatted} ${regionSelection.region.timezone}.`
+              : `Waktu berbuka puasa (Maghrib) hari ini pukul ${maghribSlot.timeFormatted} ${regionSelection.region.timezone}.`}
           </div>
         )}
       </section>
@@ -242,7 +324,7 @@ export function RamadhanView({
             <div className="min-w-0">
               <div className="text-sm font-bold truncate">Tadarus Al-Qur’an</div>
               <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                Lanjutkan khataman per juz &amp; surah
+                {isEn ? 'Continue khatam by juz & surah' : 'Lanjutkan khataman per juz & surah'}
               </div>
             </div>
           </div>
@@ -251,7 +333,13 @@ export function RamadhanView({
 
         <button
           type="button"
-          onClick={() => setTarawihDone((p) => !p)}
+          onClick={() => {
+            setTarawihDone((prev) => {
+              const next = !prev;
+              saveTarawihDoneForDate(todayIso, next);
+              return next;
+            });
+          }}
           className="nashira-tap rounded-3xl border p-4 text-left flex items-center justify-between gap-3 cursor-pointer"
           style={{
             backgroundColor: tarawihDone ? 'var(--nashira-primary-container)' : 'var(--nashira-surface)',
@@ -259,9 +347,17 @@ export function RamadhanView({
           }}
         >
           <div className="min-w-0">
-            <div className="text-sm font-bold">Shalat Tarawih &amp; Witir</div>
+            <div className="text-sm font-bold">
+              {isEn ? 'Tarawih & Witr Prayer' : 'Shalat Tarawih & Witir'}
+            </div>
             <div className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-              {tarawihDone ? 'Tercatat malam ini (20 rakaat + 3 witir)' : 'Ketuk untuk menandai ibadah malam ini'}
+              {tarawihDone
+                ? isEn
+                  ? 'Recorded tonight (20 rakaat + 3 witr)'
+                  : 'Tercatat malam ini (20 rakaat + 3 witir)'
+                : isEn
+                  ? 'Tap to mark tonight’s prayer'
+                  : 'Ketuk untuk menandai ibadah malam ini'}
             </div>
           </div>
         </button>
@@ -275,9 +371,11 @@ export function RamadhanView({
           <div className="flex items-center gap-3 min-w-0">
             <Calendar className="w-5 h-5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
             <div className="min-w-0">
-              <div className="text-sm font-bold truncate">Kalender Puasa Sunnah</div>
+              <div className="text-sm font-bold truncate">
+                {isEn ? 'Sunnah Fasting Calendar' : 'Kalender Puasa Sunnah'}
+              </div>
               <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                Lihat Ayyamul Bidh, Syawal 6 hari &amp; Senin-Kamis
+                {isEn ? 'Ayyamul Bidh, Shawwal 6 days & Mon-Thu' : 'Lihat Ayyamul Bidh, Syawal 6 hari & Senin-Kamis'}
               </div>
             </div>
           </div>
@@ -293,9 +391,11 @@ export function RamadhanView({
           <div className="flex items-center gap-3 min-w-0">
             <Calculator className="w-5 h-5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
             <div className="min-w-0">
-              <div className="text-sm font-bold truncate">Zakat Fitrah &amp; Kalkulator</div>
+              <div className="text-sm font-bold truncate">
+                {isEn ? 'Zakat Fitrah & Calculator' : 'Zakat Fitrah & Kalkulator'}
+              </div>
               <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                2,5 kg beras per jiwa · Hitung zakat keluarga
+                {isEn ? '2.5 kg staple grain per person · Family calculator' : '2,5 kg beras per jiwa · Hitung zakat keluarga'}
               </div>
             </div>
           </div>
@@ -306,14 +406,16 @@ export function RamadhanView({
       {/* Niat & Doa Ramadhan */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold">Niat &amp; Doa Utama Ramadhan</h2>
+          <h2 className="text-sm font-bold">
+            {isEn ? 'Ramadhan Intentions & Supplications' : 'Niat & Doa Utama Ramadhan'}
+          </h2>
           <button
             type="button"
             onClick={onOpenTutorialPuasa}
             className="text-xs font-semibold underline cursor-pointer"
             style={{ color: 'var(--nashira-primary)' }}
           >
-            Buka Panduan Fiqih Puasa →
+            {isEn ? 'Open Fasting Fiqh Guide →' : 'Buka Panduan Fiqih Puasa →'}
           </button>
         </div>
 

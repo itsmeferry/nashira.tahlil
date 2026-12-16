@@ -52,7 +52,7 @@ import {
   DEFAULT_REMINDER_SETTINGS,
   calculateKemenagPrayerSchedule,
 } from '../src/services/prayerTimesService.ts';
-import type { IndonesiaTimezone } from '../src/data/indonesiaRegions.ts';
+import { INDONESIA_REGIONS, type IndonesiaTimezone } from '../src/data/indonesiaRegions.ts';
 import { compareAppVersions, extractReleaseFeatureBullets } from '../src/services/apkUpdateService.ts';
 
 class MemoryStorage {
@@ -108,9 +108,9 @@ function withMockBrowser<T>(fn: (win: Record<string, unknown>) => T): T {
   }
 }
 
-test('v0.3.4-beta version metadata, CI versionCode (3042), & elderMode reading preference', () => {
-  assert.equal(NASHIRA_VERSION, '0.3.4-beta');
-  assert.equal(compareAppVersions('0.3.3-beta', 'v0.3.4-beta'), 1);
+test('v0.3.5-beta version metadata, CI versionCode (3052), & elderMode reading preference', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.5-beta');
+  assert.equal(compareAppVersions('0.3.4-beta', 'v0.3.5-beta'), 1);
   assert.equal(DEFAULT_READING_PREFS.elderMode, false);
 
   withMockBrowser(() => {
@@ -121,9 +121,9 @@ test('v0.3.4-beta version metadata, CI versionCode (3042), & elderMode reading p
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     version: string;
   };
-  assert.equal(pkg.version, '0.3.4-beta');
+  assert.equal(pkg.version, '0.3.5-beta');
 
-  const bullets = extractReleaseFeatureBullets('', '0.3.4-beta');
+  const bullets = extractReleaseFeatureBullets('', '0.3.5-beta');
   assert.ok(bullets.length >= 2);
 });
 
@@ -474,4 +474,145 @@ test('v0.3.1-beta assets integrity, clipping layout fixes & non-overlapping Wiri
       assert.ok(diffSore >= 44 * 60 * 1000, `${city.name} wirid-sore overlapped ${pItem.id}`);
     }
   }
+});
+
+test('v0.3.5-beta Umm al-Qura Hijri accuracy, converter clamping, dual-month span, timezone widget parity & localized Ibadah titles', async () => {
+  const {
+    gregorianPartsToHijri,
+    gregorianToHijri,
+    hijriToGregorian,
+    getHijriMonthLength,
+  } = await import('../src/services/hijriCalendarService.ts');
+  const { formatHijriSpanLabel, getMomentsForDate } = await import(
+    '../src/features/islamic/KalenderHijriahView.tsx'
+  );
+  const { buildWidgetStatePayload, DEFAULT_PRAYER_WIDGET_PREFS } = await import(
+    '../src/services/prayerWidgetService.ts'
+  );
+
+  // 1. Exact December 2026 Umm al-Qura alignment (matching al-habib.info / Kemenag standard)
+  assert.deepEqual(gregorianPartsToHijri(2026, 12, 1), {
+    year: 1448,
+    month: 6,
+    day: 21,
+    monthName: 'Jumadil Akhir',
+  });
+  assert.deepEqual(gregorianPartsToHijri(2026, 12, 9), {
+    year: 1448,
+    month: 6,
+    day: 29,
+    monthName: 'Jumadil Akhir',
+  });
+  assert.deepEqual(gregorianPartsToHijri(2026, 12, 10), {
+    year: 1448,
+    month: 7,
+    day: 1,
+    monthName: 'Rajab',
+  });
+  assert.deepEqual(gregorianPartsToHijri(2026, 12, 15), {
+    year: 1448,
+    month: 7,
+    day: 6,
+    monthName: 'Rajab',
+  });
+  assert.deepEqual(gregorianPartsToHijri(2026, 12, 31), {
+    year: 1448,
+    month: 7,
+    day: 22,
+    monthName: 'Rajab',
+  });
+
+  // Ayyamul Bidh Rajab 1448 falls on 22-24 December 2026
+  for (const gd of [22, 23, 24]) {
+    const dt = new Date(2026, 11, gd);
+    const h = gregorianToHijri(dt);
+    const moments = getMomentsForDate(dt, h);
+    assert.ok(
+      moments.some((m) => m.title.includes('Ayyamul Bidh')),
+      `Expected Ayyamul Bidh on 2026-12-${gd}`
+    );
+  }
+
+  // 2. 29-day Hijri month clamping & dual month header label
+  assert.equal(getHijriMonthLength(1448, 6), 29);
+  assert.equal(getHijriMonthLength(1448, 7), 30);
+  const clamped = hijriToGregorian(1448, 6, 30);
+  assert.equal(clamped.getFullYear(), 2026);
+  assert.equal(clamped.getMonth(), 11);
+  assert.equal(clamped.getDate(), 9);
+  assert.equal(
+    formatHijriSpanLabel(
+      gregorianPartsToHijri(2026, 12, 1),
+      gregorianPartsToHijri(2026, 12, 31)
+    ),
+    'Jumadil Akhir – Rajab 1448 H'
+  );
+
+  // 3. Roundtrip consistency across 1950..2075
+  for (let y = 1950; y <= 2075; y += 5) {
+    for (const m of [1, 3, 6, 9, 12]) {
+      const d = new Date(y, m - 1, 15);
+      const h = gregorianToHijri(d);
+      const back = hijriToGregorian(h.year, h.month, h.day);
+      assert.equal(back.getFullYear(), y);
+      assert.equal(back.getMonth(), m - 1);
+      assert.equal(back.getDate(), 15);
+    }
+  }
+
+  // 4. Timezone-aware widget date crossover: 2026-12-09T16:30:00Z is 23:30 WIB (9 Dec = 29 Jumadil Akhir),
+  //    but already 00:30 WITA on 10 Dec (= 1 Rajab 1448 H).
+  const crossUtc = new Date('2026-12-09T16:30:00.000Z');
+  const wibRegion = INDONESIA_REGIONS.find((r) => r.timezone === 'WIB') ?? INDONESIA_REGIONS[0];
+  const witaRegion = INDONESIA_REGIONS.find((r) => r.timezone === 'WITA') ?? INDONESIA_REGIONS[0];
+  const wibSched = calculateKemenagPrayerSchedule(
+    { latitude: wibRegion.latitude, longitude: wibRegion.longitude },
+    wibRegion.timezone,
+    crossUtc
+  );
+  const witaSched = calculateKemenagPrayerSchedule(
+    { latitude: witaRegion.latitude, longitude: witaRegion.longitude },
+    witaRegion.timezone,
+    crossUtc
+  );
+  const wibWidget = buildWidgetStatePayload({
+    schedule: wibSched,
+    regionSelection: {
+      mode: 'manual',
+      region: wibRegion,
+      coordinates: { latitude: wibRegion.latitude, longitude: wibRegion.longitude },
+      updatedAt: crossUtc.toISOString(),
+    },
+    prefs: DEFAULT_PRAYER_WIDGET_PREFS,
+    nowDate: crossUtc,
+  });
+  const witaWidget = buildWidgetStatePayload({
+    schedule: witaSched,
+    regionSelection: {
+      mode: 'manual',
+      region: witaRegion,
+      coordinates: { latitude: witaRegion.latitude, longitude: witaRegion.longitude },
+      updatedAt: crossUtc.toISOString(),
+    },
+    prefs: DEFAULT_PRAYER_WIDGET_PREFS,
+    nowDate: crossUtc,
+  });
+  assert.equal(wibWidget.hijriDate, '29 Jumadil Akhir 1448 H');
+  assert.equal(witaWidget.hijriDate, '1 Rajab 1448 H');
+
+  // 5. Verify localized header titles in App.tsx & pure-Java Umm al-Qura rollover in workflow
+  const appSrc = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes('Hijri Calendar & Weton'));
+  assert.ok(appSrc.includes('Adhan Reminders'));
+  const kalSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/islamic/KalenderHijriahView.tsx'),
+    'utf8'
+  );
+  assert.ok(kalSrc.includes('Weton {convGregResult.weton.hari} {convGregResult.weton.pasaran}'));
+  const workflowSrc = fs.readFileSync(
+    path.join(process.cwd(), '.github/workflows/release-apk.yml'),
+    'utf8'
+  );
+  assert.ok(workflowSrc.includes('UMMALQURA_MONTH_MASKS'));
+  assert.ok(workflowSrc.includes('formatHijriDateForCalendar'));
 });

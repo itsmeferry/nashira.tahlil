@@ -86,9 +86,9 @@ import {
 import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.3.4-beta release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.3.4-beta');
-  assert.equal(compareAppVersions('0.3.3-beta', 'v0.3.4-beta'), 1);
+test('v0.3.5-beta release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.5-beta');
+  assert.equal(compareAppVersions('0.3.4-beta', 'v0.3.5-beta'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -277,13 +277,29 @@ test('Kalkulator Zakat (8 types) & Waris Syafi-i Faraid calculator compute accur
   assert.ok(Math.abs(totalDistributed - 240_000_000) <= 10);
 });
 
-test('Kalender Hijriah converter, Pasaran Jawa & NU/Islamic moments resolve cleanly', () => {
+test('Kalender Hijriah converter (Umm al-Qura), Pasaran Jawa & NU/Islamic moments resolve cleanly', () => {
   // 1970-01-01 is Kamis Wage
   assert.equal(getPasaranJawa(new Date(1970, 0, 1)), 'Wage');
   const hijriToday = gregorianToHijri(new Date(2026, 2, 20));
   assert.ok(hijriToday.year >= 1447);
   const convertedBack = hijriToGregorian(1447, 9, 1);
   assert.equal(gregorianToHijri(convertedBack).month, 9);
+
+  // December 2026 Umm al-Qura parity (1 Dec = 21 Jumadil Akhir 1448, 10 Dec = 1 Rajab 1448, 15 Dec = 6 Rajab 1448)
+  const dec1 = gregorianToHijri(new Date(2026, 11, 1));
+  assert.deepEqual(
+    { year: dec1.year, month: dec1.month, day: dec1.day, monthName: dec1.monthName },
+    { year: 1448, month: 6, day: 21, monthName: 'Jumadil Akhir' }
+  );
+  const dec10 = gregorianToHijri(new Date(2026, 11, 10));
+  assert.deepEqual(
+    { year: dec10.year, month: dec10.month, day: dec10.day, monthName: 'Rajab' },
+    { year: 1448, month: 7, day: 1, monthName: 'Rajab' }
+  );
+  const dec15 = gregorianToHijri(new Date(2026, 11, 15));
+  assert.equal(dec15.day, 6);
+  assert.equal(dec15.month, 7);
+
   const moments = getMomentsForDate(new Date(2026, 9, 22), {
     year: 1448,
     month: 5,
@@ -1250,6 +1266,7 @@ test('v0.2.1-beta Android top-bar white/splash glitch fix & permanent 4-phase ve
     '0.3.2-beta',
     '0.3.3-beta',
     '0.3.4-beta',
+    '0.3.5-beta',
     '0.9.0-beta',
     '1.0.1-rc',
     '1.0.9-rc',

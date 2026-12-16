@@ -1550,19 +1550,25 @@ export default function App() {
     }
 
     if (activeNav === 'ibadah' && ibadahTab !== 'jadwal') {
+      const isEn = language === 'EN';
+      const isMs = language === 'MS';
       const ibadahTitles: Partial<Record<IbadahSubTab, string>> = {
-        pengingat: 'Pengingat Adzan',
-        kiblat: 'Kompas Kiblat',
-        tasbih: 'Tasbih Digital',
-        'panduan-sholat': 'Panduan Sholat',
+        pengingat: isEn ? 'Adhan Reminders' : isMs ? 'Peringatan Azan' : 'Pengingat Adzan',
+        kiblat: isEn ? 'Qibla Compass' : isMs ? 'Kompas Kiblat' : 'Kompas Kiblat',
+        tasbih: isEn ? 'Digital Tasbih' : isMs ? 'Tasbih Digital' : 'Tasbih Digital',
+        'panduan-sholat': t.ibadah.pillPanduanSholat,
         tutorial: t.ibadah.pillTutorial,
         zakat: t.ibadah.pillZakat,
-        'zakat-info': 'Zakat & Sedekah',
+        'zakat-info': isEn ? 'Zakat & Sadaqah' : isMs ? 'Zakat & Sedekah' : 'Zakat & Sedekah',
         waris: t.ibadah.pillWaris,
         ramadhan: t.ibadah.pillRamadhan,
-        kalender: 'Kalender Hijriah & Weton',
+        kalender: isEn
+          ? 'Hijri Calendar & Weton'
+          : isMs
+            ? 'Kalendar Hijrah & Weton'
+            : 'Kalender Hijriah & Weton',
         selametan: t.ibadah.pillSelametan,
-        'ahli-kubur': 'Daftar Ahli Kubur',
+        'ahli-kubur': t.ibadah.pillAhliKubur,
         'masjid-terdekat': t.ibadah.pillMasjid,
       };
       return ibadahTitles[ibadahTab] ?? (navLabels.ibadah ?? activeItem.pageTitle);
@@ -1600,13 +1606,16 @@ export default function App() {
     ibadahTab,
     jadwalSubView,
     komunitasSection,
+    language,
     navLabels,
     petugasSubView,
     readingSubView,
     t.bacaan.bookmarksTitle,
     t.bacaan.prefsTitle,
     t.beranda.cardTahlilTitle,
+    t.ibadah.pillAhliKubur,
     t.ibadah.pillMasjid,
+    t.ibadah.pillPanduanSholat,
     t.ibadah.pillRamadhan,
     t.ibadah.pillSelametan,
     t.ibadah.pillTutorial,
