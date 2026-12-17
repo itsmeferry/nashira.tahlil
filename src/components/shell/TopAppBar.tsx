@@ -35,8 +35,8 @@ export function TopAppBar({
       className="nashira-sticky-bar sticky top-0 z-30 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2"
     >
       <HeaderScrimLayer />
-      <div className="relative z-10 w-full max-w-6xl mx-auto min-h-[58px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      <div className={`relative z-10 w-full max-w-6xl mx-auto min-h-[58px] ${actions ? 'px-3 sm:px-6 lg:px-8' : 'px-4 sm:px-6 lg:px-8'} flex items-center justify-between gap-1.5 sm:gap-4`}>
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
           {leadingAction ? (
             <div className="shrink-0">{leadingAction}</div>
           ) : canGoBack && onBack ? (
@@ -44,7 +44,7 @@ export function TopAppBar({
               type="button"
               onClick={onBack}
               aria-label={backLabel}
-              className="nashira-tap min-h-[44px] min-w-[44px] -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+              className="nashira-tap min-h-[40px] min-w-[38px] sm:min-h-[44px] sm:min-w-[44px] -ml-1.5 sm:-ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
               style={{ color: 'var(--nashira-text)' }}
             >
               <ArrowLeft className="w-5 h-5" />
@@ -54,7 +54,7 @@ export function TopAppBar({
           ) : null}
 
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-[22px] font-medium tracking-tight leading-snug truncate">
+            <h1 className={`${actions ? 'text-[15px] sm:text-[22px]' : 'text-lg sm:text-[22px]'} font-semibold sm:font-medium tracking-tight leading-snug truncate`}>
               {title}
             </h1>
             {subtitle && (

@@ -17,9 +17,12 @@ import {
 } from '../src/features/islamic/AhliKuburView.tsx';
 import {
   SELAMETAN_H1_REMINDERS_KEY,
+  buildSelametanIcsCalendar,
   computePreviousIsoDate,
+  deleteSelametanRemindersByRecord,
   getActiveSelametanH1Alerts,
   loadSelametanH1Reminders,
+  replaceSelametanRemindersForRecord,
   upsertSelametanH1Reminder,
 } from '../src/services/selametanReminderService.ts';
 import { buildMajelisInvitationText } from '../src/components/MajelisInvitationModal.tsx';
@@ -108,9 +111,9 @@ function withMockBrowser<T>(fn: (win: Record<string, unknown>) => T): T {
   }
 }
 
-test('v0.3.8-beta version metadata, CI versionCode (3082), & elderMode reading preference', () => {
-  assert.equal(NASHIRA_VERSION, '0.3.8-beta');
-  assert.equal(compareAppVersions('0.3.7-beta', 'v0.3.8-beta'), 1);
+test('v0.3.9-beta version metadata, CI versionCode (3092), & elderMode reading preference', () => {
+  assert.equal(NASHIRA_VERSION, '0.3.9-beta');
+  assert.equal(compareAppVersions('0.3.8-beta', 'v0.3.9-beta'), 1);
   assert.equal(DEFAULT_READING_PREFS.elderMode, false);
 
   withMockBrowser(() => {
@@ -121,9 +124,9 @@ test('v0.3.8-beta version metadata, CI versionCode (3082), & elderMode reading p
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     version: string;
   };
-  assert.equal(pkg.version, '0.3.8-beta');
+  assert.equal(pkg.version, '0.3.9-beta');
 
-  const bullets = extractReleaseFeatureBullets('', '0.3.8-beta');
+  const bullets = extractReleaseFeatureBullets('', '0.3.9-beta');
   assert.ok(bullets.length >= 2);
 });
 
@@ -697,7 +700,7 @@ test('v0.3.7-beta unified gradient scrim headers & HeaderActionPill across Conti
   assert.equal(crHeader.includes('border-b'), false);
   assert.equal(crHeader.includes('elevation-1'), false);
   assert.ok(crHeader.includes('<HeaderScrimLayer />'));
-  assert.ok(crHeader.includes('<HeaderActionPill>'));
+  assert.ok(crHeader.includes('<HeaderActionPill'));
   assert.equal(crHeader.includes('rounded-full border'), false);
 
   const quranSrc = fs.readFileSync(
@@ -763,4 +766,82 @@ test('v0.3.8-beta Home-only Notification/Theme pill & Quran TopAppBar Cari Ayat 
   );
   assert.ok(bacaanSrc.includes('quranSettingsSignal'));
   assert.ok(bacaanSrc.includes('settingsOpenSignal={quranSettingsSignal}'));
+});
+
+test('v0.3.9-beta Automatic Selametan 1-1000d sync, edit replacement, cascade delete, .ics calendar & Android CalendarContract bridge', () => {
+  withMockBrowser(() => {
+    const recId = 'rec_test_1000d';
+    const initialEntries = [
+      { milestoneKey: 'geblag', title: 'Geblag (Hari ke-1) Alm. Bapak fulan', subjectName: 'Bapak fulan bin Fulan', eventDateISO: '2026-12-01' },
+      { milestoneKey: 'nelung_dina', title: 'Nelung Dina (3 Hari)', subjectName: 'Bapak fulan bin Fulan', eventDateISO: '2026-12-03' },
+      { milestoneKey: 'nyewu', title: 'Nyewu (1000 Hari)', subjectName: 'Bapak fulan bin Fulan', eventDateISO: '2029-08-26' },
+    ];
+    const created = replaceSelametanRemindersForRecord(recId, initialEntries);
+    assert.equal(created.length, 3);
+    assert.equal(loadSelametanH1Reminders().filter((r) => r.recordId === recId).length, 3);
+
+    // Editing date/name replaces existing linked reminders atomically without duplicates
+    replaceSelametanRemindersForRecord(recId, [
+      { milestoneKey: 'geblag', title: 'Geblag (Hari ke-1) Alm. Bapak Baru', subjectName: 'Bapak Baru bin Fulan', eventDateISO: '2026-12-02' },
+      { milestoneKey: 'nelung_dina', title: 'Nelung Dina (3 Hari)', subjectName: 'Bapak Baru bin Fulan', eventDateISO: '2026-12-04' },
+      { milestoneKey: 'nyewu', title: 'Nyewu (1000 Hari)', subjectName: 'Bapak Baru bin Fulan', eventDateISO: '2029-08-27' },
+    ]);
+    const updated = loadSelametanH1Reminders().filter((r) => r.recordId === recId);
+    assert.equal(updated.length, 3);
+    assert.equal(updated.find((r) => r.milestoneKey === 'nyewu')?.eventDateISO, '2029-08-27');
+
+    // RFC-5545 multi-event .ics output with H-1 VALARM
+    const ics = buildSelametanIcsCalendar({
+      recordId: recId,
+      subjectName: 'Bapak Baru bin Fulan',
+      events: [
+        {
+          uid: `slm_${recId}_nyewu`,
+          milestoneKey: 'nyewu',
+          title: 'Nyewu (1000 Hari) — Bapak Baru bin Fulan',
+          description: 'Pengingat Selametan',
+          dateISO: '2029-08-27',
+          timeLocal: '18:30',
+          location: 'Kediaman Keluarga / Majelis Warga',
+        },
+      ],
+    });
+    assert.ok(ics.includes('BEGIN:VCALENDAR'));
+    assert.ok(ics.includes('BEGIN:VEVENT'));
+    assert.ok(ics.includes('TRIGGER:-P1D'));
+    assert.ok(ics.includes('END:VCALENDAR'));
+
+    // Deleting cascades all linked reminders cleanly
+    deleteSelametanRemindersByRecord(recId);
+    assert.equal(loadSelametanH1Reminders().filter((r) => r.recordId === recId).length, 0);
+  });
+
+  const selametanSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/islamic/SelametanView.tsx'),
+    'utf8'
+  );
+  assert.ok(!selametanSrc.includes('Jadwalkan ke Majelis'));
+  assert.ok(selametanSrc.includes('handleStartEditRecord'));
+  assert.ok(selametanSrc.includes('replaceSelametanRemindersForRecord'));
+  assert.ok(selametanSrc.includes('syncSelametanToDeviceCalendar'));
+  assert.ok(selametanSrc.includes('deleteSelametanFromDeviceCalendar'));
+  assert.ok(selametanSrc.includes('onSyncSelametanRecord'));
+  assert.ok(selametanSrc.includes('onDeleteSelametanRecord'));
+
+  const kalenderSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/islamic/KalenderHijriahView.tsx'),
+    'utf8'
+  );
+  assert.ok(kalenderSrc.includes('nashira-community-schedules-updated'));
+  assert.ok(kalenderSrc.includes('Selametan / Majelis'));
+
+  const workflowYml = fs.readFileSync(
+    path.join(process.cwd(), '.github/workflows/release-apk.yml'),
+    'utf8'
+  );
+  assert.ok(workflowYml.includes('android.permission.READ_CALENDAR'));
+  assert.ok(workflowYml.includes('android.permission.WRITE_CALENDAR'));
+  assert.ok(workflowYml.includes('NashiraCalendarBridge'));
+  assert.ok(workflowYml.includes('NashiraAndroidCalendar'));
+  assert.ok(workflowYml.includes('3092'));
 });

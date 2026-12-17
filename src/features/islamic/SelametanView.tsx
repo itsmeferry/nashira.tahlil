@@ -2,19 +2,26 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   CalendarCheck,
-  CalendarPlus,
   Check,
   Copy,
+  Download,
+  Pencil,
   Plus,
   Trash2,
+  X,
 } from 'lucide-react';
 import {
   calculateWetonNeptu,
   gregorianToHijri,
 } from './KalenderHijriahView';
 import {
-  loadSelametanH1Reminders,
-  upsertSelametanH1Reminder,
+  SELAMETAN_RECORDS_KEY,
+  deleteSelametanFromDeviceCalendar,
+  deleteSelametanRemindersByRecord,
+  downloadSelametanIcsFile,
+  replaceSelametanRemindersForRecord,
+  syncSelametanToDeviceCalendar,
+  type SelametanDeviceCalendarEvent,
 } from '../../services/selametanReminderService';
 
 export interface SelametanMilestone {
@@ -37,9 +44,8 @@ export interface SavedSelametanRecord {
   namaOrangTua: string;
   wafatIso: string;
   createdAt: string;
+  updatedAt?: string;
 }
-
-const SELAMETAN_STORAGE_KEY = 'nashira.selametan.records.v1';
 
 const MILESTONE_DEFS: ReadonlyArray<{
   key: SelametanMilestone['key'];
@@ -106,7 +112,7 @@ export function calculateSelametanMilestones(wafatDate: Date): SelametanMileston
 function loadSavedSelametan(): SavedSelametanRecord[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(SELAMETAN_STORAGE_KEY);
+    const raw = window.localStorage.getItem(SELAMETAN_RECORDS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     return Array.isArray(parsed) ? (parsed as SavedSelametanRecord[]) : [];
@@ -118,10 +124,11 @@ function loadSavedSelametan(): SavedSelametanRecord[] {
 function persistSavedSelametan(records: SavedSelametanRecord[]) {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(SELAMETAN_STORAGE_KEY, JSON.stringify(records));
+    window.localStorage.setItem(SELAMETAN_RECORDS_KEY, JSON.stringify(records));
   } catch {
     // Ignore storage quota error
   }
+  window.dispatchEvent(new CustomEvent('nashira-selametan-records-updated'));
 }
 
 export interface SelametanScheduleDraft {
@@ -136,10 +143,49 @@ export interface SelametanScheduleDraft {
 
 interface SelametanViewProps {
   onOpenTahlil?: () => void;
-  onScheduleMilestone?: (draft: SelametanScheduleDraft) => void;
+  onSyncSelametanRecord?: (
+    record: SavedSelametanRecord,
+    milestones: SelametanMilestone[]
+  ) => void;
+  onDeleteSelametanRecord?: (recordId: string) => void;
 }
 
-export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanViewProps) {
+export function buildSelametanSubjectName(
+  nama: string,
+  relasiBin: 'bin' | 'binti',
+  namaOrangTua: string
+): string {
+  const cleanName = nama.trim();
+  const cleanParent = namaOrangTua.trim();
+  if (!cleanName) return 'Almarhum / Almarhumah';
+  return cleanParent ? `${cleanName} ${relasiBin} ${cleanParent}` : cleanName;
+}
+
+export function buildDeviceCalendarEventsForRecord(
+  record: SavedSelametanRecord,
+  list: SelametanMilestone[]
+): SelametanDeviceCalendarEvent[] {
+  const subjectName = buildSelametanSubjectName(
+    record.nama,
+    record.relasiBin,
+    record.namaOrangTua
+  );
+  return list.map((m) => ({
+    uid: `slm_${record.id}_${m.key}`,
+    milestoneKey: m.key,
+    title: `Kirim Doa ${m.dayCountLabel} · ${subjectName}`,
+    description: `Selametan ${m.label} untuk ${subjectName} (${m.wetonStr}, Neptu ${m.neptu} · ${m.hijriStr}). Pengingat H-1 aktif.`,
+    dateISO: m.iso,
+    timeLocal: '18:30',
+    location: 'Kediaman Keluarga',
+  }));
+}
+
+export function SelametanView({
+  onOpenTahlil,
+  onSyncSelametanRecord,
+  onDeleteSelametanRecord,
+}: SelametanViewProps) {
   const [todayIso, setTodayIso] = useState(() => formatIsoDateLocal(new Date()));
 
   useEffect(() => {
@@ -162,14 +208,14 @@ export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanVi
   const [relasiBin, setRelasiBin] = useState<'bin' | 'binti'>('bin');
   const [namaOrangTua, setNamaOrangTua] = useState('');
   const [wafatIso, setWafatIso] = useState(todayIso);
+  const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
   const [savedRecords, setSavedRecords] = useState<SavedSelametanRecord[]>(loadSavedSelametan);
   const [copied, setCopied] = useState(false);
-  const [scheduledKeys, setScheduledKeys] = useState<Record<string, boolean>>(() => {
-    const existing = loadSelametanH1Reminders();
-    const map: Record<string, boolean> = {};
-    for (const r of existing) map[`${r.milestoneKey}:${r.eventDateISO}`] = true;
-    return map;
-  });
+  const [lastSyncedIcsPayload, setLastSyncedIcsPayload] = useState<{
+    recordId: string;
+    subjectName: string;
+    events: SelametanDeviceCalendarEvent[];
+  } | null>(null);
   const [scheduleNotice, setScheduleNotice] = useState<string | null>(null);
 
   const parsedWafatDate = useMemo(() => {
@@ -187,64 +233,125 @@ export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanVi
     return hit?.key ?? null;
   }, [milestones, todayIso]);
 
-  const displaySubjectName = useMemo(() => {
-    const cleanName = nama.trim();
-    const cleanParent = namaOrangTua.trim();
-    if (!cleanName) return 'Almarhum / Almarhumah';
-    return cleanParent ? `${cleanName} ${relasiBin} ${cleanParent}` : cleanName;
-  }, [nama, namaOrangTua, relasiBin]);
+  const displaySubjectName = useMemo(
+    () => buildSelametanSubjectName(nama, relasiBin, namaOrangTua),
+    [nama, namaOrangTua, relasiBin]
+  );
+
+  const resetForm = () => {
+    setNama('');
+    setRelasiBin('bin');
+    setNamaOrangTua('');
+    setWafatIso(todayIso);
+    setEditingRecordId(null);
+  };
 
   const handleSaveRecord = () => {
     const cleanName = nama.trim();
     if (!cleanName) return;
+
+    const existingTarget = editingRecordId
+      ? savedRecords.find((r) => r.id === editingRecordId)
+      : undefined;
+    const nowIso = new Date().toISOString();
     const entry: SavedSelametanRecord = {
-      id: `slm_${Date.now()}`,
+      id: existingTarget?.id ?? `slm_${Date.now()}`,
       nama: cleanName,
       relasiBin,
       namaOrangTua: namaOrangTua.trim(),
       wafatIso,
-      createdAt: new Date().toISOString(),
+      createdAt: existingTarget?.createdAt ?? nowIso,
+      updatedAt: existingTarget ? nowIso : undefined,
     };
-    const next = [entry, ...savedRecords].slice(0, 30);
+
+    const parsedDate = new Date(`${entry.wafatIso}T12:00:00`);
+    const recordMilestones = calculateSelametanMilestones(
+      Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate
+    );
+    const subjectName = buildSelametanSubjectName(
+      entry.nama,
+      entry.relasiBin,
+      entry.namaOrangTua
+    );
+
+    const next = existingTarget
+      ? savedRecords.map((r) => (r.id === entry.id ? entry : r))
+      : [entry, ...savedRecords].slice(0, 30);
     setSavedRecords(next);
     persistSavedSelametan(next);
-  };
 
-  const handleDeleteRecord = (id: string) => {
-    const next = savedRecords.filter((r) => r.id !== id);
-    setSavedRecords(next);
-    persistSavedSelametan(next);
-  };
+    // 1. Replace / sync H-1 reminders for all 8 milestones (Hari ke-1 s/d 1000 Hari)
+    replaceSelametanRemindersForRecord(
+      entry.id,
+      recordMilestones.map((m) => ({
+        milestoneKey: m.key,
+        title: `Kirim Doa ${m.dayCountLabel} · ${subjectName}`,
+        subjectName,
+        eventDateISO: m.iso,
+        timeLocal: '18:30',
+      }))
+    );
 
-  const handleScheduleToMajelis = (item: SelametanMilestone) => {
-    const cleanSubject =
-      displaySubjectName === 'Almarhum / Almarhumah'
-        ? 'Keluarga Tercinta'
-        : displaySubjectName;
-    const title = `Kirim Doa ${item.dayCountLabel} · ${cleanSubject}`;
-    const notes = `Selametan ${item.label} (${item.wetonStr}, Neptu ${item.neptu} · ${item.hijriStr}). Pengingat H-1 aktif.`;
+    // 2. Automatically sync all 8 milestones into in-app Jadwal Tahlil & App Calendar
+    onSyncSelametanRecord?.(entry, recordMilestones);
 
-    upsertSelametanH1Reminder({
-      milestoneKey: item.key,
-      title,
-      subjectName: cleanSubject,
-      eventDateISO: item.iso,
-      timeLocal: '18:30',
-    });
+    // 3. Automatically sync all 8 milestones to Phone Calendar (Android CalendarContract or multi-event .ics)
+    const calendarEvents = buildDeviceCalendarEventsForRecord(entry, recordMilestones);
+    const syncPayload = {
+      recordId: entry.id,
+      subjectName,
+      events: calendarEvents,
+    };
+    setLastSyncedIcsPayload(syncPayload);
+    const deviceSync = syncSelametanToDeviceCalendar(syncPayload);
 
-    onScheduleMilestone?.({
-      title,
-      dateISO: item.iso,
-      timeLocal: '18:30',
-      location: 'Kediaman Keluarga',
-      notes,
-      tahlilVersionLabel: 'Tahlil Lengkap',
-      milestoneKey: item.key,
-    });
+    const actionWord = existingTarget ? 'diperbarui' : 'disimpan';
+    const calendarDetail =
+      deviceSync.mode === 'android-native'
+        ? 'Kalender HP (Android), Kalender Aplikasi, Jadwal Tahlil, dan pengingat H-1'
+        : 'Kalender Aplikasi, Jadwal Tahlil, pengingat H-1, serta file Kalender HP (.ics)';
 
-    setScheduledKeys((prev) => ({ ...prev, [`${item.key}:${item.iso}`]: true }));
     setScheduleNotice(
-      `Agenda "${title}" ditambahkan ke Jadwal Majelis & pengingat H-1 telah diaktifkan.`
+      `Catatan ${subjectName} ${actionWord}. Rangkaian Hari ke-1 hingga 1000 Hari (${recordMilestones.length} agenda) otomatis tersinkron ke ${calendarDetail}.`
+    );
+    setEditingRecordId(null);
+  };
+
+  const handleStartEditRecord = (rec: SavedSelametanRecord) => {
+    setNama(rec.nama);
+    setRelasiBin(rec.relasiBin);
+    setNamaOrangTua(rec.namaOrangTua);
+    setWafatIso(rec.wafatIso);
+    setEditingRecordId(rec.id);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleDeleteRecord = (rec: SavedSelametanRecord) => {
+    const next = savedRecords.filter((r) => r.id !== rec.id);
+    setSavedRecords(next);
+    persistSavedSelametan(next);
+
+    // Cascade delete from H-1 reminders, in-app Tahlil schedule & calendar, and Phone Calendar
+    deleteSelametanRemindersByRecord(rec.id);
+    onDeleteSelametanRecord?.(rec.id);
+    deleteSelametanFromDeviceCalendar(rec.id);
+
+    if (editingRecordId === rec.id) {
+      resetForm();
+    }
+    if (lastSyncedIcsPayload?.recordId === rec.id) {
+      setLastSyncedIcsPayload(null);
+    }
+
+    const subjectName = buildSelametanSubjectName(
+      rec.nama,
+      rec.relasiBin,
+      rec.namaOrangTua
+    );
+    setScheduleNotice(
+      `Catatan ${subjectName} beserta seluruh rangkaian agenda 1–1000 Hari dihapus dari Jadwal Tahlil, pengingat H-1, dan Kalender.`
     );
   };
 
@@ -271,7 +378,7 @@ export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanVi
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs sm:text-sm flex-1 min-w-[200px]" style={{ color: 'var(--nashira-text-muted)' }}>
-          Hitung otomatis jadwal kirim doa tahlil Geblag, 3, 7, 40, 100 hari, Pendhak 1–2, hingga Nyewu lengkap dengan Hijriah &amp; Weton Jawa.
+          Hitung otomatis jadwal kirim doa tahlil Geblag (Hari ke-1) hingga Nyewu (1000 Hari). Menyimpan catatan akan menjadwalkan seluruh rangkaian ke Jadwal Majelis, Kalender Aplikasi, &amp; Kalender HP.
         </p>
 
         {onOpenTahlil && (
@@ -295,9 +402,34 @@ export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanVi
         className="rounded-3xl border p-4 sm:p-5 space-y-3"
         style={{
           backgroundColor: 'var(--nashira-surface)',
-          borderColor: 'var(--nashira-outline)',
+          borderColor: editingRecordId ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
         }}
       >
+        {editingRecordId && (
+          <div
+            className="rounded-2xl border px-3.5 py-2 flex items-center justify-between gap-2 text-xs font-semibold"
+            style={{
+              backgroundColor: 'var(--nashira-primary-container)',
+              borderColor: 'var(--nashira-primary)',
+              color: 'var(--nashira-on-primary-container)',
+            }}
+          >
+            <span>Mode Edit Catatan Keluarga — jadwal 1–1000 hari akan diperbarui otomatis</span>
+            <button
+              type="button"
+              onClick={resetForm}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-surface)',
+                color: 'var(--nashira-text)',
+              }}
+            >
+              <X className="w-3 h-3" />
+              <span>Batal</span>
+            </button>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <label className="sm:col-span-5 space-y-1">
             <span className="text-xs font-semibold block">Nama Almarhum / Almarhumah</span>
@@ -376,8 +508,12 @@ export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanVi
                 color: 'var(--nashira-on-primary)',
               }}
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Simpan Catatan</span>
+              {editingRecordId ? (
+                <Check className="w-3.5 h-3.5" />
+              ) : (
+                <Plus className="w-3.5 h-3.5" />
+              )}
+              <span>{editingRecordId ? 'Simpan Perubahan' : 'Simpan Catatan'}</span>
             </button>
 
             <button
@@ -404,39 +540,58 @@ export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanVi
               Catatan Keluarga Tersimpan ({savedRecords.length})
             </div>
             <div className="flex flex-wrap gap-2">
-              {savedRecords.map((rec) => (
-                <div
-                  key={rec.id}
-                  className="inline-flex items-center rounded-full border pl-3 pr-1.5 py-1 text-xs gap-1.5"
-                  style={{
-                    backgroundColor: 'var(--nashira-surface-container-low)',
-                    borderColor: 'var(--nashira-outline)',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNama(rec.nama);
-                      setRelasiBin(rec.relasiBin);
-                      setNamaOrangTua(rec.namaOrangTua);
-                      setWafatIso(rec.wafatIso);
+              {savedRecords.map((rec) => {
+                const isEditingThis = editingRecordId === rec.id;
+                return (
+                  <div
+                    key={rec.id}
+                    className="inline-flex items-center rounded-full border pl-3 pr-1.5 py-1 text-xs gap-1"
+                    style={{
+                      backgroundColor: isEditingThis
+                        ? 'var(--nashira-primary-container)'
+                        : 'var(--nashira-surface-container-low)',
+                      borderColor: isEditingThis
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-outline)',
                     }}
-                    className="font-semibold cursor-pointer hover:underline"
                   >
-                    {rec.nama}
-                    {rec.namaOrangTua ? ` ${rec.relasiBin} ${rec.namaOrangTua}` : ''} ({rec.wafatIso})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteRecord(rec.id)}
-                    aria-label={`Hapus ${rec.nama}`}
-                    className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer hover:opacity-80"
-                    style={{ color: 'var(--nashira-text-muted)' }}
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNama(rec.nama);
+                        setRelasiBin(rec.relasiBin);
+                        setNamaOrangTua(rec.namaOrangTua);
+                        setWafatIso(rec.wafatIso);
+                        setEditingRecordId(null);
+                      }}
+                      className="font-semibold cursor-pointer hover:underline mr-1"
+                    >
+                      {rec.nama}
+                      {rec.namaOrangTua ? ` ${rec.relasiBin} ${rec.namaOrangTua}` : ''} ({rec.wafatIso})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStartEditRecord(rec)}
+                      aria-label={`Edit ${rec.nama}`}
+                      title={`Edit ${rec.nama}`}
+                      className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer hover:opacity-80"
+                      style={{ color: 'var(--nashira-primary)' }}
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteRecord(rec)}
+                      aria-label={`Hapus ${rec.nama}`}
+                      title={`Hapus ${rec.nama}`}
+                      className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer hover:opacity-80"
+                      style={{ color: 'var(--nashira-text-muted)' }}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -445,21 +600,37 @@ export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanVi
       {scheduleNotice && (
         <div
           role="status"
-          className="rounded-2xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2"
+          className="rounded-2xl border px-4 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2"
           style={{
             backgroundColor: 'var(--nashira-primary-container)',
             borderColor: 'var(--nashira-primary)',
             color: 'var(--nashira-on-primary-container)',
           }}
         >
-          <span>{scheduleNotice}</span>
-          <button
-            type="button"
-            onClick={() => setScheduleNotice(null)}
-            className="text-xs font-semibold underline cursor-pointer shrink-0"
-          >
-            Tutup
-          </button>
+          <span className="flex-1 min-w-[200px]">{scheduleNotice}</span>
+          <div className="flex items-center gap-2 shrink-0">
+            {lastSyncedIcsPayload && (
+              <button
+                type="button"
+                onClick={() => downloadSelametanIcsFile(lastSyncedIcsPayload)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--nashira-surface)',
+                  color: 'var(--nashira-text)',
+                }}
+              >
+                <Download className="w-3 h-3" />
+                <span>Unduh .ics</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setScheduleNotice(null)}
+              className="text-xs font-semibold underline cursor-pointer shrink-0"
+            >
+              Tutup
+            </button>
+          </div>
         </div>
       )}
 
@@ -468,7 +639,6 @@ export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanVi
         {milestones.map((item) => {
           const isNext = item.key === nextUpcomingKey;
           const isPast = item.iso < todayIso;
-          const isScheduled = Boolean(scheduledKeys[`${item.key}:${item.iso}`]);
           return (
             <div
               key={item.key}
@@ -504,30 +674,6 @@ export function SelametanView({ onOpenTahlil, onScheduleMilestone }: SelametanVi
               {isNext && (
                 <div className="text-[11px] font-medium opacity-85 pt-0.5">
                   Agenda: {item.label} — {displaySubjectName}
-                </div>
-              )}
-
-              {!isPast && (
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={() => handleScheduleToMajelis(item)}
-                    className="nashira-tap min-h-[38px] px-3.5 py-1.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    style={{
-                      backgroundColor: isScheduled
-                        ? 'var(--nashira-primary)'
-                        : 'var(--nashira-surface-container)',
-                      borderColor: isScheduled ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                      color: isScheduled ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
-                    }}
-                  >
-                    {isScheduled ? (
-                      <Check className="w-3.5 h-3.5 shrink-0" />
-                    ) : (
-                      <CalendarPlus className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
-                    )}
-                    <span>{isScheduled ? 'Terjadwal + Pengingat H-1' : 'Jadwalkan ke Majelis'}</span>
-                  </button>
                 </div>
               )}
             </div>

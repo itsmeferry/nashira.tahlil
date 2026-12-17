@@ -9,7 +9,7 @@
  */
 
 export const NASHIRA_APP_ID = 'id.nashira.tahlil.fsw' as const;
-export const NASHIRA_VERSION = '0.3.8-beta' as const;
+export const NASHIRA_VERSION = '0.3.9-beta' as const;
 
 export type OfficerRoleKey = 'mc' | 'yasin' | 'tahlil' | 'doa';
 
@@ -96,6 +96,9 @@ export interface TahlilSchedule {
   tahlilVersionLabel?: string;
   status: 'scheduled' | 'completed' | 'cancelled';
   assignments: ScheduleAssignments;
+  sourceRecordId?: string;
+  sourceKind?: 'selametan' | 'manual';
+  milestoneKey?: string;
 }
 
 export interface RoleRotationQueue {

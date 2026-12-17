@@ -139,6 +139,11 @@ export function DzikirDoaView({
   }, [initialItemId, initialTab]);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [tab, pagiPetangMode, selectedDoaId, selectedWiridId]);
+
+  useEffect(() => {
     if (!onRegisterBackHandler) return;
     onRegisterBackHandler(() => {
       if (selectedDoaId) {
@@ -329,41 +334,6 @@ export function DzikirDoaView({
 
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <div className="flex items-center gap-2">
-            <span
-              className="text-xs font-bold tabular-nums px-3 py-1 rounded-full"
-              style={{
-                backgroundColor: 'var(--nashira-primary-container)',
-                color: 'var(--nashira-on-primary-container)',
-              }}
-            >
-              {posIdx + 1}/{totalInCat}
-            </span>
-            {onToggleBookmark && (
-              <button
-                type="button"
-                onClick={() =>
-                  onToggleBookmark({
-                    id: selectedDoa.id,
-                    category: 'doa',
-                    title: selectedDoa.title,
-                  })
-                }
-                aria-label={saved ? 'Hapus dari bookmark' : 'Simpan doa ke bookmark'}
-                className="nashira-tap min-h-[40px] min-w-[40px] rounded-full border flex items-center justify-center cursor-pointer"
-                style={{
-                  backgroundColor: saved ? 'var(--nashira-primary)' : 'var(--nashira-surface)',
-                  borderColor: saved ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                  color: saved ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
-                }}
-              >
-                <Bookmark className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        </div>
-
         <article
           className="rounded-3xl border p-5 sm:p-6 space-y-4"
           style={{
@@ -372,9 +342,48 @@ export function DzikirDoaView({
             boxShadow: 'var(--nashira-elevation-1)',
           }}
         >
-          <div className="space-y-1">
-            <div className="text-xs font-semibold" style={{ color: 'var(--nashira-primary)' }}>
-              {selectedDoa.categoryLabel}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-semibold truncate" style={{ color: 'var(--nashira-primary)' }}>
+                {selectedDoa.categoryLabel}
+              </div>
+              <div
+                className="inline-flex items-center rounded-full border p-0.5 shrink-0"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                <span
+                  className="text-[11px] font-bold tabular-nums px-2.5 py-0.5 rounded-full"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary-container)',
+                    color: 'var(--nashira-on-primary-container)',
+                  }}
+                >
+                  {posIdx + 1}/{totalInCat}
+                </span>
+                {onToggleBookmark && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onToggleBookmark({
+                        id: selectedDoa.id,
+                        category: 'doa',
+                        title: selectedDoa.title,
+                      })
+                    }
+                    aria-label={saved ? 'Hapus dari bookmark' : 'Simpan doa ke bookmark'}
+                    className="nashira-tap h-7 w-7 ml-0.5 rounded-full flex items-center justify-center cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: saved ? 'var(--nashira-primary)' : 'transparent',
+                      color: saved ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                    }}
+                  >
+                    <Bookmark className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} />
+                  </button>
+                )}
+              </div>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{selectedDoa.title}</h1>
           </div>
@@ -515,30 +524,6 @@ export function DzikirDoaView({
     const saved = isBookmarked(selectedWirid.id);
     return (
       <div className="space-y-4">
-        {onToggleBookmark && (
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                onToggleBookmark({
-                  id: selectedWirid.id,
-                  category: 'doa',
-                  title: selectedWirid.title,
-                })
-              }
-              className="nashira-tap min-h-[40px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              style={{
-                backgroundColor: saved ? 'var(--nashira-primary)' : 'var(--nashira-surface)',
-                borderColor: saved ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                color: saved ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
-              }}
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-              <span>{saved ? 'Tersimpan' : 'Bookmark'}</span>
-            </button>
-          </div>
-        )}
-
         <div
           className="rounded-3xl border p-5 space-y-1.5"
           style={{
@@ -547,7 +532,31 @@ export function DzikirDoaView({
             color: 'var(--nashira-on-primary-container)',
           }}
         >
-          <div className="text-xs font-semibold">{selectedWirid.categoryLabel}</div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-semibold truncate">{selectedWirid.categoryLabel}</div>
+            {onToggleBookmark && (
+              <button
+                type="button"
+                onClick={() =>
+                  onToggleBookmark({
+                    id: selectedWirid.id,
+                    category: 'doa',
+                    title: selectedWirid.title,
+                  })
+                }
+                aria-label={saved ? 'Hapus dari bookmark' : 'Simpan wirid ke bookmark'}
+                className="nashira-tap min-h-[32px] px-2.5 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                style={{
+                  backgroundColor: saved ? 'var(--nashira-primary)' : 'var(--nashira-surface)',
+                  borderColor: saved ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                  color: saved ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                }}
+              >
+                <Bookmark className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} />
+                <span>{saved ? 'Tersimpan' : 'Bookmark'}</span>
+              </button>
+            )}
+          </div>
           <h1 className="text-xl font-bold tracking-tight">{selectedWirid.title}</h1>
           <p className="text-xs opacity-85">
             {selectedWirid.composerOrSource} · {selectedWirid.recommendedTime}

@@ -2,6 +2,21 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.3.9-beta] — 2026-12-16 (Kapsul Bawah Ringkas, Auto-Scroll Yasin & Al-Qur’an, Otomatisasi Selametan 1–1000 Hari & Riwayat Navigasi Kembali)
+
+### Improved — Pengalaman Membaca, Kapsul Navigasi & Panel Pengaturan Cepat
+- **Miniaturisasi & Penempatan Ulang Kapsul Audio/Navigasi (`ContinuousReader.tsx`, `QuranView.tsx`)**: Memperkecil padding, tombol, ikon, dan teks counter pada kapsul navigasi bawah pembaca kontinu maupun mini-bar audio Al-Qur’an serta menurunkannya lebih dekat ke bilah navigasi bawah (`bottom-[calc(67px+...)]`) dengan celah aman terjaga.
+- **Penghapusan `FloatingTypographyPill` & Pembatasan Auto-Scroll ke Al-Qur’an + Yasin (`BacaanHub.tsx`, `QuranView.tsx`, `ContinuousReader.tsx`)**: Menghapus pill pengaturan huruf mengambang agar tampilan bacaan lebih lapang dan membatasi mesin `requestAnimationFrame` Auto-Scroll hanya ketika pembaca **Al-Qur’an** (`QuranView`) atau **Surah Yasin** (`ContinuousReader` dengan `categoryKey === 'yasin'`) aktif, serta menghentikannya seketika saat tab tidak aktif, berpindah menu, atau aplikasi masuk latar belakang (`visibilitychange`).
+- **Panel Pengaturan Cepat & Mode Layar Penuh Lebih Ringkas (`ContinuousReader.tsx`)**: Mengganti tombol pilihan kecepatan bacaan qari menjadi slider Material You `Android17Slider` (`0.5×–1.5×`, step `0.25×`), menutup panel pengaturan cepat otomatis ketika pengguna menggulir halaman ke bawah, serta merapatkan header dan kapsul navigasi di mode Layar Penuh (`fullscreen`).
+
+### Fixed — Tata Letak Doa, Komunitas, Scroll Awal Atas, Tombol Kembali & Header `360px`
+- **Penghapusan Celah Atas pada Tampilan Doa (`DzikirDoaView.tsx`)**: Menghilangkan baris ruang kosong di atas kartu detail Doa dan Wirid dengan menyatukan lencana nomor urutan (`12/19`) dan tombol **Bookmark** ke dalam satu kapsul pill di pojok kanan atas kartu.
+- **Penyederhanaan Tampilan Komunitas (`KomunitasHub.tsx`)**: Menyembunyikan deretan chip pemilih ruang majelis ketika hanya ada 1 workspace (`workspaces.length > 1`) serta menyatukan tombol **Panduan 4 Peran** ke baris yang sama dengan kontrol segmen `Jadwal Tahlil | Petugas & Rotasi`.
+- **Reset Posisi Scroll Atas, Riwayat Tombol Kembali & Responsivitas Header Qur’an (`App.tsx`, `TopAppBar.tsx`, seluruh hub bacaan)**: Memastikan perpindahan tab, sub-menu, dan pembaca selalu dimulai dari bagian teratas layar (kecuali lompat ke nomor ayat spesifik `surah:ayat`), melengkapi tumpukan riwayat tab (`navHistoryRef`) agar tombol Kembali menelusuri tab sebelumnya secara berurutan sebelum mengonfirmasi keluar di Beranda, dan menyesuaikan ukuran judul & pill header `TopAppBar` agar `"Al-Qur’an & Tafsir"` muat utuh tanpa terpotong bersama kapsul `Cari Ayat | Pengaturan` di layar `360px`.
+
+### Added — Otomatisasi Penuh Hitung Selametan 1–1000 Hari (Aplikasi & Kalender HP)
+- **Sinkronisasi Otomatis Simpan, Edit & Hapus (`SelametanView.tsx`, `selametanReminderService.ts`, `KalenderHijriahView.tsx`, `IbadahHub.tsx`, `App.tsx`, `release-apk.yml`)**: Menekan **Simpan Catatan** kini otomatis menjadwalkan seluruh 8 milestone Selametan (*Geblag Hari ke-1* hingga *Nyewu 1000 Hari*) ke **Jadwal Majelis**, **Kalender Hijriah aplikasi** (lengkap titik penanda & kartu agenda harian), **Pengingat H-1**, serta **Kalender HP** (melalui bridge native Android `CalendarContract` atau unduhan `.ics` multi-acara di Web/PWA); menambahkan tombol **Edit** catatan untuk memperbarui seluruh agenda terhubung tanpa duplikasi; menghapus berantai otomatis saat catatan dihapus; serta membersihkan tombol manual `Jadwalkan ke Majelis` dari setiap kartu milestone.
+
 ## [0.3.8-beta] — 2026-12-16 (Header Kontekstual Home & Pill Cari Ayat/Pengaturan Al-Qur’an)
 
 ### Changed — Kapsul Aksi Kontekstual `TopAppBar` & Header Direktori Al-Qur’an

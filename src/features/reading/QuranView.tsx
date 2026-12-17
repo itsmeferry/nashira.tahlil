@@ -37,10 +37,7 @@ import {
   Android17Slider,
   Android17Switch,
 } from '../../components/Android17Controls';
-import {
-  FloatingTypographyPill,
-  type AutoScrollSpeed,
-} from '../../components/FloatingTypographyPill';
+type AutoScrollSpeed = 0.5 | 1 | 1.5 | 2;
 import {
   HeaderActionPill,
   HeaderPillDivider,
@@ -93,6 +90,7 @@ interface QuranViewProps {
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
   onReaderActiveChange?: (active: boolean) => void;
   settingsOpenSignal?: number;
+  isActiveTab?: boolean;
 }
 
 type QuranIndexTab = 'surah' | 'juz' | 'turun';
@@ -245,6 +243,7 @@ export function QuranView({
   onRegisterBackHandler,
   onReaderActiveChange,
   settingsOpenSignal,
+  isActiveTab = true,
 }: QuranViewProps) {
   const [surahs, setSurahs] = useState<QuranSurahSummary[]>([]);
   const [, setListSource] = useState<ContentFetchSource>('online');
@@ -325,17 +324,45 @@ export function QuranView({
   // Al-Qur'an Exclusive Smooth Auto-Scroll State (strictly scoped to active Surah/Juz reading)
   const quranScrollSpeed = (prefs.scrollSpeed as AutoScrollSpeed | undefined) ?? 1;
   const [autoScrollPlaying, setAutoScrollPlaying] = useState<boolean>(() =>
-    Boolean(prefs.autoScrollEnabled)
+    Boolean(isActiveTab && quranReaderActive && prefs.autoScrollEnabled)
   );
   const [autoScrollTouchPaused, setAutoScrollTouchPaused] = useState(false);
   const autoScrollFloatYRef = useRef(0);
   const autoScrollProgrammaticUntilRef = useRef(0);
   const autoScrollWheelResumeRef = useRef<number | null>(null);
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
+  const onUpdatePrefsRef = useRef(onUpdatePrefs);
+  onUpdatePrefsRef.current = onUpdatePrefs;
 
   useEffect(() => {
+    if (!isActiveTab || !quranReaderActive) {
+      setAutoScrollPlaying(false);
+      setAutoScrollTouchPaused(false);
+      if (prefsRef.current.autoScrollEnabled) {
+        onUpdatePrefsRef.current?.({ ...prefsRef.current, autoScrollEnabled: false });
+      }
+      return;
+    }
     setAutoScrollPlaying(Boolean(prefs.autoScrollEnabled));
     setAutoScrollTouchPaused(false);
-  }, [prefs.autoScrollEnabled]);
+  }, [isActiveTab, prefs.autoScrollEnabled, quranReaderActive]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        setAutoScrollPlaying(false);
+        if (prefsRef.current.autoScrollEnabled) {
+          onUpdatePrefsRef.current?.({ ...prefsRef.current, autoScrollEnabled: false });
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
 
   useEffect(() => {
     setAutoScrollTouchPaused(false);
@@ -346,11 +373,11 @@ export function QuranView({
     return () => onReaderActiveChange?.(false);
   }, [onReaderActiveChange, quranReaderActive]);
 
-  useKeepScreenOn(keepScreenOnEnabled && quranReaderActive);
+  useKeepScreenOn(keepScreenOnEnabled && quranReaderActive && isActiveTab);
 
   // Ultra-smooth Al-Qur'an-only Auto-Scroll Engine (160Hz+ friendly sub-pixel float accumulation)
   useEffect(() => {
-    if (!quranReaderActive || detailLoading || !autoScrollPlaying) return;
+    if (!isActiveTab || !quranReaderActive || detailLoading || !autoScrollPlaying) return;
 
     const clearWheelTimer = () => {
       if (autoScrollWheelResumeRef.current !== null) {
@@ -426,7 +453,14 @@ export function QuranView({
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [autoScrollPlaying, autoScrollTouchPaused, detailLoading, quranReaderActive, quranScrollSpeed]);
+  }, [
+    autoScrollPlaying,
+    autoScrollTouchPaused,
+    detailLoading,
+    isActiveTab,
+    quranReaderActive,
+    quranScrollSpeed,
+  ]);
 
   const fetchList = useCallback(async () => {
     setListLoading(true);
@@ -537,8 +571,12 @@ export function QuranView({
       }
       if (activeSurahNumber !== null || activeJuzNumber !== null) {
         stopAudio();
+        setAutoScrollPlaying(false);
         setActiveSurahNumber(null);
         setActiveJuzNumber(null);
+        if (typeof window !== 'undefined') {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
         return true;
       }
       return false;
@@ -564,6 +602,9 @@ export function QuranView({
       setDetailError(null);
       setAudioStatusNote(null);
       setOpenTafsirAyahs({});
+      if (typeof window !== 'undefined' && (!targetAyah || targetAyah <= 1)) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
       try {
         const [res, tafsir] = await Promise.all([
           loadQuranSurahDetail(nomor),
@@ -627,6 +668,9 @@ export function QuranView({
       setDetailLoading(true);
       setDetailError(null);
       setAudioStatusNote(null);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
       try {
         const loaded = await loadJuzContinuous(juzNo);
         setJuzSlices(loaded.slices);
@@ -946,9 +990,9 @@ export function QuranView({
     const hasNext = Boolean(ctx && curIdx >= 0 && curIdx + 1 < ctx.ayahs.length);
 
     return (
-      <div className="fixed bottom-[98px] md:bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none flex flex-col items-center gap-1.5 max-w-[92vw]">
+      <div className="fixed bottom-[calc(67px+max(12px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px)))] md:bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none flex flex-col items-center max-w-[92vw]">
         <div
-          className="pointer-events-auto relative overflow-hidden inline-flex items-center gap-1 px-1.5 py-1 rounded-full border backdrop-blur-xl"
+          className="pointer-events-auto relative overflow-hidden inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full border backdrop-blur-xl"
           style={{
             backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 95%, transparent)',
             borderColor: 'var(--nashira-primary)',
@@ -1013,7 +1057,7 @@ export function QuranView({
               onUpdatePrefs?.({ ...prefs, audioSpeed: nextRate });
             }}
             aria-label="Ubah kecepatan audio"
-            className="h-6 px-2 rounded-full border text-[10px] font-bold tabular-nums cursor-pointer"
+            className="h-6 px-1.5 rounded-full border text-[10px] font-bold tabular-nums cursor-pointer"
             style={{
               backgroundColor: 'var(--nashira-surface-container)',
               borderColor: 'var(--nashira-outline)',
@@ -1642,6 +1686,9 @@ export function QuranView({
                   stopAudio();
                   setAutoScrollPlaying(false);
                   setActiveJuzNumber(null);
+                  if (typeof window !== 'undefined') {
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                  }
                 }}
                 aria-label="Kembali ke daftar Al-Qur'an"
                 className="nashira-tap min-h-[44px] min-w-[44px] -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
@@ -1762,51 +1809,6 @@ export function QuranView({
             </div>
           ))}
 
-        <FloatingTypographyPill
-          showArab={prefs.showArabic}
-          showLatin={prefs.showLatin}
-          showTranslation={prefs.showTranslation}
-          elderMode={elderMode}
-          arabicFontSize={arabPx}
-          onToggleArab={() => onUpdatePrefs?.({ ...prefs, showArabic: !prefs.showArabic })}
-          onToggleLatin={() => onUpdatePrefs?.({ ...prefs, showLatin: !prefs.showLatin })}
-          onToggleTranslation={() =>
-            onUpdatePrefs?.({ ...prefs, showTranslation: !prefs.showTranslation })
-          }
-          onToggleElderly={() => onUpdatePrefs?.({ ...prefs, elderMode: !elderMode })}
-          onDecreaseFont={() =>
-            onUpdatePrefs?.({
-              ...prefs,
-              arabicScale: Math.max(22, arabPx - 2) / 28,
-              latinScale: Math.max(13, latinPx - 1) / 15.5,
-              translationScale: Math.max(13, transPx - 1) / 14.5,
-            })
-          }
-          onIncreaseFont={() =>
-            onUpdatePrefs?.({
-              ...prefs,
-              arabicScale: Math.min(46, arabPx + 2) / 28,
-              latinScale: Math.min(28, latinPx + 1) / 15.5,
-              translationScale: Math.min(22, transPx + 1) / 14.5,
-            })
-          }
-          onOpenFullPrefs={() => setSettingsOpen(true)}
-          showAutoScrollControls
-          autoScrollEnabled={autoScrollPlaying}
-          autoScrollSpeed={quranScrollSpeed}
-          onToggleAutoScroll={() => {
-            const next = !autoScrollPlaying;
-            setAutoScrollTouchPaused(false);
-            setAutoScrollPlaying(next);
-            onUpdatePrefs?.({ ...prefs, autoScrollEnabled: next });
-          }}
-          onCycleAutoScrollSpeed={() => {
-            const speeds: readonly AutoScrollSpeed[] = [0.5, 1, 1.5, 2];
-            const nextIdx = (speeds.indexOf(quranScrollSpeed) + 1) % speeds.length;
-            onUpdatePrefs?.({ ...prefs, scrollSpeed: speeds[nextIdx] });
-          }}
-          bottomOffsetClass={playingTrack ? 'bottom-[142px] md:bottom-[72px]' : 'bottom-[90px] md:bottom-5'}
-        />
         {renderFloatingAudioBar()}
         {renderSettingsDrawer()}
       </div>
@@ -1827,6 +1829,9 @@ export function QuranView({
                   stopAudio();
                   setAutoScrollPlaying(false);
                   setActiveSurahNumber(null);
+                  if (typeof window !== 'undefined') {
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                  }
                 }}
                 aria-label="Kembali ke daftar surah"
                 className="nashira-tap min-h-[44px] min-w-[44px] -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
@@ -2129,51 +2134,6 @@ export function QuranView({
           </>
         )}
 
-        <FloatingTypographyPill
-          showArab={prefs.showArabic}
-          showLatin={prefs.showLatin}
-          showTranslation={prefs.showTranslation}
-          elderMode={elderMode}
-          arabicFontSize={arabPx}
-          onToggleArab={() => onUpdatePrefs?.({ ...prefs, showArabic: !prefs.showArabic })}
-          onToggleLatin={() => onUpdatePrefs?.({ ...prefs, showLatin: !prefs.showLatin })}
-          onToggleTranslation={() =>
-            onUpdatePrefs?.({ ...prefs, showTranslation: !prefs.showTranslation })
-          }
-          onToggleElderly={() => onUpdatePrefs?.({ ...prefs, elderMode: !elderMode })}
-          onDecreaseFont={() =>
-            onUpdatePrefs?.({
-              ...prefs,
-              arabicScale: Math.max(22, arabPx - 2) / 28,
-              latinScale: Math.max(13, latinPx - 1) / 15.5,
-              translationScale: Math.max(13, transPx - 1) / 14.5,
-            })
-          }
-          onIncreaseFont={() =>
-            onUpdatePrefs?.({
-              ...prefs,
-              arabicScale: Math.min(46, arabPx + 2) / 28,
-              latinScale: Math.min(28, latinPx + 1) / 15.5,
-              translationScale: Math.min(22, transPx + 1) / 14.5,
-            })
-          }
-          onOpenFullPrefs={() => setSettingsOpen(true)}
-          showAutoScrollControls
-          autoScrollEnabled={autoScrollPlaying}
-          autoScrollSpeed={quranScrollSpeed}
-          onToggleAutoScroll={() => {
-            const next = !autoScrollPlaying;
-            setAutoScrollTouchPaused(false);
-            setAutoScrollPlaying(next);
-            onUpdatePrefs?.({ ...prefs, autoScrollEnabled: next });
-          }}
-          onCycleAutoScrollSpeed={() => {
-            const speeds: readonly AutoScrollSpeed[] = [0.5, 1, 1.5, 2];
-            const nextIdx = (speeds.indexOf(quranScrollSpeed) + 1) % speeds.length;
-            onUpdatePrefs?.({ ...prefs, scrollSpeed: speeds[nextIdx] });
-          }}
-          bottomOffsetClass={playingTrack ? 'bottom-[142px] md:bottom-[72px]' : 'bottom-[90px] md:bottom-5'}
-        />
         {renderFloatingAudioBar()}
         {renderSettingsDrawer()}
       </div>

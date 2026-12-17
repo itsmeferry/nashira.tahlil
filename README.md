@@ -1,7 +1,7 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.8-beta" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.9-beta" width="112" />
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.3.8--beta-0E7C66?style=for-the-badge" alt="Version 0.3.8-beta" />
+  <img src="https://img.shields.io/badge/Version-0.3.9--beta-0E7C66?style=for-the-badge" alt="Version 0.3.9-beta" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -21,10 +21,17 @@
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir + Unduh Murottal Luring Pilihan, Mode Ramah Lansia, Pencarian Global Satu Pintu, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian + Pelacak Khatam (604 hal) & Puasa/Qadha, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sunnah + Panduan Optimasi Baterai Adzan, Kalkulator Zakat & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari dengan Pengingat H-1, Masjid & Mushola Terdekat GPS Presisi, Widget 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Majelis Tahlil Warga lengkap Generator Undangan.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.8-beta" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.9-beta" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v0.3.9-beta
+
+- **Kapsul Audio/Navigasi Ringkas, Penghapusan Pill Mengambang & Auto-Scroll Eksklusif Qur’an + Yasin (`ContinuousReader.tsx`, `QuranView.tsx`, `BacaanHub.tsx`)**: Memperkecil dan menurunkan posisi bilah kapsul audio/navigasi agar pas tepat di atas *bottom navbar*, menghapus `FloatingTypographyPill` agar ruang baca bersih, serta memastikan Auto-Scroll hanya berjalan di pembacaan **Al-Qur’an** & **Surah Yasin** lalu langsung berhenti saat berpindah tab atau keluar pembaca.
+- **Integrasi Otomatis Selametan 1–1000 Hari (Simpan, Edit, Hapus → Majelis, Kalender Aplikasi & Kalender HP) (`SelametanView.tsx`, `selametanReminderService.ts`, `KalenderHijriahView.tsx`, `release-apk.yml`)**: Menjadwalkan otomatis 8 milestone (Hari ke-1 *Geblag* sampai *Nyewu* 1000 Hari) ke Jadwal Majelis, Kalender Hijriah aplikasi, pengingat H-1, serta Kalender perangkat (`CalendarContract` Android & unduhan `.ics` multi-acara); lengkap tombol **Edit** untuk memperbarui tanpa duplikat dan hapus berantai otomatis.
+- **Perapihan Tata Letak Doa, Komunitas, Panel Cepat & Mode Fullscreen (`DzikirDoaView.tsx`, `KomunitasHub.tsx`, `ContinuousReader.tsx`)**: Menyatukan lencana halaman & *Bookmark* ke kanan atas kartu Doa tanpa ruang kosong berlebih, merapikan *Workspace Selector* & tombol `4 Peran` di Komunitas, mengganti kecepatan qari panel cepat menjadi `Android17Slider` + auto-tutup saat scroll, serta memperketat tampilan Layar Penuh.
+- **Reset Posisi Scroll Puncak, Riwayat Tombol Kembali Beruntun & Header `360px` (`App.tsx`, `TopAppBar.tsx`)**: Memastikan pembukaan setiap menu, sub-menu, dan halaman bacaan selalu dimulai dari atas (`scrollY = 0`), membangun tumpukan riwayat tab untuk tombol Kembali Android yang natural, dan memastikan judul `Al-Qur’an & Tafsir` beserta kapsul header `Cari Ayat | Pengaturan` muat utuh di layar `360px`.
 
 ## Sorotan Pembaruan v0.3.8-beta
 
@@ -279,8 +286,8 @@ npm run build     # Membuat build produksi PWA ke folder dist/
 Build APK dikelola otomatis melalui GitHub Actions (`.github/workflows/release-apk.yml`):
 
 ```bash
-git tag v0.3.8-beta
-git push origin v0.3.8-beta
+git tag v0.3.9-beta
+git push origin v0.3.9-beta
 ```
 
 Unduh APK dan lihat catatan versi melalui [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases), [CHANGELOG.md](CHANGELOG.md), dan [docs/VERSIONING.md](docs/VERSIONING.md).

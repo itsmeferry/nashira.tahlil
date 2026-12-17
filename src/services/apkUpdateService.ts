@@ -78,9 +78,9 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Kapsul Bel Notifikasi dan Toggle Terang/Gelap di pojok kanan atas kini tampil khusus di halaman utama Home/Beranda agar halaman lain tampil lebih tenang.',
-  'Tombol Cari Ayat dan Pengaturan di halaman Al-Qur’an & Tafsir kini menyatu dalam satu kapsul pill di pojok kanan header atas.',
-  'Tata letak judul Al-Qur’an & Tafsir dan kapsul aksi tetap rapi serta responsif di layar ponsel sempit (360px).',
+  'Kapsul audio & navigasi bacaan kini lebih ringkas di atas navbar, sementara Auto-Scroll hanya aktif khusus pada bacaan Al-Qur’an dan Surah Yasin.',
+  'Otomatisasi penuh Hitung Selametan 1–1000 Hari saat Simpan, Edit, & Hapus ke Jadwal Majelis, Kalender Hijriah aplikasi, pengingat H-1, dan Kalender HP.',
+  'Perbaikan tata letak Doa & Komunitas, slider kecepatan qari di panel cepat, serta perbaikan posisi gulir awal dan riwayat tombol Kembali Android.',
 ];
 
 /**

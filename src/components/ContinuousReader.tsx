@@ -75,6 +75,7 @@ interface ContinuousReaderProps {
   subHeaderSlot?: ReactNode;
   onEditItem?: (index: number, item: ReadableSectionItem) => void;
   onDeleteItem?: (index: number, item: ReadableSectionItem) => void;
+  isActiveTab?: boolean;
 }
 
 type AudioRate = 0.5 | 0.75 | 1 | 1.25 | 1.5;
@@ -199,6 +200,7 @@ export function ContinuousReader({
   subHeaderSlot,
   onEditItem,
   onDeleteItem,
+  isActiveTab = true,
 }: ContinuousReaderProps) {
   const t = useAppStrings(language);
   const [tapCounts, setTapCounts] = useState<Record<string, number>>({});
@@ -207,6 +209,34 @@ export function ContinuousReader({
   const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
   const [ahliKuburEntries, setAhliKuburEntries] = useState<AhliKuburEntry[]>(loadAhliKuburList);
   const [tawassulCopied, setTawassulCopied] = useState(false);
+  const quickPrefsPanelRef = useRef<HTMLDivElement | null>(null);
+  const quickPrefsLastScrollYRef = useRef(0);
+  const quickPrefsPointerDownRef = useRef(false);
+
+  // Close Quick Preferences panel smoothly when user scrolls down to continue reading
+  useEffect(() => {
+    if (!quickPrefsOpen || typeof window === 'undefined') return;
+    quickPrefsLastScrollYRef.current = window.scrollY;
+    const onScrollClose = () => {
+      if (quickPrefsPointerDownRef.current) return;
+      const curY = window.scrollY;
+      if (curY - quickPrefsLastScrollYRef.current > 28) {
+        setQuickPrefsOpen(false);
+        return;
+      }
+      if (curY < quickPrefsLastScrollYRef.current) {
+        quickPrefsLastScrollYRef.current = curY;
+      }
+    };
+    window.addEventListener('scroll', onScrollClose, { passive: true });
+    return () => window.removeEventListener('scroll', onScrollClose);
+  }, [quickPrefsOpen]);
+
+  // Task 8: Reset scroll cleanly to top when opening ContinuousReader
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isActiveTab) return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [categoryKey, isActiveTab, title]);
 
   useEffect(() => {
     const syncAhliKubur = () => setAhliKuburEntries(loadAhliKuburList());
@@ -310,8 +340,133 @@ export function ContinuousReader({
   const arabicPx = elderMode ? Math.max(36, Math.round(baseArabicPx * 1.25)) : baseArabicPx;
   const transPx = elderMode ? Math.max(18, Math.round(baseTransPx * 1.25)) : baseTransPx;
 
-  const handleBackAction = onBackFromShalawat ?? onBack;
+  const rawBackAction = onBackFromShalawat ?? onBack;
+  const isYasinReader = categoryKey === 'yasin';
   const hasSyncedAudio = categoryKey === 'yasin';
+  const yasinScrollSpeed = (prefs.scrollSpeed as 0.5 | 1 | 1.5 | 2 | undefined) ?? 1;
+  const [autoScrollPlaying, setAutoScrollPlaying] = useState<boolean>(
+    () => isYasinReader && isActiveTab && Boolean(prefs.autoScrollEnabled)
+  );
+  const [autoScrollTouchPaused, setAutoScrollTouchPaused] = useState(false);
+  const autoScrollFloatYRef = useRef(0);
+  const autoScrollProgrammaticUntilRef = useRef(0);
+  const autoScrollWheelResumeRef = useRef<number | null>(null);
+
+  const handleBackAction = useCallback(() => {
+    setAutoScrollPlaying(false);
+    setAutoScrollTouchPaused(false);
+    if (isYasinReader && prefs.autoScrollEnabled) {
+      onUpdatePrefs({ ...prefs, autoScrollEnabled: false });
+    }
+    rawBackAction?.();
+  }, [isYasinReader, onUpdatePrefs, prefs, rawBackAction]);
+
+  // Sync Yasin autoScrollEnabled pref strictly while active in Yasin view
+  useEffect(() => {
+    if (!isYasinReader || !isActiveTab) {
+      setAutoScrollPlaying(false);
+      setAutoScrollTouchPaused(false);
+      if (isYasinReader && prefs.autoScrollEnabled) {
+        onUpdatePrefs({ ...prefs, autoScrollEnabled: false });
+      }
+      return;
+    }
+    setAutoScrollPlaying(Boolean(prefs.autoScrollEnabled));
+    setAutoScrollTouchPaused(false);
+  }, [isActiveTab, isYasinReader, onUpdatePrefs, prefs]);
+
+  // Immediately stop auto-scroll if browser/app goes to background
+  useEffect(() => {
+    if (!isYasinReader || typeof document === 'undefined') return;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        setAutoScrollPlaying(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [isYasinReader]);
+
+  // Ultra-smooth Surah Yasin Auto-Scroll Engine (never executes on non-Yasin categories or inactive tabs)
+  useEffect(() => {
+    if (!isYasinReader || !isActiveTab || !autoScrollPlaying) return;
+
+    const clearWheelTimer = () => {
+      if (autoScrollWheelResumeRef.current !== null) {
+        window.clearTimeout(autoScrollWheelResumeRef.current);
+        autoScrollWheelResumeRef.current = null;
+      }
+    };
+
+    const onTouchStart = () => {
+      clearWheelTimer();
+      setAutoScrollTouchPaused(true);
+    };
+
+    const onTouchEnd = () => {
+      clearWheelTimer();
+      autoScrollWheelResumeRef.current = window.setTimeout(() => {
+        autoScrollFloatYRef.current = window.scrollY;
+        setAutoScrollTouchPaused(false);
+      }, 650);
+    };
+
+    const onWheel = () => {
+      clearWheelTimer();
+      setAutoScrollTouchPaused(true);
+      autoScrollWheelResumeRef.current = window.setTimeout(() => {
+        autoScrollFloatYRef.current = window.scrollY;
+        setAutoScrollTouchPaused(false);
+      }, 900);
+    };
+
+    const onScroll = () => {
+      if (performance.now() >= autoScrollProgrammaticUntilRef.current) {
+        autoScrollFloatYRef.current = window.scrollY;
+      }
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    let rafId = 0;
+    if (!autoScrollTouchPaused) {
+      autoScrollFloatYRef.current = window.scrollY;
+      let lastTs = performance.now();
+      const pxPerSec = 38 * yasinScrollSpeed;
+
+      const step = (now: number) => {
+        const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+        lastTs = now;
+        autoScrollFloatYRef.current += pxPerSec * dt;
+        const maxScrollY = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+        if (autoScrollFloatYRef.current >= maxScrollY - 2) {
+          window.scrollTo({ top: maxScrollY, behavior: 'auto' });
+          setAutoScrollPlaying(false);
+          return;
+        }
+        autoScrollProgrammaticUntilRef.current = performance.now() + 80;
+        window.scrollTo({ top: autoScrollFloatYRef.current, behavior: 'auto' });
+        rafId = requestAnimationFrame(step);
+      };
+      rafId = requestAnimationFrame(step);
+    }
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      clearWheelTimer();
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [autoScrollPlaying, autoScrollTouchPaused, isActiveTab, isYasinReader, yasinScrollSpeed]);
+
   const activeBlobUrlRef = useRef<string | null>(null);
 
   const revokeActiveBlobUrl = useCallback(() => {
@@ -684,30 +839,42 @@ export function ContinuousReader({
     <div
       className={
         fullscreen
-          ? 'max-w-3xl mx-auto w-full px-4 min-h-screen space-y-4 pb-48'
-          : 'max-w-3xl mx-auto space-y-4 pb-44'
+          ? 'max-w-3xl mx-auto w-full px-3 sm:px-4 min-h-screen space-y-3.5 pb-28'
+          : 'max-w-3xl mx-auto space-y-4 pb-36'
       }
     >
       {/* Clean Minimalist Safe-Area Sticky Reader Header: Back + Title/Subtitle + Unified Action Pill */}
       <header
-        className="nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2"
+        className={`nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] ${
+          fullscreen ? 'pb-1.5' : 'pb-2'
+        }`}
       >
         <HeaderScrimLayer />
-        <div className="relative z-10 min-h-[58px] w-full flex items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {handleBackAction && (
+        <div
+          className={`relative z-10 w-full flex items-center justify-between gap-2 ${
+            fullscreen ? 'min-h-[48px]' : 'min-h-[58px]'
+          }`}
+        >
+        <div className="flex items-center gap-2 min-w-0">
+          {rawBackAction && (
             <button
               type="button"
               onClick={handleBackAction}
               aria-label={t.nav.back}
-              className="nashira-tap min-h-[44px] min-w-[44px] -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+              className={`nashira-tap -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)] ${
+                fullscreen ? 'min-h-[38px] min-w-[38px]' : 'min-h-[44px] min-w-[44px]'
+              }`}
               style={{ color: 'var(--nashira-text)' }}
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className={fullscreen ? 'w-4 h-4' : 'w-5 h-5'} />
             </button>
           )}
           <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold tracking-tight truncate leading-tight">
+            <h1
+              className={`font-bold tracking-tight truncate leading-tight ${
+                fullscreen ? 'text-sm sm:text-base' : 'text-base sm:text-lg'
+              }`}
+            >
               {title}
             </h1>
             <p className="text-[11px] sm:text-xs truncate tabular-nums" style={{ color: 'var(--nashira-primary)' }}>
@@ -717,14 +884,16 @@ export function ContinuousReader({
         </div>
 
         {/* Unified Floating Glass Action Pill */}
-        <HeaderActionPill>
+        <HeaderActionPill className={fullscreen ? '!min-h-[34px] !p-0.5 !gap-0' : ''}>
           {current && (
             <button
               type="button"
               onClick={() => onToggleBookmark(current)}
               aria-label={currentBookmarkActive ? 'Hapus markah' : 'Simpan markah'}
               title={currentBookmarkActive ? 'Tersimpan di Markah' : 'Markah bagian aktif'}
-              className={`min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 ${
+              className={`rounded-full flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 ${
+                fullscreen ? 'w-8 h-8' : 'min-w-[40px] min-h-[40px]'
+              } ${
                 currentBookmarkActive
                   ? ''
                   : 'hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
@@ -738,7 +907,7 @@ export function ContinuousReader({
                   : 'var(--nashira-text)',
               }}
             >
-              <Star className={`w-4 h-4 ${currentBookmarkActive ? 'fill-current' : ''}`} />
+              <Star className={`${fullscreen ? 'w-3.5 h-3.5' : 'w-4 h-4'} ${currentBookmarkActive ? 'fill-current' : ''}`} />
             </button>
           )}
 
@@ -747,13 +916,15 @@ export function ContinuousReader({
             onClick={() => setTocOpen(true)}
             aria-label={t.bacaan.tableOfContents}
             title={t.bacaan.tableOfContents}
-            className="min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+            className={`rounded-full flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)] ${
+              fullscreen ? 'w-8 h-8' : 'min-w-[40px] min-h-[40px]'
+            }`}
             style={{
               backgroundColor: 'transparent',
               color: 'var(--nashira-text)',
             }}
           >
-            <List className="w-4 h-4" />
+            <List className={fullscreen ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
           </button>
 
           <button
@@ -761,7 +932,9 @@ export function ContinuousReader({
             onClick={() => onToggleFullscreen(!fullscreen)}
             aria-label={fullscreen ? 'Keluar layar penuh' : 'Mode baca layar penuh'}
             title={fullscreen ? 'Keluar layar penuh' : 'Mode layar penuh'}
-            className={`min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 ${
+            className={`rounded-full flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 ${
+              fullscreen ? 'w-8 h-8' : 'min-w-[40px] min-h-[40px]'
+            } ${
               fullscreen
                 ? ''
                 : 'hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
@@ -775,7 +948,11 @@ export function ContinuousReader({
                 : 'var(--nashira-text)',
             }}
           >
-            {fullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            {fullscreen ? (
+              <Minimize2 className={fullscreen ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+            ) : (
+              <Maximize2 className="w-4 h-4" />
+            )}
           </button>
 
           <button
@@ -783,7 +960,9 @@ export function ContinuousReader({
             onClick={() => setQuickPrefsOpen((prev) => !prev)}
             aria-label="Pengaturan huruf & tampilan (Aa)"
             title="Ukuran Huruf & Lapisan (Aa)"
-            className={`min-w-[40px] min-h-[40px] rounded-full text-xs font-extrabold flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 ${
+            className={`rounded-full font-extrabold flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 ${
+              fullscreen ? 'w-8 h-8 text-[11px]' : 'min-w-[40px] min-h-[40px] text-xs'
+            } ${
               quickPrefsOpen
                 ? ''
                 : 'hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
@@ -805,9 +984,20 @@ export function ContinuousReader({
 
       {subHeaderSlot ? <div className="pt-1">{subHeaderSlot}</div> : null}
 
-      {/* Quick Aa Typography, Layers & Qari Popup */}
+      {/* Quick Aa Typography, Layers & Qari Popup (auto-closes smoothly on scroll down) */}
       {quickPrefsOpen && (
         <div
+          ref={quickPrefsPanelRef}
+          onPointerDown={() => {
+            quickPrefsPointerDownRef.current = true;
+          }}
+          onPointerUp={() => {
+            quickPrefsPointerDownRef.current = false;
+            if (typeof window !== 'undefined') quickPrefsLastScrollYRef.current = window.scrollY;
+          }}
+          onPointerCancel={() => {
+            quickPrefsPointerDownRef.current = false;
+          }}
           className="rounded-3xl border p-4 space-y-3.5"
           style={{
             backgroundColor: 'var(--nashira-surface)',
@@ -936,36 +1126,54 @@ export function ContinuousReader({
 
           {hasSyncedAudio && (
             <>
-              {/* Quick Audio Playback Speed Selector */}
-              <div className="pt-2 border-t space-y-2 text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
-                <div className="flex items-center justify-between font-semibold">
+              {/* Quick Audio Playback Speed Slider (consistent Android17Slider style) */}
+              <div className="pt-2 border-t space-y-1.5 text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
+                <div className="flex items-center justify-between font-medium">
                   <span>{t.bacaan.prefsAudioSpeed}</span>
                   <span className="tabular-nums font-bold" style={{ color: 'var(--nashira-primary)' }}>
                     {audioRate}x
                   </span>
                 </div>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {AUDIO_SPEED_OPTIONS.map((spd) => {
-                    const selected = audioRate === spd;
-                    return (
-                      <button
-                        key={spd}
-                        type="button"
-                        onClick={() => handleChangeAudioRate(spd)}
-                        className="min-h-[34px] rounded-full border text-[11px] font-bold tabular-nums cursor-pointer nashira-tap"
-                        style={{
-                          backgroundColor: selected
-                            ? 'var(--nashira-primary)'
-                            : 'var(--nashira-surface-container)',
-                          borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                          color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
-                        }}
-                      >
-                        {spd}x
-                      </button>
-                    );
-                  })}
+                <Android17Slider
+                  min={0.5}
+                  max={1.5}
+                  step={0.25}
+                  value={audioRate}
+                  ariaLabel={t.bacaan.prefsAudioSpeed}
+                  onChange={(val) =>
+                    handleChangeAudioRate(Number(val.toFixed(2)) as AudioRate)
+                  }
+                />
+              </div>
+
+              {/* Surah Yasin Auto-Scroll Quick Control */}
+              <div className="pt-2 border-t flex items-center justify-between gap-2 text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
+                <div>
+                  <div className="font-semibold">Auto-Scroll Surat Yasin</div>
+                  <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                    Gulir otomatis halus {yasinScrollSpeed}x saat membaca Yasin
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !autoScrollPlaying;
+                    setAutoScrollTouchPaused(false);
+                    setAutoScrollPlaying(next);
+                    onUpdatePrefs({ ...prefs, autoScrollEnabled: next });
+                  }}
+                  aria-pressed={autoScrollPlaying}
+                  className="min-h-[34px] px-3.5 rounded-full border text-[11px] font-bold cursor-pointer nashira-tap shrink-0"
+                  style={{
+                    backgroundColor: autoScrollPlaying
+                      ? 'var(--nashira-primary)'
+                      : 'var(--nashira-surface-container)',
+                    borderColor: autoScrollPlaying ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                    color: autoScrollPlaying ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                  }}
+                >
+                  {autoScrollPlaying ? 'Aktif (Jeda)' : 'Mulai'}
+                </button>
               </div>
 
               {/* Quick Qira'ah / Qari Selector */}
@@ -1299,8 +1507,14 @@ export function ContinuousReader({
         })}
       </div>
 
-      {/* Slim Floating Navigation / Audio Mini-Capsule */}
-      <div className="fixed bottom-[98px] md:bottom-6 left-1/2 -translate-x-1/2 z-25 pointer-events-none flex flex-col items-center gap-1.5 max-w-[92vw]">
+      {/* Compact Floating Navigation / Audio Mini-Capsule */}
+      <div
+        className={`${
+          fullscreen
+            ? 'fixed bottom-[max(16px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px))]'
+            : 'fixed bottom-[calc(67px+max(12px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px)))] md:bottom-6'
+        } left-1/2 -translate-x-1/2 z-25 pointer-events-none flex flex-col items-center gap-1 max-w-[92vw]`}
+      >
         {hasSyncedAudio && audioErrorMsg && (
           <div
             role="status"
@@ -1338,7 +1552,7 @@ export function ContinuousReader({
 
         {hasSyncedAudio && speedMenuOpen && (
           <div
-            className="pointer-events-auto inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full border backdrop-blur-xl nashira-view-enter"
+            className="pointer-events-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border backdrop-blur-xl nashira-view-enter"
             style={{
               backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
               borderColor: 'var(--nashira-primary)',
@@ -1369,7 +1583,7 @@ export function ContinuousReader({
         )}
 
         <div
-          className="pointer-events-auto relative overflow-hidden inline-flex items-center gap-1 px-1.5 py-1 rounded-full border backdrop-blur-xl"
+          className="pointer-events-auto relative overflow-hidden inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full border backdrop-blur-xl"
           style={{
             backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 94%, transparent)',
             borderColor: playingIdx !== null ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
@@ -1398,7 +1612,7 @@ export function ContinuousReader({
               color: 'var(--nashira-text)',
             }}
           >
-            <SkipBack className="w-3 h-3" />
+            <SkipBack className="w-3.5 h-3.5" />
           </button>
 
           {hasSyncedAudio && (
@@ -1427,7 +1641,7 @@ export function ContinuousReader({
           )}
 
           <span
-            className="px-2 text-[11px] font-bold tabular-nums whitespace-nowrap"
+            className="px-1.5 text-[11px] font-bold tabular-nums whitespace-nowrap"
             title={hasSyncedAudio ? activeQari.name : title}
           >
             {pillTargetItem?.sequence ?? 1}/{items.length}
@@ -1439,7 +1653,7 @@ export function ContinuousReader({
               onClick={() => setSpeedMenuOpen((prev) => !prev)}
               aria-label={`Kecepatan audio ${audioRate}x`}
               title="Atur kecepatan bacaan"
-              className="h-6 px-2 rounded-full border text-[10px] font-bold tabular-nums cursor-pointer nashira-tap shrink-0"
+              className="h-6 px-1.5 rounded-full border text-[10px] font-bold tabular-nums cursor-pointer nashira-tap shrink-0"
               style={{
                 backgroundColor: speedMenuOpen
                   ? 'var(--nashira-primary-container)'
@@ -1476,7 +1690,7 @@ export function ContinuousReader({
               color: 'var(--nashira-text)',
             }}
           >
-            <SkipForward className="w-3 h-3" />
+            <SkipForward className="w-3.5 h-3.5" />
           </button>
 
           {hasSyncedAudio && playingIdx !== null && (

@@ -59,6 +59,11 @@ export function KhutbahView({
   }, [onSubTitleChange, selectedId]);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [selectedId, activeKhutbahPart]);
+
+  useEffect(() => {
     if (!onRegisterBackHandler) return;
     onRegisterBackHandler(() => {
       if (showRukunDrawer) {

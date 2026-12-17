@@ -58,7 +58,10 @@ const KalenderHijriahView = lazy(() =>
 const SelametanView = lazy(() =>
   import('../islamic/SelametanView').then((m) => ({ default: m.SelametanView }))
 );
-import type { SelametanScheduleDraft } from '../islamic/SelametanView';
+import type {
+  SavedSelametanRecord,
+  SelametanMilestone,
+} from '../islamic/SelametanView';
 const AhliKuburView = lazy(() =>
   import('../islamic/AhliKuburView').then((m) => ({ default: m.AhliKuburView }))
 );
@@ -125,7 +128,11 @@ interface IbadahHubProps {
   onOpenTahlil?: () => void;
   onOpenQuran?: (surahNumber?: number | null) => void;
   onOpenDzikir?: (categoryId?: string | null) => void;
-  onScheduleSelametanMilestone?: (draft: SelametanScheduleDraft) => void;
+  onSyncSelametanRecord?: (
+    record: SavedSelametanRecord,
+    milestones: SelametanMilestone[]
+  ) => void;
+  onDeleteSelametanRecord?: (recordId: string) => void;
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
 }
 
@@ -139,7 +146,8 @@ export function IbadahHub({
   onOpenTahlil,
   onOpenQuran: _onOpenQuran,
   onOpenDzikir: _onOpenDzikir,
-  onScheduleSelametanMilestone,
+  onSyncSelametanRecord,
+  onDeleteSelametanRecord,
   onRegisterBackHandler: _onRegisterBackHandler,
 }: IbadahHubProps) {
   const t = useAppStrings(language);
@@ -431,7 +439,8 @@ export function IbadahHub({
           ) : activeTab === 'selametan' ? (
             <SelametanView
               onOpenTahlil={onOpenTahlil}
-              onScheduleMilestone={onScheduleSelametanMilestone}
+              onSyncSelametanRecord={onSyncSelametanRecord}
+              onDeleteSelametanRecord={onDeleteSelametanRecord}
             />
           ) : activeTab === 'ahli-kubur' ? (
             <AhliKuburView onOpenTahlil={onOpenTahlil} />

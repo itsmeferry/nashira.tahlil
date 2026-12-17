@@ -158,6 +158,8 @@ jobs:
               "android.permission.FOREGROUND_SERVICE",
               "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
               "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+              "android.permission.READ_CALENDAR",
+              "android.permission.WRITE_CALENDAR",
           ]
           perm_lines = "".join(
               f'    <uses-permission android:name="{p}" />\n'
@@ -1783,6 +1785,199 @@ jobs:
           """
           (pkg_dir / "NashiraLocationBridge.java").write_text(location_java, encoding="utf-8")
 
+          calendar_java = r"""package id.nashira.tahlil.fsw;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.content.ContentResolver;
+          import android.content.ContentUris;
+          import android.content.ContentValues;
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.database.Cursor;
+          import android.net.Uri;
+          import android.provider.CalendarContract;
+          import android.webkit.JavascriptInterface;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import java.util.ArrayList;
+          import java.util.Calendar;
+          import java.util.List;
+          import java.util.TimeZone;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class NashiraCalendarBridge {
+            public static final int REQ_CALENDAR_PERM = 4102;
+            private static final String PREF_EVENTS = "nashira_selametan_calendar_events";
+            private static final String PREF_PENDING = "nashira_selametan_calendar_pending";
+            private final Activity activity;
+
+            public NashiraCalendarBridge(Activity activity) {
+              this.activity = activity;
+            }
+
+            private boolean hasCalendarPermission() {
+              return ContextCompat.checkSelfPermission(activity, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+                  && ContextCompat.checkSelfPermission(activity, Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED;
+            }
+
+            private long findPrimaryCalendarId() {
+              ContentResolver cr = activity.getContentResolver();
+              String[] projection = new String[]{
+                  CalendarContract.Calendars._ID,
+                  CalendarContract.Calendars.IS_PRIMARY,
+                  CalendarContract.Calendars.VISIBLE,
+                  CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL
+              };
+              try (Cursor c = cr.query(CalendarContract.Calendars.CONTENT_URI, projection, null, null, null)) {
+                if (c == null) return -1L;
+                long fallbackId = -1L;
+                while (c.moveToNext()) {
+                  long calId = c.getLong(0);
+                  int isPrimary = c.getInt(1);
+                  int visible = c.getInt(2);
+                  int access = c.getInt(3);
+                  if (access < CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR) continue;
+                  if (isPrimary == 1) return calId;
+                  if (visible == 1 && fallbackId < 0L) fallbackId = calId;
+                  if (fallbackId < 0L) fallbackId = calId;
+                }
+                return fallbackId;
+              } catch (Throwable ignored) {
+                return -1L;
+              }
+            }
+
+            private static long parseLocalDateTimeMillis(String dateIso, String timeLocal, int addMinutes) {
+              String[] dParts = dateIso.split("-");
+              String[] tParts = (timeLocal == null ? "18:30" : timeLocal).split(":");
+              int year = dParts.length > 0 ? Integer.parseInt(dParts[0]) : 2026;
+              int month = dParts.length > 1 ? Integer.parseInt(dParts[1]) - 1 : 0;
+              int day = dParts.length > 2 ? Integer.parseInt(dParts[2]) : 1;
+              int hour = tParts.length > 0 ? Integer.parseInt(tParts[0]) : 18;
+              int minute = tParts.length > 1 ? Integer.parseInt(tParts[1]) : 30;
+              Calendar cal = Calendar.getInstance();
+              cal.set(year, month, day, hour, minute, 0);
+              cal.set(Calendar.MILLISECOND, 0);
+              if (addMinutes != 0) cal.add(Calendar.MINUTE, addMinutes);
+              return cal.getTimeInMillis();
+            }
+
+            @JavascriptInterface
+            public boolean deleteSelametanEvents(String recordId) {
+              if (recordId == null || recordId.trim().isEmpty()) return false;
+              SharedPreferences prefs = activity.getSharedPreferences(PREF_EVENTS, Context.MODE_PRIVATE);
+              String stored = prefs.getString(recordId, "");
+              boolean deletedAny = false;
+              if (hasCalendarPermission() && stored != null && !stored.isEmpty()) {
+                ContentResolver cr = activity.getContentResolver();
+                for (String rawId : stored.split(",")) {
+                  try {
+                    long evId = Long.parseLong(rawId.trim());
+                    Uri uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, evId);
+                    if (cr.delete(uri, null, null) > 0) deletedAny = true;
+                  } catch (Throwable ignored) {}
+                }
+              }
+              prefs.edit().remove(recordId).apply();
+              return deletedAny;
+            }
+
+            @JavascriptInterface
+            public String syncSelametanRecord(String recordId, String eventsJson) {
+              if (recordId == null || eventsJson == null) return "error";
+              deleteSelametanEvents(recordId);
+              if (!hasCalendarPermission()) {
+                activity.getSharedPreferences(PREF_PENDING, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString("last_record_id", recordId)
+                    .putString("last_events_json", eventsJson)
+                    .apply();
+                ActivityCompat.requestPermissions(
+                    activity,
+                    new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR},
+                    REQ_CALENDAR_PERM
+                );
+                return "permission-requested";
+              }
+              return insertEventsInternal(recordId, eventsJson);
+            }
+
+            public void flushPendingIfGranted() {
+              if (!hasCalendarPermission()) return;
+              SharedPreferences pending = activity.getSharedPreferences(PREF_PENDING, Context.MODE_PRIVATE);
+              String recordId = pending.getString("last_record_id", null);
+              String eventsJson = pending.getString("last_events_json", null);
+              if (recordId != null && eventsJson != null) {
+                pending.edit().clear().apply();
+                insertEventsInternal(recordId, eventsJson);
+              }
+            }
+
+            private String insertEventsInternal(String recordId, String eventsJson) {
+              long calId = findPrimaryCalendarId();
+              if (calId < 0L) return "no-calendar";
+              ContentResolver cr = activity.getContentResolver();
+              String tzId = TimeZone.getDefault().getID();
+              List<String> createdIds = new ArrayList<>();
+              try {
+                JSONArray arr = new JSONArray(eventsJson);
+                for (int i = 0; i < arr.length(); i++) {
+                  JSONObject obj = arr.getJSONObject(i);
+                  String title = obj.optString("title", "Selametan & Tahlil");
+                  String desc = obj.optString("description", "");
+                  String dateIso = obj.optString("dateISO", "");
+                  String timeLocal = obj.optString("timeLocal", "18:30");
+                  String location = obj.optString("location", "Kediaman Keluarga");
+                  if (dateIso.isEmpty()) continue;
+
+                  long startMs = parseLocalDateTimeMillis(dateIso, timeLocal, 0);
+                  long endMs = parseLocalDateTimeMillis(dateIso, timeLocal, 90);
+
+                  ContentValues cv = new ContentValues();
+                  cv.put(CalendarContract.Events.CALENDAR_ID, calId);
+                  cv.put(CalendarContract.Events.TITLE, title);
+                  cv.put(CalendarContract.Events.DESCRIPTION, desc);
+                  cv.put(CalendarContract.Events.EVENT_LOCATION, location);
+                  cv.put(CalendarContract.Events.DTSTART, startMs);
+                  cv.put(CalendarContract.Events.DTEND, endMs);
+                  cv.put(CalendarContract.Events.EVENT_TIMEZONE, tzId);
+                  cv.put(CalendarContract.Events.HAS_ALARM, 1);
+
+                  Uri inserted = cr.insert(CalendarContract.Events.CONTENT_URI, cv);
+                  if (inserted != null) {
+                    long evId = Long.parseLong(inserted.getLastPathSegment());
+                    createdIds.add(String.valueOf(evId));
+
+                    ContentValues rem = new ContentValues();
+                    rem.put(CalendarContract.Reminders.EVENT_ID, evId);
+                    rem.put(CalendarContract.Reminders.MINUTES, 1440);
+                    rem.put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT);
+                    cr.insert(CalendarContract.Reminders.CONTENT_URI, rem);
+                  }
+                }
+                if (!createdIds.isEmpty()) {
+                  StringBuilder sb = new StringBuilder();
+                  for (int i = 0; i < createdIds.size(); i++) {
+                    if (i > 0) sb.append(",");
+                    sb.append(createdIds.get(i));
+                  }
+                  activity.getSharedPreferences(PREF_EVENTS, Context.MODE_PRIVATE)
+                      .edit()
+                      .putString(recordId, sb.toString())
+                      .apply();
+                }
+                return "synced";
+              } catch (Throwable ignored) {
+                return "error";
+              }
+            }
+          }
+          """
+          (pkg_dir / "NashiraCalendarBridge.java").write_text(calendar_java, encoding="utf-8")
+
           main_act = pkg_dir / "MainActivity.java"
           main_java = r"""package id.nashira.tahlil.fsw;
 
@@ -1933,6 +2128,10 @@ jobs:
                     new NashiraThemeBridge(this),
                     "NashiraAndroidTheme"
                 );
+                webView.addJavascriptInterface(
+                    new NashiraCalendarBridge(this),
+                    "NashiraAndroidCalendar"
+                );
 
                 View rootView = getWindow() != null ? getWindow().getDecorView() : webView;
                 ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, insets) -> {
@@ -1977,6 +2176,9 @@ jobs:
             @Override
             public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
               super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+              if (requestCode == NashiraCalendarBridge.REQ_CALENDAR_PERM) {
+                new NashiraCalendarBridge(this).flushPendingIfGranted();
+              }
               notifyPermissionsUpdated();
             }
 
@@ -3969,7 +4171,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.8-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.9-beta}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -3987,7 +4189,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.8-beta"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v0.3.9-beta"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -4005,7 +4207,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 3082
+              version_code = 3092
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -4055,7 +4257,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.8-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v0.3.9-beta}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -4071,7 +4273,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.8-beta").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v0.3.9-beta").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

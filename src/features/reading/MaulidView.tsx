@@ -86,6 +86,11 @@ export function MaulidView({
     return () => onReaderHeaderActiveChange?.(false);
   }, [activeKitab, activeQasidah, onReaderHeaderActiveChange]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [selectedKitabId, selectedQasidahId]);
+
   // Register contextual hardware Back handler: close reader/fasal picker before returning to Hub
   useEffect(() => {
     if (!onRegisterBackHandler) return;
