@@ -419,6 +419,9 @@ export function loadCommunitySchedules(): TahlilSchedule[] {
 
 export function saveCommunitySchedules(schedules: TahlilSchedule[]): void {
   safeWriteJson(COMMUNITY_SCHEDULES_KEY, schedules);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('nashira-community-schedules-updated'));
+  }
 }
 
 export function loadCommunityQueues(): Record<OfficerRoleKey, RoleRotationQueue> {

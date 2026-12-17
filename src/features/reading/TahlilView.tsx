@@ -172,6 +172,11 @@ export function TahlilView({
   }, [onReaderHeaderActiveChange, onSubTitleChange, readingTemplateId, version]);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [editingTemplateId, readingTemplateId]);
+
+  useEffect(() => {
     if (!onRegisterBackHandler) return;
     onRegisterBackHandler(() => {
       if (readerEditTarget) {

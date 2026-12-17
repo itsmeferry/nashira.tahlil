@@ -279,7 +279,10 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
   assert.ok(ibadahTsx.includes('HorizontalScrollMenu'), 'IbadahHub must wrap secondary services in HorizontalScrollMenu');
 
   assert.ok(fs.existsSync(path.join(ROOT, 'src/components/HorizontalScrollMenu.tsx')));
-  assert.ok(fs.existsSync(path.join(ROOT, 'src/components/FloatingTypographyPill.tsx')));
+  assert.ok(
+    !fs.existsSync(path.join(ROOT, 'src/components/FloatingTypographyPill.tsx')),
+    'FloatingTypographyPill.tsx must be removed in v0.3.9-beta'
+  );
 
   assert.ok(appShellTsx.includes('overflow-x-clip'), 'AppShell must use overflow-x-clip so sticky headers function');
   assert.ok(!appShellTsx.includes('overflow-x-hidden'), 'AppShell must not use overflow-x-hidden');
@@ -289,8 +292,9 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
     'utf8'
   );
   assert.ok(
-    !continuousReaderTsx.includes('requestAnimationFrame'),
-    'Auto-scroll RAF must NOT run inside ContinuousReader (Quran only)'
+    continuousReaderTsx.includes("const isYasinReader = categoryKey === 'yasin'") &&
+      continuousReaderTsx.includes('!isYasinReader || !isActiveTab || !autoScrollPlaying'),
+    'Auto-scroll RAF in ContinuousReader must only run when Surah Yasin is open in active tab'
   );
   assert.ok(
     !continuousReaderTsx.includes('FloatingTypographyPill'),
@@ -308,7 +312,10 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
   const quranTsx = fs.readFileSync(path.join(ROOT, 'src/features/reading/QuranView.tsx'), 'utf8');
   assert.ok(quranTsx.includes('autoScroll'), 'QuranView must own Al-Qur’an-exclusive autoScroll');
   assert.ok(quranTsx.includes('onReaderActiveChange'), 'QuranView must report active reader state');
-  assert.ok(quranTsx.includes('FloatingTypographyPill'), 'QuranView must render FloatingTypographyPill');
+  assert.ok(
+    !quranTsx.includes('FloatingTypographyPill'),
+    'QuranView must not import or render FloatingTypographyPill'
+  );
 
   const lainnyaTsx = fs.readFileSync(path.join(ROOT, 'src/features/settings/LainnyaView.tsx'), 'utf8');
   assert.ok(lainnyaTsx.includes('Android17Switch'), 'LainnyaView must use Android17Switch');
@@ -372,5 +379,36 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
       appTsx.includes('t.settings.themeScreenTitle') &&
       dzikirDoaTsx.includes('onSubTitleChange'),
     'App shell must promote active sub-menu titles into sticky TopAppBar'
+  );
+
+  // v0.3.9-beta structural checks: compact bottom reader/audio pills, Quran/Yasin-only autoScroll, Doa header pill, Komunitas cleanup, QuickPrefs speed slider + auto-close, top scroll reset, Back history stack, and 360px TopAppBar fit
+  const bacaanHubTsx = fs.readFileSync(path.join(ROOT, 'src/features/reading/BacaanHub.tsx'), 'utf8');
+  assert.ok(!bacaanHubTsx.includes('FloatingTypographyPill'));
+  assert.ok(quranTsx.includes('isActiveTab = true') && quranTsx.includes('visibilitychange'));
+  assert.ok(continuousReaderTsx.includes('bottom-[calc(67px+'));
+  assert.ok(quranTsx.includes('bottom-[calc(67px+'));
+  assert.ok(
+    continuousReaderTsx.includes('Android17Slider') &&
+      continuousReaderTsx.includes('quickPrefsPointerDownRef') &&
+      continuousReaderTsx.includes('!min-h-[34px]'),
+    'ContinuousReader must use Android17Slider for playback speed, auto-close quickPrefs on scroll, and compact fullscreen action pill'
+  );
+  assert.ok(
+    dzikirDoaTsx.includes('{posIdx + 1}/{totalInCat}') && dzikirDoaTsx.includes('rounded-full border'),
+    'DzikirDoaView must unify pager counter and bookmark inside card top-right pill'
+  );
+  assert.ok(
+    komunitasTsx.includes('workspaces.length > 1') && komunitasTsx.includes('4 Peran'),
+    'KomunitasHub must hide single-workspace switcher chips and place 4-Role guides inline'
+  );
+  const topBarTsx = fs.readFileSync(
+    path.join(ROOT, 'src/components/shell/TopAppBar.tsx'),
+    'utf8'
+  );
+  assert.ok(
+    appTsx.includes('navHistoryRef') &&
+      appTsx.includes('window.scrollTo({ top: 0') &&
+      topBarTsx.includes('text-[15px] sm:text-[22px]'),
+    'App must maintain navHistoryRef back stack, reset scroll to top on navigation, and fit 360px TopAppBar titles cleanly'
   );
 });

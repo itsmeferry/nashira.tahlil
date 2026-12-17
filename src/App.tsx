@@ -48,6 +48,11 @@ import { type PetugasSubView } from './features/officers/PetugasView';
 import type { ReadingSubView } from './features/reading/BacaanHub';
 import type { LainnyaSubView } from './features/settings/LainnyaView';
 import type { IbadahSubTab } from './features/worship/IbadahHub';
+import {
+  buildSelametanSubjectName,
+  type SavedSelametanRecord,
+  type SelametanMilestone,
+} from './features/islamic/SelametanView';
 import { useApkUpdater } from './hooks/useApkUpdater';
 import { usePrayerTracker } from './hooks/usePrayerTracker';
 
@@ -161,6 +166,7 @@ export default function App() {
     () => new Set([readInitialNavFromHash()])
   );
   const tabScrollRef = useRef<Partial<Record<PrimaryNavId, number>>>({});
+  const navHistoryRef = useRef<PrimaryNavId[]>([]);
   const [canReturnToBeranda, setCanReturnToBeranda] = useState(false);
   const [exitPromptVisible, setExitPromptVisible] = useState(false);
 
@@ -522,6 +528,55 @@ export default function App() {
     [officers, schedules, syncActiveWorkspaceSummary, workspaceStore]
   );
 
+  const handleSyncSelametanRecord = useCallback(
+    (record: SavedSelametanRecord, milestones: SelametanMilestone[]) => {
+      const activeStore = ensureWorkspaceReady(workspaceStore);
+      const subjectName = buildSelametanSubjectName(
+        record.nama,
+        record.relasiBin,
+        record.namaOrangTua
+      );
+      const withoutOld = schedules.filter((s) => s.sourceRecordId !== record.id);
+      const created: TahlilSchedule[] = milestones.map((item) => ({
+        id: `sch_slm_${record.id}_${item.key}`,
+        title: `Kirim Doa ${item.dayCountLabel} · ${subjectName}`,
+        dateISO: item.iso,
+        timeLocal: '18:30',
+        location: 'Kediaman Keluarga',
+        notes: `Selametan ${item.label} (${item.wetonStr}, Neptu ${item.neptu} · ${item.hijriStr}). Pengingat H-1 aktif.`,
+        tahlilVersionLabel: 'Tahlil Lengkap',
+        status: 'scheduled',
+        assignments: buildAutoAssignmentsFromQueues(officers, queues),
+        sourceRecordId: record.id,
+        sourceKind: 'selametan',
+        milestoneKey: item.key,
+      }));
+      const nextSchedules = [...created, ...withoutOld];
+      setSchedules(nextSchedules);
+      saveCommunitySchedules(nextSchedules);
+      syncActiveWorkspaceSummary(activeStore, officers, nextSchedules);
+      appendActivityLogEntry({
+        id: `act_slm_${record.id}`,
+        kind: 'schedule',
+        title: `Selametan · ${subjectName}`,
+        detail: `${milestones.length} agenda (Hari ke-1 – 1000 Hari)`,
+        progressLabel: record.updatedAt ? 'Jadwal selametan diperbarui' : 'Jadwal 1–1000 hari dibuat',
+        timestamp: new Date().toISOString(),
+      });
+    },
+    [ensureWorkspaceReady, officers, queues, schedules, syncActiveWorkspaceSummary, workspaceStore]
+  );
+
+  const handleDeleteSelametanRecord = useCallback(
+    (recordId: string) => {
+      const nextSchedules = schedules.filter((s) => s.sourceRecordId !== recordId);
+      setSchedules(nextSchedules);
+      saveCommunitySchedules(nextSchedules);
+      syncActiveWorkspaceSummary(workspaceStore, officers, nextSchedules);
+    },
+    [officers, schedules, syncActiveWorkspaceSummary, workspaceStore]
+  );
+
   const handleOpenManualAssign = useCallback((scheduleId: string) => {
     setKomunitasSection('petugas');
     setPetugasSubView({ type: 'assign', scheduleId });
@@ -816,8 +871,18 @@ export default function App() {
   const navigateTo = useCallback(
     (nextNav: PrimaryNavId, fromBeranda = false) => {
       const prevNav = stateRef.current.activeNav;
-      if (typeof window !== 'undefined' && prevNav !== nextNav) {
-        tabScrollRef.current[prevNav] = window.scrollY;
+      if (prevNav !== nextNav) {
+        if (typeof window !== 'undefined') {
+          tabScrollRef.current[prevNav] = window.scrollY;
+        }
+        if (nextNav === 'beranda' && !fromBeranda) {
+          navHistoryRef.current = [];
+        } else {
+          const stack = navHistoryRef.current;
+          if (stack[stack.length - 1] !== prevNav) {
+            navHistoryRef.current = [...stack.slice(-23), prevNav];
+          }
+        }
       }
       setMountedNavs((prev) => {
         if (prev.has(nextNav)) return prev;
@@ -826,7 +891,7 @@ export default function App() {
         return next;
       });
       setActiveNav(nextNav);
-      setCanReturnToBeranda(nextNav !== 'beranda' && fromBeranda);
+      setCanReturnToBeranda(nextNav !== 'beranda' && (fromBeranda || navHistoryRef.current.length > 0));
       setReadingFullscreen(false);
       setExitPromptVisible(false);
       lastBackTimestampRef.current = 0;
@@ -836,14 +901,32 @@ export default function App() {
         } else {
           replaceHistoryGuard(nextNav);
         }
-        const targetY = fromBeranda ? 0 : (tabScrollRef.current[nextNav] ?? 0);
+        window.scrollTo({ top: 0, behavior: 'auto' });
         window.requestAnimationFrame(() => {
-          window.scrollTo({ top: targetY, behavior: 'auto' });
+          window.scrollTo({ top: 0, behavior: 'auto' });
         });
       }
     },
     [pushHistoryGuard, replaceHistoryGuard]
   );
+
+  // Ensure opening any menu, tab, or subview starts cleanly from the top
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (
+      activeNav === 'bacaan' &&
+      readingSubView.type === 'quran' &&
+      readingSubView.ayahNumber &&
+      readingSubView.ayahNumber > 1
+    ) {
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    const rafId = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [activeNav, readingSubView, ibadahTab, komunitasSection, jadwalSubView, petugasSubView, akunSubView]);
 
   const handleSelectNav = useCallback(
     (nextNav: PrimaryNavId) => {
@@ -1086,22 +1169,27 @@ export default function App() {
       if (typeof window !== 'undefined') {
         tabScrollRef.current[s.activeNav] = window.scrollY;
       }
+      const poppedPrev = navHistoryRef.current.pop();
+      const targetNav: PrimaryNavId =
+        poppedPrev && poppedPrev !== s.activeNav ? poppedPrev : 'beranda';
+      if (targetNav === 'beranda') {
+        navHistoryRef.current = [];
+      }
       setMountedNavs((prev) => {
-        if (prev.has('beranda')) return prev;
+        if (prev.has(targetNav)) return prev;
         const next = new Set(prev);
-        next.add('beranda');
+        next.add(targetNav);
         return next;
       });
-      setActiveNav('beranda');
-      setCanReturnToBeranda(false);
+      setActiveNav(targetNav);
+      setCanReturnToBeranda(targetNav !== 'beranda' && navHistoryRef.current.length > 0);
       setReadingFullscreen(false);
       setExitPromptVisible(false);
-      replaceHistoryGuard('beranda');
+      replaceHistoryGuard(targetNav);
       if (typeof window !== 'undefined') {
-        const y = tabScrollRef.current.beranda ?? 0;
-        window.requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'auto' }));
+        window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'auto' }));
       }
-      return { handled: true, nextNav: 'beranda' };
+      return { handled: true, nextNav: targetNav };
     }
     return { handled: false };
   }, [replaceHistoryGuard]);
@@ -1520,7 +1608,7 @@ export default function App() {
       </button>
     </HeaderActionPill>
   ) : isQuranDirectoryTopBar ? (
-    <HeaderActionPill>
+    <HeaderActionPill className="!min-h-[38px] sm:!min-h-[44px]">
       <button
         type="button"
         onClick={() => {
@@ -1528,7 +1616,7 @@ export default function App() {
         }}
         aria-label="Cari Ayat Al-Qur'an"
         title="Cari Ayat"
-        className="nashira-tap min-h-[42px] px-2.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="nashira-tap min-h-[36px] sm:min-h-[42px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
         style={{ color: 'var(--nashira-primary)' }}
       >
         <Search className="w-3.5 h-3.5 shrink-0" />
@@ -1544,7 +1632,7 @@ export default function App() {
         }}
         aria-label="Pengaturan Al-Qur'an"
         title="Pengaturan"
-        className="nashira-tap min-h-[42px] px-2.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="nashira-tap min-h-[36px] sm:min-h-[42px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
         style={{ color: 'var(--nashira-text)' }}
       >
         <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
@@ -1728,6 +1816,7 @@ export default function App() {
                 onContinuousReaderActiveChange={setContinuousReaderActive}
                 onSubTitleChange={setBacaanSubTitle}
                 quranSettingsSignal={quranSettingsSignal}
+                isActiveTab={activeNav === 'bacaan'}
               />
             </Suspense>
           </div>
@@ -1761,16 +1850,8 @@ export default function App() {
                   setReadingSubView({ type: 'dzikir-doa', tab: 'doa-harian', categoryId });
                   navigateTo('bacaan', false);
                 }}
-                onScheduleSelametanMilestone={(draft) => {
-                  handleSaveSchedule({
-                    title: draft.title,
-                    dateISO: draft.dateISO,
-                    timeLocal: draft.timeLocal,
-                    location: draft.location,
-                    notes: draft.notes,
-                    tahlilVersionLabel: draft.tahlilVersionLabel,
-                  });
-                }}
+                onSyncSelametanRecord={handleSyncSelametanRecord}
+                onDeleteSelametanRecord={handleDeleteSelametanRecord}
                 onRegisterBackHandler={registerNestedBackHandler}
               />
             </Suspense>

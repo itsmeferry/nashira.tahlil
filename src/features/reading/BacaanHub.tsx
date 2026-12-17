@@ -23,7 +23,6 @@ import {
 } from '../../../shared/domain/models';
 import { Android17Slider, Android17Switch } from '../../components/Android17Controls';
 import { ContinuousReader, type ReadableSectionItem } from '../../components/ContinuousReader';
-import { FloatingTypographyPill } from '../../components/FloatingTypographyPill';
 import { OfflineMurottalManagerPanel } from '../../components/OfflineMurottalManagerPanel';
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
@@ -121,6 +120,7 @@ interface BacaanHubProps {
   onContinuousReaderActiveChange?: (active: boolean) => void;
   onSubTitleChange?: (title: string | null) => void;
   quranSettingsSignal?: number;
+  isActiveTab?: boolean;
 }
 
 export function BacaanHub({
@@ -145,6 +145,7 @@ export function BacaanHub({
   onContinuousReaderActiveChange,
   onSubTitleChange,
   quranSettingsSignal,
+  isActiveTab = true,
 }: BacaanHubProps) {
   const t = useAppStrings(language);
   const [previewingQariId, setPreviewingQariId] = useState<QariId | null>(null);
@@ -172,6 +173,12 @@ export function BacaanHub({
       onSubTitleChange?.(null);
     }
   }, [onSubTitleChange, subView.type]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isActiveTab) return;
+    if (subView.type === 'quran' && subView.ayahNumber && subView.ayahNumber > 1) return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [isActiveTab, subView]);
 
   useEffect(() => {
     return () => {
@@ -569,6 +576,7 @@ export function BacaanHub({
           onRegisterBackHandler={onRegisterBackHandler}
           onReaderActiveChange={setQuranReaderActive}
           settingsOpenSignal={quranSettingsSignal}
+          isActiveTab={isActiveTab}
         />
       </Suspense>
     );
@@ -1084,45 +1092,6 @@ export function BacaanHub({
             )}
           </div>
         </div>
-
-        {/* Floating Quick Pill so layers, font sizing & Lansia toggle remain reachable after scrolling down */}
-        <FloatingTypographyPill
-          showArab={prefs.showArabic}
-          showLatin={prefs.showLatin}
-          showTranslation={prefs.showTranslation}
-          elderMode={Boolean(prefs.elderMode)}
-          arabicFontSize={arabicPx}
-          onToggleArab={() => toggleKey('showArabic')}
-          onToggleLatin={() => toggleKey('showLatin')}
-          onToggleTranslation={() => toggleKey('showTranslation')}
-          onToggleElderly={() => {
-            const nextElder = !prefs.elderMode;
-            onUpdatePrefs({
-              ...prefs,
-              elderMode: nextElder,
-              arabicScale: nextElder ? Math.max(prefs.arabicScale, 1.32) : prefs.arabicScale,
-              latinScale: nextElder ? Math.max(prefs.latinScale, 1.15) : prefs.latinScale,
-              translationScale: nextElder ? Math.max(prefs.translationScale, 1.2) : prefs.translationScale,
-            });
-          }}
-          onDecreaseFont={() => {
-            onUpdatePrefs({
-              ...prefs,
-              arabicScale: Math.max(22, arabicPx - 2) / 28,
-              latinScale: Math.max(14, latinPx - 1) / 18,
-              translationScale: Math.max(13, transPx - 1) / 15,
-            });
-          }}
-          onIncreaseFont={() => {
-            onUpdatePrefs({
-              ...prefs,
-              arabicScale: Math.min(44, arabicPx + 2) / 28,
-              latinScale: Math.min(28, latinPx + 1) / 18,
-              translationScale: Math.min(22, transPx + 1) / 15,
-            });
-          }}
-          bottomOffsetClass="bottom-[88px] md:bottom-5"
-        />
       </div>
     );
   }
@@ -1279,6 +1248,7 @@ export function BacaanHub({
       fullscreen={fullscreen}
       onToggleFullscreen={onToggleFullscreen}
       language={language}
+      isActiveTab={isActiveTab}
       onBack={() => {
         onToggleFullscreen(false);
         onChangeSubView({ type: 'role-select' });

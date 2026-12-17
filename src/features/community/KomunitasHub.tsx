@@ -183,8 +183,8 @@ export function KomunitasHub({
           </div>
         </div>
 
-        {/* Workspace Switcher Chips */}
-        {workspaceStore.workspaces.length > 0 && (
+        {/* Workspace Switcher Chips (only shown when more than one workspace exists) */}
+        {workspaceStore.workspaces.length > 1 && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {workspaceStore.workspaces.map((ws) => {
               const selected = activeWorkspace?.id === ws.id;
@@ -278,10 +278,10 @@ export function KomunitasHub({
         )}
       </section>
 
-      {/* Contextual Feature Switcher inside Komunitas: Jadwal Tahlil + Petugas & Rotasi + Panduan 4 Peran */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Contextual Feature Switcher inside Komunitas: Jadwal Tahlil + Petugas & Rotasi + Panduan 4 Peran on one compact row */}
+      <div className="flex flex-nowrap items-center justify-between gap-2">
         <div
-          className="inline-grid grid-cols-2 rounded-full p-1 border gap-1"
+          className="inline-grid grid-cols-2 rounded-full p-0.5 border gap-0.5 min-w-0"
           style={{
             backgroundColor: 'var(--nashira-surface-container)',
             borderColor: 'var(--nashira-outline)',
@@ -290,7 +290,7 @@ export function KomunitasHub({
           <button
             type="button"
             onClick={() => onChangeSection('jadwal')}
-            className="nashira-tap min-h-[36px] px-3.5 py-1 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+            className="nashira-tap min-h-[34px] px-2.5 sm:px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
             style={{
               backgroundColor:
                 activeSection === 'jadwal' ? 'var(--nashira-primary)' : 'transparent',
@@ -305,7 +305,7 @@ export function KomunitasHub({
           <button
             type="button"
             onClick={() => onChangeSection('petugas')}
-            className="nashira-tap min-h-[36px] px-3.5 py-1 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+            className="nashira-tap min-h-[34px] px-2.5 sm:px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
             style={{
               backgroundColor:
                 activeSection === 'petugas' ? 'var(--nashira-primary)' : 'transparent',
@@ -321,7 +321,9 @@ export function KomunitasHub({
         <button
           type="button"
           onClick={onOpenOfficerGuides}
-          className="nashira-tap min-h-[40px] px-4 py-1.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          title={t.komunitas.roleGuidesBtn}
+          aria-label={t.komunitas.roleGuidesBtn}
+          className="nashira-tap min-h-[36px] px-2.5 sm:px-3.5 py-1 rounded-full border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           style={{
             backgroundColor: 'var(--nashira-surface)',
             borderColor: 'var(--nashira-outline)',
@@ -329,7 +331,8 @@ export function KomunitasHub({
           }}
         >
           <BookOpen className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
-          <span>{t.komunitas.roleGuidesBtn}</span>
+          <span className="hidden min-[420px]:inline">{t.komunitas.roleGuidesBtn}</span>
+          <span className="min-[420px]:hidden">4 Peran</span>
         </button>
       </div>
 

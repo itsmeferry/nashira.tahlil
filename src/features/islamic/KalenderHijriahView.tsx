@@ -237,12 +237,83 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
   const [notesMap, setNotesMap] = useState<Record<string, string>>(loadNotesMap);
   const [noteDraft, setNoteDraft] = useState('');
   const [fastState, setFastState] = useState<KhatamFastingState>(loadKhatamFastingState);
+  const [agendaVersion, setAgendaVersion] = useState(0);
 
   useEffect(() => {
     const syncFasting = () => setFastState(loadKhatamFastingState());
+    const syncAgendas = () => setAgendaVersion((v) => v + 1);
     window.addEventListener('nashira-khatam-fasting-updated', syncFasting);
-    return () => window.removeEventListener('nashira-khatam-fasting-updated', syncFasting);
+    window.addEventListener('nashira-community-schedules-updated', syncAgendas);
+    window.addEventListener('nashira-selametan-records-updated', syncAgendas);
+    window.addEventListener('nashira-selametan-reminders-updated', syncAgendas);
+    return () => {
+      window.removeEventListener('nashira-khatam-fasting-updated', syncFasting);
+      window.removeEventListener('nashira-community-schedules-updated', syncAgendas);
+      window.removeEventListener('nashira-selametan-records-updated', syncAgendas);
+      window.removeEventListener('nashira-selametan-reminders-updated', syncAgendas);
+    };
   }, []);
+
+  const agendasByDate = useMemo(() => {
+    const map: Record<string, Array<{ id: string; title: string; subtitle: string; kind: 'selametan' | 'majelis' }>> = {};
+    if (typeof window === 'undefined') return map;
+    const seen = new Set<string>();
+    try {
+      const rawSchedules = window.localStorage.getItem('nashira.community.schedules.v1');
+      const parsed = rawSchedules ? (JSON.parse(rawSchedules) as unknown) : [];
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (!item || typeof item !== 'object') continue;
+          const s = item as {
+            id?: string;
+            title?: string;
+            dateISO?: string;
+            timeLocal?: string;
+            location?: string;
+            status?: string;
+            sourceKind?: string;
+          };
+          if (!s.dateISO || !s.title || s.status === 'cancelled') continue;
+          const dedupeKey = `${s.dateISO}::${s.title}`;
+          if (seen.has(dedupeKey)) continue;
+          seen.add(dedupeKey);
+          if (!map[s.dateISO]) map[s.dateISO] = [];
+          map[s.dateISO].push({
+            id: s.id ?? dedupeKey,
+            title: s.title,
+            subtitle: `${s.timeLocal || '18:30'} WIB · ${s.location || 'Majelis'}`,
+            kind: s.sourceKind === 'selametan' ? 'selametan' : 'majelis',
+          });
+        }
+      }
+    } catch {
+      // Ignore parse errors
+    }
+    try {
+      const rawReminders = window.localStorage.getItem('nashira.selametan.h1.reminders.v1');
+      const parsedR = rawReminders ? (JSON.parse(rawReminders) as unknown) : [];
+      if (Array.isArray(parsedR)) {
+        for (const item of parsedR) {
+          if (!item || typeof item !== 'object') continue;
+          const r = item as { id?: string; title?: string; eventDateISO?: string; timeLocal?: string; subjectName?: string };
+          if (!r.eventDateISO || !r.title) continue;
+          const dedupeKey = `${r.eventDateISO}::${r.title}`;
+          if (seen.has(dedupeKey)) continue;
+          seen.add(dedupeKey);
+          if (!map[r.eventDateISO]) map[r.eventDateISO] = [];
+          map[r.eventDateISO].push({
+            id: r.id ?? dedupeKey,
+            title: r.title,
+            subtitle: `${r.timeLocal || '18:30'} WIB · ${r.subjectName || 'Keluarga'}`,
+            kind: 'selametan',
+          });
+        }
+      }
+    } catch {
+      // Ignore parse errors
+    }
+    return map;
+  }, [agendaVersion]);
 
   // Refresh today automatically across midnight or visibility resume in keep-alive tabs
   useEffect(() => {
@@ -465,6 +536,7 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
               const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
               const hasUserFast = Boolean(fastState.fastingHistory[iso]);
               const hasNote = Boolean(notesMap[iso]);
+              const hasAgenda = Boolean(agendasByDate[iso]?.length);
 
               const bgColor = isSelected
                 ? 'var(--nashira-primary)'
@@ -503,7 +575,7 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
                   <span className="text-[10px] opacity-80 tabular-nums mt-0.5 leading-none">
                     {hObj.day}
                   </span>
-                  {(hasHoliday || hasPuasaMoment || hasUserFast || hasNote) && (
+                  {(hasHoliday || hasPuasaMoment || hasUserFast || hasNote || hasAgenda) && (
                     <span className="flex items-center gap-0.5 mt-0.5 h-1.5" aria-hidden="true">
                       {hasHoliday && (
                         <span
@@ -522,6 +594,14 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
                             backgroundColor: isSelected
                               ? 'var(--nashira-on-primary)'
                               : 'color-mix(in srgb, var(--nashira-primary) 72%, var(--nashira-text))',
+                          }}
+                        />
+                      )}
+                      {hasAgenda && (
+                        <span
+                          className="w-1 h-1 rounded-full"
+                          style={{
+                            backgroundColor: isSelected ? 'var(--nashira-on-primary)' : '#10B981',
                           }}
                         />
                       )}
@@ -561,6 +641,10 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
             <span className="inline-flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--nashira-primary)' }} />
               <span>{isEn ? 'Sunnah Fast' : 'Puasa Sunnah'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#10B981' }} />
+              <span>{isEn ? 'Selametan / Majelis' : 'Selametan / Majelis'}</span>
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#F59E0B' }} />
@@ -625,6 +709,28 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
             <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
               {isEn ? 'Regular day without a special Islamic commemoration.' : 'Hari biasa tanpa hari besar khusus.'}
             </p>
+          )}
+
+          {(agendasByDate[selectedIso]?.length ?? 0) > 0 && (
+            <div className="space-y-1.5 pt-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--nashira-primary)' }}>
+                {isEn ? 'Selametan & Majelis Agenda' : 'Agenda Selametan & Majelis'}
+              </div>
+              {agendasByDate[selectedIso].map((ag) => (
+                <div
+                  key={ag.id}
+                  className="rounded-2xl border p-2.5 space-y-0.5"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary-container)',
+                    borderColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary-container)',
+                  }}
+                >
+                  <div className="text-xs font-bold leading-snug">{ag.title}</div>
+                  <div className="text-[11px] opacity-85">{ag.subtitle}</div>
+                </div>
+              ))}
+            </div>
           )}
 
           {/* Fasting Log & Qadha Ramadhan for Selected Date */}
