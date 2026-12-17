@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
+  BellOff,
   Check,
+  ChevronRight,
   Copy,
   List,
   Maximize2,
@@ -18,7 +20,12 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import type { BookmarkItem, ReadingPreferences } from '../../shared/domain/models';
+import type {
+  BookmarkItem,
+  MajelisSessionConfig,
+  MajelisStageKey,
+  ReadingPreferences,
+} from '../../shared/domain/models';
 import { useAppStrings } from '../data/i18n';
 import type { AppLanguageCode } from '../data/languages';
 import {
@@ -26,9 +33,11 @@ import {
   loadAhliKuburList,
   type AhliKuburEntry,
 } from '../features/islamic/AhliKuburView';
+import { useQuietMode } from '../hooks/useQuietMode';
 import { resolvePlayableMurottalUrl } from '../services/offlineMurottalService';
 import {
   QARI_OPTIONS,
+  applyAudioPlaybackRate,
   clearGlobalPlayback,
   getReadingSectionCategory,
   resolveMurottalTrackQueue,
@@ -76,6 +85,53 @@ interface ContinuousReaderProps {
   onEditItem?: (index: number, item: ReadableSectionItem) => void;
   onDeleteItem?: (index: number, item: ReadableSectionItem) => void;
   isActiveTab?: boolean;
+  majelisSession?: MajelisSessionConfig | null;
+  onChangeMajelisStage?: (stage: MajelisStageKey) => void;
+  onExitMajelisSession?: () => void;
+}
+
+const MAJELIS_STAGES: Array<{ key: MajelisStageKey; shortLabel: string; label: string }> = [
+  { key: 'mc', shortLabel: '1. MC', label: 'Pembawa Acara' },
+  { key: 'yasin', shortLabel: '2. Yasin', label: 'Surah Yasin' },
+  { key: 'tahlil', shortLabel: '3. Tahlil', label: 'Tahlil & Dzikir' },
+  { key: 'doa', shortLabel: '4. Doa', label: 'Doa Penutup' },
+];
+
+function applyMajelisTextReplacements(
+  rawText: string | null | undefined,
+  session?: MajelisSessionConfig | null,
+  khususonNamesLine?: string | null
+): string | null | undefined {
+  if (!rawText) return rawText;
+  let result = rawText;
+  const almarhumLine = session?.ahliKuburLine?.trim() || khususonNamesLine?.trim();
+  if (almarhumLine && result.includes('[Nama Almarhum/Almarhumah]')) {
+    result = result.replace(/\[Nama Almarhum\/Almarhumah\]/g, almarhumLine);
+  }
+  if (session?.hostName?.trim() && result.includes('[Nama Tuan Rumah]')) {
+    result = result.replace(/\[Nama Tuan Rumah\]/g, session.hostName.trim());
+  }
+  const assignments = session?.assignments;
+  if (assignments) {
+    const imamName =
+      assignments.tahlil?.officerNameSnapshot || assignments.mc?.officerNameSnapshot;
+    const yasinOfficer = assignments.yasin?.officerNameSnapshot;
+    const tahlilOfficer = assignments.tahlil?.officerNameSnapshot;
+    const doaOfficer = assignments.doa?.officerNameSnapshot;
+    if (imamName && result.includes('[Nama Imam/Petugas Tawassul]')) {
+      result = result.replace(/\[Nama Imam\/Petugas Tawassul\]/g, imamName);
+    }
+    if (yasinOfficer && result.includes('[Nama Pembaca Yasin]')) {
+      result = result.replace(/\[Nama Pembaca Yasin\]/g, yasinOfficer);
+    }
+    if (tahlilOfficer && result.includes('[Nama Pembaca Tahlil]')) {
+      result = result.replace(/\[Nama Pembaca Tahlil\]/g, tahlilOfficer);
+    }
+    if (doaOfficer && result.includes('[Nama Pembaca Doa]')) {
+      result = result.replace(/\[Nama Pembaca Doa\]/g, doaOfficer);
+    }
+  }
+  return result;
 }
 
 type AudioRate = 0.5 | 0.75 | 1 | 1.25 | 1.5;
@@ -201,8 +257,12 @@ export function ContinuousReader({
   onEditItem,
   onDeleteItem,
   isActiveTab = true,
+  majelisSession = null,
+  onChangeMajelisStage,
+  onExitMajelisSession,
 }: ContinuousReaderProps) {
   const t = useAppStrings(language);
+  const { quietMode, remainingLabel: quietRemainingLabel, toggleQuietMode } = useQuietMode();
   const [tapCounts, setTapCounts] = useState<Record<string, number>>({});
   const [tocOpen, setTocOpen] = useState(false);
   const [quickPrefsOpen, setQuickPrefsOpen] = useState(false);
@@ -312,19 +372,19 @@ export function ContinuousReader({
   audioRateRef.current = audioRate;
   const activeQariIdRef = useRef<QariId>(activeQariId);
   activeQariIdRef.current = activeQariId;
+  const playingIdxRef = useRef<number | null>(playingIdx);
+  playingIdxRef.current = playingIdx;
+  const isPausedRef = useRef<boolean>(isPaused);
+  isPausedRef.current = isPaused;
+  const karaokeProgressRef = useRef<number>(karaokeProgress);
+  karaokeProgressRef.current = karaokeProgress;
 
-  // Apply playback speed changes live in real time to any playing HTMLAudioElement
+  // Apply playback speed changes live in real time without resetting currentTime or restarting playback
   const handleChangeAudioRate = useCallback(
     (nextRate: AudioRate) => {
       audioRateRef.current = nextRate;
       onUpdatePrefs({ ...prefs, audioSpeed: nextRate });
-      if (audioRef.current) {
-        try {
-          audioRef.current.playbackRate = nextRate;
-        } catch {
-          // Ignore unsupported playbackRate adjustment
-        }
-      }
+      applyAudioPlaybackRate(audioRef.current, nextRate);
     },
     [onUpdatePrefs, prefs]
   );
@@ -347,6 +407,8 @@ export function ContinuousReader({
   const [autoScrollPlaying, setAutoScrollPlaying] = useState<boolean>(
     () => isYasinReader && isActiveTab && Boolean(prefs.autoScrollEnabled)
   );
+  const autoScrollPlayingRef = useRef(autoScrollPlaying);
+  autoScrollPlayingRef.current = autoScrollPlaying;
   const [autoScrollTouchPaused, setAutoScrollTouchPaused] = useState(false);
   const autoScrollFloatYRef = useRef(0);
   const autoScrollProgrammaticUntilRef = useRef(0);
@@ -387,7 +449,7 @@ export function ContinuousReader({
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [isYasinReader]);
 
-  // Ultra-smooth Surah Yasin Auto-Scroll Engine (never executes on non-Yasin categories or inactive tabs)
+  // Ultra-smooth Surah Yasin Auto-Scroll Engine (synchronizes dynamically with playing audio verse & playbackRate when active)
   useEffect(() => {
     if (!isYasinReader || !isActiveTab || !autoScrollPlaying) return;
 
@@ -435,16 +497,45 @@ export function ContinuousReader({
     if (!autoScrollTouchPaused) {
       autoScrollFloatYRef.current = window.scrollY;
       let lastTs = performance.now();
-      const pxPerSec = 38 * yasinScrollSpeed;
 
       const step = (now: number) => {
         const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
         lastTs = now;
-        autoScrollFloatYRef.current += pxPerSec * dt;
         const maxScrollY = Math.max(
           0,
           document.documentElement.scrollHeight - window.innerHeight
         );
+
+        const activePlayingIdx = playingIdxRef.current;
+        const activePlayingItem =
+          activePlayingIdx !== null && !isPausedRef.current
+            ? itemsRef.current[activePlayingIdx]
+            : null;
+        const activeCardEl = activePlayingItem
+          ? document.getElementById(`reading-item-${activePlayingItem.id}`)
+          : null;
+
+        if (activeCardEl) {
+          const rect = activeCardEl.getBoundingClientRect();
+          const cardTopDoc = window.scrollY + rect.top;
+          const progress = Math.max(0, Math.min(1, karaokeProgressRef.current));
+          const headerOffset = rect.height > window.innerHeight * 0.55 ? 92 : Math.max(92, Math.round(window.innerHeight * 0.22));
+          const travelSpan =
+            rect.height > window.innerHeight * 0.55
+              ? Math.max(0, rect.height - Math.min(rect.height * 0.42, window.innerHeight * 0.36))
+              : Math.max(0, rect.height * 0.18);
+          const targetY = Math.max(0, Math.min(maxScrollY, cardTopDoc - headerOffset + travelSpan * progress));
+          const followRate = 5.4 * Math.max(0.65, audioRateRef.current);
+          const gain = Math.min(1, dt * followRate);
+          autoScrollFloatYRef.current += (targetY - autoScrollFloatYRef.current) * gain;
+          autoScrollProgrammaticUntilRef.current = performance.now() + 80;
+          window.scrollTo({ top: autoScrollFloatYRef.current, behavior: 'auto' });
+          rafId = requestAnimationFrame(step);
+          return;
+        }
+
+        const pxPerSec = 38 * yasinScrollSpeed;
+        autoScrollFloatYRef.current += pxPerSec * dt;
         if (autoScrollFloatYRef.current >= maxScrollY - 2) {
           window.scrollTo({ top: maxScrollY, behavior: 'auto' });
           setAutoScrollPlaying(false);
@@ -486,7 +577,7 @@ export function ContinuousReader({
       speechTickerRef.current = null;
     }
     if (timerIntervalRef.current !== null) {
-      window.clearInterval(timerIntervalRef.current);
+      cancelAnimationFrame(timerIntervalRef.current);
       timerIntervalRef.current = null;
     }
     if (advanceTimerRef.current !== null) {
@@ -582,7 +673,7 @@ export function ContinuousReader({
       setKaraokeProgress(0);
       setAudioErrorMsg(null);
       onSelectIndexRef.current(idx, target);
-      if (autoFollowRef.current) {
+      if (autoFollowRef.current && !(isYasinReader && autoScrollPlayingRef.current)) {
         scrollVerseIntoView(target.id, 'center');
       }
 
@@ -661,27 +752,37 @@ export function ContinuousReader({
           try {
             const audio = new Audio(url);
             audioRef.current = audio;
-            audio.playbackRate = audioRateRef.current;
+            applyAudioPlaybackRate(audio, audioRateRef.current);
 
             const baseProgress = qIdx / trackQueue.length;
             const spanProgress = 1 / trackQueue.length;
 
             const startProgressMonitor = () => {
               if (timerIntervalRef.current !== null) {
-                window.clearInterval(timerIntervalRef.current);
+                cancelAnimationFrame(timerIntervalRef.current);
+                timerIntervalRef.current = null;
               }
-              timerIntervalRef.current = window.setInterval(() => {
-                if (playbackSessionRef.current !== session || audio.paused) return;
+              const tickProgress = () => {
+                if (playbackSessionRef.current !== session || audio.paused || audio.ended) {
+                  timerIntervalRef.current = null;
+                  return;
+                }
                 if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
-                  const segRatio = Math.min(1, audio.currentTime / audio.duration);
+                  const segRatio = Math.min(1, Math.max(0, audio.currentTime / audio.duration));
                   setKaraokeProgress(Math.min(1, baseProgress + segRatio * spanProgress));
                 }
-              }, 60);
+                timerIntervalRef.current = window.requestAnimationFrame(tickProgress);
+              };
+              timerIntervalRef.current = window.requestAnimationFrame(tickProgress);
             };
 
             pauseActionCallbackRef.current = () => {
               try {
                 audio.pause();
+                if (timerIntervalRef.current !== null) {
+                  cancelAnimationFrame(timerIntervalRef.current);
+                  timerIntervalRef.current = null;
+                }
               } catch {
                 // Ignore
               }
@@ -689,7 +790,7 @@ export function ContinuousReader({
 
             pauseResumeCallbackRef.current = () => {
               try {
-                audio.playbackRate = audioRateRef.current;
+                applyAudioPlaybackRate(audio, audioRateRef.current);
                 void audio.play();
               } catch {
                 // Ignore
@@ -699,6 +800,7 @@ export function ContinuousReader({
             audio.onplay = () => {
               if (playbackSessionRef.current !== session) return;
               setAudioErrorMsg(null);
+              applyAudioPlaybackRate(audio, audioRateRef.current);
               startProgressMonitor();
             };
             audio.onended = () => {
@@ -982,6 +1084,98 @@ export function ContinuousReader({
         </div>
       </header>
 
+      {majelisSession ? (
+        <div
+          className="rounded-3xl border p-3 sm:p-3.5 space-y-2.5"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-primary)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--nashira-primary)' }}>
+                Mode Sesi Majelis
+              </div>
+              <div className="text-xs sm:text-sm font-bold truncate" style={{ color: 'var(--nashira-text)' }}>
+                {majelisSession.title}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => toggleQuietMode('2h')}
+                aria-pressed={quietMode.enabled}
+                title={quietMode.enabled ? `Mode Tenang: ${quietRemainingLabel}` : 'Aktifkan Mode Tenang saat majelis'}
+                className="nashira-tap min-h-[34px] px-2.5 py-1 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                style={{
+                  backgroundColor: quietMode.enabled
+                    ? 'var(--nashira-primary-container)'
+                    : 'var(--nashira-surface-container)',
+                  borderColor: quietMode.enabled ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                  color: quietMode.enabled
+                    ? 'var(--nashira-on-primary-container)'
+                    : 'var(--nashira-text)',
+                }}
+              >
+                <BellOff className="w-3.5 h-3.5 shrink-0" />
+                <span>{quietMode.enabled ? 'Tenang ON' : 'Mode Tenang'}</span>
+              </button>
+
+              {onExitMajelisSession && (
+                <button
+                  type="button"
+                  onClick={onExitMajelisSession}
+                  className="nashira-tap min-h-[34px] px-3 py-1 rounded-full border text-[11px] font-bold cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface-container)',
+                    borderColor: 'var(--nashira-outline)',
+                    color: 'var(--nashira-text)',
+                  }}
+                >
+                  Keluar Sesi
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 gap-1.5">
+            {MAJELIS_STAGES.map((stage) => {
+              const currentIdx = MAJELIS_STAGES.findIndex((s) => s.key === majelisSession.currentStage);
+              const stageIdx = MAJELIS_STAGES.findIndex((s) => s.key === stage.key);
+              const isCurrent = stage.key === majelisSession.currentStage;
+              const isPassed = stageIdx < currentIdx;
+              return (
+                <button
+                  key={stage.key}
+                  type="button"
+                  onClick={() => onChangeMajelisStage?.(stage.key)}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className="nashira-tap min-h-[34px] px-2 py-1 rounded-xl border text-[11px] font-semibold truncate cursor-pointer text-center transition-colors"
+                  style={{
+                    backgroundColor: isCurrent
+                      ? 'var(--nashira-primary)'
+                      : isPassed
+                        ? 'var(--nashira-primary-container)'
+                        : 'var(--nashira-surface-container)',
+                    borderColor: isCurrent || isPassed ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                    color: isCurrent
+                      ? 'var(--nashira-on-primary)'
+                      : isPassed
+                        ? 'var(--nashira-on-primary-container)'
+                        : 'var(--nashira-text-muted)',
+                  }}
+                >
+                  {stage.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
       {subHeaderSlot ? <div className="pt-1">{subHeaderSlot}</div> : null}
 
       {/* Quick Aa Typography, Layers & Qari Popup (auto-closes smoothly on scroll down) */}
@@ -1234,22 +1428,31 @@ export function ContinuousReader({
               ? 'var(--nashira-surface-container-low)'
               : 'var(--nashira-surface-container)';
 
+          const effectiveAlmarhumLine =
+            majelisSession?.ahliKuburLine?.trim() || khususonData?.namesLine || null;
+
           const showKhususonHere =
-            Boolean(khususonData) &&
+            Boolean(khususonData || majelisSession?.ahliKuburLine) &&
             ((categoryKey === 'mc' && (item.id === 'mc_003' || idx === 2)) ||
               ((categoryKey === 'yasin' || categoryKey === 'tahlil') && idx === 0));
 
-          const displayLatin =
-            khususonData && item.latin && item.latin.includes('[Nama Almarhum/Almarhumah]')
-              ? item.latin.replace(/\[Nama Almarhum\/Almarhumah\]/g, khususonData.namesLine)
-              : item.latin;
+          const displayLatin = applyMajelisTextReplacements(
+            item.latin,
+            majelisSession,
+            effectiveAlmarhumLine
+          );
 
-          const displayTrans =
-            khususonData &&
-            item.translation &&
-            item.translation.includes('[Nama Almarhum/Almarhumah]')
-              ? item.translation.replace(/\[Nama Almarhum\/Almarhumah\]/g, khususonData.namesLine)
-              : item.translation;
+          const displayTrans = applyMajelisTextReplacements(
+            item.translation,
+            majelisSession,
+            effectiveAlmarhumLine
+          );
+
+          const displayNotes = applyMajelisTextReplacements(
+            item.notes,
+            majelisSession,
+            effectiveAlmarhumLine
+          );
 
           return (
             <article
@@ -1445,7 +1648,7 @@ export function ContinuousReader({
               )}
 
               {/* Notes if applicable */}
-              {item.notes && (
+              {displayNotes && (
                 <p
                   className="text-xs leading-relaxed pt-2 border-t"
                   style={{
@@ -1453,7 +1656,7 @@ export function ContinuousReader({
                     color: 'var(--nashira-text-muted)',
                   }}
                 >
-                  {item.notes}
+                  {displayNotes}
                 </p>
               )}
 
@@ -1506,6 +1709,64 @@ export function ContinuousReader({
           );
         })}
       </div>
+
+      {majelisSession && (
+        <div
+          className="rounded-3xl border p-4 flex flex-wrap items-center justify-between gap-3"
+          style={{
+            backgroundColor: 'var(--nashira-primary-container)',
+            borderColor: 'var(--nashira-primary)',
+            color: 'var(--nashira-on-primary-container)',
+          }}
+        >
+          {(() => {
+            const curStageIdx = MAJELIS_STAGES.findIndex((s) => s.key === majelisSession.currentStage);
+            const nextStage =
+              curStageIdx >= 0 && curStageIdx + 1 < MAJELIS_STAGES.length
+                ? MAJELIS_STAGES[curStageIdx + 1]
+                : null;
+            return (
+              <>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold uppercase tracking-wider opacity-85">
+                    {nextStage ? 'Tahap Majelis Berikutnya' : 'Akhir Rangkaian Majelis'}
+                  </div>
+                  <div className="text-sm font-bold truncate">
+                    {nextStage ? nextStage.label : 'Tutup & Kembali ke Jadwal'}
+                  </div>
+                </div>
+                {nextStage ? (
+                  <button
+                    type="button"
+                    onClick={() => onChangeMajelisStage?.(nextStage.key)}
+                    className="nashira-tap min-h-[42px] px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary)',
+                      color: 'var(--nashira-on-primary)',
+                    }}
+                  >
+                    <span>Lanjut {nextStage.shortLabel.replace(/^\d+\.\s*/, '')}</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onExitMajelisSession?.()}
+                    className="nashira-tap min-h-[42px] px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary)',
+                      color: 'var(--nashira-on-primary)',
+                    }}
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>Selesai Sesi</span>
+                  </button>
+                )}
+              </>
+            );
+          })()}
+        </div>
+      )}
 
       {/* Compact Floating Navigation / Audio Mini-Capsule */}
       <div

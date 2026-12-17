@@ -70,6 +70,7 @@ interface KomunitasHubProps {
     overrideReason: string | null
   ) => { ok: boolean; error?: string };
   onOpenOfficerGuides: () => void;
+  onStartMajelisSession?: (schedule: TahlilSchedule) => void;
 }
 
 export function KomunitasHub({
@@ -100,6 +101,7 @@ export function KomunitasHub({
   onAdvanceRotationPreview,
   onAssignOfficer,
   onOpenOfficerGuides,
+  onStartMajelisSession,
 }: KomunitasHubProps) {
   const t = useAppStrings(language);
   const [creatingWorkspace, setCreatingWorkspace] = useState(false);
@@ -349,6 +351,7 @@ export function KomunitasHub({
           onUpdateScheduleStatus={onUpdateScheduleStatus}
           onDeleteSchedule={onDeleteSchedule}
           onOpenManualAssign={onOpenManualAssign}
+          onStartMajelisSession={onStartMajelisSession}
         />
       ) : (
         <PetugasView

@@ -35,8 +35,8 @@ export function TopAppBar({
       className="nashira-sticky-bar sticky top-0 z-30 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2"
     >
       <HeaderScrimLayer />
-      <div className={`relative z-10 w-full max-w-6xl mx-auto min-h-[58px] ${actions ? 'px-3 sm:px-6 lg:px-8' : 'px-4 sm:px-6 lg:px-8'} flex items-center justify-between gap-1.5 sm:gap-4`}>
-        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+      <div className={`relative z-10 w-full max-w-6xl mx-auto min-h-[58px] ${actions && !showBrandMark ? 'px-3 sm:px-6 lg:px-8' : 'px-4 sm:px-6 lg:px-8'} flex items-center justify-between gap-2 sm:gap-4`}>
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           {leadingAction ? (
             <div className="shrink-0">{leadingAction}</div>
           ) : canGoBack && onBack ? (
@@ -50,11 +50,19 @@ export function TopAppBar({
               <ArrowLeft className="w-5 h-5" />
             </button>
           ) : showBrandMark ? (
-            <NashiraBrandMark size={32} />
+            <NashiraBrandMark size={38} className="shrink-0" />
           ) : null}
 
           <div className="min-w-0">
-            <h1 className={`${actions ? 'text-[15px] sm:text-[22px]' : 'text-lg sm:text-[22px]'} font-semibold sm:font-medium tracking-tight leading-snug truncate`}>
+            <h1
+              className={`${
+                showBrandMark
+                  ? 'text-[18px] sm:text-[22px] font-semibold tracking-tight leading-none'
+                  : actions
+                    ? 'text-[15px] sm:text-[22px] font-semibold sm:font-medium tracking-tight leading-snug'
+                    : 'text-lg sm:text-[22px] font-semibold sm:font-medium tracking-tight leading-snug'
+              } truncate`}
+            >
               {title}
             </h1>
             {subtitle && (

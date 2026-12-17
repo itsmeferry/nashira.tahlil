@@ -2,6 +2,17 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.4.0-beta] — 2026-12-17 (Mode Sesi Majelis Berurutan, Mode Tenang / Saat Majelis, Sinkronisasi Audio & Auto-Scroll 160Hz, dan Perapihan Header & Mini Audio)
+
+### Added — Mode Sesi Majelis Sekali Ketuk & Toggle Mode Tenang
+- **Mode Sesi Majelis Berurutan (`shared/domain/models.ts`, `JadwalView.tsx`, `SelametanView.tsx`, `ContinuousReader.tsx`, `TahlilView.tsx`, `BacaanHub.tsx`, `App.tsx`)**: Tombol **Mulai Sesi Majelis** pada kartu & detail **Jadwal Tahlil** serta kartu milestone **Hitung Selametan** langsung membuka rangkaian **MC → Surah Yasin → Tahlil → Doa** dengan *stage stepper* ringkas di pembaca, tombol pindah ke tahap berikutnya, serta injeksi otomatis nama **Tuan Rumah**, **Ahli Kubur**, dan **4 Peran Resmi**.
+- **Toggle Cepat Mode Tenang / Saat Majelis (`prayerNotificationService.ts`, `useQuietMode.ts`, `NotificationCenterModal.tsx`, `LainnyaView.tsx`, `InAppPrayerAlertBanner.tsx`, `useApkUpdater.ts`, `ContinuousReader.tsx`)**: Menyediakan kontrol cepat **Mode Tenang** di Pusat Notifikasi, Pengaturan Pengingat Sholat, dan bilah Sesi Majelis dengan preset **Sampai Dimatikan**, **1 Jam**, dan **2 Jam** (auto-kadaluwarsa) untuk meredam suara, getar, toast dalam aplikasi, dan popup APK otomatis tanpa menghapus riwayat notifikasi serta tanpa mengganggu alarm Adzan sholat wajib.
+
+### Fixed — Header Home, Tumpukan Mini Audio & Sinkronisasi Qira’ah + Auto-Scroll
+- **Penyeimbangan Logo & Judul "Home" (`TopAppBar.tsx`)**: Memperbesar `NashiraBrandMark` (`38px`) dan menyelaraskan tipografi judul **"Home"** (`text-[18px] sm:text-[22px]`) dengan tinggi kapsul `HeaderActionPill` di pojok kanan atas tanpa mengganggu ukuran judul panjang di layar `360px`.
+- **Penghapusan Tumpukan `GlobalMiniAudioBar` di Pembaca Aktif (`App.tsx`)**: Menyembunyikan `GlobalMiniAudioBar` saat pengguna sedang membuka pembaca kontinu (`continuousReaderActive`) atau mode layar penuh (`readingFullscreen`) agar bilah kapsul pembaca bawah tampil lapang tanpa bertumpuk, sementara mini-bar tetap muncul di luar halaman baca.
+- **Kecepatan Qira’ah Natural, Highlight RAF & Auto-Scroll Tersinkron Audio (`recitationPlayer.ts`, `QuranView.tsx`, `ContinuousReader.tsx`)**: Menambahkan helper `applyAudioPlaybackRate` dengan `preservesPitch = true` agar kecepatan `0.5×–1.5×` berubah halus seketika tanpa mereset posisi audio, beralih ke loop `requestAnimationFrame` untuk sorotan kata 60–160Hz, dan mengaitkan kecepatan Auto-Scroll Al-Qur’an & Surah Yasin ke progres kata ayat aktif saat murottal diputar.
+
 ## [0.3.9-beta] — 2026-12-16 (Kapsul Bawah Ringkas, Auto-Scroll Yasin & Al-Qur’an, Otomatisasi Selametan 1–1000 Hari & Riwayat Navigasi Kembali)
 
 ### Improved — Pengalaman Membaca, Kapsul Navigasi & Panel Pengaturan Cepat

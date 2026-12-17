@@ -78,9 +78,9 @@ export function normalizeVersionTag(raw: string): string {
 }
 
 const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Kapsul audio & navigasi bacaan kini lebih ringkas di atas navbar, sementara Auto-Scroll hanya aktif khusus pada bacaan Al-Qur’an dan Surah Yasin.',
-  'Otomatisasi penuh Hitung Selametan 1–1000 Hari saat Simpan, Edit, & Hapus ke Jadwal Majelis, Kalender Hijriah aplikasi, pengingat H-1, dan Kalender HP.',
-  'Perbaikan tata letak Doa & Komunitas, slider kecepatan qari di panel cepat, serta perbaikan posisi gulir awal dan riwayat tombol Kembali Android.',
+  'Mode Sesi Majelis sekali ketuk (MC → Yasin → Tahlil → Doa) dengan injeksi otomatis tuan rumah, ahli kubur, & petugas dari Jadwal dan Selametan.',
+  'Mode Tenang / Saat Majelis (Sampai Dimatikan, 1 Jam, 2 Jam) meredam suara & popup non-kritis sambil tetap menjaga Adzan sholat wajib.',
+  'Perbaikan keseimbangan logo & judul Home di header atas, penyembunyian mini audio bertumpuk di pembaca, kecepatan qiraah alami, serta sinkronisasi highlight + Auto-Scroll audio.',
 ];
 
 /**

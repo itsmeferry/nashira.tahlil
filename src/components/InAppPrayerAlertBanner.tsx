@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { BellRing, Sparkles, X } from 'lucide-react';
 import {
   getPrayerAtmosphere,
+  isNonCriticalNotification,
+  isQuietModeActive,
   type InAppPrayerBannerDetail,
 } from '../services/prayerNotificationService';
 import type { PrayerKey } from '../services/prayerTimesService';
@@ -26,6 +28,12 @@ export function InAppPrayerAlertBanner({
     const handleBanner = (event: Event) => {
       const custom = event as CustomEvent<InAppPrayerBannerDetail>;
       if (custom.detail) {
+        if (
+          isQuietModeActive() &&
+          isNonCriticalNotification(custom.detail.prayerKey, custom.detail.routeTarget)
+        ) {
+          return;
+        }
         setBanner({ ...custom.detail, receivedAt: Date.now() });
       }
     };

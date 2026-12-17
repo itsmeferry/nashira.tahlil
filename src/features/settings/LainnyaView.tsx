@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  BellOff,
   BellRing,
   BookOpen,
   Check,
@@ -43,11 +44,13 @@ import {
 import { DYNAMIC_COLOR_POLICY, PALETTE_LIST } from '../../design-system/tokens';
 import type { useApkUpdater } from '../../hooks/useApkUpdater';
 import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
+import { useQuietMode } from '../../hooks/useQuietMode';
 import {
   extractReleaseFeatureBullets,
   formatBytesMb,
   getEffectiveInstalledVersion,
 } from '../../services/apkUpdateService';
+import type { QuietModePreset } from '../../services/prayerNotificationService';
 import {
   parseAndValidateBackupArchive,
   type BackupImportPolicy,
@@ -159,6 +162,7 @@ export function LainnyaView({
   const activePaletteMeta = PALETTE_LIST.find((p) => p.id === palette) ?? PALETTE_LIST[0];
   const activeLanguageMeta = getLanguageOption(language);
   const installedVersion = getEffectiveInstalledVersion();
+  const { quietMode, remainingLabel, activatePreset, disableQuietMode } = useQuietMode();
 
   // 1. Prayer Time Notifications & Location Screen
   if (subView === 'prayer-notifications') {
@@ -207,6 +211,99 @@ export function LainnyaView({
           >
             {t.settings.changeRegionBtn}
           </button>
+        </div>
+
+        {/* Mode Tenang / Saat Majelis Card */}
+        <div
+          className="rounded-3xl border p-4 sm:p-5 space-y-3"
+          style={{
+            backgroundColor: quietMode.enabled
+              ? 'var(--nashira-primary-container)'
+              : 'var(--nashira-surface)',
+            borderColor: quietMode.enabled
+              ? 'var(--nashira-primary)'
+              : 'var(--nashira-outline)',
+            color: quietMode.enabled
+              ? 'var(--nashira-on-primary-container)'
+              : 'var(--nashira-text)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div
+                className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: quietMode.enabled
+                    ? 'var(--nashira-primary)'
+                    : 'var(--nashira-primary-container)',
+                  color: quietMode.enabled
+                    ? 'var(--nashira-on-primary)'
+                    : 'var(--nashira-on-primary-container)',
+                }}
+              >
+                <BellOff className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <div className="font-semibold text-sm flex flex-wrap items-center gap-2">
+                  <span>Mode Tenang / Saat Majelis</span>
+                  {quietMode.enabled && (
+                    <span
+                      className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                      style={{
+                        backgroundColor: 'var(--nashira-surface)',
+                        color: 'var(--nashira-primary)',
+                      }}
+                    >
+                      {remainingLabel}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs leading-relaxed opacity-85">
+                  Redam sementara bunyi, getaran, dan popup non-kritis (wirid, pembaruan APK, acara) saat majelis. Adzan sholat wajib tetap berjalan dan riwayat notifikasi tidak dihapus.
+                </p>
+              </div>
+            </div>
+            <Android17Switch
+              checked={quietMode.enabled}
+              ariaLabel="Aktifkan Mode Tenang / Saat Majelis"
+              onChange={(next) => {
+                if (next) activatePreset('2h');
+                else disableQuietMode();
+              }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {(
+              [
+                { id: 'manual', label: 'Sampai Dimatikan' },
+                { id: '1h', label: '1 Jam' },
+                { id: '2h', label: '2 Jam' },
+              ] as Array<{ id: QuietModePreset; label: string }>
+            ).map((opt) => {
+              const selected = quietMode.enabled && quietMode.preset === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => (selected ? disableQuietMode() : activatePreset(opt.id))}
+                  className="nashira-tap min-h-[34px] px-3.5 py-1 rounded-full border text-xs font-semibold cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: selected
+                      ? 'var(--nashira-primary)'
+                      : 'var(--nashira-surface-container-low)',
+                    borderColor: selected
+                      ? 'var(--nashira-primary)'
+                      : 'var(--nashira-outline)',
+                    color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <PrayerReminderPanel
@@ -1125,15 +1222,21 @@ export function LainnyaView({
     {
       title: t.settings.rowPrayerTitle,
       subtitle: `${prayerTracker.regionSelection.region.name} (${prayerTracker.regionSelection.region.timezone}) · ${
-        prayerTracker.reminderSettings.adzanEnabled ? t.settings.adzanOnLabel : t.settings.adzanOffLabel
+        quietMode.enabled
+          ? `Mode Tenang (${remainingLabel})`
+          : prayerTracker.reminderSettings.adzanEnabled
+            ? t.settings.adzanOnLabel
+            : t.settings.adzanOffLabel
       }`,
-      badge: prayerTracker.reminderSettings.masterEnabled
-        ? t.settings.activeStatusLabel
-        : t.settings.pausedStatusLabel,
-      badgeHighlight: prayerTracker.reminderSettings.masterEnabled,
+      badge: quietMode.enabled
+        ? 'Tenang'
+        : prayerTracker.reminderSettings.masterEnabled
+          ? t.settings.activeStatusLabel
+          : t.settings.pausedStatusLabel,
+      badgeHighlight: quietMode.enabled || prayerTracker.reminderSettings.masterEnabled,
       iconBg: 'var(--nashira-primary-container)',
       iconFg: 'var(--nashira-on-primary-container)',
-      icon: BellRing,
+      icon: quietMode.enabled ? BellOff : BellRing,
       action: () => onChangeSubView('prayer-notifications'),
     },
     {

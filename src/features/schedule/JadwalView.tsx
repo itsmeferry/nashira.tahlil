@@ -7,6 +7,7 @@ import {
   History,
   MapPin,
   Pencil,
+  Play,
   Plus,
   Search,
   Share2,
@@ -66,6 +67,7 @@ interface JadwalViewProps {
   onUpdateScheduleStatus: (scheduleId: string, status: 'completed' | 'cancelled') => void;
   onDeleteSchedule: (scheduleId: string) => void;
   onOpenManualAssign: (scheduleId: string) => void;
+  onStartMajelisSession?: (schedule: TahlilSchedule) => void;
 }
 
 export function JadwalView({
@@ -79,6 +81,7 @@ export function JadwalView({
   onUpdateScheduleStatus,
   onDeleteSchedule,
   onOpenManualAssign,
+  onStartMajelisSession,
 }: JadwalViewProps) {
   const t = useAppStrings(language);
   const [todayDate, setTodayDate] = useState(() => new Date());
@@ -359,13 +362,28 @@ export function JadwalView({
               <h1 className="text-2xl font-bold">{schedule.title}</h1>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {onStartMajelisSession && (
+                <button
+                  type="button"
+                  onClick={() => onStartMajelisSession(schedule)}
+                  className="nashira-tap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Mulai Sesi Majelis</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setInvitationSchedule(schedule)}
-                className="nashira-tap min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="nashira-tap min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 style={{
-                  backgroundColor: 'var(--nashira-primary)',
-                  color: 'var(--nashira-on-primary)',
+                  backgroundColor: 'var(--nashira-primary-container)',
+                  borderColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary-container)',
                 }}
               >
                 <Share2 className="w-3.5 h-3.5" />
@@ -870,21 +888,39 @@ export function JadwalView({
                   </div>
                   <ChevronRight className="w-5 h-5 shrink-0" style={{ color: 'var(--nashira-text-muted)' }} />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setInvitationSchedule(sch)}
-                  aria-label={`Bagikan undangan ${sch.title}`}
-                  title="Bagikan Undangan Majelis"
-                  className="nashira-tap min-h-[42px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                  style={{
-                    backgroundColor: 'var(--nashira-primary-container)',
-                    borderColor: 'var(--nashira-primary)',
-                    color: 'var(--nashira-on-primary-container)',
-                  }}
-                >
-                  <Share2 className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Undangan</span>
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {onStartMajelisSession && (
+                    <button
+                      type="button"
+                      onClick={() => onStartMajelisSession(sch)}
+                      aria-label={`Mulai Sesi Majelis ${sch.title}`}
+                      title="Mulai Sesi Majelis (MC → Yasin → Tahlil → Doa)"
+                      className="nashira-tap min-h-[40px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+                      style={{
+                        backgroundColor: 'var(--nashira-primary)',
+                        color: 'var(--nashira-on-primary)',
+                      }}
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                      <span>Mulai Sesi</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setInvitationSchedule(sch)}
+                    aria-label={`Bagikan undangan ${sch.title}`}
+                    title="Bagikan Undangan Majelis"
+                    className="nashira-tap min-h-[40px] px-2.5 sm:px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary-container)',
+                      borderColor: 'var(--nashira-primary)',
+                      color: 'var(--nashira-on-primary-container)',
+                    }}
+                  >
+                    <Share2 className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden sm:inline">Undangan</span>
+                  </button>
+                </div>
               </div>
             ))
           )}

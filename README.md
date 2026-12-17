@@ -1,15 +1,15 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.3.9-beta" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.4.0-beta" width="112" />
 </p>
 
 <p align="center">
-  <strong>Pendamping ibadah harian, Al-Qur’an 30 Juz &amp; Murottal Luring, Panduan Sholat Wajib &amp; Sunnah, Mutaba’ah + Khatam &amp; Puasa/Qadha, Wirid &amp; Doa, Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, Pencarian Global, Mode Ramah Lansia, Jadwal Sholat Real-Time 24 Jam, Widget Statis Ringan &amp; Majelis Warga dalam Desain Android 17 Material You</strong>
+  <strong>Pendamping ibadah harian, Al-Qur’an 30 Juz &amp; Murottal Luring, Panduan Sholat Wajib &amp; Sunnah, Mutaba’ah + Khatam &amp; Puasa/Qadha, Wirid &amp; Doa, Tahlil 3 Versi + Auto-Injeksi Ahli Kubur &amp; Mode Sesi Majelis, Pencarian Global, Mode Ramah Lansia, Jadwal Sholat Real-Time 24 Jam + Mode Tenang, Widget Statis Ringan &amp; Majelis Warga dalam Desain Android 17 Material You</strong>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.3.9--beta-0E7C66?style=for-the-badge" alt="Version 0.3.9-beta" />
+  <img src="https://img.shields.io/badge/Version-0.4.0--beta-0E7C66?style=for-the-badge" alt="Version 0.4.0-beta" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -21,10 +21,17 @@
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir + Unduh Murottal Luring Pilihan, Mode Ramah Lansia, Pencarian Global Satu Pintu, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian + Pelacak Khatam (604 hal) & Puasa/Qadha, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sunnah + Panduan Optimasi Baterai Adzan, Kalkulator Zakat & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari dengan Pengingat H-1, Masjid & Mushola Terdekat GPS Presisi, Widget 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Majelis Tahlil Warga lengkap Generator Undangan.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.3.9-beta" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.4.0-beta" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v0.4.0-beta
+
+- **Mode Sesi Majelis Sekali Ketuk (`MC → Yasin → Tahlil → Doa`) (`JadwalView.tsx`, `SelametanView.tsx`, `ContinuousReader.tsx`, `App.tsx`)**: Menjalankan alur majelis berurutan langsung dari kartu **Jadwal Tahlil** maupun milestone **Hitung Selametan**, lengkap *stepper* antar-tahap yang ringkas serta pengisian otomatis nama **Tuan Rumah**, **Ahli Kubur**, dan petugas **4 Peran Resmi**.
+- **Toggle Cepat Mode Tenang / Saat Majelis (`prayerNotificationService.ts`, `useQuietMode.ts`, `NotificationCenterModal.tsx`, `LainnyaView.tsx`, `ContinuousReader.tsx`)**: Meredam suara, getaran, dan popup non-kritis (*wirid, update APK, acara*) dengan pilihan durasi (**Sampai Dimatikan**, **1 Jam**, **2 Jam**) tanpa menghapus riwayat notifikasi dan tetap menjaga **Adzan sholat wajib** aktif.
+- **Kecepatan Qira’ah Alami, Sorotan Subtitle 160Hz & Auto-Scroll Tersinkron Audio (`recitationPlayer.ts`, `QuranView.tsx`, `ContinuousReader.tsx`)**: Menjaga warna suara tetap natural dengan `preservesPitch` aktif saat mengganti kecepatan baca (`0.5×–1.5×`) secara *real-time*, menghaluskan sorotan kata demi kata memakai `requestAnimationFrame`, serta menyinkronkan guliran Auto-Scroll Al-Qur’an & Surah Yasin dengan progres audio ayat yang sedang dibaca.
+- **Penyelarasan Header Home & Penghapusan Tumpukan Mini Audio (`TopAppBar.tsx`, `App.tsx`)**: Menyeimbangkan ukuran logo & judul **"Home"** dengan kapsul kanan atas `HeaderActionPill` serta menyembunyikan `GlobalMiniAudioBar` saat berada di dalam pembaca aktif agar kapsul navigasi bacaan tampil bersih tanpa bertumpuk.
 
 ## Sorotan Pembaruan v0.3.9-beta
 
