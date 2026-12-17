@@ -865,6 +865,35 @@ export function estimateTrackDurationMs(item: RecitationTrackItem, rate: number)
   return Math.max(2800, Math.round((wordCount * 460) / safeRate));
 }
 
+export function applyAudioPlaybackRate(
+  audioEl: HTMLAudioElement | null | undefined,
+  rate: number
+): number {
+  const safeRate = Number.isFinite(rate)
+    ? Math.max(0.5, Math.min(2, Number(rate.toFixed(2))))
+    : 1;
+  if (!audioEl) return safeRate;
+  try {
+    const pitchedAudio = audioEl as HTMLAudioElement & {
+      preservesPitch?: boolean;
+      webkitPreservesPitch?: boolean;
+      mozPreservesPitch?: boolean;
+    };
+    pitchedAudio.preservesPitch = true;
+    pitchedAudio.webkitPreservesPitch = true;
+    pitchedAudio.mozPreservesPitch = true;
+    if (audioEl.defaultPlaybackRate !== safeRate) {
+      audioEl.defaultPlaybackRate = safeRate;
+    }
+    if (audioEl.playbackRate !== safeRate) {
+      audioEl.playbackRate = safeRate;
+    }
+  } catch {
+    // Ignore playbackRate / preservesPitch restriction
+  }
+  return safeRate;
+}
+
 export function stopAllAudioPlayback(audioEl: HTMLAudioElement | null): void {
   if (audioEl) {
     try {

@@ -8,6 +8,8 @@ import {
   type BookmarkItem,
   type ContentCategory,
   type ContentRecord,
+  type MajelisSessionConfig,
+  type MajelisStageKey,
   type Officer,
   type OfficerRoleKey,
   type RoleRotationQueue,
@@ -176,6 +178,7 @@ export default function App() {
   const [readingPrefs, setReadingPrefs] = useState(loadReadingPreferences);
   const [readingFullscreen, setReadingFullscreen] = useState(false);
   const [continuousReaderActive, setContinuousReaderActive] = useState(false);
+  const [majelisSession, setMajelisSession] = useState<MajelisSessionConfig | null>(null);
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(loadBookmarks);
   const [shalawatList, setShalawatList] = useState<ShalawatItem[]>(loadMergedShalawatList);
 
@@ -261,6 +264,7 @@ export default function App() {
     apkPopupOpen: apkUpdater.popupOpen,
     readingFullscreen,
     readingSubView,
+    majelisSession,
     ibadahTab,
     komunitasSection,
     jadwalSubView,
@@ -275,6 +279,7 @@ export default function App() {
     apkPopupOpen: apkUpdater.popupOpen,
     readingFullscreen,
     readingSubView,
+    majelisSession,
     ibadahTab,
     komunitasSection,
     jadwalSubView,
@@ -1082,6 +1087,96 @@ export default function App() {
     [navigateTo, t.beranda.cardMarkersTitle, t.beranda.cardShalawatTitle]
   );
 
+  const openMajelisStage = useCallback(
+    (stage: MajelisStageKey, session: MajelisSessionConfig) => {
+      if (stage === 'mc') {
+        setReadingSubView({ type: 'reader', category: 'mc' });
+      } else if (stage === 'yasin') {
+        setReadingSubView({ type: 'reader', category: 'yasin' });
+      } else if (stage === 'tahlil') {
+        const version: 'ringkas' | 'lengkap' = session.tahlilVersionLabel
+          ?.toLowerCase()
+          .includes('lengkap')
+          ? 'lengkap'
+          : 'ringkas';
+        setReadingSubView({ type: 'tahlil', initialVersion: version });
+      } else {
+        setReadingSubView({ type: 'reader', category: 'doa' });
+      }
+      navigateTo('bacaan', true);
+    },
+    [navigateTo]
+  );
+
+  const handleStartScheduleMajelis = useCallback(
+    (schedule: TahlilSchedule) => {
+      let ahliKuburLine = '';
+      if (schedule.sourceKind === 'selametan' && schedule.title.includes('·')) {
+        ahliKuburLine = schedule.title.split('·').slice(1).join('·').trim();
+      }
+      const session: MajelisSessionConfig = {
+        id: `majelis_${schedule.id}`,
+        title: schedule.title,
+        hostName: schedule.location || 'Kediaman Tuan Rumah',
+        ahliKuburLine: ahliKuburLine || undefined,
+        tahlilVersionLabel: schedule.tahlilVersionLabel || 'Tahlil Ringkas',
+        assignments: schedule.assignments,
+        currentStage: 'mc',
+        returnNav: 'komunitas',
+      };
+      setMajelisSession(session);
+      openMajelisStage('mc', session);
+    },
+    [openMajelisStage]
+  );
+
+  const handleStartSelametanMajelis = useCallback(
+    (payload: { subjectName: string; milestone: SelametanMilestone }) => {
+      const session: MajelisSessionConfig = {
+        id: `majelis_slm_${payload.milestone.key}_${Date.now()}`,
+        title: `Kirim Doa ${payload.milestone.dayCountLabel} · ${payload.subjectName}`,
+        hostName: 'Kediaman Keluarga',
+        ahliKuburLine: payload.subjectName,
+        tahlilVersionLabel: 'Tahlil Lengkap',
+        currentStage: 'mc',
+        returnNav: 'ibadah',
+        returnIbadahTab: 'selametan',
+      };
+      setMajelisSession(session);
+      openMajelisStage('mc', session);
+    },
+    [openMajelisStage]
+  );
+
+  const handleChangeMajelisStage = useCallback(
+    (stage: MajelisStageKey) => {
+      setMajelisSession((prev) => {
+        if (!prev) return prev;
+        const nextSession: MajelisSessionConfig = { ...prev, currentStage: stage };
+        openMajelisStage(stage, nextSession);
+        return nextSession;
+      });
+    },
+    [openMajelisStage]
+  );
+
+  const handleExitMajelisSession = useCallback(() => {
+    const active = stateRef.current.majelisSession;
+    setReadingFullscreen(false);
+    setMajelisSession(null);
+    if (!active) {
+      setReadingSubView({ type: 'role-select' });
+      return;
+    }
+    if (active.returnNav === 'ibadah') {
+      setIbadahTab((active.returnIbadahTab as IbadahSubTab) || 'selametan');
+      navigateTo('ibadah', false);
+    } else {
+      setKomunitasSection('jadwal');
+      navigateTo('komunitas', false);
+    }
+  }, [navigateTo]);
+
   // Sync URL hash changes
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1142,6 +1237,10 @@ export default function App() {
         setReadingFullscreen(false);
         return { handled: true };
       }
+      if (s.majelisSession) {
+        handleExitMajelisSession();
+        return { handled: true };
+      }
       if (s.readingSubView.type !== 'role-select') {
         setReadingSubView({ type: 'role-select' });
         return { handled: true };
@@ -1192,7 +1291,7 @@ export default function App() {
       return { handled: true, nextNav: targetNav };
     }
     return { handled: false };
-  }, [replaceHistoryGuard]);
+  }, [handleExitMajelisSession, replaceHistoryGuard]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1817,6 +1916,9 @@ export default function App() {
                 onSubTitleChange={setBacaanSubTitle}
                 quranSettingsSignal={quranSettingsSignal}
                 isActiveTab={activeNav === 'bacaan'}
+                majelisSession={majelisSession}
+                onChangeMajelisStage={handleChangeMajelisStage}
+                onExitMajelisSession={handleExitMajelisSession}
               />
             </Suspense>
           </div>
@@ -1852,6 +1954,7 @@ export default function App() {
                 }}
                 onSyncSelametanRecord={handleSyncSelametanRecord}
                 onDeleteSelametanRecord={handleDeleteSelametanRecord}
+                onStartSelametanMajelis={handleStartSelametanMajelis}
                 onRegisterBackHandler={registerNestedBackHandler}
               />
             </Suspense>
@@ -1895,6 +1998,7 @@ export default function App() {
                   setReadingSubView({ type: 'role-select' });
                   navigateTo('bacaan', false);
                 }}
+                onStartMajelisSession={handleStartScheduleMajelis}
               />
             </Suspense>
           </div>
@@ -1963,7 +2067,7 @@ export default function App() {
       )}
 
       <GlobalMiniAudioBar
-        hidden={activeNav === 'bacaan' && readingFullscreen}
+        hidden={activeNav === 'bacaan' && (readingFullscreen || continuousReaderActive)}
         onNavigateToPlayer={(routeTarget) => {
           if (routeTarget.startsWith('quran:')) {
             const parts = routeTarget.slice('quran:'.length).split(':');

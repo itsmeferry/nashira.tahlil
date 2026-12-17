@@ -133,6 +133,10 @@ interface IbadahHubProps {
     milestones: SelametanMilestone[]
   ) => void;
   onDeleteSelametanRecord?: (recordId: string) => void;
+  onStartSelametanMajelis?: (payload: {
+    subjectName: string;
+    milestone: SelametanMilestone;
+  }) => void;
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
 }
 
@@ -148,6 +152,7 @@ export function IbadahHub({
   onOpenDzikir: _onOpenDzikir,
   onSyncSelametanRecord,
   onDeleteSelametanRecord,
+  onStartSelametanMajelis,
   onRegisterBackHandler: _onRegisterBackHandler,
 }: IbadahHubProps) {
   const t = useAppStrings(language);
@@ -441,6 +446,7 @@ export function IbadahHub({
               onOpenTahlil={onOpenTahlil}
               onSyncSelametanRecord={onSyncSelametanRecord}
               onDeleteSelametanRecord={onDeleteSelametanRecord}
+              onStartSelametanMajelis={onStartSelametanMajelis}
             />
           ) : activeTab === 'ahli-kubur' ? (
             <AhliKuburView onOpenTahlil={onOpenTahlil} />

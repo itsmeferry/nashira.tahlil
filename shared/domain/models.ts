@@ -9,7 +9,7 @@
  */
 
 export const NASHIRA_APP_ID = 'id.nashira.tahlil.fsw' as const;
-export const NASHIRA_VERSION = '0.3.9-beta' as const;
+export const NASHIRA_VERSION = '0.4.0-beta' as const;
 
 export type OfficerRoleKey = 'mc' | 'yasin' | 'tahlil' | 'doa';
 
@@ -233,3 +233,18 @@ export const OFFICER_ROLE_METADATA: Record<
     description: 'Memimpin doa penutup dan doa arwah',
   },
 };
+
+export type MajelisStageKey = 'mc' | 'yasin' | 'tahlil' | 'doa';
+
+export interface MajelisSessionConfig {
+  id: string;
+  title: string;
+  hostName: string;
+  ahliKuburLine?: string;
+  tahlilVersionLabel?: string;
+  assignments?: ScheduleAssignments;
+  currentStage: MajelisStageKey;
+  returnNav: 'komunitas' | 'ibadah';
+  returnIbadahTab?: string;
+}
+

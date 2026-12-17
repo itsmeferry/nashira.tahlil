@@ -6,6 +6,7 @@ import {
   Copy,
   Download,
   Pencil,
+  Play,
   Plus,
   Trash2,
   X,
@@ -148,6 +149,10 @@ interface SelametanViewProps {
     milestones: SelametanMilestone[]
   ) => void;
   onDeleteSelametanRecord?: (recordId: string) => void;
+  onStartSelametanMajelis?: (payload: {
+    subjectName: string;
+    milestone: SelametanMilestone;
+  }) => void;
 }
 
 export function buildSelametanSubjectName(
@@ -185,6 +190,7 @@ export function SelametanView({
   onOpenTahlil,
   onSyncSelametanRecord,
   onDeleteSelametanRecord,
+  onStartSelametanMajelis,
 }: SelametanViewProps) {
   const [todayIso, setTodayIso] = useState(() => formatIsoDateLocal(new Date()));
 
@@ -674,6 +680,27 @@ export function SelametanView({
               {isNext && (
                 <div className="text-[11px] font-medium opacity-85 pt-0.5">
                   Agenda: {item.label} — {displaySubjectName}
+                </div>
+              )}
+              {onStartSelametanMajelis && (
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onStartSelametanMajelis({
+                        subjectName: displaySubjectName,
+                        milestone: item,
+                      })
+                    }
+                    className="nashira-tap min-h-[36px] px-3.5 py-1.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary)',
+                      color: 'var(--nashira-on-primary)',
+                    }}
+                  >
+                    <Play className="w-3 h-3 fill-current shrink-0" />
+                    <span>Mulai Sesi Majelis</span>
+                  </button>
                 </div>
               )}
             </div>

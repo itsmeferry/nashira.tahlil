@@ -13,7 +13,10 @@ import {
   type ApkReleaseInfo,
   type NativeAndroidApkProgressDetail,
 } from '../services/apkUpdateService';
-import { dispatchPrayerNotification } from '../services/prayerNotificationService';
+import {
+  dispatchPrayerNotification,
+  isQuietModeActive,
+} from '../services/prayerNotificationService';
 
 const DISMISSED_VERSION_KEY = 'nashira_apk_dismissed_tag_v1';
 const NOTIFIED_VERSION_KEY = 'nashira_apk_notified_tag_v1';
@@ -246,7 +249,9 @@ export function useApkUpdater() {
           // Ignore storage errors
         }
 
-        const shouldOpenPopup = !opts?.isAuto || dismissedTag !== res.release.tagName;
+        const shouldOpenPopup =
+          !opts?.isAuto ||
+          (dismissedTag !== res.release.tagName && !isQuietModeActive());
         if (shouldOpenPopup) {
           setPopupOpen(true);
         }

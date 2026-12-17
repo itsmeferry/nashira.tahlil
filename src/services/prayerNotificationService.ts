@@ -18,6 +18,121 @@ import {
 export type BrowserNotificationPermission = NotificationPermission | 'unsupported';
 
 const DISPATCHED_KEY = 'nashira_prayer_notified_v1';
+export const QUIET_MODE_STORAGE_KEY = 'nashira_quiet_mode_v1';
+export type QuietModePreset = 'manual' | '1h' | '2h';
+
+export interface QuietModeState {
+  enabled: boolean;
+  preset: QuietModePreset;
+  activatedAtMs: number | null;
+  expiresAtMs: number | null;
+}
+
+const DEFAULT_QUIET_MODE: QuietModeState = {
+  enabled: false,
+  preset: 'manual',
+  activatedAtMs: null,
+  expiresAtMs: null,
+};
+
+export function saveQuietModeState(state: QuietModeState): QuietModeState {
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(QUIET_MODE_STORAGE_KEY, JSON.stringify(state));
+      window.dispatchEvent(new CustomEvent('nashira-quiet-mode-sync', { detail: state }));
+    } catch {
+      // Ignore storage quota / restriction
+    }
+  }
+  return state;
+}
+
+export function loadQuietModeState(nowMs: number = Date.now()): QuietModeState {
+  if (typeof window === 'undefined') return { ...DEFAULT_QUIET_MODE };
+  try {
+    const raw = window.localStorage.getItem(QUIET_MODE_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_QUIET_MODE };
+    const parsed = JSON.parse(raw) as Partial<QuietModeState>;
+    const enabled = Boolean(parsed.enabled);
+    const preset: QuietModePreset =
+      parsed.preset === '1h' || parsed.preset === '2h' ? parsed.preset : 'manual';
+    const expiresAtMs =
+      typeof parsed.expiresAtMs === 'number' && Number.isFinite(parsed.expiresAtMs)
+        ? parsed.expiresAtMs
+        : null;
+    if (enabled && expiresAtMs !== null && nowMs >= expiresAtMs) {
+      return saveQuietModeState({ ...DEFAULT_QUIET_MODE });
+    }
+    return {
+      enabled,
+      preset,
+      activatedAtMs:
+        typeof parsed.activatedAtMs === 'number' && Number.isFinite(parsed.activatedAtMs)
+          ? parsed.activatedAtMs
+          : null,
+      expiresAtMs,
+    };
+  } catch {
+    return { ...DEFAULT_QUIET_MODE };
+  }
+}
+
+export function isQuietModeActive(nowMs: number = Date.now()): boolean {
+  return loadQuietModeState(nowMs).enabled;
+}
+
+export function setQuietModePreset(
+  enabled: boolean,
+  preset: QuietModePreset = 'manual',
+  nowMs: number = Date.now()
+): QuietModeState {
+  if (!enabled) {
+    return saveQuietModeState({ ...DEFAULT_QUIET_MODE });
+  }
+  const durationMs =
+    preset === '1h' ? 60 * 60 * 1000 : preset === '2h' ? 2 * 60 * 60 * 1000 : null;
+  return saveQuietModeState({
+    enabled: true,
+    preset,
+    activatedAtMs: nowMs,
+    expiresAtMs: durationMs ? nowMs + durationMs : null,
+  });
+}
+
+export function formatQuietModeRemaining(
+  state: QuietModeState,
+  nowMs: number = Date.now()
+): string {
+  if (!state.enabled) return 'Nonaktif';
+  if (state.expiresAtMs === null) return 'Aktif · Sampai dimatikan';
+  const remainingMin = Math.max(1, Math.ceil((state.expiresAtMs - nowMs) / 60000));
+  if (remainingMin >= 60) {
+    const hrs = Math.floor(remainingMin / 60);
+    const mins = remainingMin % 60;
+    return mins > 0 ? `Aktif · Sisa ${hrs}j ${mins}m` : `Aktif · Sisa ${hrs} jam`;
+  }
+  return `Aktif · Sisa ${remainingMin} mnt`;
+}
+
+export function isNonCriticalNotification(prayerKey?: string, tag?: string): boolean {
+  const key = (prayerKey ?? '').toLowerCase();
+  const tagLower = (tag ?? '').toLowerCase();
+  if (
+    key === 'wirid-pagi' ||
+    key === 'wirid-sore' ||
+    key === 'apk-update' ||
+    key === 'event' ||
+    key === 'selametan'
+  ) {
+    return true;
+  }
+  return (
+    tagLower.includes('wirid') ||
+    tagLower.includes('apk-update') ||
+    tagLower.includes('selametan') ||
+    tagLower.includes('h-1')
+  );
+}
 
 interface CapacitorLocalNotifPlugin {
   checkPermissions?: () => Promise<{ display?: string }>;
@@ -806,7 +921,22 @@ async function renderWeatheredSceneUrl(
 
 export async function dispatchPrayerNotification(
   payload: PrayerNotificationPayload
-): Promise<{ delivered: boolean; channel: 'native-android' | 'service-worker' | 'web-notification' | 'in-app-only' }> {
+): Promise<{
+  delivered: boolean;
+  channel: 'native-android' | 'service-worker' | 'web-notification' | 'in-app-only';
+  suppressedByQuietMode?: boolean;
+}> {
+  if (
+    isQuietModeActive() &&
+    isNonCriticalNotification(payload.prayerKey, payload.tag)
+  ) {
+    return {
+      delivered: false,
+      channel: 'in-app-only',
+      suppressedByQuietMode: true,
+    };
+  }
+
   const weather = getActiveRealtimeWeatherCondition();
   const baseSceneImage =
     payload.image ??

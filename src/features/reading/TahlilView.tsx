@@ -13,7 +13,12 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import type { BookmarkItem, ReadingPreferences } from '../../../shared/domain/models';
+import type {
+  BookmarkItem,
+  MajelisSessionConfig,
+  MajelisStageKey,
+  ReadingPreferences,
+} from '../../../shared/domain/models';
 import { ContinuousReader, type ReadableSectionItem } from '../../components/ContinuousReader';
 import { HorizontalScrollMenu } from '../../components/HorizontalScrollMenu';
 import type { AppLanguageCode } from '../../data/languages';
@@ -50,6 +55,9 @@ interface TahlilViewProps {
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
   onReaderHeaderActiveChange?: (active: boolean) => void;
   onSubTitleChange?: (title: string | null) => void;
+  majelisSession?: MajelisSessionConfig | null;
+  onChangeMajelisStage?: (stage: MajelisStageKey) => void;
+  onExitMajelisSession?: () => void;
 }
 
 const PROGRESS_MAP_KEY = 'nashira.tahlil.versionProgress.v1';
@@ -80,6 +88,9 @@ export function TahlilView({
   onRegisterBackHandler,
   onReaderHeaderActiveChange,
   onSubTitleChange,
+  majelisSession,
+  onChangeMajelisStage,
+  onExitMajelisSession,
 }: TahlilViewProps) {
   const [version, setVersion] = useState<TahlilVersionId>(() => {
     if (initialVersion) return initialVersion;
@@ -87,6 +98,12 @@ export function TahlilView({
     const stored = window.localStorage.getItem(ACTIVE_TAHLIL_VERSION_KEY);
     return stored === 'lengkap' || stored === 'kustom' ? stored : 'ringkas';
   });
+
+  useEffect(() => {
+    if (initialVersion) {
+      setVersion(initialVersion);
+    }
+  }, [initialVersion]);
 
   const [templates, setTemplates] = useState<CustomTahlilTemplate[]>(loadCustomTahlilTemplates);
   const [userBlocks, setUserBlocks] = useState<TahlilReadingBlock[]>(loadCustomReadingBlocks);
@@ -942,9 +959,16 @@ export function TahlilView({
           language={language}
           onEditItem={(idx, item) => handleOpenReaderEdit('kustom', idx, item)}
           onDeleteItem={(idx, item) => handleReaderDeleteItem('kustom', idx, item)}
+          majelisSession={majelisSession}
+          onChangeMajelisStage={onChangeMajelisStage}
+          onExitMajelisSession={onExitMajelisSession}
           onBack={() => {
             onToggleFullscreen(false);
-            setReadingTemplateId(null);
+            if (majelisSession && onExitMajelisSession) {
+              onExitMajelisSession();
+            } else {
+              setReadingTemplateId(null);
+            }
           }}
         />
         {readerEditModal}
@@ -1917,9 +1941,16 @@ export function TahlilView({
         subHeaderSlot={!fullscreen ? versionSwitcher : undefined}
         onEditItem={(idx, item) => handleOpenReaderEdit(version, idx, item)}
         onDeleteItem={(idx, item) => handleReaderDeleteItem(version, idx, item)}
+        majelisSession={majelisSession}
+        onChangeMajelisStage={onChangeMajelisStage}
+        onExitMajelisSession={onExitMajelisSession}
         onBack={() => {
           onToggleFullscreen(false);
-          onBack();
+          if (majelisSession && onExitMajelisSession) {
+            onExitMajelisSession();
+          } else {
+            onBack();
+          }
         }}
       />
       {readerEditModal}

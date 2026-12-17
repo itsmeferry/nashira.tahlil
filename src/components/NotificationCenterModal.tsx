@@ -21,8 +21,12 @@ import { OFFICER_ROLE_METADATA, type ReadingPosition, type TahlilSchedule } from
 import { NashiraBrandMark } from './NashiraBrandMark';
 import { APP_I18N, useAppStrings, type AppStrings } from '../data/i18n';
 import type { AppLanguageCode } from '../data/languages';
+import { useQuietMode } from '../hooks/useQuietMode';
 import type { ApkCheckResult } from '../services/apkUpdateService';
-import type { BrowserNotificationPermission } from '../services/prayerNotificationService';
+import type {
+  BrowserNotificationPermission,
+  QuietModePreset,
+} from '../services/prayerNotificationService';
 import {
   getPrayerAtmosphere,
   resolveCurrentAtmospherePrayer,
@@ -715,6 +719,8 @@ export function NotificationCenterModal({
     activity: true,
   });
   const [now, setNow] = useState(() => new Date());
+  const { quietMode, remainingLabel, activatePreset, disableQuietMode, toggleQuietMode } =
+    useQuietMode();
 
   const isEn = language === 'EN';
   const copy = {
@@ -1063,6 +1069,106 @@ export function NotificationCenterModal({
 
         {/* Scrollable Notification Feed Body */}
         <div className="p-4 space-y-4 overflow-y-auto flex-1">
+          {/* Mode Tenang / Saat Majelis Quick Control */}
+          <div
+            className="rounded-2xl border p-3.5 space-y-2.5"
+            style={{
+              backgroundColor: quietMode.enabled
+                ? 'var(--nashira-primary-container)'
+                : 'var(--nashira-surface)',
+              borderColor: quietMode.enabled
+                ? 'var(--nashira-primary)'
+                : 'var(--nashira-outline)',
+              color: quietMode.enabled
+                ? 'var(--nashira-on-primary-container)'
+                : 'var(--nashira-text)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: quietMode.enabled
+                      ? 'var(--nashira-primary)'
+                      : 'var(--nashira-surface-container)',
+                    color: quietMode.enabled
+                      ? 'var(--nashira-on-primary)'
+                      : 'var(--nashira-primary)',
+                  }}
+                >
+                  <BellOff className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold leading-tight truncate">
+                    {isEn ? 'Quiet Mode / Majelis Focus' : 'Mode Tenang / Saat Majelis'}
+                  </div>
+                  <div className="text-[11px] opacity-85 truncate">
+                    {quietMode.enabled
+                      ? remainingLabel
+                      : isEn
+                        ? 'Mute non-critical alerts & popups during majelis'
+                        : 'Redam suara & popup non-kritis saat majelis berlangsung'}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => toggleQuietMode('2h')}
+                aria-pressed={quietMode.enabled}
+                className="nashira-tap min-h-[32px] px-3 rounded-full text-[11px] font-bold shrink-0 cursor-pointer"
+                style={{
+                  backgroundColor: quietMode.enabled
+                    ? 'var(--nashira-surface)'
+                    : 'var(--nashira-primary)',
+                  color: quietMode.enabled
+                    ? 'var(--nashira-text)'
+                    : 'var(--nashira-on-primary)',
+                }}
+              >
+                {quietMode.enabled ? (isEn ? 'Turn Off' : 'Matikan') : isEn ? 'Enable' : 'Aktifkan'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'manual', label: isEn ? 'Until Off' : 'Sampai Dimatikan' },
+                  { id: '1h', label: isEn ? '1 Hour' : '1 Jam' },
+                  { id: '2h', label: isEn ? '2 Hours' : '2 Jam' },
+                ] as Array<{ id: QuietModePreset; label: string }>
+              ).map((presetOpt) => {
+                const selected = quietMode.enabled && quietMode.preset === presetOpt.id;
+                return (
+                  <button
+                    key={presetOpt.id}
+                    type="button"
+                    onClick={() =>
+                      selected ? disableQuietMode() : activatePreset(presetOpt.id)
+                    }
+                    className="nashira-tap min-h-[28px] px-2.5 py-1 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: selected
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-surface-container-low)',
+                      borderColor: selected
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-outline)',
+                      color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                    }}
+                  >
+                    {presetOpt.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[10.5px] leading-snug opacity-80">
+              {isEn
+                ? 'Obligatory prayer adhan stays active; notification history remains saved.'
+                : 'Adzan sholat wajib tetap aktif & seluruh daftar notifikasi tetap tersimpan.'}
+            </p>
+          </div>
+
           {notificationPermission !== 'granted' && onRequestNotificationPermission && (
             <div
               className="rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5"

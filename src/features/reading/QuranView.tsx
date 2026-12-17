@@ -67,6 +67,7 @@ import { resolvePlayableMurottalUrl } from '../../services/offlineMurottalServic
 import { OfflineMurottalManagerPanel } from '../../components/OfflineMurottalManagerPanel';
 import {
   QARI_OPTIONS,
+  applyAudioPlaybackRate,
   buildMurottalTrackForSurahAyah,
   clearGlobalPlayback,
   resolveValidQariId,
@@ -135,7 +136,7 @@ const QURAN_LANG_OPTIONS: { code: QuranTranslationLanguage; label: string }[] = 
   { code: 'TR', label: 'Türkçe' },
 ];
 
-const AUDIO_RATES = [0.75, 1, 1.25, 1.5] as const;
+const AUDIO_RATES = [0.5, 0.75, 1, 1.25, 1.5] as const;
 
 /**
  * Colorizes subtle Arabic tajwid hints (Allah/shaddah/tanwin/madd) when Tajwid toggle is ON,
@@ -326,6 +327,8 @@ export function QuranView({
   const [autoScrollPlaying, setAutoScrollPlaying] = useState<boolean>(() =>
     Boolean(isActiveTab && quranReaderActive && prefs.autoScrollEnabled)
   );
+  const autoScrollPlayingRef = useRef(autoScrollPlaying);
+  autoScrollPlayingRef.current = autoScrollPlaying;
   const [autoScrollTouchPaused, setAutoScrollTouchPaused] = useState(false);
   const autoScrollFloatYRef = useRef(0);
   const autoScrollProgrammaticUntilRef = useRef(0);
@@ -334,6 +337,15 @@ export function QuranView({
   prefsRef.current = prefs;
   const onUpdatePrefsRef = useRef(onUpdatePrefs);
   onUpdatePrefsRef.current = onUpdatePrefs;
+  const playingTrackRef = useRef(playingTrack);
+  playingTrackRef.current = playingTrack;
+  const isPausedRef = useRef(isPaused);
+  isPausedRef.current = isPaused;
+  const audioRatioRef = useRef(0);
+  audioRatioRef.current =
+    audioDurationSec > 0 ? Math.max(0, Math.min(0.999, audioCurrentSec / audioDurationSec)) : 0;
+  const audioSpeedRef = useRef(audioSpeed);
+  audioSpeedRef.current = audioSpeed;
 
   useEffect(() => {
     if (!isActiveTab || !quranReaderActive) {
@@ -423,16 +435,48 @@ export function QuranView({
     if (!autoScrollTouchPaused) {
       autoScrollFloatYRef.current = window.scrollY;
       let lastTs = performance.now();
-      const pxPerSec = 38 * quranScrollSpeed;
 
       const step = (now: number) => {
         const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
         lastTs = now;
-        autoScrollFloatYRef.current += pxPerSec * dt;
         const maxScrollY = Math.max(
           0,
           document.documentElement.scrollHeight - window.innerHeight
         );
+
+        const activeTrack = playingTrackRef.current;
+        const activeAyahEl =
+          activeTrack && !isPausedRef.current
+            ? document.getElementById(`quran-ayah-${activeTrack.surah}-${activeTrack.ayah}`)
+            : null;
+
+        if (activeAyahEl) {
+          const rect = activeAyahEl.getBoundingClientRect();
+          const cardTopDoc = window.scrollY + rect.top;
+          const progress = audioRatioRef.current;
+          const headerOffset =
+            rect.height > window.innerHeight * 0.55
+              ? 92
+              : Math.max(92, Math.round(window.innerHeight * 0.22));
+          const travelSpan =
+            rect.height > window.innerHeight * 0.55
+              ? Math.max(0, rect.height - Math.min(rect.height * 0.42, window.innerHeight * 0.36))
+              : Math.max(0, rect.height * 0.18);
+          const targetY = Math.max(
+            0,
+            Math.min(maxScrollY, cardTopDoc - headerOffset + travelSpan * progress)
+          );
+          const followRate = 5.4 * Math.max(0.65, audioSpeedRef.current);
+          const gain = Math.min(1, dt * followRate);
+          autoScrollFloatYRef.current += (targetY - autoScrollFloatYRef.current) * gain;
+          autoScrollProgrammaticUntilRef.current = performance.now() + 80;
+          window.scrollTo({ top: autoScrollFloatYRef.current, behavior: 'auto' });
+          rafId = requestAnimationFrame(step);
+          return;
+        }
+
+        const pxPerSec = 38 * quranScrollSpeed;
+        autoScrollFloatYRef.current += pxPerSec * dt;
         if (autoScrollFloatYRef.current >= maxScrollY - 2) {
           window.scrollTo({ top: maxScrollY, behavior: 'auto' });
           setAutoScrollPlaying(false);
@@ -488,7 +532,7 @@ export function QuranView({
   const stopAudio = useCallback(() => {
     audioSessionRef.current += 1;
     if (audioTickerRef.current !== null) {
-      window.clearInterval(audioTickerRef.current);
+      cancelAnimationFrame(audioTickerRef.current);
       audioTickerRef.current = null;
     }
     if (audioRef.current) {
@@ -791,12 +835,14 @@ export function QuranView({
       setIsPaused(false);
       setAudioStatusNote(null);
 
-      // Highlight & scroll active verse cleanly
-      window.setTimeout(() => {
-        document
-          .getElementById(`quran-ayah-${surahNum}-${ayahNum}`)
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 100);
+      // Highlight & scroll active verse cleanly unless audio-synced Auto-Scroll is steering continuously
+      if (!autoScrollPlayingRef.current) {
+        window.setTimeout(() => {
+          document
+            .getElementById(`quran-ayah-${surahNum}-${ayahNum}`)
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
 
       const startTier = (tierIdx: number) => {
         if (audioSessionRef.current !== session) return;
@@ -829,9 +875,28 @@ export function QuranView({
             activeBlobUrlRef.current = playableUrl;
           }
           const audio = new Audio(playableUrl);
-          audio.playbackRate = audioSpeed;
+          applyAudioPlaybackRate(audio, audioSpeedRef.current);
           audio.muted = isMuted;
           audioRef.current = audio;
+
+          const startTicker = () => {
+            if (audioTickerRef.current !== null) {
+              cancelAnimationFrame(audioTickerRef.current);
+              audioTickerRef.current = null;
+            }
+            const tick = () => {
+              if (audioSessionRef.current !== session || audio.paused || audio.ended) {
+                audioTickerRef.current = null;
+                return;
+              }
+              setAudioCurrentSec(audio.currentTime || 0);
+              if (Number.isFinite(audio.duration) && audio.duration > 0) {
+                setAudioDurationSec(audio.duration);
+              }
+              audioTickerRef.current = window.requestAnimationFrame(tick);
+            };
+            audioTickerRef.current = window.requestAnimationFrame(tick);
+          };
 
           audio.ontimeupdate = () => {
             if (audioSessionRef.current !== session) return;
@@ -839,21 +904,16 @@ export function QuranView({
             setAudioDurationSec(Number.isFinite(audio.duration) ? audio.duration : 0);
           };
 
-          if (audioTickerRef.current !== null) {
-            window.clearInterval(audioTickerRef.current);
-          }
-          audioTickerRef.current = window.setInterval(() => {
-            if (audioSessionRef.current !== session || audio.paused) return;
-            setAudioCurrentSec(audio.currentTime || 0);
-            if (Number.isFinite(audio.duration) && audio.duration > 0) {
-              setAudioDurationSec(audio.duration);
-            }
-          }, 60);
+          audio.onplay = () => {
+            if (audioSessionRef.current !== session) return;
+            applyAudioPlaybackRate(audio, audioSpeedRef.current);
+            startTicker();
+          };
 
           audio.onended = () => {
             if (audioSessionRef.current !== session) return;
             if (audioTickerRef.current !== null) {
-              window.clearInterval(audioTickerRef.current);
+              cancelAnimationFrame(audioTickerRef.current);
               audioTickerRef.current = null;
             }
             const ctx = audioListContextRef.current;
@@ -871,7 +931,7 @@ export function QuranView({
           audio.onerror = () => {
             if (audioSessionRef.current !== session) return;
             if (audioTickerRef.current !== null) {
-              window.clearInterval(audioTickerRef.current);
+              cancelAnimationFrame(audioTickerRef.current);
               audioTickerRef.current = null;
             }
             startTier(tierIdx + 1);
@@ -886,13 +946,13 @@ export function QuranView({
 
       startTier(0);
     },
-    [audioSpeed, isMuted, playingTrack, prefs.qariId, stopAudio]
+    [isMuted, playingTrack, prefs.qariId, stopAudio]
   );
 
-  // Sync live audio speed & mute changes to active element
+  // Sync live audio speed & mute changes without resetting playback position
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.playbackRate = audioSpeed;
+      applyAudioPlaybackRate(audioRef.current, audioSpeed);
       audioRef.current.muted = isMuted;
     }
   }, [audioSpeed, isMuted]);
@@ -1052,7 +1112,7 @@ export function QuranView({
           <button
             type="button"
             onClick={() => {
-              const idx = AUDIO_RATES.indexOf(audioSpeed as 0.75 | 1 | 1.25 | 1.5);
+              const idx = AUDIO_RATES.indexOf(audioSpeed as 0.5 | 0.75 | 1 | 1.25 | 1.5);
               const nextRate = AUDIO_RATES[(idx + 1) % AUDIO_RATES.length];
               onUpdatePrefs?.({ ...prefs, audioSpeed: nextRate });
             }}

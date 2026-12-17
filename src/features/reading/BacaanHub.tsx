@@ -18,6 +18,8 @@ import {
   type BookmarkItem,
   type ContentCategory,
   type ContentRecord,
+  type MajelisSessionConfig,
+  type MajelisStageKey,
   type OfficerRoleKey,
   type ReadingPreferences,
 } from '../../../shared/domain/models';
@@ -121,6 +123,9 @@ interface BacaanHubProps {
   onSubTitleChange?: (title: string | null) => void;
   quranSettingsSignal?: number;
   isActiveTab?: boolean;
+  majelisSession?: MajelisSessionConfig | null;
+  onChangeMajelisStage?: (stage: MajelisStageKey) => void;
+  onExitMajelisSession?: () => void;
 }
 
 export function BacaanHub({
@@ -146,6 +151,9 @@ export function BacaanHub({
   onSubTitleChange,
   quranSettingsSignal,
   isActiveTab = true,
+  majelisSession = null,
+  onChangeMajelisStage,
+  onExitMajelisSession,
 }: BacaanHubProps) {
   const t = useAppStrings(language);
   const [previewingQariId, setPreviewingQariId] = useState<QariId | null>(null);
@@ -663,6 +671,9 @@ export function BacaanHub({
           onRegisterBackHandler={onRegisterBackHandler}
           onReaderHeaderActiveChange={setTahlilReaderActive}
           onSubTitleChange={onSubTitleChange}
+          majelisSession={majelisSession}
+          onChangeMajelisStage={onChangeMajelisStage}
+          onExitMajelisSession={onExitMajelisSession}
         />
       </Suspense>
     );
@@ -1249,9 +1260,16 @@ export function BacaanHub({
       onToggleFullscreen={onToggleFullscreen}
       language={language}
       isActiveTab={isActiveTab}
+      majelisSession={majelisSession}
+      onChangeMajelisStage={onChangeMajelisStage}
+      onExitMajelisSession={onExitMajelisSession}
       onBack={() => {
         onToggleFullscreen(false);
-        onChangeSubView({ type: 'role-select' });
+        if (majelisSession && onExitMajelisSession) {
+          onExitMajelisSession();
+        } else {
+          onChangeSubView({ type: 'role-select' });
+        }
       }}
     />
   );
