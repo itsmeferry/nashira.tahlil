@@ -23,13 +23,13 @@ test('PRIMARY_NAV_ITEMS defines exact 5 destinations in approved order without W
   );
   assert.deepEqual(
     PRIMARY_NAV_ITEMS.map((item) => item.label),
-    ['Beranda', 'Bacaan', 'Ibadah', 'Komunitas', 'Akun']
+    ['Beranda', 'Bacaan', 'Ibadah', 'Komunitas', 'Profile']
   );
 
   assert.equal(isPrimaryNavId('beranda'), true);
   assert.equal(isPrimaryNavId('komunitas'), true);
   assert.equal(isPrimaryNavId('workspace'), false);
-  assert.equal(getPrimaryNavItem('akun').label, 'Akun');
+  assert.equal(getPrimaryNavItem('akun').label, 'Profile');
 });
 
 test('resolveShellLayout classifies Phone, Tablet (768/1024/1280), Desktop (1440), and Foldables', () => {

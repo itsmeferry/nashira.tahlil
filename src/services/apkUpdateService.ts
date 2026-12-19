@@ -25,8 +25,24 @@ export interface GitHubReleasePayload {
 
 export const APK_UPDATE_CACHE_KEY = 'nashira_apk_update_check_v1';
 
+export interface ApkUpdateManifest {
+  appName?: string;
+  version?: string;
+  versionCode?: number;
+  tagName?: string;
+  targetPackageId?: string;
+  migratedFromPackageId?: string;
+  requiresFreshInstall?: boolean;
+  migrationNotice?: string;
+  apkDownloadUrl?: string;
+  releaseNotesUrl?: string;
+  publishedAt?: string;
+  releaseNotes?: string | string[];
+}
+
 export interface ApkReleaseInfo {
   version: string;
+  versionCode?: number;
   tagName: string;
   title: string;
   releaseNotes: string;
@@ -35,6 +51,57 @@ export interface ApkReleaseInfo {
   apkName: string;
   apkDownloadUrl: string;
   apkSizeBytes: number;
+  migratedFromPackageId?: string;
+  targetPackageId?: string;
+  requiresFreshInstall?: boolean;
+  migrationNotice?: string;
+}
+
+export function isPackageMigrationRelease(release?: ApkReleaseInfo | null): boolean {
+  if (!release) return false;
+  const fromPkg = release.migratedFromPackageId?.trim();
+  const targetPkg = release.targetPackageId?.trim();
+  return Boolean(fromPkg && targetPkg && fromPkg !== targetPkg);
+}
+
+export function extractMigrationMetadataFromBody(
+  rawBody: string
+): Pick<
+  ApkUpdateManifest,
+  'migratedFromPackageId' | 'targetPackageId' | 'requiresFreshInstall' | 'migrationNotice' | 'versionCode'
+> {
+  if (!rawBody) return {};
+  const commentMatch = rawBody.match(/<!--\s*nashira-migration:\s*(\{[\s\S]*?\})\s*-->/i);
+  if (commentMatch?.[1]) {
+    try {
+      const parsed = JSON.parse(commentMatch[1]) as Partial<ApkUpdateManifest>;
+      return {
+        migratedFromPackageId:
+          typeof parsed.migratedFromPackageId === 'string'
+            ? parsed.migratedFromPackageId.trim()
+            : undefined,
+        targetPackageId:
+          typeof parsed.targetPackageId === 'string'
+            ? parsed.targetPackageId.trim()
+            : undefined,
+        requiresFreshInstall:
+          typeof parsed.requiresFreshInstall === 'boolean'
+            ? parsed.requiresFreshInstall
+            : undefined,
+        migrationNotice:
+          typeof parsed.migrationNotice === 'string'
+            ? parsed.migrationNotice.trim()
+            : undefined,
+        versionCode:
+          typeof parsed.versionCode === 'number' && Number.isFinite(parsed.versionCode)
+            ? parsed.versionCode
+            : undefined,
+      };
+    } catch {
+      // Ignore malformed embedded JSON metadata
+    }
+  }
+  return {};
 }
 
 export type ApkUpdateStatus =
@@ -89,7 +156,10 @@ const DEFAULT_RELEASE_HIGHLIGHTS = [
  */
 export function extractReleaseFeatureBullets(rawBody: string, version?: string): string[] {
   const cleanedLines: string[] = [];
-  const rawLines = rawBody.replace(/\r\n/g, '\n').split('\n');
+  const rawLines = rawBody
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\r\n/g, '\n')
+    .split('\n');
 
   for (const originalLine of rawLines) {
     let line = originalLine.trim();
@@ -234,6 +304,19 @@ export function getEffectiveInstalledVersion(): string {
   return normalizeVersionTag(NASHIRA_VERSION);
 }
 
+export function getEffectiveInstalledVersionCode(): number | null {
+  const bridge = getAndroidUpdaterBridge();
+  if (bridge?.getInstalledVersionCode) {
+    try {
+      const code = Number(bridge.getInstalledVersionCode());
+      if (Number.isFinite(code) && code > 0) return code;
+    } catch {
+      // Ignore bridge error
+    }
+  }
+  return null;
+}
+
 export function loadCachedApkCheck(
   installedVersion: string = getEffectiveInstalledVersion()
 ): ApkCheckResult | null {
@@ -293,8 +376,11 @@ export function selectLatestReleaseFromList(
     );
     if (!apkAsset?.browser_download_url) continue;
 
+    const migrationMeta = extractMigrationMetadataFromBody(item.body ?? '');
+
     const candidate: ApkReleaseInfo = {
       version,
+      versionCode: migrationMeta.versionCode,
       tagName,
       title: item.name || `NASHIRA ${tagName}`,
       releaseNotes: formatCleanReleaseNotes(item.body ?? '', version),
@@ -303,6 +389,10 @@ export function selectLatestReleaseFromList(
       apkName: apkAsset.name || `nashira-${version}.apk`,
       apkDownloadUrl: apkAsset.browser_download_url,
       apkSizeBytes: apkAsset.size ?? 0,
+      migratedFromPackageId: migrationMeta.migratedFromPackageId,
+      targetPackageId: migrationMeta.targetPackageId,
+      requiresFreshInstall: migrationMeta.requiresFreshInstall,
+      migrationNotice: migrationMeta.migrationNotice,
     };
 
     if (!best || compareAppVersions(best.version, candidate.version) === 1) {
@@ -311,6 +401,33 @@ export function selectLatestReleaseFromList(
   }
 
   return best;
+}
+
+async function fetchLocalMigrationManifest(): Promise<ApkUpdateManifest | null> {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
+  try {
+    const res = await fetch('/version.json', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as ApkUpdateManifest;
+    return data && typeof data === 'object' ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function mergeReleaseWithManifest(
+  release: ApkReleaseInfo,
+  manifest: ApkUpdateManifest | null
+): ApkReleaseInfo {
+  if (!manifest) return release;
+  return {
+    ...release,
+    versionCode: release.versionCode ?? manifest.versionCode,
+    migratedFromPackageId: release.migratedFromPackageId ?? manifest.migratedFromPackageId,
+    targetPackageId: release.targetPackageId ?? manifest.targetPackageId,
+    requiresFreshInstall: release.requiresFreshInstall ?? manifest.requiresFreshInstall,
+    migrationNotice: release.migrationNotice ?? manifest.migrationNotice,
+  };
 }
 
 export async function checkForLatestApkRelease(
@@ -372,10 +489,18 @@ export async function checkForLatestApkRelease(
       return res;
     }
 
-    const isNewer = compareAppVersions(installedVersion, release.version) === 1;
+    const manifest = await fetchLocalMigrationManifest();
+    const enrichedRelease = mergeReleaseWithManifest(release, manifest);
+    const installedVersionCode = getEffectiveInstalledVersionCode();
+    const isNewerVersion = compareAppVersions(installedVersion, enrichedRelease.version) === 1;
+    const isNewerCode =
+      installedVersionCode !== null &&
+      typeof enrichedRelease.versionCode === 'number' &&
+      enrichedRelease.versionCode > installedVersionCode;
+    const isNewer = isNewerVersion || isNewerCode;
     const res: ApkCheckResult = {
       status: isNewer ? 'update-available' : 'up-to-date',
-      release,
+      release: enrichedRelease,
       checkedAt,
     };
     saveCachedApkCheck(res);

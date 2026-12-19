@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 @import "./styles/tokens.css";
+@import "./styles/auth.css";
+@import "./styles/profile-settings.css";
 
 /* Hide all visible vertical & horizontal scrollbars globally while preserving touch/wheel scrolling */
 :root,

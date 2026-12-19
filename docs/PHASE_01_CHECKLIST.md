@@ -39,6 +39,6 @@ Dokumen ini menjadi panduan implementasi untuk **Phase 01 (`01.00`–`01.09`)** 
 | `SCR-021` | Theme Settings | Akun | Pemilih 9 palet Material You & mode Terang/Gelap/Sistem | Terpasang (`LainnyaView.tsx`) |
 | `SCR-022` | General Settings | Akun | Tautan preferensi bacaan, 12 bahasa, pengaturan audio & auto-scroll, pengingat sholat (`Ibadah`) | Terpasang (`LainnyaView.tsx` / `IbadahHub.tsx`) |
 | `SCR-023` | Backup & Restore | Akun | Ekspor/impor JSON tervalidasi skema (`schemaVersion: 1`) + konfirmasi 2 langkah `Gabung`/`Timpa` | Terpasang (`LainnyaView.tsx`) |
-| `SCR-024` | About | Akun | Ikon resmi, versi `0.0.10-beta`, ID `id.nashira.tahlil.fsw`, updater APK, & putar ulang Pengenalan | Terpasang (`LainnyaView.tsx`) |
+| `SCR-024` | About | Akun | Ikon resmi, versi `0.0.10-beta`, ID `com.nashira.fsw`, updater APK, & putar ulang Pengenalan | Terpasang (`LainnyaView.tsx`) |
 | `SCR-025` | Empty/Error States | Global | Komponen status kosong terintegrasi & banner indikator luring (`OfflineIndicator`) | Terpasang (`EmptyAndErrorState.tsx`, `PWAInstallBanner.tsx`) |
 | `SCR-026` | First-Run Permissions | Global | Permintaan izin lokasi/notifikasi kontekstual hanya saat fitur membutuhkannya | Terpasang (`usePrayerTracker.ts`) |

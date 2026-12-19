@@ -1287,7 +1287,14 @@ export default function App() {
       }
     }
     if (s.activeNav === 'akun' && s.akunSubView !== 'menu') {
-      setAkunSubView('menu');
+      const settingsChildren: LainnyaSubView[] = [
+        'prayer-notifications',
+        'theme',
+        'language',
+        'backup',
+        'security',
+      ];
+      setAkunSubView(settingsChildren.includes(s.akunSubView) ? 'settings' : 'menu');
       return { handled: true };
     }
     if (s.activeNav !== 'beranda') {
@@ -1837,11 +1844,18 @@ export default function App() {
     }
 
     if (activeNav === 'akun' && akunSubView !== 'menu') {
+      if (akunSubView === 'my-profile') return 'My Profile';
+      if (akunSubView === 'settings') return 'Settings';
+      if (akunSubView === 'security') return 'Password & Security';
+      if (akunSubView === 'faq') return 'FAQ';
+      if (akunSubView === 'privacy') return 'Privacy Policy';
+      if (akunSubView === 'help') return 'Help & Support';
+      if (akunSubView === 'feedback') return 'Feedback';
       if (akunSubView === 'prayer-notifications') return t.settings.rowPrayerTitle;
       if (akunSubView === 'theme') return t.settings.themeScreenTitle;
       if (akunSubView === 'language') return t.settings.languageScreenTitle;
       if (akunSubView === 'backup') return t.settings.backupScreenTitle;
-      if (akunSubView === 'about' || akunSubView === 'apk-update') return t.settings.rowAboutTitle;
+      if (akunSubView === 'about' || akunSubView === 'apk-update') return 'About NASHIRA';
     }
 
     return navLabels[activeNav] ?? activeItem.pageTitle;
@@ -1894,7 +1908,9 @@ export default function App() {
         brandFooterSubtitle={t.nav.offlineFooter}
         topBarActions={topBarActions}
         hideChrome={activeNav === 'bacaan' && readingFullscreen}
-        hideTopBar={activeNav === 'bacaan' && continuousReaderActive}
+        hideTopBar={
+          (activeNav === 'bacaan' && continuousReaderActive) || activeNav === 'akun'
+        }
         secondaryPane={<NeutralSecondaryPane item={activeItem} />}
       >
         {/* Keep-Alive Mounted Primary Tabs with Smooth Entry & Scroll Preservation */}
@@ -2184,6 +2200,11 @@ export default function App() {
         onInstallUpdate={apkUpdater.installDownloadedApk}
         onRetryDownload={() => {
           void apkUpdater.retryBackgroundDownload();
+        }}
+        onOpenBackup={() => {
+          apkUpdater.dismissPopup();
+          setAkunSubView('backup');
+          navigateTo('akun', false);
         }}
       />
 

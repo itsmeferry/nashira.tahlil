@@ -1,6 +1,18 @@
 # Changelog NASHIRA
 
-Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
+Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
+
+## [Unreleased] — Migrasi `com.nashira.fsw` & Redesign Auth/Profile/Settings
+
+- **Migrasi Application ID & Kontak Pengembang**: Application ID resmi berpindah dari `id.nashira.tahlil.fsw` ke **`com.nashira.fsw`** dan email pengembang diperbarui ke **`fsurya1992@gmail.com`** (nama repositori tetap `itsmeferry/nashira.tahlil`).
+- **Notifikasi Update Lintas Paket (`public/version.json`, `apkUpdateService.ts`, `ApkUpdateModal.tsx`)**: Endpoint cek update GitHub Releases tetap tidak berubah agar APK lama tetap menerima notifikasi pembaruan. `versionCode` dinaikkan ke **`100020`** dengan dukungan banner migrasi paket berbahasa Indonesia, tombol **Unduh APK Baru**, dan pintasan cepat **Data & Backup**.
+- **Urutan Aman Migrasi Pengguna Lama**:
+  1. **Export Backup JSON** di APK lama melalui menu **Data & Backup** (atau aktifkan Cloud Sync).
+  2. **Install APK `com.nashira.fsw`** (terpasang berdampingan tanpa menimpa versi lama).
+  3. **Import JSON / Login Google** di APK baru untuk memulihkan seluruh data.
+  4. **Uninstall APK lama (`id.nashira.tahlil.fsw`)** setelah data dipastikan aman.
+- **Laman Masuk 3 Layar (`NashiraAuthFlow.tsx`, `NashiraAuthModal.tsx`, `authService.ts`)**: Integrasi Masuk, Buat Akun, dan Verifikasi Kode OTP 4 digit dengan logo dinamis resmi, Google Sign-In aktif, Apple/Facebook *Coming soon*, dan tombol **Lanjut Tanpa Akun (Mode Offline)**.
+- **Redesign Profile, My Profile & Settings Tanpa Duplikasi (`LainnyaView.tsx`, `ProfileSubViews.tsx`)**: Tab **Profile** dengan kartu pengguna & badge `✓ Verified` otomatis, halaman **My Profile**, **Settings** bergrup (tanpa kartu login inline), **Password & Security**, **FAQ**, **Privacy Policy**, **Help & Support**, **Feedback**, dan **About NASHIRA**.
 
 ## [1.0.1-rc] — 2026-12-19 (Release Candidate Pertama: Backup AES-GCM Opsional, UI Login & Sinkron Jadwal Offline, Pembersih Cache Audio, Akurasi Widget & Polesan Material You)
 
@@ -375,7 +387,7 @@ Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dica
   - Aksi **Lewati / Pulihkan Giliran** (`skippedOfficerIds`) per antrean peran serta pratinjau petugas berikutnya yang melewati anggota nonaktif maupun dilewati.
   - Penunjukan manual wajib mengisi **Alasan Override** bila menunjuk petugas nonaktif atau di luar kelayakan peran.
   - Kebijakan transisi acara: hanya status `completed` yang memajukan antrean rotasi; **`cancelled` tidak pernah memajukan giliran**, dan penghapusan petugas mempertahankan **`ActivityHistoryRecord.assignmentsSnapshot` historis secara utuh** serta mendukung penghapusan jadwal terjadwal (`JadwalView.tsx`, bebas default `'RT 17'`).
-- **Cadangan JSON Tervalidasi & Konfirmasi 2-Langkah (`appStorageService.ts`, `LainnyaView.tsx`)**: Validasi skema `BackupArchive` (`schemaVersion === 1`, `appId === 'id.nashira.tahlil.fsw'`) sebelum impor serta dialog konfirmasi eksplisit **`Gabungkan (Merge)`** vs **`Timpa Semua (Replace)`** dengan pratinjau jumlah entitas sebelum data ditulis.
+- **Cadangan JSON Tervalidasi & Konfirmasi 2-Langkah (`appStorageService.ts`, `LainnyaView.tsx`)**: Validasi skema `BackupArchive` (`schemaVersion === 1`, `appId === 'com.nashira.fsw'`) sebelum impor serta dialog konfirmasi eksplisit **`Gabungkan (Merge)`** vs **`Timpa Semua (Replace)`** dengan pratinjau jumlah entitas sebelum data ditulis.
 
 ## [0.0.10-beta] — 2026-12-03 (Perbaikan 13 Bug Menyeluruh: Reader Jernih + Speed 0.5×–1.5×, Native Push AlarmManager, Back Gesture Android 17, Persistensi Penuh & Updater Prerelease)
 

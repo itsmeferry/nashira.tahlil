@@ -22,7 +22,7 @@
   ],
   "properties": {
     "schemaVersion": { "type": "integer", "const": 1 },
-    "appId": { "type": "string", "const": "id.nashira.tahlil.fsw" },
+    "appId": { "type": "string", "const": "com.nashira.fsw" },
     "exportedAt": { "type": "string", "format": "date-time" },
     "onboardingCompleted": { "type": "boolean" },
     "officers": {

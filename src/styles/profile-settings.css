@@ -1,0 +1,143 @@
+/* NASHIRA Profile & Settings — Android 17 Material You Styles
+ * Otomatis mengikuti token CSS bawaan `src/styles/tokens.css` (--nashira-*).
+ */
+
+.nashira-group-card {
+  background-color: var(--nashira-surface);
+  border: 1px solid color-mix(in srgb, var(--nashira-outline) 58%, transparent);
+  border-radius: 24px;
+  box-shadow: var(--nashira-elevation-1, 0 1px 2px rgba(0, 0, 0, 0.06));
+  overflow: hidden;
+}
+
+.nashira-row-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  width: 100%;
+  text-align: left;
+  transition: background-color 160ms ease, transform 120ms ease;
+}
+
+.nashira-row-item:hover {
+  background-color: color-mix(in srgb, var(--nashira-surface-container) 78%, transparent);
+}
+
+.nashira-row-item:active {
+  background-color: var(--nashira-surface-high);
+  transform: scale(0.992);
+}
+
+.nashira-row-divider {
+  height: 1px;
+  margin-left: 62px;
+  margin-right: 16px;
+  background-color: color-mix(in srgb, var(--nashira-outline) 45%, transparent);
+}
+
+.nashira-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: var(--nashira-surface-container);
+  color: var(--nashira-primary);
+}
+
+.nashira-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  background-color: var(--nashira-primary-container);
+  color: var(--nashira-on-primary-container);
+  border: 1px solid color-mix(in srgb, var(--nashira-primary) 30%, transparent);
+  flex-shrink: 0;
+}
+
+.nashira-section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nashira-text-muted);
+  padding-left: 8px;
+  margin-bottom: 8px;
+  letter-spacing: 0.01em;
+}
+
+.nashira-profile-input {
+  background-color: var(--nashira-surface-container);
+  color: var(--nashira-text);
+  border: 1.5px solid color-mix(in srgb, var(--nashira-outline) 58%, transparent);
+  border-radius: 16px;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.nashira-profile-input:focus {
+  outline: none;
+  background-color: var(--nashira-surface-high);
+  border-color: var(--nashira-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nashira-primary) 16%, transparent);
+}
+
+:root {
+  --nashira-danger: #ba1a1a;
+  --nashira-danger-container: #ffdad6;
+}
+
+.dark {
+  --nashira-danger: #ffb4ab;
+  --nashira-danger-container: #4e1f1e;
+}
+
+.nashira-glass-circle {
+  background-color: color-mix(in srgb, var(--nashira-surface-container) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nashira-outline) 68%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.nashira-profile-chevron {
+  width: 17px;
+  height: 17px;
+  color: var(--nashira-text-muted);
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+.nashira-chip-option {
+  border-radius: 9999px;
+  border: 1.5px solid color-mix(in srgb, var(--nashira-outline) 65%, transparent);
+  background-color: var(--nashira-surface-container);
+  color: var(--nashira-text-muted);
+  font-weight: 600;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.nashira-chip-option--active {
+  background-color: var(--nashira-primary-container);
+  border-color: color-mix(in srgb, var(--nashira-primary) 65%, transparent);
+  color: var(--nashira-on-primary-container);
+}
+
+.nashira-profile-sticky-header {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nashira-bg) 96%, transparent) 0%,
+    color-mix(in srgb, var(--nashira-bg) 82%, transparent) 78%,
+    transparent 100%
+  );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.nashira-row-disabled {
+  opacity: 0.72;
+}
+

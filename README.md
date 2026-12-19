@@ -267,7 +267,7 @@ NASHIRA disusun atas **5 tab utama** adaptif (kapsul navigasi bawah pada ponsel,
 | Antarmuka | React 19, TypeScript, Tailwind CSS v4 |
 | Build dan pengembangan | Vite 8 |
 | PWA | `vite-plugin-pwa`, Service Worker, Web App Manifest |
-| Android | Capacitor (`id.nashira.tahlil.fsw`), Material You Dynamic Colors & Edge-to-Edge, FusedLocation, AppWidgets (`2×1`, `4×1`, `4×2`), AlarmManager & NotificationChannels |
+| Android | Capacitor (`com.nashira.fsw`), Material You Dynamic Colors & Edge-to-Edge, FusedLocation, AppWidgets (`2×1`, `4×1`, `4×2`), AlarmManager & NotificationChannels |
 | Perhitungan sholat | Adhan (`Fajr 20°`, `Isha 18°`, `+2m ihtiyati`, `SunnahTimes`) |
 | Penyimpanan web | `localStorage`, `IndexedDB`, Cache API |
 | Animasi dan ikon | Motion, Lucide React |
