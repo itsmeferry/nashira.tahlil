@@ -4,6 +4,7 @@ import {
   Calendar,
   Check,
   Plus,
+  Share2,
   Sparkles,
   Users,
   X,
@@ -18,6 +19,7 @@ import type {
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import type { CommunityWorkspaceStore } from '../../services/appStorageService';
+import { ScheduleSyncBundleModal } from '../../components/ScheduleSyncBundleModal';
 import { JadwalView, type JadwalSubView } from '../schedule/JadwalView';
 import { PetugasView, type PetugasSubView } from '../officers/PetugasView';
 
@@ -71,6 +73,13 @@ interface KomunitasHubProps {
   ) => { ok: boolean; error?: string };
   onOpenOfficerGuides: () => void;
   onStartMajelisSession?: (schedule: TahlilSchedule) => void;
+  onApplyMergedScheduleBundle?: (merged: {
+    officers: Officer[];
+    schedules: TahlilSchedule[];
+    addedOfficersCount: number;
+    addedSchedulesCount: number;
+    updatedSchedulesCount: number;
+  }) => void;
 }
 
 export function KomunitasHub({
@@ -102,9 +111,11 @@ export function KomunitasHub({
   onAssignOfficer,
   onOpenOfficerGuides,
   onStartMajelisSession,
+  onApplyMergedScheduleBundle,
 }: KomunitasHubProps) {
   const t = useAppStrings(language);
   const [creatingWorkspace, setCreatingWorkspace] = useState(false);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
   const [newWsName, setNewWsName] = useState('');
   const [newWsDesc, setNewWsDesc] = useState('');
 
@@ -161,6 +172,20 @@ export function KomunitasHub({
                 <span>{t.komunitas.loadSampleBtn}</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setSyncModalOpen(true)}
+              aria-label="Sinkronisasi jadwal offline antar-anggota"
+              className="nashira-tap min-h-[42px] px-3.5 py-2 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-outline)',
+                color: 'var(--nashira-text)',
+              }}
+            >
+              <Share2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+              <span>Sinkron Offline</span>
+            </button>
             <button
               type="button"
               onClick={() => setCreatingWorkspace((prev) => !prev)}
@@ -370,6 +395,20 @@ export function KomunitasHub({
           onAssignOfficer={onAssignOfficer}
         />
       )}
+
+      <ScheduleSyncBundleModal
+        open={syncModalOpen}
+        onClose={() => setSyncModalOpen(false)}
+        workspaceName={activeWorkspace?.name ?? 'Majelis Tahlil'}
+        workspaceDescription={activeWorkspace?.description}
+        officers={officers}
+        schedules={schedules}
+        history={history}
+        queues={queues}
+        onApplyMergedBundle={(merged) => {
+          onApplyMergedScheduleBundle?.(merged);
+        }}
+      />
     </div>
   );
 }

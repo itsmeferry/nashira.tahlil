@@ -1,7 +1,7 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.4.1-beta" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v1.0.1-rc" width="112" />
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.4.1--beta-0E7C66?style=for-the-badge" alt="Version 0.4.1-beta" />
+  <img src="https://img.shields.io/badge/Version-1.0.1--rc-0E7C66?style=for-the-badge" alt="Version 1.0.1-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -21,10 +21,17 @@
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir + Unduh Murottal Luring Pilihan, Mode Ramah Lansia, Pencarian Global Satu Pintu, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian + Pelacak Khatam (604 hal) & Puasa/Qadha, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sunnah + Panduan Optimasi Baterai Adzan, Kalkulator Zakat & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari dengan Pengingat H-1, Masjid & Mushola Terdekat GPS Presisi, Widget 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Majelis Tahlil Warga lengkap Generator Undangan.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.4.1-beta" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v1.0.1-rc" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.1-rc
+
+- **Backup Terenkripsi Opsional AES-GCM 256-bit (`cryptoBackupService.ts`, `LainnyaView.tsx`, `App.tsx`)**: Mendukung ekspor & impor berkas cadangan dengan kata sandi AES-GCM (PBKDF2-SHA256) opsional maupun format JSON standar, lengkap dialog pembuka kata sandi dalam aplikasi.
+- **UI Login Opsional Google & Sinkronisasi Paket Jadwal Majelis Offline (`AccountSyncCard.tsx`, `ScheduleSyncBundleModal.tsx`, `KomunitasHub.tsx`)**: Menyediakan kartu Akun & Sinkronisasi Majelis (Mode Lokal 100% *offline-first* tanpa wajib login) serta ekspor/berbagi/impor **Paket Jadwal Majelis** terenkripsi/JSON antar-anggota lewat WhatsApp atau berkas dengan penggabungan anti-duplikat.
+- **Manajer Audio Luring & Pembersih Cache Usang (`offlineMurottalService.ts`, `OfflineMurottalManagerPanel.tsx`)**: Menampilkan ringkasan penggunaan kuota penyimpanan, pendeteksian & pembersihan berkas cache audio yatim (*orphaned*), serta tombol **Hapus Semua** dengan konfirmasi dua langkah.
+- **Akurasi Widget Layar Utama Android & Polesan Gerak Material You (`release-apk.yml`, `PrayerWidgetModal.tsx`, `index.css`)**: Memperbaiki pembaruan otomatis jadwal sholat berikutnya & sorotan slot aktif di widget Android saat melewati batas waktu sholat, memperkuat scrim kontras siang hari, serta menyeragamkan kurva transisi Material You *emphasized decelerate* (`cubic-bezier(0.2, 0, 0, 1)`).
 
 ## Sorotan Pembaruan v0.4.1-beta
 

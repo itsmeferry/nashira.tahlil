@@ -468,6 +468,10 @@ export function PrayerWidgetModal({
                     hourlyIndex={payload.hourlyIndex}
                     idPrefix="widget-compact"
                   />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/38"
+                  />
 
                   <div className="relative z-10 space-y-2">
                     <div className="flex items-center justify-between gap-2">
@@ -553,6 +557,10 @@ export function PrayerWidgetModal({
                   timezone={regionSelection.region.timezone}
                   hourlyIndex={payload.hourlyIndex}
                   idPrefix="widget-medium"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/38"
                 />
 
                 <div className="relative z-10 space-y-2.5">

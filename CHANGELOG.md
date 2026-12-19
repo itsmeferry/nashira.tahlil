@@ -2,6 +2,18 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.1-rc] — 2026-12-19 (Release Candidate Pertama: Backup AES-GCM Opsional, UI Login & Sinkron Jadwal Offline, Pembersih Cache Audio, Akurasi Widget & Polesan Material You)
+
+### Added — Keamanan Backup & Sinkronisasi Jadwal Offline
+- **Backup Terenkripsi AES-GCM 256-bit Opsional (`cryptoBackupService.ts`, `LainnyaView.tsx`, `App.tsx`)**: Pengguna dapat mengunci berkas cadangan dengan kata sandi (PBKDF2-SHA256, 120.000 iterasi) atau tetap mengekspor JSON biasa; saat impor, berkas terenkripsi otomatis terdeteksi dengan prompt pembuka kata sandi aman di dalam aplikasi.
+- **Kartu Akun & Login Google Opsional (`AccountSyncCard.tsx`, `LainnyaView.tsx`)**: Menampilkan status **Mode Lokal** yang transparan tanpa memblokir fitur ibadah harian serta tombol **Masuk dengan Google** siap hubung ketika layanan cloud diaktifkan pada tahap berikutnya.
+- **Sinkronisasi Paket Jadwal Majelis Offline (`ScheduleSyncBundleModal.tsx`, `KomunitasHub.tsx`)**: Pengurus & anggota dapat membagikan atau mengimpor paket jadwal + petugas (`.json` / `.enc.json` AES-GCM) beserta ringkasan teks siap kirim WhatsApp dengan penggabungan otomatis anti-duplikat.
+
+### Improved — Manajer Audio Luring, Akurasi Widget & Transisi Material You
+- **Ringkasan Kuota & Pembersih Cache Audio (`offlineMurottalService.ts`, `OfflineMurottalManagerPanel.tsx`)**: Menambahkan deteksi berkas cache yatim (`findOrphanedCacheUrls`), ringkasan penggunaan `navigator.storage.estimate()`, tombol **Bersihkan Cache Usang**, serta **Hapus Semua** dengan konfirmasi dua langkah.
+- **Akurasi Pergantian Waktu Widget Android & Kontras Siang (`release-apk.yml`, `PrayerWidgetModal.tsx`)**: `NashiraWidgetHelper.java` kini menghitung ulang `nextLabel`, `nextTime`, dan sorotan slot `isNext` langsung terhadap jam zona waktu aktif agar tidak tertahan pada jadwal lama setelah waktu sholat lewat, disertai penguatan scrim keterbacaan siang hari.
+- **Polesan Kurva Animasi Material You (`src/index.css`)**: Menyeragamkan kurva *emphasized decelerate* (`cubic-bezier(0.2, 0, 0, 1)`) pada transisi halaman (`nashira-view-enter`), tab swipe, lembar bawah, dialog, dan umpan balik sentuh `.nashira-tap` dengan tetap menghormati `prefers-reduced-motion`.
+
 ## [0.4.1-beta] — 2026-12-19 (Presisi Header Home, Scrim Blur Header/Footer, Gestur Geser Tab Horizontal, dan Audit Ikon Unik)
 
 ### Improved — Header Presisi 44px & Scrim Blur Halus

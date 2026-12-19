@@ -72,20 +72,20 @@ function withMockBrowser(fn: () => void) {
   }
 }
 
-test('v0.4.1-beta version bump, CI versionCode 4003, & DECISIONS alignment', () => {
-  assert.equal(NASHIRA_VERSION, '0.4.1-beta');
-  assert.equal(compareAppVersions('0.4.0-beta', '0.4.1-beta'), 1);
+test('v1.0.1-rc version bump, CI versionCode 100013, & DECISIONS alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.0.1-rc');
+  assert.equal(compareAppVersions('0.4.1-beta', '1.0.1-rc'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '0.4.1-beta');
+  assert.equal(pkg.version, '1.0.1-rc');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v0.4.1-beta'));
-  assert.ok(workflow.includes('4003'));
+  assert.ok(workflow.includes('v1.0.1-rc'));
+  assert.ok(workflow.includes('100013'));
 
   const decisions = readWorkspaceFile('docs/DECISIONS.md');
-  assert.ok(decisions.includes('0.4.1-beta'));
-  assert.ok(decisions.includes('4003'));
+  assert.ok(decisions.includes('1.0.1-rc'));
+  assert.ok(decisions.includes('100013'));
   assert.equal(decisions.includes('1.0.0'), false);
 });
 

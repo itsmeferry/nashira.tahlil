@@ -13,10 +13,12 @@ import {
   Info,
   LayoutGrid,
   Loader2,
+  Lock,
   MapPin,
   Moon,
   Palette,
   RefreshCw,
+  ShieldCheck,
   Sparkles,
   Sun,
   Wand2,
@@ -26,6 +28,7 @@ import {
   type ThemeMode,
   type ThemePaletteId,
 } from '../../../shared/domain/models';
+import { AccountSyncCard } from '../../components/AccountSyncCard';
 import { Android17Switch } from '../../components/Android17Controls';
 import { NashiraBrandMark } from '../../components/NashiraBrandMark';
 import { PWAInstallCard } from '../../components/PWAInstallBanner';
@@ -57,6 +60,11 @@ import {
   type BackupImportPolicy,
   type ParsedBackupPreview,
 } from '../../services/appStorageService';
+import {
+  decryptJsonPayload,
+  detectEncryptedEnvelope,
+  type EncryptedBackupEnvelope,
+} from '../../services/cryptoBackupService';
 import {
   loadPrayerWidgetPrefs,
   savePrayerWidgetPrefs,
@@ -92,7 +100,7 @@ interface LainnyaViewProps {
   apkUpdater: ApkUpdaterState;
   onOpenReadingPreferences: () => void;
   onReplayOnboarding?: () => void;
-  onExportBackupJson: () => void;
+  onExportBackupJson: (passphrase?: string) => Promise<{ encrypted: boolean; filename: string }>;
   onImportBackupJson: (
     rawJson: string,
     policy: BackupImportPolicy
@@ -142,6 +150,13 @@ export function LainnyaView({
 }: LainnyaViewProps) {
   const t = useAppStrings(language);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const [exportPassphrase, setExportPassphrase] = useState('');
+  const [exportPassphraseConfirm, setExportPassphraseConfirm] = useState('');
+  const [exportingBackup, setExportingBackup] = useState(false);
+  const [pendingEncryptedEnvelope, setPendingEncryptedEnvelope] =
+    useState<EncryptedBackupEnvelope | null>(null);
+  const [importPassphrase, setImportPassphrase] = useState('');
+  const [unlockingBackup, setUnlockingBackup] = useState(false);
   const [pendingBackupRaw, setPendingBackupRaw] = useState<string | null>(null);
   const [pendingBackupPreview, setPendingBackupPreview] = useState<ParsedBackupPreview | null>(null);
   const [importPolicy, setImportPolicy] = useState<BackupImportPolicy>('merge');
@@ -746,20 +761,94 @@ export function LainnyaView({
             ))}
           </div>
 
+          <div
+            className="rounded-2xl border p-4 space-y-2.5"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container-low)',
+              borderColor: 'var(--nashira-outline)',
+            }}
+          >
+            <div className="flex items-center gap-1.5 text-xs font-bold">
+              <Lock className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+              <span>Enkripsi Kata Sandi AES-GCM (Opsional)</span>
+            </div>
+            <p className="text-[11px] leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+              Isi kata sandi jika ingin mengunci berkas cadangan dengan enkripsi AES-GCM 256-bit.
+              Kosongkan untuk mengekspor JSON biasa.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input
+                type="password"
+                value={exportPassphrase}
+                onChange={(e) => setExportPassphrase(e.target.value)}
+                placeholder="Kata sandi enkripsi (opsional)"
+                autoComplete="new-password"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border text-xs"
+                style={{
+                  backgroundColor: 'var(--nashira-surface)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              />
+              <input
+                type="password"
+                value={exportPassphraseConfirm}
+                onChange={(e) => setExportPassphraseConfirm(e.target.value)}
+                placeholder="Ulangi kata sandi"
+                autoComplete="new-password"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border text-xs"
+                style={{
+                  backgroundColor: 'var(--nashira-surface)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              />
+            </div>
+          </div>
+
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => {
-                onExportBackupJson();
-                setBackupNotice('Berkas cadangan JSON berhasil diunduh ke perangkat Anda.');
+              disabled={exportingBackup}
+              onClick={async () => {
+                const p1 = exportPassphrase.trim();
+                const p2 = exportPassphraseConfirm.trim();
+                if (p1.length > 0 && p1.length < 4) {
+                  setBackupNotice('Kata sandi enkripsi minimal 4 karakter (atau kosongkan).');
+                  return;
+                }
+                if (p1 !== p2) {
+                  setBackupNotice('Konfirmasi kata sandi enkripsi belum cocok.');
+                  return;
+                }
+                setExportingBackup(true);
+                try {
+                  const res = await onExportBackupJson(p1 || undefined);
+                  setBackupNotice(
+                    res.encrypted
+                      ? `Berkas cadangan terenkripsi AES-GCM (${res.filename}) berhasil diunduh.`
+                      : `Berkas cadangan JSON (${res.filename}) berhasil diunduh ke perangkat Anda.`
+                  );
+                } catch (err) {
+                  setBackupNotice(
+                    err instanceof Error ? err.message : 'Gagal membuat berkas cadangan.'
+                  );
+                } finally {
+                  setExportingBackup(false);
+                }
               }}
-              className="nashira-tap min-h-[44px] px-5 py-2 rounded-full text-sm font-semibold cursor-pointer"
+              className="nashira-tap min-h-[44px] px-5 py-2 rounded-full text-sm font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
               style={{
                 backgroundColor: 'var(--nashira-primary)',
                 color: 'var(--nashira-on-primary)',
               }}
             >
-              {t.settings.exportJsonBtn}
+              {exportPassphrase.trim().length > 0 && <Lock className="w-4 h-4 shrink-0" />}
+              <span>
+                {exportingBackup
+                  ? 'Memproses...'
+                  : exportPassphrase.trim().length > 0
+                    ? 'Ekspor Backup Terenkripsi'
+                    : t.settings.exportJsonBtn}
+              </span>
             </button>
 
             <input
@@ -773,10 +862,27 @@ export function LainnyaView({
                 const reader = new FileReader();
                 reader.onload = () => {
                   const raw = String(reader.result ?? '');
+                  setPendingBackupRaw(null);
+                  setPendingBackupPreview(null);
+                  setImportPassphrase('');
+
+                  const envelope = detectEncryptedEnvelope(raw);
+                  if (envelope) {
+                    if (envelope.nashiraFormat !== 'encrypted-backup') {
+                      setPendingEncryptedEnvelope(null);
+                      setBackupNotice(
+                        'Berkas ini adalah Paket Jadwal Majelis. Impor melalui tab Komunitas → Sinkron Offline.'
+                      );
+                      return;
+                    }
+                    setPendingEncryptedEnvelope(envelope);
+                    setBackupNotice(null);
+                    return;
+                  }
+
+                  setPendingEncryptedEnvelope(null);
                   const parsed = parseAndValidateBackupArchive(raw);
                   if (!parsed.ok) {
-                    setPendingBackupRaw(null);
-                    setPendingBackupPreview(null);
                     setBackupNotice(parsed.error);
                     return;
                   }
@@ -800,6 +906,81 @@ export function LainnyaView({
               {t.settings.importJsonBtn}
             </button>
           </div>
+
+          {pendingEncryptedEnvelope && (
+            <div
+              className="rounded-2xl border p-4 space-y-3"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'var(--nashira-primary)',
+              }}
+            >
+              <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>Berkas Cadangan Terenkripsi AES-GCM</span>
+              </div>
+              <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
+                Masukkan kata sandi yang digunakan saat mengekspor berkas ini untuk membuka pratinjau pemulihan.
+              </p>
+              <input
+                type="password"
+                value={importPassphrase}
+                onChange={(e) => setImportPassphrase(e.target.value)}
+                placeholder="Kata sandi berkas cadangan"
+                className="w-full min-h-[42px] px-3.5 rounded-xl border text-xs"
+                style={{
+                  backgroundColor: 'var(--nashira-surface)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingEncryptedEnvelope(null);
+                    setImportPassphrase('');
+                  }}
+                  className="min-h-[40px] px-4 rounded-xl border text-xs font-medium cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface)',
+                    borderColor: 'var(--nashira-outline)',
+                  }}
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={unlockingBackup}
+                  onClick={async () => {
+                    setUnlockingBackup(true);
+                    const dec = await decryptJsonPayload(pendingEncryptedEnvelope, importPassphrase);
+                    setUnlockingBackup(false);
+                    if (!dec.ok) {
+                      setBackupNotice(dec.error);
+                      return;
+                    }
+                    const parsed = parseAndValidateBackupArchive(dec.plainJson);
+                    if (!parsed.ok) {
+                      setBackupNotice(parsed.error);
+                      return;
+                    }
+                    setPendingEncryptedEnvelope(null);
+                    setImportPassphrase('');
+                    setPendingBackupRaw(dec.plainJson);
+                    setPendingBackupPreview(parsed.preview);
+                    setBackupNotice(null);
+                  }}
+                  className="min-h-[40px] px-5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-60"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  {unlockingBackup ? 'Membuka...' : 'Buka Berkas'}
+                </button>
+              </div>
+            </div>
+          )}
 
           {pendingBackupPreview && pendingBackupRaw && (
             <div
@@ -1348,6 +1529,11 @@ export function LainnyaView({
           </div>
         </div>
       </div>
+
+      <AccountSyncCard
+        language={language}
+        onOpenBackup={() => onChangeSubView('backup')}
+      />
 
       <PWAInstallCard />
 
