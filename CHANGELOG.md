@@ -2,6 +2,12 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.4-rc] — 2026-12-19 (Injeksi GitHub Secrets `VITE_FIREBASE_*` ke Build APK)
+
+### Fixed & Changed
+- **Injeksi `VITE_FIREBASE_*` di Build APK (`.github/workflows/release-apk.yml`)**: Menambahkan 7 encrypted GitHub Actions Secrets (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_DATABASE_ID`) dan meneruskannya ke langkah `npm run build` sehingga konfigurasi Firebase aktif langsung di dalam APK Android.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `release-apk.yml`)**: Naik ke **`v1.0.4-rc`** (`versionCode = 100043`).
+
 ## [1.0.3-rc] — 2026-12-19 (Full-Screen Auth Gate & Integrasi Penuh Firebase Google/Email Auth)
 
 ### Added & Changed
