@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
 import {
-  markOfflineGuestMode,
+  consumeGoogleRedirectResult,
   requestPasswordReset,
   resendSignupOtp,
-  signInWithEmailAccount,
-  signInWithGoogleAccount,
-  signUpWithEmailAccount,
+  saveAuthGateDismissed,
+  signInWithEmail,
+  signInWithGoogle,
+  signUpWithEmail,
   verifySignupOtp,
   type NashiraAuthUser,
 } from '../../services/authService';
@@ -15,6 +15,13 @@ import { NashiraAuthFlow, type AuthStep } from './NashiraAuthFlow';
 export interface NashiraAuthModalProps {
   open: boolean;
   initialStep?: AuthStep;
+  /**
+   * When rendered as the front Full-Screen Auth Gate before entering the app,
+   * set `isGate={true}` and `showCloseButton={false}` so there is no `X` button
+   * and users choose either Login or "Lanjut Tanpa Akun (Mode Offline)".
+   */
+  isGate?: boolean;
+  showCloseButton?: boolean;
   onClose: () => void;
   onAuthenticated: (user: NashiraAuthUser, message: string) => void;
   onContinueOffline?: () => void;
@@ -22,13 +29,15 @@ export interface NashiraAuthModalProps {
 }
 
 /**
- * Full-screen Material You wrapper hosting the 3-screen NashiraAuthFlow
- * (Masuk, Buat Akun, Verifikasi Kode OTP) without adding a manual theme toggle
+ * Full-screen Material You host for the 3-screen NashiraAuthFlow
+ * (Masuk, Buat Akun, Verifikasi Kode OTP) without a manual theme toggle
  * or status pill in the header.
  */
 export function NashiraAuthModal({
   open,
   initialStep = 'sign-in',
+  isGate = false,
+  showCloseButton = true,
   onClose,
   onAuthenticated,
   onContinueOffline,
@@ -43,19 +52,35 @@ export function NashiraAuthModal({
       setLoading(false);
       return;
     }
+    let active = true;
+    void consumeGoogleRedirectResult().then((res) => {
+      if (!active || !res) return;
+      if (res.ok && res.user) {
+        onAuthenticated(res.user, res.message);
+        onClose();
+      } else if (!res.ok) {
+        setFeedback({ text: res.message, isError: true });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, onAuthenticated, onClose]);
+
+  useEffect(() => {
+    if (!open || isGate || !showCloseButton) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        markOfflineGuestMode(true);
         onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, isGate, showCloseButton, onClose]);
 
   useEffect(() => {
     if (!feedback) return;
-    const timer = window.setTimeout(() => setFeedback(null), 3200);
+    const timer = window.setTimeout(() => setFeedback(null), 3600);
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
@@ -64,7 +89,11 @@ export function NashiraAuthModal({
   const handleGoogleSignIn = async () => {
     setLoading(true);
     setFeedback(null);
-    const res = await signInWithGoogleAccount();
+    const res = await signInWithGoogle();
+    if (res.redirecting) {
+      setFeedback({ text: res.message, isError: false });
+      return;
+    }
     setLoading(false);
     if (res.ok && res.user) {
       onAuthenticated(res.user, res.message);
@@ -77,7 +106,7 @@ export function NashiraAuthModal({
   const handleEmailSignIn = async (payload: { email: string; password: string }) => {
     setLoading(true);
     setFeedback(null);
-    const res = await signInWithEmailAccount(payload);
+    const res = await signInWithEmail(payload.email, payload.password);
     setLoading(false);
     if (res.ok && res.user) {
       onAuthenticated(res.user, res.message);
@@ -90,7 +119,7 @@ export function NashiraAuthModal({
   const handleEmailSignUp = async (payload: { name: string; email: string; password: string }) => {
     setLoading(true);
     setFeedback(null);
-    const res = await signUpWithEmailAccount(payload);
+    const res = await signUpWithEmail(payload.name, payload.email, payload.password);
     setLoading(false);
     if (!res.ok) {
       setFeedback({ text: res.message, isError: true });
@@ -126,7 +155,7 @@ export function NashiraAuthModal({
   };
 
   const handleOffline = () => {
-    markOfflineGuestMode(true);
+    saveAuthGateDismissed('offline');
     onContinueOffline?.();
     onClose();
   };
@@ -136,18 +165,32 @@ export function NashiraAuthModal({
       role="dialog"
       aria-modal="true"
       aria-label="Autentikasi Akun NASHIRA"
+      data-auth-gate={isGate ? 'front' : 'profile'}
       className="fixed inset-0 z-50 overflow-y-auto"
       style={{ backgroundColor: 'var(--nashira-bg)' }}
     >
-      <button
-        type="button"
-        onClick={handleOffline}
-        aria-label="Tutup dan lanjut mode offline"
-        className="nashira-glass-circle nashira-tap fixed top-[max(16px,env(safe-area-inset-top))] right-4 z-[60] w-10 h-10 rounded-full inline-flex items-center justify-center cursor-pointer"
-        style={{ color: 'var(--nashira-text)' }}
-      >
-        <X className="w-5 h-5" />
-      </button>
+      {showCloseButton && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Kembali ke Profile"
+          className="nashira-glass-circle nashira-tap fixed top-[max(16px,env(safe-area-inset-top))] left-4 z-[60] w-10 h-10 rounded-full inline-flex items-center justify-center cursor-pointer"
+          style={{ color: 'var(--nashira-text)' }}
+        >
+          <svg
+            className="w-5 h-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+      )}
 
       <NashiraAuthFlow
         initialStep={initialStep}

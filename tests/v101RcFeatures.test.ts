@@ -20,22 +20,22 @@ function readWorkspaceFile(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.0.1-rc release metadata, CI versionCode 100013, and docs alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.1-rc');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.1-rc'), 1);
-  assert.equal(compareAppVersions('1.0.1-rc', 'v1.1.0'), 1);
+test('v1.0.3-rc release metadata, CI versionCode 100033, and docs alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.0.3-rc');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.3-rc'), 1);
+  assert.equal(compareAppVersions('1.0.3-rc', 'v1.1.0'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.0.1-rc');
+  assert.equal(pkg.version, '1.0.3-rc');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.0.1-rc'));
-  assert.ok(workflow.includes('100013'));
+  assert.ok(workflow.includes('v1.0.3-rc'));
+  assert.ok(workflow.includes('100033'));
 
   const changelog = readWorkspaceFile('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.0.1-rc]'));
+  assert.ok(changelog.includes('## [1.0.3-rc]'));
   const readme = readWorkspaceFile('README.md');
-  assert.ok(readme.includes('## Sorotan Pembaruan v1.0.1-rc'));
+  assert.ok(readme.includes('## Sorotan Pembaruan v1.0.3-rc'));
 });
 
 test('AES-GCM backup encryption roundtrip, envelope detection, and wrong-password rejection', async () => {
@@ -171,8 +171,13 @@ test('Offline audio cache orphan detection, UI wiring, widget accuracy, and Mate
   assert.ok(komunitas.includes('ScheduleSyncBundleModal'));
   assert.ok(komunitas.includes('Sinkron Offline'));
 
+  const app = readWorkspaceFile('src/App.tsx');
+  assert.ok(app.includes('NashiraAuthModal'));
+  assert.ok(app.includes('showFrontAuthGate'));
+  assert.ok(app.includes('showCloseButton={false}'));
+
   const lainnya = readWorkspaceFile('src/features/settings/LainnyaView.tsx');
-  assert.ok(lainnya.includes('NashiraAuthModal'));
+  assert.ok(lainnya.includes('Online'));
   assert.ok(lainnya.includes('Cloud Sync'));
   assert.ok(lainnya.includes('AES-GCM'));
 

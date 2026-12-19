@@ -1,17 +1,31 @@
-import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import {
-  GoogleAuthProvider,
   createUserWithEmailAndPassword,
-  getAuth,
+  getRedirectResult,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
-  type Auth,
   type User,
 } from 'firebase/auth';
+import {
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+} from 'firebase/firestore';
+import type { NashiraUserProfile } from '../components/profile';
+import {
+  OperationType,
+  createGoogleProvider,
+  getFirebaseAuth,
+  getFirebaseConfigErrorMessage,
+  getFirebaseDb,
+  handleFirestoreError,
+  isFirebaseConfigured,
+} from './firebase';
 
 export interface NashiraAuthUser {
   uid: string;
@@ -25,76 +39,24 @@ export interface NashiraAuthUser {
 export interface AuthActionResult {
   ok: boolean;
   user?: NashiraAuthUser;
+  redirecting?: boolean;
   message: string;
   isFirebaseLive: boolean;
 }
 
-const AUTH_SESSION_STORAGE_KEY = 'nashira_auth_session_v1';
+export const AUTH_SESSION_STORAGE_KEY = 'nashira_auth_session_v1';
+export const AUTH_GATE_DISMISSED_STORAGE_KEY = 'nashira_auth_gate_dismissed';
 const PENDING_SIGNUP_STORAGE_KEY = 'nashira_auth_pending_otp_v1';
 const OFFLINE_MODE_STORAGE_KEY = 'nashira_auth_offline_guest_v1';
 
-interface FirebaseEnvConfig {
-  apiKey: string;
-  authDomain: string;
-  projectId: string;
-  storageBucket: string;
-  messagingSenderId: string;
-  appId: string;
-}
-
-function readFirebaseEnvConfig(): FirebaseEnvConfig | null {
-  const apiKey = import.meta.env.VITE_FIREBASE_API_KEY?.trim() || '';
-  const authDomain = import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim() || '';
-  const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim() || '';
-  const storageBucket = import.meta.env.VITE_FIREBASE_STORAGE_BUCKET?.trim() || '';
-  const messagingSenderId = import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID?.trim() || '';
-  const appId = import.meta.env.VITE_FIREBASE_APP_ID?.trim() || '';
-
-  if (
-    !apiKey ||
-    !authDomain ||
-    !projectId ||
-    !appId ||
-    apiKey.startsWith('MY_') ||
-    projectId.startsWith('MY_')
-  ) {
-    return null;
-  }
-
-  return {
-    apiKey,
-    authDomain,
-    projectId,
-    storageBucket,
-    messagingSenderId,
-    appId,
-  };
-}
-
-let cachedApp: FirebaseApp | null = null;
-let cachedAuth: Auth | null = null;
-
 export function isFirebaseAuthConfigured(): boolean {
-  return readFirebaseEnvConfig() !== null;
+  return isFirebaseConfigured();
 }
 
-function getFirebaseAuthInstance(): Auth | null {
-  const config = readFirebaseEnvConfig();
-  if (!config) return null;
-  try {
-    if (!cachedApp) {
-      cachedApp = getApps().length > 0 ? getApps()[0] : initializeApp(config);
-    }
-    if (!cachedAuth) {
-      cachedAuth = getAuth(cachedApp);
-    }
-    return cachedAuth;
-  } catch {
-    return null;
-  }
-}
-
-function mapFirebaseUser(user: User, fallbackProvider: 'google' | 'email' = 'email'): NashiraAuthUser {
+function mapFirebaseUser(
+  user: User,
+  fallbackProvider: 'google' | 'email' = 'email'
+): NashiraAuthUser {
   const providerId = user.providerData[0]?.providerId ?? '';
   const provider: NashiraAuthUser['provider'] = providerId.includes('google')
     ? 'google'
@@ -146,6 +108,36 @@ export function saveStoredAuthUser(user: NashiraAuthUser | null): void {
   }
 }
 
+/**
+ * Auth gate preference:
+ * - 'offline' when user explicitly tapped "Lanjut Tanpa Akun (Mode Offline)"
+ * - null when user has not dismissed the gate (or just signed out)
+ */
+export function loadAuthGateDismissed(): 'offline' | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(AUTH_GATE_DISMISSED_STORAGE_KEY) === 'offline'
+      ? 'offline'
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAuthGateDismissed(value: 'offline' | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (value === 'offline') {
+      window.localStorage.setItem(AUTH_GATE_DISMISSED_STORAGE_KEY, 'offline');
+      window.localStorage.setItem(OFFLINE_MODE_STORAGE_KEY, '1');
+    } else {
+      window.localStorage.removeItem(AUTH_GATE_DISMISSED_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function markOfflineGuestMode(active: boolean): void {
   if (typeof window === 'undefined') return;
   try {
@@ -169,7 +161,7 @@ export function isOfflineGuestMode(): boolean {
 }
 
 export function subscribeAuthState(callback: (user: NashiraAuthUser | null) => void): () => void {
-  const auth = getFirebaseAuthInstance();
+  const auth = getFirebaseAuth();
   if (!auth) {
     callback(loadStoredAuthUser());
     return () => {};
@@ -181,7 +173,6 @@ export function subscribeAuthState(callback: (user: NashiraAuthUser | null) => v
       callback(mapped);
     } else {
       const local = loadStoredAuthUser();
-      // Preserve explicit local stub session only when Firebase is not signed in
       callback(local && local.provider === 'local' ? local : null);
     }
   });
@@ -195,11 +186,20 @@ function getFriendlyFirebaseError(error: unknown): string {
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
     return 'Proses masuk Google dibatalkan.';
   }
+  if (code === 'auth/popup-blocked') {
+    return 'Popup browser diblokir. Mengalihkan ke halaman masuk Google...';
+  }
   if (code === 'auth/unauthorized-domain') {
     return 'Domain ini belum terdaftar di Authorized Domains Firebase Console.';
   }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Metode masuk ini belum diaktifkan di Firebase Console (Authentication → Sign-in method).';
+  }
   if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
     return 'Email atau kata sandi tidak cocok.';
+  }
+  if (code === 'auth/invalid-email') {
+    return 'Format alamat email tidak valid.';
   }
   if (code === 'auth/user-not-found') {
     return 'Akun dengan email tersebut belum terdaftar.';
@@ -210,52 +210,112 @@ function getFriendlyFirebaseError(error: unknown): string {
   if (code === 'auth/weak-password') {
     return 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.';
   }
+  if (code === 'auth/too-many-requests') {
+    return 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';
+  }
   if (code === 'auth/network-request-failed') {
     return 'Tidak ada koneksi internet. Kamu tetap bisa lanjut di Mode Offline.';
   }
   return error instanceof Error ? error.message : 'Gagal memproses autentikasi.';
 }
 
-export async function signInWithGoogleAccount(): Promise<AuthActionResult> {
-  const auth = getFirebaseAuthInstance();
-  if (auth) {
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      const cred = await signInWithPopup(auth, provider);
-      const user = mapFirebaseUser(cred.user, 'google');
-      saveStoredAuthUser(user);
-      return {
-        ok: true,
-        user,
-        message: `Berhasil masuk sebagai ${user.displayName}.`,
-        isFirebaseLive: true,
-      };
-    } catch (error) {
-      return {
-        ok: false,
-        message: getFriendlyFirebaseError(error),
-        isFirebaseLive: true,
-      };
-    }
-  }
-
-  return {
-    ok: false,
-    message:
-      'Firebase belum dikonfigurasi (isi VITE_FIREBASE_* di .env). Gunakan Mode Offline atau lihat docs/FIREBASE_MIGRATION.md.',
-    isFirebaseLive: false,
-  };
+function shouldFallbackToRedirect(error: unknown): boolean {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
+  return (
+    code === 'auth/popup-blocked' ||
+    code === 'auth/operation-not-supported-in-this-environment'
+  );
 }
 
-export async function signInWithEmailAccount(payload: {
-  email: string;
-  password: string;
-}): Promise<AuthActionResult> {
-  const email = payload.email.trim();
-  const password = payload.password;
-  if (!email) {
-    return { ok: false, message: 'Masukkan alamat email.', isFirebaseLive: isFirebaseAuthConfigured() };
+/**
+ * Completes a pending Google redirect sign-in on mobile/WebView browsers.
+ */
+export async function consumeGoogleRedirectResult(): Promise<AuthActionResult | null> {
+  const auth = getFirebaseAuth();
+  if (!auth) return null;
+  try {
+    const result = await getRedirectResult(auth);
+    if (!result?.user) return null;
+    const user = mapFirebaseUser(result.user, 'google');
+    saveStoredAuthUser(user);
+    return {
+      ok: true,
+      user,
+      message: `Berhasil masuk sebagai ${user.displayName}.`,
+      isFirebaseLive: true,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: getFriendlyFirebaseError(error),
+      isFirebaseLive: true,
+    };
+  }
+}
+
+/**
+ * Google Sign-In via Firebase Auth:
+ * Uses `signInWithPopup` first, and gracefully falls back to `signInWithRedirect`
+ * when mobile/WebView browsers block popups.
+ */
+export async function signInWithGoogle(): Promise<AuthActionResult> {
+  const auth = getFirebaseAuth();
+  if (!auth) {
+    return {
+      ok: false,
+      message: getFirebaseConfigErrorMessage(),
+      isFirebaseLive: false,
+    };
+  }
+
+  const provider = createGoogleProvider();
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    const user = mapFirebaseUser(cred.user, 'google');
+    saveStoredAuthUser(user);
+    return {
+      ok: true,
+      user,
+      message: `Berhasil masuk sebagai ${user.displayName}.`,
+      isFirebaseLive: true,
+    };
+  } catch (error) {
+    if (shouldFallbackToRedirect(error)) {
+      try {
+        await signInWithRedirect(auth, provider);
+        return {
+          ok: true,
+          redirecting: true,
+          message: 'Mengalihkan ke halaman masuk Google...',
+          isFirebaseLive: true,
+        };
+      } catch (redirectError) {
+        return {
+          ok: false,
+          message: getFriendlyFirebaseError(redirectError),
+          isFirebaseLive: true,
+        };
+      }
+    }
+    return {
+      ok: false,
+      message: getFriendlyFirebaseError(error),
+      isFirebaseLive: true,
+    };
+  }
+}
+
+export async function signInWithEmail(email: string, password: string): Promise<AuthActionResult> {
+  const cleanedEmail = email.trim();
+  if (!cleanedEmail) {
+    return {
+      ok: false,
+      message: 'Masukkan alamat email.',
+      isFirebaseLive: isFirebaseAuthConfigured(),
+    };
   }
   if (password.length < 6) {
     return {
@@ -265,10 +325,10 @@ export async function signInWithEmailAccount(payload: {
     };
   }
 
-  const auth = getFirebaseAuthInstance();
+  const auth = getFirebaseAuth();
   if (auth) {
     try {
-      const cred = await signInWithEmailAndPassword(auth, email, password);
+      const cred = await signInWithEmailAndPassword(auth, cleanedEmail, password);
       const user = mapFirebaseUser(cred.user, 'email');
       saveStoredAuthUser(user);
       return {
@@ -286,33 +346,22 @@ export async function signInWithEmailAccount(payload: {
     }
   }
 
-  // Offline-first local session stub when Firebase env vars aren't configured yet
-  const localUser: NashiraAuthUser = {
-    uid: `local_${Date.now()}`,
-    displayName: email.split('@')[0] || 'Jamaah NASHIRA',
-    email,
-    provider: 'local',
-    isVerifiedEmail: false,
-  };
-  saveStoredAuthUser(localUser);
   return {
-    ok: true,
-    user: localUser,
-    message: 'Masuk dalam sesi lokal (Firebase belum terhubung).',
+    ok: false,
+    message: getFirebaseConfigErrorMessage(),
     isFirebaseLive: false,
   };
 }
 
-export async function signUpWithEmailAccount(payload: {
-  name: string;
-  email: string;
-  password: string;
-}): Promise<AuthActionResult> {
-  const name = payload.name.trim();
-  const email = payload.email.trim();
-  const password = payload.password;
+export async function signUpWithEmail(
+  name: string,
+  email: string,
+  password: string
+): Promise<AuthActionResult> {
+  const cleanedName = name.trim();
+  const cleanedEmail = email.trim();
 
-  if (!name || !email) {
+  if (!cleanedName || !cleanedEmail) {
     return {
       ok: false,
       message: 'Lengkapi nama lengkap dan alamat email.',
@@ -327,16 +376,16 @@ export async function signUpWithEmailAccount(payload: {
     };
   }
 
-  const auth = getFirebaseAuthInstance();
+  const auth = getFirebaseAuth();
   if (auth) {
     try {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(cred.user, { displayName: name });
-      const user = mapFirebaseUser({ ...cred.user, displayName: name } as User, 'email');
+      const cred = await createUserWithEmailAndPassword(auth, cleanedEmail, password);
+      await updateProfile(cred.user, { displayName: cleanedName });
+      const user = mapFirebaseUser({ ...cred.user, displayName: cleanedName } as User, 'email');
       if (typeof window !== 'undefined') {
         window.sessionStorage.setItem(
           PENDING_SIGNUP_STORAGE_KEY,
-          JSON.stringify({ name, email, uid: user.uid })
+          JSON.stringify({ name: cleanedName, email: cleanedEmail, uid: user.uid })
         );
       }
       return {
@@ -354,12 +403,9 @@ export async function signUpWithEmailAccount(payload: {
     }
   }
 
-  if (typeof window !== 'undefined') {
-    window.sessionStorage.setItem(PENDING_SIGNUP_STORAGE_KEY, JSON.stringify({ name, email }));
-  }
   return {
-    ok: true,
-    message: 'Kode verifikasi dikirim (mode lokal pratinjau).',
+    ok: false,
+    message: getFirebaseConfigErrorMessage(),
     isFirebaseLive: false,
   };
 }
@@ -378,14 +424,14 @@ export async function verifySignupOtp(payload: {
   }
 
   let pendingName = '';
-  let pendingUid = `local_${Date.now()}`;
+  let pendingUid = '';
   if (typeof window !== 'undefined') {
     try {
       const raw = window.sessionStorage.getItem(PENDING_SIGNUP_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as { name?: string; uid?: string };
         pendingName = parsed.name ?? '';
-        if (parsed.uid) pendingUid = parsed.uid;
+        pendingUid = parsed.uid ?? '';
       }
       window.sessionStorage.removeItem(PENDING_SIGNUP_STORAGE_KEY);
     } catch {
@@ -393,14 +439,29 @@ export async function verifySignupOtp(payload: {
     }
   }
 
+  const auth = getFirebaseAuth();
+  if (auth?.currentUser) {
+    const user = mapFirebaseUser(auth.currentUser, 'email');
+    if (pendingName && !user.displayName) {
+      user.displayName = pendingName;
+    }
+    saveStoredAuthUser(user);
+    return {
+      ok: true,
+      user,
+      message: 'Akun berhasil diverifikasi.',
+      isFirebaseLive: true,
+    };
+  }
+
   const email = payload.email.trim();
   const isLive = isFirebaseAuthConfigured();
   const user: NashiraAuthUser = {
-    uid: pendingUid,
+    uid: pendingUid || `local_${Date.now()}`,
     displayName: pendingName || email.split('@')[0] || 'Jamaah NASHIRA',
     email,
     provider: isLive ? 'email' : 'local',
-    isVerifiedEmail: true,
+    isVerifiedEmail: Boolean(isLive),
   };
   saveStoredAuthUser(user);
   return {
@@ -421,7 +482,7 @@ export async function resendSignupOtp(email: string): Promise<AuthActionResult> 
   };
 }
 
-export async function requestPasswordReset(email: string): Promise<AuthActionResult> {
+export async function sendPasswordReset(email: string): Promise<AuthActionResult> {
   const cleaned = email.trim();
   if (!cleaned) {
     return {
@@ -430,7 +491,7 @@ export async function requestPasswordReset(email: string): Promise<AuthActionRes
       isFirebaseLive: isFirebaseAuthConfigured(),
     };
   }
-  const auth = getFirebaseAuthInstance();
+  const auth = getFirebaseAuth();
   if (auth) {
     try {
       await sendPasswordResetEmail(auth, cleaned);
@@ -448,14 +509,14 @@ export async function requestPasswordReset(email: string): Promise<AuthActionRes
     }
   }
   return {
-    ok: true,
-    message: `Mode lokal: reset kata sandi tersedia setelah Firebase diaktifkan untuk ${cleaned}.`,
+    ok: false,
+    message: getFirebaseConfigErrorMessage(),
     isFirebaseLive: false,
   };
 }
 
-export async function signOutNashiraAccount(): Promise<void> {
-  const auth = getFirebaseAuthInstance();
+export async function signOutUser(): Promise<void> {
+  const auth = getFirebaseAuth();
   if (auth) {
     try {
       await signOut(auth);
@@ -464,5 +525,106 @@ export async function signOutNashiraAccount(): Promise<void> {
     }
   }
   saveStoredAuthUser(null);
-  markOfflineGuestMode(true);
+  saveAuthGateDismissed(null);
+  markOfflineGuestMode(false);
+}
+
+// Backward-compatible aliases used by existing components
+export const signInWithGoogleAccount = signInWithGoogle;
+export const signInWithEmailAccount = (payload: { email: string; password: string }) =>
+  signInWithEmail(payload.email, payload.password);
+export const signUpWithEmailAccount = (payload: {
+  name: string;
+  email: string;
+  password: string;
+}) => signUpWithEmail(payload.name, payload.email, payload.password);
+export const requestPasswordReset = sendPasswordReset;
+export const signOutNashiraAccount = signOutUser;
+
+/**
+ * Optional Firestore profile sync (strictly scoped to /users/{uid} owner document).
+ * Never stores large base64 avatar blobs; skips gracefully when offline/unconfigured.
+ */
+export async function syncUserProfileToFirestore(
+  uid: string,
+  profile: NashiraUserProfile,
+  cloudSyncEnabled: boolean
+): Promise<boolean> {
+  const db = getFirebaseDb();
+  const auth = getFirebaseAuth();
+  if (!db || !auth?.currentUser || auth.currentUser.uid !== uid) return false;
+  const path = `users/${uid}`;
+  const safeAvatarUrl =
+    profile.avatarUrl &&
+    /^https?:\/\//i.test(profile.avatarUrl) &&
+    profile.avatarUrl.length <= 600
+      ? profile.avatarUrl
+      : '';
+  try {
+    const ref = doc(db, 'users', uid);
+    const existingSnap = await getDoc(ref);
+    const basePayload = {
+      ownerId: uid,
+      fullName: profile.fullName.trim().slice(0, 120),
+      email: profile.email.trim().slice(0, 160),
+      dateOfBirth: profile.dateOfBirth.trim().slice(0, 20),
+      gender: profile.gender === 'Laki-laki' || profile.gender === 'Perempuan' ? profile.gender : '',
+      phone: profile.phone.trim().slice(0, 32),
+      city: profile.city.trim().slice(0, 120),
+      majelisName: (profile.majelisName ?? '').trim().slice(0, 140),
+      role: profile.role,
+      avatarUrl: safeAvatarUrl,
+      cloudSyncEnabled,
+      updatedAt: serverTimestamp(),
+    };
+    if (existingSnap.exists()) {
+      await setDoc(ref, basePayload, { merge: true });
+    } else {
+      await setDoc(ref, { ...basePayload, createdAt: serverTimestamp() });
+    }
+    return true;
+  } catch (error) {
+    try {
+      handleFirestoreError(
+        error,
+        OperationType.WRITE,
+        path
+      );
+    } catch {
+      return false;
+    }
+  }
+}
+
+export async function fetchUserProfileFromFirestore(
+  uid: string
+): Promise<Partial<NashiraUserProfile> | null> {
+  const db = getFirebaseDb();
+  const auth = getFirebaseAuth();
+  if (!db || !auth?.currentUser || auth.currentUser.uid !== uid) return null;
+  const path = `users/${uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown>;
+    return {
+      fullName: typeof data.fullName === 'string' ? data.fullName : undefined,
+      email: typeof data.email === 'string' ? data.email : undefined,
+      dateOfBirth: typeof data.dateOfBirth === 'string' ? data.dateOfBirth : undefined,
+      gender:
+        data.gender === 'Laki-laki' || data.gender === 'Perempuan' || data.gender === ''
+          ? data.gender
+          : undefined,
+      phone: typeof data.phone === 'string' ? data.phone : undefined,
+      city: typeof data.city === 'string' ? data.city : undefined,
+      majelisName: typeof data.majelisName === 'string' ? data.majelisName : undefined,
+      avatarUrl: typeof data.avatarUrl === 'string' && data.avatarUrl ? data.avatarUrl : undefined,
+    };
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.GET, path);
+    } catch {
+      return null;
+    }
+  }
 }

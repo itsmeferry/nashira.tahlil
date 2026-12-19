@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidGender(val) {
+      return val is string && val in ['', 'Laki-laki', 'Perempuan'];
+    }
+
+    function isValidRole(val) {
+      return val is string && val in ['Jamaah', 'Pengurus / Admin', 'Imam / Qari', 'Pembawa Acara'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'fullName', 'email', 'role', 'cloudSyncEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId',
+          'fullName',
+          'email',
+          'dateOfBirth',
+          'gender',
+          'phone',
+          'city',
+          'majelisName',
+          'role',
+          'avatarUrl',
+          'cloudSyncEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.fullName is string && data.fullName.size() <= 120
+        && data.email is string && data.email.size() <= 160
+        && (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 20))
+        && (!('gender' in data) || isValidGender(data.gender))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 120))
+        && (!('majelisName' in data) || (data.majelisName is string && data.majelisName.size() <= 140))
+        && isValidRole(data.role)
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 600))
+        && data.cloudSyncEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Owner-only private profile document (PII isolated per user UID)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName',
+          'email',
+          'dateOfBirth',
+          'gender',
+          'phone',
+          'city',
+          'majelisName',
+          'role',
+          'avatarUrl',
+          'cloudSyncEnabled',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Lightweight connectivity probe (non-sensitive sentinel, read-only)
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+  }
+}

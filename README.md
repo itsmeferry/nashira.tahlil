@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.1--rc-0E7C66?style=for-the-badge" alt="Version 1.0.1-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.3--rc-0E7C66?style=for-the-badge" alt="Version 1.0.3-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,13 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.3-rc
+
+- **Full-Screen Auth Gate (`App.tsx`, `NashiraAuthModal.tsx`)**: Laman masuk `<NashiraAuthFlow />` kini tampil penuh di depan aplikasi setelah splash/onboarding selesai — tanpa *bottom navigation bar*, tanpa header aplikasi, dan tanpa tombol tutup `X`. Pilihan **Mode Offline** tersimpan di `localStorage` (`nashira_auth_gate_dismissed = 'offline'`).
+- **Integrasi Penuh Firebase Authentication & Cloud Sync (`src/services/firebase.ts`, `authService.ts`, `firestore.rules`)**: Dukungan Google Sign-In (`signInWithPopup` + fallback `signInWithRedirect` WebView), Email/Password, lupa kata sandi, `onAuthStateChanged`, dan sinkronisasi profil opsional ke Firestore (`/users/{userId}`) berbasis variabel `VITE_FIREBASE_*` tanpa secret yang di-commit ke repositori publik.
+- **Sinkronisasi Tab `Profile` & `My Profile` (`LainnyaView.tsx`)**: Otomatis menampilkan status **`Online`**, nama, email, foto profil/inisial, serta mengaktifkan **Cloud Sync** saat login berhasil; saat offline tetap menampilkan **Mode Offline · Belum masuk akun** dan tombol **Sign In**.
+- **Migrasi Identitas Resmi**: Application ID diperbarui ke **`com.nashira.fsw`** (`versionCode = 100033`) dan kontak maintainer ke **`fsurya1992@gmail.com`**, lengkap notifikasi migrasi aman bagi pengguna APK lama (`id.nashira.tahlil.fsw`).
 
 ## Sorotan Pembaruan v1.0.1-rc
 

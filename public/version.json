@@ -1,19 +1,19 @@
 {
   "appName": "NASHIRA",
-  "version": "1.0.1-rc",
-  "versionCode": 100020,
-  "tagName": "v1.0.1-rc",
+  "version": "1.0.3-rc",
+  "versionCode": 100033,
+  "tagName": "v1.0.3-rc",
   "targetPackageId": "com.nashira.fsw",
   "migratedFromPackageId": "id.nashira.tahlil.fsw",
   "requiresFreshInstall": true,
   "migrationNotice": "NASHIRA telah berpindah ke Package ID baru (com.nashira.fsw). APK baru akan terpasang berdampingan dan tidak menimpa versi lama. Harap Export Backup JSON terlebih dahulu di menu Data & Backup (atau aktifkan Cloud Sync) sebelum menghapus aplikasi lama.",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/latest",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.3-rc/nashira-v1.0.3-rc.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.3-rc",
   "publishedAt": "2026-12-19T00:00:00.000Z",
   "releaseNotes": [
-    "Migrasi resmi Application ID ke com.nashira.fsw dan kontak pengembang ke fsurya1992@gmail.com.",
-    "Laman masuk 3 layar baru (Masuk, Buat Akun, Verifikasi Kode OTP) dengan Mode Offline tetap terbuka.",
-    "Redesign tab Profile, My Profile (badge Verified otomatis), dan Settings bergrup tanpa duplikasi menu.",
-    "Panduan migrasi data aman (Export Backup JSON → Install com.nashira.fsw → Import JSON / Login Google → Uninstall APK lama)."
+    "Laman masuk NashiraAuthFlow dipindahkan menjadi gerbang depan full-screen (tanpa navbar bawah dan tanpa tombol X) dengan pilihan Mode Offline.",
+    "Integrasi Firebase Authentication nyata (src/services/firebase.ts & authService.ts): Google Sign-In (popup + fallback redirect WebView), Email/Password, lupa kata sandi, dan Firestore Cloud Sync.",
+    "Sinkronisasi otomatis status Online/Offline, nama, email, foto profil/inisial, dan toggle Cloud Sync ke tab Profile & My Profile.",
+    "Migrasi identitas resmi com.nashira.fsw dan email pengembang fsurya1992@gmail.com dengan panduan pindah aman dari id.nashira.tahlil.fsw."
   ]
 }
