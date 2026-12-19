@@ -128,6 +128,7 @@ import {
   type BackupImportPolicy,
   type CommunityWorkspaceStore,
 } from './services/appStorageService';
+import { serializeBackupWithOptionalEncryption } from './services/cryptoBackupService';
 import type { PrayerKey } from './services/prayerTimesService';
 import {
   advanceQueuesForScheduleStatus,
@@ -740,39 +741,64 @@ export default function App() {
     [officers, schedules, syncActiveWorkspaceSummary, workspaceStore]
   );
 
-  // Backup Export & Import (BackupArchive v1 with explicit Merge / Replace policy)
-  const handleExportBackupJson = useCallback(() => {
-    const payload = buildBackupArchivePayload({
-      onboardingCompleted,
-      officers,
-      schedules,
-      queues,
-      history,
+  // Backup Export & Import (BackupArchive v1 with optional AES-GCM encryption & Merge / Replace policy)
+  const handleExportBackupJson = useCallback(
+    async (passphrase?: string): Promise<{ encrypted: boolean; filename: string }> => {
+      const payload = buildBackupArchivePayload({
+        onboardingCompleted,
+        officers,
+        schedules,
+        queues,
+        history,
+        bookmarks,
+        palette,
+        mode,
+        dynamicColor,
+        readingPrefs,
+      });
+      const serialized = await serializeBackupWithOptionalEncryption(payload, passphrase ?? '');
+      const blob = new Blob([serialized.content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = serialized.filename;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return { encrypted: serialized.encrypted, filename: serialized.filename };
+    },
+    [
       bookmarks,
-      palette,
-      mode,
       dynamicColor,
+      history,
+      mode,
+      officers,
+      onboardingCompleted,
+      palette,
+      queues,
       readingPrefs,
-    });
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `nashira-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }, [
-    bookmarks,
-    dynamicColor,
-    history,
-    mode,
-    officers,
-    onboardingCompleted,
-    palette,
-    queues,
-    readingPrefs,
-    schedules,
-  ]);
+      schedules,
+    ]
+  );
+
+  const handleApplyMergedScheduleBundle = useCallback(
+    (merged: {
+      officers: Officer[];
+      schedules: TahlilSchedule[];
+      addedOfficersCount: number;
+      addedSchedulesCount: number;
+      updatedSchedulesCount: number;
+    }) => {
+      setOfficers(merged.officers);
+      saveCommunityOfficers(merged.officers);
+      setSchedules(merged.schedules);
+      saveCommunitySchedules(merged.schedules);
+      const nextQueues = syncQueuesWithOfficers(merged.officers, queues);
+      setQueues(nextQueues);
+      saveCommunityQueues(nextQueues);
+      syncActiveWorkspaceSummary(workspaceStore, merged.officers, merged.schedules);
+    },
+    [queues, syncActiveWorkspaceSummary, workspaceStore]
+  );
 
   const handleImportBackupJson = useCallback(
     (rawJson: string, policy: BackupImportPolicy = 'merge'): { ok: boolean; message: string } => {
@@ -1999,6 +2025,7 @@ export default function App() {
                   navigateTo('bacaan', false);
                 }}
                 onStartMajelisSession={handleStartScheduleMajelis}
+                onApplyMergedScheduleBundle={handleApplyMergedScheduleBundle}
               />
             </Suspense>
           </div>

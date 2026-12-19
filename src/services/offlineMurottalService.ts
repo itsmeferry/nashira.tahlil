@@ -312,6 +312,104 @@ export async function deleteOfflineMurottalPack(
   saveOfflineMurottalManifest(manifest);
 }
 
+export interface OfflineAudioStorageSummary {
+  manifestBytes: number;
+  manifestPackCount: number;
+  cachedTrackCount: number;
+  orphanedTrackCount: number;
+  browserUsageBytes: number | null;
+  browserQuotaBytes: number | null;
+}
+
+/**
+ * Pure helper returning cache URLs that are no longer referenced by any saved pack manifest.
+ */
+export function findOrphanedCacheUrls(
+  cachedUrls: string[],
+  manifest: OfflineMurottalManifest
+): string[] {
+  const referenced = new Set<string>();
+  for (const entry of Object.values(manifest.entries)) {
+    for (const url of entry.cachedUrls) {
+      referenced.add(url);
+    }
+  }
+  return cachedUrls.filter((url) => !referenced.has(url));
+}
+
+export async function inspectOfflineAudioStorage(): Promise<OfflineAudioStorageSummary> {
+  const manifest = loadOfflineMurottalManifest();
+  const entries = Object.values(manifest.entries);
+  const manifestBytes = entries.reduce((sum, e) => sum + (e.totalBytes || 0), 0);
+
+  let cachedTrackCount = 0;
+  let orphanedTrackCount = 0;
+
+  if (typeof caches !== 'undefined') {
+    try {
+      const cache = await caches.open(OFFLINE_MUROTTAL_CACHE_NAME);
+      const keys = await cache.keys();
+      const urls = keys.map((req) => req.url);
+      cachedTrackCount = urls.length;
+      orphanedTrackCount = findOrphanedCacheUrls(urls, manifest).length;
+    } catch {
+      // Ignore Cache API inspection failures
+    }
+  }
+
+  let browserUsageBytes: number | null = null;
+  let browserQuotaBytes: number | null = null;
+  if (typeof navigator !== 'undefined' && navigator.storage?.estimate) {
+    try {
+      const est = await navigator.storage.estimate();
+      if (typeof est.usage === 'number') browserUsageBytes = est.usage;
+      if (typeof est.quota === 'number') browserQuotaBytes = est.quota;
+    } catch {
+      // Ignore StorageManager estimate failures
+    }
+  }
+
+  return {
+    manifestBytes,
+    manifestPackCount: entries.length,
+    cachedTrackCount,
+    orphanedTrackCount,
+    browserUsageBytes,
+    browserQuotaBytes,
+  };
+}
+
+export async function cleanupOrphanedOfflineAudioCache(): Promise<number> {
+  if (typeof caches === 'undefined') return 0;
+  const manifest = loadOfflineMurottalManifest();
+  try {
+    const cache = await caches.open(OFFLINE_MUROTTAL_CACHE_NAME);
+    const keys = await cache.keys();
+    const orphaned = findOrphanedCacheUrls(
+      keys.map((req) => req.url),
+      manifest
+    );
+    await Promise.all(orphaned.map((url) => cache.delete(url)));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('nashira-offline-murottal-updated'));
+    }
+    return orphaned.length;
+  } catch {
+    return 0;
+  }
+}
+
+export async function clearAllOfflineMurottalCache(): Promise<void> {
+  if (typeof caches !== 'undefined') {
+    try {
+      await caches.delete(OFFLINE_MUROTTAL_CACHE_NAME);
+    } catch {
+      // Ignore Cache API delete errors
+    }
+  }
+  saveOfflineMurottalManifest({ entries: {} });
+}
+
 /**
  * Checks Cache API for an offline cached murottal audio track before network streaming.
  * Returns `{ url, isBlob }` so caller can revoke any created ObjectURL after playback finishes.

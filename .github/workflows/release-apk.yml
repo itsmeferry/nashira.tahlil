@@ -3445,6 +3445,20 @@ jobs:
               }
             }
 
+            private static int parseSlotMinutes(String hhmm) {
+              if (hhmm == null || hhmm.isEmpty()) return -1;
+              try {
+                String[] parts = hhmm.trim().split(":");
+                if (parts.length < 2) return -1;
+                int h = Integer.parseInt(parts[0].trim());
+                int m = Integer.parseInt(parts[1].trim());
+                if (h < 0 || h > 23 || m < 0 || m > 59) return -1;
+                return h * 60 + m;
+              } catch (Throwable ignored) {
+                return -1;
+              }
+            }
+
             private static boolean isUpdatedTodayInZone(String updatedAtIso, Calendar nowZoneCal, TimeZone tz) {
               if (updatedAtIso == null || updatedAtIso.isEmpty()) return false;
               try {
@@ -3739,9 +3753,9 @@ jobs:
               scrimPaint.setShader(new LinearGradient(
                   0f, 0f, 0f, h,
                   new int[]{
-                      Color.argb(isBrightDay ? 56 : 42, 4, 9, 24),
-                      Color.argb(isBrightDay ? 12 : 6, 4, 9, 24),
-                      Color.argb(isBrightDay ? 88 : 68, 4, 9, 24)
+                      Color.argb(isBrightDay ? 68 : 48, 4, 9, 24),
+                      Color.argb(isBrightDay ? 18 : 10, 4, 9, 24),
+                      Color.argb(isBrightDay ? 104 : 76, 4, 9, 24)
                   },
                   new float[]{0f, 0.48f, 1f},
                   Shader.TileMode.CLAMP
@@ -3914,6 +3928,31 @@ jobs:
                     if (!rolledHijri.isEmpty()) hijriDate = rolledHijri;
                     skyPeriod = resolveFallbackPeriod(liveHour);
                     skyPhase = resolveFallbackPhase(skyPeriod);
+                  }
+                  if (slots.length() >= 5) {
+                    int nowMinutes = nowZoneCal.get(Calendar.HOUR_OF_DAY) * 60 + nowZoneCal.get(Calendar.MINUTE);
+                    int computedNext = -1;
+                    for (int idx = 0; idx < 5; idx++) {
+                      JSONObject slotObj = slots.optJSONObject(idx);
+                      if (slotObj == null) continue;
+                      int slotMin = parseSlotMinutes(slotObj.optString("time", ""));
+                      if (slotMin > nowMinutes) {
+                        computedNext = idx;
+                        break;
+                      }
+                    }
+                    if (computedNext < 0) computedNext = 0;
+                    JSONObject nextObj = slots.optJSONObject(computedNext);
+                    if (nextObj != null) {
+                      nextLabel = nextObj.optString("label", nextLabel);
+                      nextTime = nextObj.optString("time", nextTime);
+                      for (int idx = 0; idx < 5; idx++) {
+                        JSONObject slotObj = slots.optJSONObject(idx);
+                        if (slotObj != null) {
+                          slotObj.put("isNext", idx == computedNext);
+                        }
+                      }
+                    }
                   }
                 }
               } catch (Throwable ignored) {}
@@ -4171,7 +4210,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.4.1-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.1-rc}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -4189,7 +4228,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v0.4.1-beta"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v1.0.1-rc"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -4207,7 +4246,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 4003
+              version_code = 100013
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -4257,7 +4296,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v0.4.1-beta}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.1-rc}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -4273,7 +4312,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v0.4.1-beta").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v1.0.1-rc").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

@@ -86,9 +86,9 @@ import {
 import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
-test('v0.4.1-beta release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '0.4.1-beta');
-  assert.equal(compareAppVersions('0.4.0-beta', 'v0.4.1-beta'), 1);
+test('v1.0.1-rc release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
+  assert.equal(NASHIRA_VERSION, '1.0.1-rc');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.1-rc'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
