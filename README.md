@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.4--rc-0E7C66?style=for-the-badge" alt="Version 1.0.4-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.5--rc-0E7C66?style=for-the-badge" alt="Version 1.0.5-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,11 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.5-rc
+
+- **Native Android Google Sign-In (`NashiraGoogleAuthBridge`, `authService.ts`)**: Login Google di APK **`com.nashira.fsw`** (`versionCode = 100053`) kini memakai pemilih akun bawaan Android (`play-services-auth:21.3.0`) + Firebase `signInWithCredential` sehingga bebas error `Authorized Domains` dan halaman invalid Chrome.
+- **Otomatisasi SHA-1 & SHA-256 Keystore (`release-apk.yml`)**: Sidik jari publik sertifikat APK dicetak otomatis ke ringkasan GitHub Actions agar siap disalin ke Firebase Console, dilengkapi dukungan secret `VITE_FIREBASE_OAUTH_CLIENT_ID`.
 
 ## Sorotan Pembaruan v1.0.4-rc
 

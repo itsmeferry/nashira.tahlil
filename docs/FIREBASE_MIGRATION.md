@@ -52,7 +52,9 @@ Dokumen ini berisi daftar periksa (checklist) resmi migrasi proyek **NASHIRA** k
   - `VITE_FIREBASE_MESSAGING_SENDER_ID`
   - `VITE_FIREBASE_APP_ID`
   - `VITE_FIREBASE_DATABASE_ID` *(opsional)*
+  - `VITE_FIREBASE_OAUTH_CLIENT_ID` *(Web Client ID untuk Native Android Google Sign-In di APK `com.nashira.fsw`)*
 - [ ] Selama variabel `VITE_FIREBASE_*` belum diisi di luar AI Studio, NASHIRA tetap berjalan 100% **offline-first** menggunakan penyimpanan lokal tanpa crash.
+- [ ] Untuk mengambil **SHA-1 / SHA-256** keystore rilis tanpa menjalankan `keytool` manual, buka halaman ringkasan (*Summary*) run GitHub Actions rilis `v1.0.5-rc+` lalu salin ke Firebase Console (**Project Settings → General → Your apps → Add app → Android `com.nashira.fsw`**).
 
 ## 5. Sinkronkan Ulang Repositori di Google AI Studio
 - [ ] Masuk ke Google AI Studio menggunakan akun **`fsurya1992@gmail.com`**.

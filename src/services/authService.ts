@@ -1,8 +1,10 @@
 import {
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
   getRedirectResult,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
@@ -21,11 +23,90 @@ import {
   OperationType,
   createGoogleProvider,
   getFirebaseAuth,
+  getFirebaseConfig,
   getFirebaseConfigErrorMessage,
   getFirebaseDb,
   handleFirestoreError,
   isFirebaseConfigured,
 } from './firebase';
+
+interface NashiraAndroidGoogleAuthBridge {
+  isAvailable?: () => boolean;
+  signIn?: (webClientId: string) => void;
+  signOut?: () => void;
+}
+
+interface NativeGoogleAuthEventDetail {
+  ok?: boolean;
+  idToken?: string;
+  email?: string;
+  displayName?: string;
+  photoUrl?: string;
+  code?: number;
+  cancelled?: boolean;
+  message?: string;
+}
+
+declare global {
+  interface Window {
+    NashiraAndroidGoogleAuth?: NashiraAndroidGoogleAuthBridge;
+    Capacitor?: {
+      isNativePlatform?: () => boolean;
+      getPlatform?: () => string;
+    };
+  }
+}
+
+function getNativeGoogleAuthBridge(): NashiraAndroidGoogleAuthBridge | null {
+  if (typeof window === 'undefined') return null;
+  const bridge = window.NashiraAndroidGoogleAuth;
+  if (!bridge || typeof bridge.signIn !== 'function') return null;
+  if (typeof bridge.isAvailable === 'function' && !bridge.isAvailable()) return null;
+  return bridge;
+}
+
+function isNativeAndroidWebView(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (getNativeGoogleAuthBridge()) return true;
+  if (window.Capacitor?.isNativePlatform?.()) return true;
+  if (window.Capacitor?.getPlatform?.() === 'android') return true;
+  return false;
+}
+
+function getGoogleWebClientId(): string {
+  const fromConfig = getFirebaseConfig()?.oAuthClientId?.trim() || '';
+  if (fromConfig) return fromConfig;
+  return import.meta.env.VITE_FIREBASE_OAUTH_CLIENT_ID?.trim() || '';
+}
+
+function requestNativeGoogleIdToken(
+  bridge: NashiraAndroidGoogleAuthBridge,
+  webClientId: string
+): Promise<NativeGoogleAuthEventDetail> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (detail: NativeGoogleAuthEventDetail) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener('nashira-native-google-auth', handleEvent as EventListener);
+      resolve(detail);
+    };
+    const handleEvent = (event: Event) => {
+      const custom = event as CustomEvent<NativeGoogleAuthEventDetail>;
+      finish(custom.detail ?? { ok: false, message: 'Respons login Google kosong.' });
+    };
+    const timer = window.setTimeout(() => {
+      finish({ ok: false, message: 'Waktu tunggu login Google habis. Silakan coba lagi.' });
+    }, 120_000);
+    window.addEventListener('nashira-native-google-auth', handleEvent as EventListener);
+    try {
+      bridge.signIn?.(webClientId);
+    } catch {
+      finish({ ok: false, message: 'Gagal membuka pemilih akun Google.' });
+    }
+  });
+}
 
 export interface NashiraAuthUser {
   uid: string;
@@ -234,6 +315,7 @@ function shouldFallbackToRedirect(error: unknown): boolean {
  * Completes a pending Google redirect sign-in on mobile/WebView browsers.
  */
 export async function consumeGoogleRedirectResult(): Promise<AuthActionResult | null> {
+  if (isNativeAndroidWebView()) return null;
   const auth = getFirebaseAuth();
   if (!auth) return null;
   try {
@@ -258,8 +340,9 @@ export async function consumeGoogleRedirectResult(): Promise<AuthActionResult | 
 
 /**
  * Google Sign-In via Firebase Auth:
- * Uses `signInWithPopup` first, and gracefully falls back to `signInWithRedirect`
- * when mobile/WebView browsers block popups.
+ * - Inside the Android APK (Capacitor), uses the native Google Play Services bridge
+ *   (`NashiraAndroidGoogleAuth`) + `signInWithCredential` so no broken Chrome popup opens.
+ * - On Web / AI Studio Preview, uses `signInWithPopup` with `signInWithRedirect` fallback.
  */
 export async function signInWithGoogle(): Promise<AuthActionResult> {
   const auth = getFirebaseAuth();
@@ -268,6 +351,54 @@ export async function signInWithGoogle(): Promise<AuthActionResult> {
       ok: false,
       message: getFirebaseConfigErrorMessage(),
       isFirebaseLive: false,
+    };
+  }
+
+  const nativeBridge = getNativeGoogleAuthBridge();
+  if (nativeBridge) {
+    const webClientId = getGoogleWebClientId();
+    if (!webClientId) {
+      return {
+        ok: false,
+        message:
+          'Google OAuth Client ID belum dikonfigurasi pada build APK. Tambahkan secret VITE_FIREBASE_OAUTH_CLIENT_ID atau gunakan Email/Password & Mode Offline.',
+        isFirebaseLive: true,
+      };
+    }
+    const nativeRes = await requestNativeGoogleIdToken(nativeBridge, webClientId);
+    if (!nativeRes.ok || !nativeRes.idToken) {
+      return {
+        ok: false,
+        message: nativeRes.message || 'Login Google dibatalkan atau gagal.',
+        isFirebaseLive: true,
+      };
+    }
+    try {
+      const credential = GoogleAuthProvider.credential(nativeRes.idToken);
+      const cred = await signInWithCredential(auth, credential);
+      const user = mapFirebaseUser(cred.user, 'google');
+      saveStoredAuthUser(user);
+      return {
+        ok: true,
+        user,
+        message: `Berhasil masuk sebagai ${user.displayName}.`,
+        isFirebaseLive: true,
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        message: getFriendlyFirebaseError(error),
+        isFirebaseLive: true,
+      };
+    }
+  }
+
+  if (isNativeAndroidWebView()) {
+    return {
+      ok: false,
+      message:
+        'Google Sign-In native memerlukan APK terbaru (v1.0.5-rc+). Gunakan Email/Password atau Lanjut Tanpa Akun (Mode Offline).',
+      isFirebaseLive: true,
     };
   }
 
@@ -516,6 +647,14 @@ export async function sendPasswordReset(email: string): Promise<AuthActionResult
 }
 
 export async function signOutUser(): Promise<void> {
+  const nativeBridge = getNativeGoogleAuthBridge();
+  if (nativeBridge && typeof nativeBridge.signOut === 'function') {
+    try {
+      nativeBridge.signOut();
+    } catch {
+      // Ignore native signOut error
+    }
+  }
   const auth = getFirebaseAuth();
   if (auth) {
     try {
