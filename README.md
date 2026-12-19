@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.3--rc-0E7C66?style=for-the-badge" alt="Version 1.0.3-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.4--rc-0E7C66?style=for-the-badge" alt="Version 1.0.4-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,10 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.4-rc
+
+- **Injeksi Aman `VITE_FIREBASE_*` ke Build APK (`.github/workflows/release-apk.yml`)**: Seluruh 7 variabel konfigurasi Firebase (`VITE_FIREBASE_*`) kini tersimpan sebagai *encrypted GitHub Actions Secrets* dan disuntikkan otomatis ke `npm run build` saat merilis APK **`com.nashira.fsw`** (`versionCode = 100043`).
 
 ## Sorotan Pembaruan v1.0.3-rc
 
