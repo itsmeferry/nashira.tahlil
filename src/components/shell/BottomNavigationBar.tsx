@@ -98,14 +98,14 @@ export function BottomNavigationBar({
       className={`fixed inset-x-0 bottom-0 z-30 pt-4 px-3 sm:px-4 pb-[max(12px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px))] pointer-events-none transition-[transform,opacity] duration-200 motion-reduce:transition-none transform-gpu ${
         hidden ? 'translate-y-[calc(100%+24px)] opacity-0' : 'translate-y-0 opacity-100'
       }`}
-      style={{
-        background:
-          'linear-gradient(to top, var(--nashira-bg) 32%, color-mix(in srgb, var(--nashira-bg) 74%, transparent) 68%, transparent 100%)',
-      }}
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 -top-6 nashira-footer-scrim"
+      />
       <nav
         aria-label="Navigasi utama"
-        className="pointer-events-auto mx-auto w-full max-w-[412px] rounded-full px-2 h-[60px] flex items-center justify-between gap-1 backdrop-blur-xl border"
+        className="relative z-10 pointer-events-auto mx-auto w-full max-w-[412px] rounded-full px-2 h-[60px] flex items-center justify-between gap-1 backdrop-blur-xl border"
         style={{
           backgroundColor:
             'color-mix(in srgb, var(--nashira-surface-container-high, var(--nashira-surface-container)) 96%, #050708)',

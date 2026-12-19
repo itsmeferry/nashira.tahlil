@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useRef, useState } from 'react';
 import {
   Bell,
   BookOpen,
@@ -7,10 +7,11 @@ import {
   CalendarCheck,
   CalendarDays,
   ChevronRight,
+  CircleDot,
   Clock,
   Compass,
   GraduationCap,
-  HandHeart,
+  HeartHandshake,
   Landmark,
   LocateFixed,
   MapPin,
@@ -33,6 +34,14 @@ import { PrayerCountdownTicker } from '../../components/PrayerCountdownTicker';
 import { PrayerReminderPanel } from '../../components/PrayerReminderPanel';
 import { RegionPickerModal } from '../../components/RegionPickerModal';
 import { HorizontalScrollMenu } from '../../components/HorizontalScrollMenu';
+import { useHorizontalTabSwipe } from '../../hooks/useHorizontalTabSwipe';
+
+const PRIMARY_IBADAH_TABS: readonly IbadahSubTab[] = [
+  'jadwal',
+  'pengingat',
+  'kiblat',
+  'tasbih',
+];
 
 const QiblaCompassView = lazy(() =>
   import('./QiblaCompassView').then((m) => ({ default: m.QiblaCompassView }))
@@ -156,8 +165,18 @@ export function IbadahHub({
   onRegisterBackHandler: _onRegisterBackHandler,
 }: IbadahHubProps) {
   const t = useAppStrings(language);
+  const tabBarRef = useRef<HTMLDivElement | null>(null);
   const [regionModalOpen, setRegionModalOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const isPrimaryIbadahTab = PRIMARY_IBADAH_TABS.includes(activeTab);
+
+  const { swipeHandlers, panelAnimationClass } = useHorizontalTabSwipe({
+    tabs: PRIMARY_IBADAH_TABS,
+    activeTab,
+    onChangeTab,
+    enabled: isPrimaryIbadahTab,
+    tabBarRef,
+  });
 
   const {
     hasConfiguredLocation,
@@ -274,7 +293,7 @@ export function IbadahHub({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" {...swipeHandlers}>
       {/* Header + 4-Tab Worship Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {activeTab === 'jadwal' && (
@@ -295,7 +314,8 @@ export function IbadahHub({
         )}
 
         <div
-          className="grid grid-cols-4 sm:inline-flex rounded-full p-1 border gap-1 self-stretch lg:self-auto"
+          ref={tabBarRef}
+          className="grid grid-cols-4 sm:inline-flex rounded-full p-1 border gap-1 self-stretch lg:self-auto overflow-x-auto"
           style={{
             backgroundColor: 'var(--nashira-surface-container)',
             borderColor: 'var(--nashira-outline)',
@@ -306,7 +326,7 @@ export function IbadahHub({
               { id: 'jadwal', label: t.ibadah.tabJadwal, icon: Clock },
               { id: 'pengingat', label: t.ibadah.tabAdzan, icon: Bell },
               { id: 'kiblat', label: t.ibadah.tabKiblat, icon: Compass },
-              { id: 'tasbih', label: t.ibadah.tabTasbih, icon: HandHeart },
+              { id: 'tasbih', label: t.ibadah.tabTasbih, icon: CircleDot },
             ] as const
           ).map((tab) => {
             const Icon = tab.icon;
@@ -314,6 +334,7 @@ export function IbadahHub({
             return (
               <button
                 key={tab.id}
+                data-tab-id={tab.id}
                 type="button"
                 onClick={() => {
                   onChangeTab(tab.id);
@@ -343,7 +364,7 @@ export function IbadahHub({
             { id: 'ramadhan', label: t.ibadah.pillRamadhan, icon: MoonStar, match: (tab: IbadahSubTab) => tab === 'ramadhan' },
             { id: 'kalender', label: t.ibadah.pillKalender, icon: CalendarDays, match: (tab: IbadahSubTab) => tab === 'kalender' },
             { id: 'selametan', label: t.ibadah.pillSelametan, icon: CalendarCheck, match: (tab: IbadahSubTab) => tab === 'selametan' },
-            { id: 'ahli-kubur', label: t.ibadah.pillAhliKubur, icon: HandHeart, match: (tab: IbadahSubTab) => tab === 'ahli-kubur' },
+            { id: 'ahli-kubur', label: t.ibadah.pillAhliKubur, icon: HeartHandshake, match: (tab: IbadahSubTab) => tab === 'ahli-kubur' },
             { id: 'masjid-terdekat', label: t.ibadah.pillMasjid, icon: Landmark, match: (tab: IbadahSubTab) => tab === 'masjid-terdekat' },
           ] as const
         ).map((item) => {
@@ -395,6 +416,7 @@ export function IbadahHub({
         </div>
       )}
 
+      <div key={activeTab} className={isPrimaryIbadahTab ? panelAnimationClass : undefined}>
       {activeTab === 'tasbih' ||
       activeTab === 'kiblat' ||
       activeTab === 'panduan-sholat' ||
@@ -714,6 +736,7 @@ export function IbadahHub({
           )}
         </div>
       )}
+      </div>
 
       <RegionPickerModal
         open={regionModalOpen}

@@ -294,7 +294,10 @@ export function QiblaCompassView({
         </div>
 
         {/* Fixed Top Heading Triangle Indicator */}
-        <div className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
+        <div
+          data-no-tab-swipe="true"
+          className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center"
+        >
           <div
             aria-hidden="true"
             className="absolute -top-2 left-1/2 -translate-x-1/2 z-10 w-0 h-0 border-l-[9px] border-r-[9px] border-t-[14px] border-l-transparent border-r-transparent"
@@ -493,6 +496,7 @@ export function QiblaCompassView({
 
           {/* Fallback / Desktop Interactive Heading Slider */}
           <div
+            data-no-tab-swipe="true"
             className="rounded-2xl border p-3.5 text-left space-y-2"
             style={{
               backgroundColor: 'var(--nashira-surface-container-low)',

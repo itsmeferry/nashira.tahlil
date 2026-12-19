@@ -1673,7 +1673,7 @@ export default function App() {
         }}
         aria-label={t.notifications.title}
         title={t.notifications.title}
-        className="relative nashira-tap min-w-[42px] min-h-[42px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="relative nashira-tap w-[40px] h-[40px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
         style={{ color: 'var(--nashira-text)' }}
       >
         <Bell className="w-[18px] h-[18px]" />
@@ -1700,14 +1700,14 @@ export default function App() {
         }}
         aria-label={resolvedDark ? t.nav.lightMode : t.nav.darkMode}
         title={resolvedDark ? 'Mode Terang' : 'Mode Gelap'}
-        className="nashira-tap min-w-[42px] min-h-[42px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="nashira-tap w-[40px] h-[40px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
         style={{ color: 'var(--nashira-text)' }}
       >
         {resolvedDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
       </button>
     </HeaderActionPill>
   ) : isQuranDirectoryTopBar ? (
-    <HeaderActionPill className="!min-h-[38px] sm:!min-h-[44px]">
+    <HeaderActionPill className="!h-[38px] sm:!h-[44px]">
       <button
         type="button"
         onClick={() => {
@@ -1715,7 +1715,7 @@ export default function App() {
         }}
         aria-label="Cari Ayat Al-Qur'an"
         title="Cari Ayat"
-        className="nashira-tap min-h-[36px] sm:min-h-[42px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="nashira-tap h-[34px] sm:h-[40px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
         style={{ color: 'var(--nashira-primary)' }}
       >
         <Search className="w-3.5 h-3.5 shrink-0" />
@@ -1731,7 +1731,7 @@ export default function App() {
         }}
         aria-label="Pengaturan Al-Qur'an"
         title="Pengaturan"
-        className="nashira-tap min-h-[36px] sm:min-h-[42px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="nashira-tap h-[34px] sm:h-[40px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
         style={{ color: 'var(--nashira-text)' }}
       >
         <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />

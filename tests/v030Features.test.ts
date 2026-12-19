@@ -111,9 +111,9 @@ function withMockBrowser<T>(fn: (win: Record<string, unknown>) => T): T {
   }
 }
 
-test('v0.4.0-beta version metadata, CI versionCode (4002), & elderMode reading preference', () => {
-  assert.equal(NASHIRA_VERSION, '0.4.0-beta');
-  assert.equal(compareAppVersions('0.3.9-beta', 'v0.4.0-beta'), 1);
+test('v0.4.1-beta version metadata, CI versionCode (4003), & elderMode reading preference', () => {
+  assert.equal(NASHIRA_VERSION, '0.4.1-beta');
+  assert.equal(compareAppVersions('0.4.0-beta', 'v0.4.1-beta'), 1);
   assert.equal(DEFAULT_READING_PREFS.elderMode, false);
 
   withMockBrowser(() => {
@@ -124,9 +124,9 @@ test('v0.4.0-beta version metadata, CI versionCode (4002), & elderMode reading p
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     version: string;
   };
-  assert.equal(pkg.version, '0.4.0-beta');
+  assert.equal(pkg.version, '0.4.1-beta');
 
-  const bullets = extractReleaseFeatureBullets('', '0.4.0-beta');
+  const bullets = extractReleaseFeatureBullets('', '0.4.1-beta');
   assert.ok(bullets.length >= 2);
 });
 
@@ -624,7 +624,7 @@ test('v0.3.6-beta smooth gradient TopAppBar scrim, unified action pill & silent 
   const indexCss = fs.readFileSync(path.join(process.cwd(), 'src/index.css'), 'utf8');
   assert.ok(indexCss.includes('.nashira-header-scrim'));
   assert.ok(indexCss.includes('linear-gradient('));
-  assert.ok(indexCss.includes('blur(6px)'));
+  assert.ok(indexCss.includes('blur(14px)'));
   assert.ok(indexCss.includes('.nashira-action-pill'));
 
   const chromeSrc = fs.readFileSync(
@@ -633,7 +633,7 @@ test('v0.3.6-beta smooth gradient TopAppBar scrim, unified action pill & silent 
   );
   assert.ok(chromeSrc.includes('nashira-header-scrim'));
   assert.ok(chromeSrc.includes('nashira-action-pill'));
-  assert.ok(chromeSrc.includes('min-h-[44px]'));
+  assert.ok(chromeSrc.includes('h-[44px]'));
   assert.ok(chromeSrc.includes('rounded-full'));
 
   const topBarSrc = fs.readFileSync(
@@ -656,7 +656,7 @@ test('v0.3.6-beta smooth gradient TopAppBar scrim, unified action pill & silent 
   const topBarBlock = appSrc.slice(topBarIdx, navLabelsIdx);
   assert.ok(topBarBlock.includes('<HeaderActionPill>'));
   assert.ok(topBarBlock.includes('<HeaderPillDivider />'));
-  assert.ok(topBarBlock.includes('min-w-[42px] min-h-[42px]'));
+  assert.ok(topBarBlock.includes('w-[40px] h-[40px]'));
   assert.ok(topBarBlock.includes('unreadNotifCount > 0'));
   assert.ok(appSrc.includes('onInstallUpdate={apkUpdater.installDownloadedApk}'));
 
@@ -843,5 +843,5 @@ test('v0.3.9-beta Automatic Selametan 1-1000d sync, edit replacement, cascade de
   assert.ok(workflowYml.includes('android.permission.WRITE_CALENDAR'));
   assert.ok(workflowYml.includes('NashiraCalendarBridge'));
   assert.ok(workflowYml.includes('NashiraAndroidCalendar'));
-  assert.ok(workflowYml.includes('4002'));
+  assert.ok(workflowYml.includes('4003'));
 });

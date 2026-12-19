@@ -72,27 +72,27 @@ function withMockBrowser(fn: () => void) {
   }
 }
 
-test('v0.4.0-beta version bump, CI versionCode 4002, & DECISIONS alignment', () => {
-  assert.equal(NASHIRA_VERSION, '0.4.0-beta');
-  assert.equal(compareAppVersions('0.3.9-beta', '0.4.0-beta'), 1);
+test('v0.4.1-beta version bump, CI versionCode 4003, & DECISIONS alignment', () => {
+  assert.equal(NASHIRA_VERSION, '0.4.1-beta');
+  assert.equal(compareAppVersions('0.4.0-beta', '0.4.1-beta'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '0.4.0-beta');
+  assert.equal(pkg.version, '0.4.1-beta');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v0.4.0-beta'));
-  assert.ok(workflow.includes('4002'));
+  assert.ok(workflow.includes('v0.4.1-beta'));
+  assert.ok(workflow.includes('4003'));
 
   const decisions = readWorkspaceFile('docs/DECISIONS.md');
-  assert.ok(decisions.includes('0.4.0-beta'));
-  assert.ok(decisions.includes('4002'));
+  assert.ok(decisions.includes('0.4.1-beta'));
+  assert.ok(decisions.includes('4003'));
   assert.equal(decisions.includes('1.0.0'), false);
 });
 
 test('Bug Fix 1 & 2: TopAppBar Home alignment & GlobalMiniAudioBar suppressed inside active readers', () => {
   const topAppBar = readWorkspaceFile('src/components/shell/TopAppBar.tsx');
-  assert.ok(topAppBar.includes('size={38}'));
-  assert.ok(topAppBar.includes("text-[18px] sm:text-[22px] font-semibold tracking-tight leading-none"));
+  assert.ok(topAppBar.includes('size={44}'));
+  assert.ok(topAppBar.includes('text-[20px] sm:text-[22px] font-semibold tracking-tight leading-none'));
 
   const appSrc = readWorkspaceFile('src/App.tsx');
   assert.ok(

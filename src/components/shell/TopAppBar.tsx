@@ -50,14 +50,14 @@ export function TopAppBar({
               <ArrowLeft className="w-5 h-5" />
             </button>
           ) : showBrandMark ? (
-            <NashiraBrandMark size={38} className="shrink-0" />
+            <NashiraBrandMark size={44} className="shrink-0 block" />
           ) : null}
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex flex-col justify-center">
             <h1
               className={`${
                 showBrandMark
-                  ? 'text-[18px] sm:text-[22px] font-semibold tracking-tight leading-none'
+                  ? 'text-[20px] sm:text-[22px] font-semibold tracking-tight leading-none'
                   : actions
                     ? 'text-[15px] sm:text-[22px] font-semibold sm:font-medium tracking-tight leading-snug'
                     : 'text-lg sm:text-[22px] font-semibold sm:font-medium tracking-tight leading-snug'
@@ -67,7 +67,7 @@ export function TopAppBar({
             </h1>
             {subtitle && (
               <p
-                className="text-xs leading-tight truncate"
+                className="text-xs leading-tight truncate mt-0.5"
                 style={{ color: 'var(--nashira-text-muted)' }}
               >
                 {subtitle}

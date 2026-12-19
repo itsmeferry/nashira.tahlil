@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Bookmark,
@@ -33,7 +33,16 @@ import {
   type OnlineDoaItem,
 } from '../../services/onlineContentService';
 
+import { useHorizontalTabSwipe } from '../../hooks/useHorizontalTabSwipe';
+
 export type DzikirDoaTab = 'setelah-sholat' | 'pagi-petang' | 'doa-harian' | 'wirid';
+
+const DZIKIR_DOA_TAB_ORDER: readonly DzikirDoaTab[] = [
+  'setelah-sholat',
+  'pagi-petang',
+  'doa-harian',
+  'wirid',
+];
 
 interface DzikirDoaViewProps {
   prefs: ReadingPreferences;
@@ -84,6 +93,7 @@ export function DzikirDoaView({
   onSubTitleChange,
 }: DzikirDoaViewProps) {
   const [tab, setTab] = useState<DzikirDoaTab>(initialTab);
+  const tabBarRef = useRef<HTMLDivElement | null>(null);
   const [pagiPetangMode, setPagiPetangMode] = useState<'pagi' | 'petang'>(
     initialPagiPetangMode ?? 'pagi'
   );
@@ -322,6 +332,14 @@ export function DzikirDoaView({
   const arabPx = Math.round(25 * prefs.arabicScale);
   const latinPx = Math.round(14.5 * prefs.latinScale);
   const transPx = Math.round(14 * prefs.translationScale);
+
+  const { swipeHandlers, panelAnimationClass } = useHorizontalTabSwipe({
+    tabs: DZIKIR_DOA_TAB_ORDER,
+    activeTab: tab,
+    onChangeTab: setTab,
+    enabled: !selectedDoa && !selectedWirid,
+    tabBarRef,
+  });
 
   // Individual Doa Reader Pager View ("1/19", Prev/Next, Sumber & Keterangan, Lainnya di kategori)
   if (tab === 'doa-harian' && selectedDoa) {
@@ -655,14 +673,15 @@ export function DzikirDoaView({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" {...swipeHandlers}>
       <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
         {allDoaCatalog.length} Doa harian lengkap dalam 16+ kategori kebutuhan, {WIRID_NU_ENTRIES.length} Wirid tradisi pesantren, serta dzikir sholat.
       </p>
 
       {/* 4-Tab Mode Switcher */}
       <div
-        className="grid grid-cols-4 rounded-full p-1 border gap-1"
+        ref={tabBarRef}
+        className="grid grid-cols-4 rounded-full p-1 border gap-1 overflow-x-auto"
         style={{
           backgroundColor: 'var(--nashira-surface-container)',
           borderColor: 'var(--nashira-outline)',
@@ -678,6 +697,7 @@ export function DzikirDoaView({
           return (
             <button
               key={item.id}
+              data-tab-id={item.id}
               type="button"
               onClick={() => setTab(item.id)}
               className="min-h-[34px] px-1.5 rounded-full text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors truncate"
@@ -691,6 +711,8 @@ export function DzikirDoaView({
           );
         })}
       </div>
+
+      <div key={tab} className={`space-y-4 ${panelAnimationClass}`.trim()}>
 
       {/* Sub-mode for Pagi & Petang + Cross-link QS Al-Waqi'ah */}
       {tab === 'pagi-petang' && (
@@ -1098,6 +1120,7 @@ export function DzikirDoaView({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

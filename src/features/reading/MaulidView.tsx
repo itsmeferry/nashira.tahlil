@@ -4,7 +4,7 @@ import {
   ChevronRight,
   ExternalLink,
   Search,
-  Sparkles,
+  ScrollText,
 } from 'lucide-react';
 import type { BookmarkItem, ReadingPreferences } from '../../../shared/domain/models';
 import { ContinuousReader } from '../../components/ContinuousReader';
@@ -412,7 +412,7 @@ export function MaulidView({
                 color: 'var(--nashira-on-primary-container)',
               }}
             >
-              <Sparkles className="w-5 h-5" />
+              <ScrollText className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="font-bold text-sm">Qasidah &amp; Shalawat NU Online</div>

@@ -3,12 +3,12 @@ import { createPortal } from 'react-dom';
 import {
   BookOpen,
   BookOpenCheck,
+  BookText,
   ChevronRight,
   Compass,
-  Feather,
-  HandHeart,
+  MessageCircleHeart,
+  Music4,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react';
 import type { AppLanguageCode } from '../data/languages';
@@ -442,11 +442,11 @@ export function GlobalSearchModal({
       case 'quran':
         return BookOpen;
       case 'doa':
-        return HandHeart;
+        return MessageCircleHeart;
       case 'wirid':
-        return Sparkles;
+        return BookText;
       case 'shalawat':
-        return Feather;
+        return Music4;
       case 'sholat':
         return BookOpenCheck;
       case 'menu':
