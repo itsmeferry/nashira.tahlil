@@ -390,7 +390,7 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
   assert.ok(
     continuousReaderTsx.includes('Android17Slider') &&
       continuousReaderTsx.includes('quickPrefsPointerDownRef') &&
-      continuousReaderTsx.includes('!min-h-[34px]'),
+      continuousReaderTsx.includes('!h-[38px]'),
     'ContinuousReader must use Android17Slider for playback speed, auto-close quickPrefs on scroll, and compact fullscreen action pill'
   );
   assert.ok(

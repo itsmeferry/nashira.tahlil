@@ -5,11 +5,12 @@ import {
   ChevronRight,
   FileText,
   Layers,
+  MessageCircleHeart,
   Mic,
   Play,
+  ScrollText,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Square,
   Trash2,
 } from 'lucide-react';
@@ -93,7 +94,7 @@ const ROLE_ICONS: Record<OfficerRoleKey, typeof Mic> = {
   mc: Mic,
   yasin: BookOpen,
   tahlil: Layers,
-  doa: Sparkles,
+  doa: MessageCircleHeart,
 };
 
 interface BacaanHubProps {
@@ -394,7 +395,7 @@ export function BacaanHub({
                   color: 'var(--nashira-on-primary-container)',
                 }}
               >
-                <Sparkles className="w-5 h-5" />
+                <ScrollText className="w-5 h-5" />
               </div>
               <div className="min-w-0">
                 <div className="font-bold text-sm sm:text-base truncate">{t.bacaan.maulidBannerTitle}</div>

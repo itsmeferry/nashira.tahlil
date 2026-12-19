@@ -1,7 +1,7 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.4.0-beta" width="112" />
+  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA v0.4.1-beta" width="112" />
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-0.4.0--beta-0E7C66?style=for-the-badge" alt="Version 0.4.0-beta" />
+  <img src="https://img.shields.io/badge/Version-0.4.1--beta-0E7C66?style=for-the-badge" alt="Version 0.4.1-beta" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -21,10 +21,16 @@
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first)—menggabungkan Al-Qur’an 30 Juz & Tafsir + Unduh Murottal Luring Pilihan, Mode Ramah Lansia, Pencarian Global Satu Pintu, Panduan Sholat Wajib & Sunnah (lengkap niat Sendiri, Imam, Makmum), Mutaba’ah Ibadah Harian + Pelacak Khatam (604 hal) & Puasa/Qadha, 7 Kitab Maulid & Qasidah, Wirid (93) & Doa Harian (180), Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, 40 Shalawat, Khutbah, Jadwal & Pengingat Sholat Fardhu + Sunnah + Panduan Optimasi Baterai Adzan, Kalkulator Zakat & Waris Syafi’i, Kalender Hijriah + Weton Jawa, Hitung Selametan 3–1000 Hari dengan Pengingat H-1, Masjid & Mushola Terdekat GPS Presisi, Widget 24 Jam Statis Ringan, Pemutar Audio Mengambang, serta Majelis Tahlil Warga lengkap Generator Undangan.*
 
 <p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.4.0-beta" width="680" />
+  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA v0.4.1-beta" width="680" />
 </p>
 
 ---
+
+## Sorotan Pembaruan v0.4.1-beta
+
+- **Presisi Sejajar Header Home & Scrim Blur Halus di Header/Footer (`TopAppBar.tsx`, `HeaderChrome.tsx`, `BottomNavigationBar.tsx`, `index.css`, `App.tsx`)**: Menyelaraskan `NashiraBrandMark` (`44px`), judul **"Home"**, dan kapsul aksi kanan atas `HeaderActionPill` (`44px`) sejajar piksel-demi-piksel, serta meningkatkan `.nashira-header-scrim` dan menambahkan `.nashira-footer-scrim` bercermin dengan `backdrop-filter: blur(14px) saturate(1.1)` dan gradasi gelap halus di mode terang maupun gelap.
+- **Gestur Geser Horizontal Antar-Tab (`useHorizontalTabSwipe.ts`, `DzikirDoaView.tsx`, `KhutbahView.tsx`, `IbadahHub.tsx`, `QiblaCompassView.tsx`)**: Memungkinkan perpindahan tab kiri/kanan dengan usapan jari yang responsif & aman (mengabaikan input, slider, area kompas kiblat, serta strip gulir horizontal), lengkap transisi geser/pudar GPU 160Hz dan gulir otomatis tombol tab aktif.
+- **Audit & Deduplikasi Ikon Lintas Menu (`SemuaMenuModal.tsx`, `BerandaView.tsx`, `IbadahHub.tsx`, `BacaanHub.tsx`, `LainnyaView.tsx`, `MaulidView.tsx`, `GlobalSearchModal.tsx`)**: Memastikan seluruh 26 ikon di modal Semua Menu, 9 ubin Beranda, dan 13 item Ibadah tampil unik tanpa duplikasi ikon antar-menu.
 
 ## Sorotan Pembaruan v0.4.0-beta
 

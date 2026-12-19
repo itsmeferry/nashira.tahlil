@@ -2,6 +2,19 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`id.nashira.tahlil.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [0.4.1-beta] — 2026-12-19 (Presisi Header Home, Scrim Blur Header/Footer, Gestur Geser Tab Horizontal, dan Audit Ikon Unik)
+
+### Improved — Header Presisi 44px & Scrim Blur Halus
+- **Penyelarasan Header Home Piksel-Demi-Piksel (`TopAppBar.tsx`, `HeaderChrome.tsx`, `App.tsx`, `ContinuousReader.tsx`)**: Menetapkan ukuran `NashiraBrandMark` `44px`, judul `"Home"` (`text-[20px] sm:text-[22px] leading-none`), dan tinggi luar `HeaderActionPill` tepat `44px` agar garis atas dan bawah logo sejajar persis dengan kapsul Notifikasi | Light/Dark.
+- **Scrim Blur + Gradasi Gelap Halus Header & Footer (`src/index.css`, `HeaderChrome.tsx`, `BottomNavigationBar.tsx`)**: Memperkaya `.nashira-header-scrim` dan menambahkan `.nashira-footer-scrim` bercermin di belakang bilah navigasi bawah dengan `blur(14px) saturate(1.1)` serta gradasi pudar halus untuk mode terang maupun gelap.
+
+### Added — Gestur Swipe Horizontal Antar-Tab
+- **Hook `useHorizontalTabSwipe` (`src/hooks/useHorizontalTabSwipe.ts`)**: Mendukung navigasi usap kiri/kanan dengan ambang jarak/dominansi sumbu ketat serta pengaman anti-bentrok untuk input, slider, guliran horizontal, dan elemen `data-no-tab-swipe="true"` (seperti dial & slider Kompas Kiblat di `QiblaCompassView.tsx`).
+- **Penerapan pada Dzikir & Doa, Khutbah & Ibadah (`DzikirDoaView.tsx`, `KhutbahView.tsx`, `IbadahHub.tsx`)**: Menghubungkan geser antar-tab lengkap animasi geser/pudar GPU (`prefers-reduced-motion` aman) dan gulir otomatis tombol tab aktif ke dalam bar horizontalnya.
+
+### Fixed — Konsistensi & Keunikan Ikon Lintas Menu
+- **Audit Deduplikasi Ikon (`SemuaMenuModal.tsx`, `BerandaView.tsx`, `IbadahHub.tsx`, `BacaanHub.tsx`, `LainnyaView.tsx`, `MaulidView.tsx`, `GlobalSearchModal.tsx`)**: Menghilangkan ikon kembar seperti `Sparkles`, `Feather`, `HeartHandshake`, dan `HandHeart` dengan pemetaan unik di 26 item Semua Menu, 9 ubin Menu Utama Beranda, dan 13 item Hub Ibadah.
+
 ## [0.4.0-beta] — 2026-12-17 (Mode Sesi Majelis Berurutan, Mode Tenang / Saat Majelis, Sinkronisasi Audio & Auto-Scroll 160Hz, dan Perapihan Header & Mini Audio)
 
 ### Added — Mode Sesi Majelis Sekali Ketuk & Toggle Mode Tenang

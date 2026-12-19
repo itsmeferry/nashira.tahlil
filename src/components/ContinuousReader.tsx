@@ -986,7 +986,7 @@ export function ContinuousReader({
         </div>
 
         {/* Unified Floating Glass Action Pill */}
-        <HeaderActionPill className={fullscreen ? '!min-h-[34px] !p-0.5 !gap-0' : ''}>
+        <HeaderActionPill className={fullscreen ? '!h-[38px] !p-0.5 !gap-0' : ''}>
           {current && (
             <button
               type="button"

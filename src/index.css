@@ -90,14 +90,49 @@ body::-webkit-scrollbar,
 .nashira-header-scrim {
   background: linear-gradient(
     180deg,
-    var(--nashira-bg) 0%,
-    color-mix(in srgb, var(--nashira-bg) 78%, transparent) 58%,
+    color-mix(in srgb, var(--nashira-bg) 88%, #000000 6%) 0%,
+    color-mix(in srgb, var(--nashira-bg) 70%, #000000 4%) 46%,
+    color-mix(in srgb, var(--nashira-bg) 28%, transparent) 78%,
     transparent 100%
   );
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 100%);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.92) 48%, rgba(0, 0, 0, 0.45) 76%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.92) 48%, rgba(0, 0, 0, 0.45) 76%, transparent 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.dark .nashira-header-scrim {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nashira-bg) 90%, #000000 10%) 0%,
+    color-mix(in srgb, var(--nashira-bg) 72%, #000000 7%) 46%,
+    color-mix(in srgb, var(--nashira-bg) 28%, transparent) 78%,
+    transparent 100%
+  );
+}
+
+.nashira-footer-scrim {
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--nashira-bg) 88%, #000000 6%) 0%,
+    color-mix(in srgb, var(--nashira-bg) 70%, #000000 4%) 46%,
+    color-mix(in srgb, var(--nashira-bg) 28%, transparent) 78%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(0deg, #000 0%, rgba(0, 0, 0, 0.92) 48%, rgba(0, 0, 0, 0.45) 76%, transparent 100%);
+  mask-image: linear-gradient(0deg, #000 0%, rgba(0, 0, 0, 0.92) 48%, rgba(0, 0, 0, 0.45) 76%, transparent 100%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.dark .nashira-footer-scrim {
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--nashira-bg) 90%, #000000 10%) 0%,
+    color-mix(in srgb, var(--nashira-bg) 72%, #000000 7%) 46%,
+    color-mix(in srgb, var(--nashira-bg) 28%, transparent) 78%,
+    transparent 100%
+  );
 }
 
 .nashira-action-pill {
@@ -144,6 +179,38 @@ body::-webkit-scrollbar,
 
 .nashira-view-enter {
   animation: nashiraViewEnter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes nashiraTabSlideNext {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nashiraTabSlidePrev {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.nashira-tab-slide-next {
+  animation: nashiraTabSlideNext 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.nashira-tab-slide-prev {
+  animation: nashiraTabSlidePrev 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
 }
 
 @keyframes nashiraSheetEnter {
@@ -670,6 +737,8 @@ body::-webkit-scrollbar,
 @media (prefers-reduced-motion: reduce) {
   .nashira-tap,
   .nashira-view-enter,
+  .nashira-tab-slide-next,
+  .nashira-tab-slide-prev,
   .nashira-sheet-enter,
   .nashira-modal-enter,
   .nashira-a17-indeterminate,

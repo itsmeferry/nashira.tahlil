@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
   CheckSquare,
@@ -15,6 +15,14 @@ import {
   type KhutbahCategoryId,
   type KhutbahEntry,
 } from '../../data/khutbahData';
+import { useHorizontalTabSwipe } from '../../hooks/useHorizontalTabSwipe';
+
+const KHUTBAH_FILTER_TABS: ReadonlyArray<'all' | KhutbahCategoryId> = [
+  'all',
+  'jumat',
+  'idul-fitri',
+  'idul-adha',
+];
 
 interface KhutbahViewProps {
   prefs: ReadingPreferences;
@@ -42,6 +50,7 @@ export function KhutbahView({
   onSubTitleChange,
 }: KhutbahViewProps) {
   const [category, setCategory] = useState<'all' | KhutbahCategoryId>(initialCategory || 'all');
+  const filterBarRef = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(initialKhutbahId);
   const [activeKhutbahPart, setActiveKhutbahPart] = useState<1 | 2>(1);
@@ -100,6 +109,14 @@ export function KhutbahView({
   const arabPx = Math.round(23 * prefs.arabicScale);
   const latinPx = Math.round(14.5 * prefs.latinScale);
   const bodyPx = Math.round(15 * prefs.translationScale);
+
+  const { swipeHandlers, panelAnimationClass } = useHorizontalTabSwipe({
+    tabs: KHUTBAH_FILTER_TABS,
+    activeTab: category,
+    onChangeTab: setCategory,
+    enabled: !selected,
+    tabBarRef: filterBarRef,
+  });
 
   if (selected) {
     const bmkId = `khutbah_${selected.id}`;
@@ -293,7 +310,7 @@ export function KhutbahView({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" {...swipeHandlers}>
       <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
         Naskah khutbah Jumat, Idul Fitri, dan Idul Adha lengkap dengan rukun khutbah, teks Arab mukadimah, dalil, dan doa penutup.
       </p>
@@ -318,7 +335,10 @@ export function KhutbahView({
         />
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div
+        ref={filterBarRef}
+        className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+      >
         {(
           [
             { id: 'all', label: 'Semua' },
@@ -331,9 +351,10 @@ export function KhutbahView({
           return (
             <button
               key={c.id}
+              data-tab-id={c.id}
               type="button"
               onClick={() => setCategory(c.id)}
-              className="min-h-[36px] px-3.5 rounded-full border text-xs font-semibold cursor-pointer"
+              className="nashira-tap min-h-[36px] px-3.5 rounded-full border text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
               style={{
                 backgroundColor: active ? 'var(--nashira-primary)' : 'var(--nashira-surface-container)',
                 borderColor: active ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
@@ -346,7 +367,7 @@ export function KhutbahView({
         })}
       </div>
 
-      <div className="space-y-2.5">
+      <div key={category} className={`space-y-2.5 ${panelAnimationClass}`.trim()}>
         {filtered.map((item) => (
           <button
             key={item.id}

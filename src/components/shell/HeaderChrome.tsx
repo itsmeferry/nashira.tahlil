@@ -4,7 +4,7 @@ export function HeaderScrimLayer() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 nashira-header-scrim"
+      className="pointer-events-none absolute inset-x-0 top-0 -bottom-3 nashira-header-scrim"
     />
   );
 }
@@ -17,7 +17,7 @@ interface HeaderActionPillProps {
 export function HeaderActionPill({ children, className = '' }: HeaderActionPillProps) {
   return (
     <div
-      className={`nashira-action-pill inline-flex items-center min-h-[44px] p-[1px] gap-0.5 rounded-full shrink-0 ${className}`.trim()}
+      className={`nashira-action-pill box-border inline-flex items-center h-[44px] p-[1px] gap-0.5 rounded-full shrink-0 ${className}`.trim()}
     >
       {children}
     </div>
