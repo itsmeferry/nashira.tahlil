@@ -30,6 +30,7 @@ import {
 } from './components/NotificationCenterModal';
 import { OfflineIndicator } from './components/PWAInstallBanner';
 import { SplashAndOnboardingModal } from './components/SplashAndOnboardingModal';
+import { NashiraAuthModal } from './components/auth';
 import {
   AppShell,
   HeaderActionPill,
@@ -129,6 +130,20 @@ import {
   type CommunityWorkspaceStore,
 } from './services/appStorageService';
 import { serializeBackupWithOptionalEncryption } from './services/cryptoBackupService';
+import {
+  consumeGoogleRedirectResult,
+  loadAuthGateDismissed,
+  loadStoredAuthUser,
+  saveAuthGateDismissed,
+  subscribeAuthState,
+  type NashiraAuthUser,
+} from './services/authService';
+import { testFirestoreConnection } from './services/firebase';
+import {
+  loadUserProfile,
+  saveCloudSyncEnabled,
+  saveUserProfile,
+} from './services/profileService';
 import type { PrayerKey } from './services/prayerTimesService';
 import {
   advanceQueuesForScheduleStatus,
@@ -163,6 +178,11 @@ export default function App() {
   const t = useAppStrings(language);
   const [onboardingCompleted, setOnboardingCompleted] = useState<boolean>(loadOnboardingCompleted);
   const [introModalOpen, setIntroModalOpen] = useState<boolean>(() => !loadOnboardingCompleted());
+  const [authUser, setAuthUser] = useState<NashiraAuthUser | null>(loadStoredAuthUser);
+  const [authGateDismissed, setAuthGateDismissed] = useState<boolean>(
+    () => loadAuthGateDismissed() === 'offline'
+  );
+  const [authOpenedFromProfile, setAuthOpenedFromProfile] = useState<boolean>(false);
 
   const [activeNav, setActiveNav] = useState<PrimaryNavId>(readInitialNavFromHash);
   const [mountedNavs, setMountedNavs] = useState<Set<PrimaryNavId>>(
@@ -241,6 +261,40 @@ export default function App() {
     setIntroModalOpen(false);
     saveOnboardingCompleted(true);
   }, []);
+
+  const syncAuthenticatedAccount = useCallback((user: NashiraAuthUser) => {
+    setAuthUser(user);
+    setAuthOpenedFromProfile(false);
+    saveCloudSyncEnabled(true);
+    const prev = loadUserProfile('');
+    saveUserProfile({
+      ...prev,
+      fullName: prev.fullName.trim() || user.displayName,
+      email: prev.email.trim() || user.email,
+      avatarUrl: prev.avatarUrl || user.photoURL,
+    });
+    void testFirestoreConnection();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = subscribeAuthState((user) => {
+      if (!active) return;
+      setAuthUser(user);
+      if (user) {
+        setAuthOpenedFromProfile(false);
+        void testFirestoreConnection();
+      }
+    });
+    void consumeGoogleRedirectResult().then((res) => {
+      if (!active || !res || !res.ok || !res.user) return;
+      syncAuthenticatedAccount(res.user);
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [syncAuthenticatedAccount]);
 
   const prayerTracker = usePrayerTracker();
   const apkUpdater = useApkUpdater();
@@ -1893,6 +1947,37 @@ export default function App() {
     t.shalawat.pageTitle,
   ]);
 
+  const showFrontAuthGate = onboardingCompleted && !introModalOpen && !authUser && !authGateDismissed;
+
+  // Front Full-Screen Auth Gate: rendered directly after splash/onboarding completes,
+  // with NO bottom navigation bar, NO top header, and NO close `X` button.
+  if (showFrontAuthGate) {
+    return (
+      <NashiraAuthModal
+        open
+        isGate
+        showCloseButton={false}
+        onClose={() => {}}
+        onAuthenticated={(user) => {
+          syncAuthenticatedAccount(user);
+          setActiveNav('beranda');
+        }}
+        onContinueOffline={() => {
+          saveAuthGateDismissed('offline');
+          setAuthGateDismissed(true);
+          setActiveNav('beranda');
+        }}
+        onOpenTerms={() => {
+          saveAuthGateDismissed('offline');
+          setAuthGateDismissed(true);
+          setAkunSubView('privacy');
+          setActiveNav('akun');
+          setMountedNavs((prev) => new Set(prev).add('akun'));
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <AppShell
@@ -2082,11 +2167,43 @@ export default function App() {
                   bookmarksCount: bookmarks.length,
                   customShalawatCount,
                 }}
+                authUser={authUser}
+                onOpenAuth={() => setAuthOpenedFromProfile(true)}
+                onSignedOut={() => {
+                  setAuthUser(null);
+                  setAuthOpenedFromProfile(false);
+                  saveAuthGateDismissed(null);
+                  setAuthGateDismissed(false);
+                }}
               />
             </Suspense>
           </div>
         )}
       </AppShell>
+
+      {authOpenedFromProfile && (
+        <NashiraAuthModal
+          open
+          isGate={false}
+          showCloseButton
+          onClose={() => setAuthOpenedFromProfile(false)}
+          onAuthenticated={(user) => {
+            syncAuthenticatedAccount(user);
+            setActiveNav('akun');
+            setAkunSubView('menu');
+          }}
+          onContinueOffline={() => {
+            saveAuthGateDismissed('offline');
+            setAuthGateDismissed(true);
+            setAuthOpenedFromProfile(false);
+          }}
+          onOpenTerms={() => {
+            setAuthOpenedFromProfile(false);
+            setAkunSubView('privacy');
+            navigateTo('akun', false);
+          }}
+        />
+      )}
 
       {introModalOpen && (
         <SplashAndOnboardingModal

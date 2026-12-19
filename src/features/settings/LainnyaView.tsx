@@ -36,7 +36,6 @@ import {
 } from '../../../shared/domain/models';
 import { Android17Switch } from '../../components/Android17Controls';
 import { NashiraBrandMark } from '../../components/NashiraBrandMark';
-import { NashiraAuthModal } from '../../components/auth';
 import {
   getProfileVerificationStatus,
   type NashiraUserProfile,
@@ -71,10 +70,10 @@ import {
   type ParsedBackupPreview,
 } from '../../services/appStorageService';
 import {
+  fetchUserProfileFromFirestore,
   loadStoredAuthUser,
-  markOfflineGuestMode,
-  signOutNashiraAccount,
-  subscribeAuthState,
+  signOutUser,
+  syncUserProfileToFirestore,
   type NashiraAuthUser,
 } from '../../services/authService';
 import {
@@ -155,6 +154,9 @@ interface LainnyaViewProps {
     bookmarksCount: number;
     customShalawatCount: number;
   };
+  authUser?: NashiraAuthUser | null;
+  onOpenAuth?: () => void;
+  onSignedOut?: () => void;
 }
 
 const DEVELOPER_EMAIL = 'fsurya1992@gmail.com';
@@ -194,6 +196,9 @@ export function LainnyaView({
   onExportBackupJson,
   onImportBackupJson,
   backupSummary,
+  authUser: authUserProp,
+  onOpenAuth,
+  onSignedOut,
 }: LainnyaViewProps) {
   const t = useAppStrings(language);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
@@ -213,8 +218,7 @@ export function LainnyaView({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Auth, Profile, Cloud Sync & Security state
-  const [authUser, setAuthUser] = useState<NashiraAuthUser | null>(loadStoredAuthUser);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const authUser = authUserProp !== undefined ? authUserProp : loadStoredAuthUser();
   const [userProfile, setUserProfile] = useState<NashiraUserProfile>(() =>
     loadUserProfile(prayerTracker.regionSelection.region.name)
   );
@@ -236,25 +240,51 @@ export function LainnyaView({
     };
   }, []);
 
+  // Sync Firebase Auth account identity & Firestore profile into local Profile/My Profile state
   useEffect(() => {
-    const unsubscribe = subscribeAuthState((user) => {
-      setAuthUser(user);
-      if (user) {
-        setUserProfile((prev) => {
-          const updated: NashiraUserProfile = {
-            ...prev,
-            fullName: prev.fullName || user.displayName,
-            email: prev.email || user.email,
-            avatarUrl: prev.avatarUrl || user.photoURL,
-            city: prev.city || prayerTracker.regionSelection.region.name,
-          };
-          saveUserProfile(updated);
-          return updated;
-        });
-      }
+    if (!authUser) {
+      setCloudSyncEnabled(loadCloudSyncEnabled());
+      return;
+    }
+    setCloudSyncEnabled(true);
+    saveCloudSyncEnabled(true);
+    setUserProfile((prev) => {
+      const updated: NashiraUserProfile = {
+        ...prev,
+        fullName: prev.fullName.trim() || authUser.displayName,
+        email: prev.email.trim() || authUser.email,
+        avatarUrl: prev.avatarUrl || authUser.photoURL,
+        city: prev.city.trim() || prayerTracker.regionSelection.region.name,
+      };
+      saveUserProfile(updated);
+      return updated;
     });
-    return unsubscribe;
-  }, [prayerTracker.regionSelection.region.name]);
+
+    if (authUser.provider !== 'local') {
+      let active = true;
+      void fetchUserProfileFromFirestore(authUser.uid).then((remote) => {
+        if (!active || !remote) return;
+        setUserProfile((prev) => {
+          const merged: NashiraUserProfile = {
+            ...prev,
+            fullName: prev.fullName.trim() || remote.fullName || authUser.displayName,
+            email: prev.email.trim() || remote.email || authUser.email,
+            dateOfBirth: prev.dateOfBirth || remote.dateOfBirth || '',
+            gender: prev.gender || remote.gender || '',
+            phone: prev.phone || remote.phone || '',
+            city: prev.city.trim() || remote.city || prayerTracker.regionSelection.region.name,
+            majelisName: prev.majelisName || remote.majelisName || '',
+            avatarUrl: prev.avatarUrl || remote.avatarUrl || authUser.photoURL,
+          };
+          saveUserProfile(merged);
+          return merged;
+        });
+      });
+      return () => {
+        active = false;
+      };
+    }
+  }, [authUser, prayerTracker.regionSelection.region.name]);
 
   useEffect(() => {
     const syncHandler = (ev: Event) => {
@@ -275,6 +305,9 @@ export function LainnyaView({
   const handleSaveProfile = (next: NashiraUserProfile) => {
     setUserProfile(next);
     saveUserProfile(next);
+    if (authUser && cloudSyncEnabled && authUser.provider !== 'local') {
+      void syncUserProfileToFirestore(authUser.uid, next, true);
+    }
   };
 
   const handleUpdateSecurity = (next: SecurityPreferences) => {
@@ -285,24 +318,26 @@ export function LainnyaView({
   const handleToggleCloudSync = (next: boolean) => {
     if (next && !authUser) {
       triggerToast('Masuk akun dulu untuk mengaktifkan Cloud Sync');
-      setAuthModalOpen(true);
+      onOpenAuth?.();
       return;
     }
     setCloudSyncEnabled(next);
     saveCloudSyncEnabled(next);
+    if (authUser && authUser.provider !== 'local') {
+      void syncUserProfileToFirestore(authUser.uid, userProfile, next);
+    }
     triggerToast(
       next
-        ? 'Cloud Sync diaktifkan (siap disinkronkan saat online)'
+        ? 'Cloud Sync diaktifkan · tersambung ke Firebase'
         : 'Cloud Sync dimatikan · Mode Lokal aktif'
     );
   };
 
   const handleSignOut = async () => {
-    await signOutNashiraAccount();
-    setAuthUser(null);
+    await signOutUser();
     setCloudSyncEnabled(false);
     saveCloudSyncEnabled(false);
-    triggerToast('Berhasil keluar · Mode Offline aktif');
+    onSignedOut?.();
   };
 
   const toastEl = toast ? (
@@ -323,36 +358,6 @@ export function LainnyaView({
     </div>
   ) : null;
 
-  const authModalEl = (
-    <NashiraAuthModal
-      open={authModalOpen}
-      onClose={() => setAuthModalOpen(false)}
-      onAuthenticated={(user, message) => {
-        setAuthUser(user);
-        setUserProfile((prev) => {
-          const updated: NashiraUserProfile = {
-            ...prev,
-            fullName: prev.fullName || user.displayName,
-            email: prev.email || user.email,
-            avatarUrl: prev.avatarUrl || user.photoURL,
-            city: prev.city || prayerTracker.regionSelection.region.name,
-          };
-          saveUserProfile(updated);
-          return updated;
-        });
-        triggerToast(message);
-      }}
-      onContinueOffline={() => {
-        markOfflineGuestMode(true);
-        triggerToast('Melanjutkan dalam Mode Offline');
-      }}
-      onOpenTerms={() => {
-        setAuthModalOpen(false);
-        onChangeSubView('privacy');
-      }}
-    />
-  );
-
   // Sub-page: My Profile
   if (subView === 'my-profile') {
     return (
@@ -364,7 +369,6 @@ export function LainnyaView({
           onToast={triggerToast}
         />
         {toastEl}
-        {authModalEl}
       </>
     );
   }
@@ -381,7 +385,6 @@ export function LainnyaView({
           onToast={triggerToast}
         />
         {toastEl}
-        {authModalEl}
       </>
     );
   }
@@ -392,7 +395,6 @@ export function LainnyaView({
       <>
         <FaqSubView onBack={() => onChangeSubView('menu')} />
         {toastEl}
-        {authModalEl}
       </>
     );
   }
@@ -403,7 +405,6 @@ export function LainnyaView({
       <>
         <PrivacyPolicySubView onBack={() => onChangeSubView('menu')} />
         {toastEl}
-        {authModalEl}
       </>
     );
   }
@@ -414,7 +415,6 @@ export function LainnyaView({
       <>
         <HelpSupportSubView onBack={() => onChangeSubView('menu')} onToast={triggerToast} />
         {toastEl}
-        {authModalEl}
       </>
     );
   }
@@ -425,7 +425,6 @@ export function LainnyaView({
       <>
         <FeedbackSubView onBack={() => onChangeSubView('menu')} onToast={triggerToast} />
         {toastEl}
-        {authModalEl}
       </>
     );
   }
@@ -1818,7 +1817,7 @@ export function LainnyaView({
           )}
 
           <div className="flex-1 min-w-0 space-y-0.5">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0 flex-wrap">
               <span className="text-[15.5px] font-bold truncate">{displayName}</span>
               {verification.isVerified && (
                 <span className="nashira-verified-badge">
@@ -1826,9 +1825,24 @@ export function LainnyaView({
                   <span>Verified</span>
                 </span>
               )}
+              {authUser && (
+                <span
+                  className="text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary-container)',
+                    color: 'var(--nashira-on-primary-container)',
+                  }}
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: 'var(--nashira-primary)' }}
+                  />
+                  Online
+                </span>
+              )}
             </div>
             <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-              {displayEmail}
+              {authUser ? displayEmail : 'Mode Offline · Belum masuk akun'}
             </div>
             <div className="text-[11px] font-medium truncate" style={{ color: 'var(--nashira-primary)' }}>
               {displayMajelis ? `${displayCity} · ${displayMajelis}` : displayCity}
@@ -2018,7 +2032,7 @@ export function LainnyaView({
             ) : (
               <button
                 type="button"
-                onClick={() => setAuthModalOpen(true)}
+                onClick={() => onOpenAuth?.()}
                 className="nashira-row-item cursor-pointer"
               >
                 <span
@@ -2044,7 +2058,6 @@ export function LainnyaView({
       </div>
 
       {toastEl}
-      {authModalEl}
     </div>
   );
 }

@@ -2,10 +2,18 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
-## [Unreleased] — Migrasi `com.nashira.fsw` & Redesign Auth/Profile/Settings
+## [1.0.3-rc] — 2026-12-19 (Full-Screen Auth Gate & Integrasi Penuh Firebase Google/Email Auth)
+
+### Added & Changed
+- **Full-Screen Front Auth Gate (`App.tsx`, `NashiraAuthModal.tsx`, `authService.ts`)**: Memindahkan `<NashiraAuthFlow />` menjadi gerbang masuk penuh di depan aplikasi tepat setelah splash/onboarding selesai — tanpa *bottom navigation bar*, tanpa header aplikasi, dan tanpa tombol tutup `X`. Pilihan **Lanjut Tanpa Akun (Mode Offline)** disimpan di `localStorage` (`nashira_auth_gate_dismissed = 'offline'`). Tombol **Sign In** di tab **Profile** membuka ulang halaman login dengan tombol kembali, sementara **Sign Out** menghapus sesi dan mengembalikan pengguna ke Auth Gate.
+- **Integrasi Penuh Firebase Authentication & Cloud Sync (`src/services/firebase.ts`, `src/services/authService.ts`, `firebase-blueprint.json`, `firestore.rules`)**: Inisialisasi aman dari variabel `VITE_FIREBASE_*` (atau konfigurasi lokal AI Studio Preview tanpa commit secret), `signInWithGoogle()` (`signInWithPopup` + fallback `signInWithRedirect` untuk mobile/WebView), `signInWithEmail()`, `signUpWithEmail()` + `updateProfile()`, `sendPasswordReset()`, `signOutUser()`, listener `onAuthStateChanged`, aturan keamanan Firestore ketat (`/users/{userId}`), serta sinkronisasi profil opsional saat **Cloud Sync** aktif.
+- **Sinkronisasi Status Akun ke `Profile` & `My Profile` (`LainnyaView.tsx`)**: Menampilkan lencana **`Online`** serta mengisi otomatis nama, email, foto profil/inisial, dan mengaktifkan **Cloud Sync** saat berhasil login; saat offline tetap menampilkan **Mode Offline · Belum masuk akun** dan tombol **Sign In**.
+- **Bump Versi & Manifest (`shared/domain/models.ts`, `package.json`, `public/version.json`, `release-apk.yml`)**: Naik ke **`v1.0.3-rc`** (`versionCode = 100033` sesuai rumus `docs/VERSIONING.md`).
+
+## [1.0.2-rc] — 2026-12-19 (Migrasi `com.nashira.fsw` & Redesign Auth/Profile/Settings)
 
 - **Migrasi Application ID & Kontak Pengembang**: Application ID resmi berpindah dari `id.nashira.tahlil.fsw` ke **`com.nashira.fsw`** dan email pengembang diperbarui ke **`fsurya1992@gmail.com`** (nama repositori tetap `itsmeferry/nashira.tahlil`).
-- **Notifikasi Update Lintas Paket (`public/version.json`, `apkUpdateService.ts`, `ApkUpdateModal.tsx`)**: Endpoint cek update GitHub Releases tetap tidak berubah agar APK lama tetap menerima notifikasi pembaruan. `versionCode` dinaikkan ke **`100020`** dengan dukungan banner migrasi paket berbahasa Indonesia, tombol **Unduh APK Baru**, dan pintasan cepat **Data & Backup**.
+- **Notifikasi Update Lintas Paket (`public/version.json`, `apkUpdateService.ts`, `ApkUpdateModal.tsx`)**: Endpoint cek update GitHub Releases tetap tidak berubah agar APK lama tetap menerima notifikasi pembaruan dengan banner migrasi paket berbahasa Indonesia, tombol **Unduh APK Baru**, dan pintasan cepat **Data & Backup**.
 - **Urutan Aman Migrasi Pengguna Lama**:
   1. **Export Backup JSON** di APK lama melalui menu **Data & Backup** (atau aktifkan Cloud Sync).
   2. **Install APK `com.nashira.fsw`** (terpasang berdampingan tanpa menimpa versi lama).
