@@ -37,7 +37,7 @@ Kontrak yang diselaraskan lintas Web dan Android:
   - **Kompas Kiblat & Tasbih Digital (`src/features/worship/`)**: Arah Kiblat dihitung dengan trigonometri sferis terhadap koordinat Ka’bah (`21.422487° N, 39.826206° E`) menggunakan `DeviceOrientationEvent` dan slider manual fallback; status **Tasbih Digital** (`nashira.tasbih.state.v1`) dan **Terakhir Dibaca Qur’an** (`nashira.quran.lastread.v1`) dihidrasi antara `localStorage` dan `IndexedDB`.
 
 ## 4. Persyaratan Khusus Android Native (Target Fase 06)
-- Application ID tetap: `id.nashira.tahlil.fsw`.
+- Application ID tetap: `com.nashira.fsw`.
 - Menggunakan Clean Architecture (`domain`, `data`, `ui`) dengan Room untuk `officers`, `schedules`, `assignments`, `rotation_queues`, `activity_history`, `bookmarks`, dan Proto/Preferences DataStore untuk `theme`, `dynamic_color`, `reading_preferences`, `last_reading_position`, `reading_progress`, dan `onboarding_completed`.
 - Mendukung *Dynamic Color* Android 12+/17 (jika diaktifkan pengguna dan tersedia di perangkat) dengan fallback otomatis ke 4 palet bawaan NASHIRA.
 - Mendukung layar adaptif ponsel, perangkat lipat (*foldable*), dan tablet.

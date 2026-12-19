@@ -6,7 +6,7 @@
 | Metadata | Value |
 |---|---|
 | Application name | NASHIRA |
-| Application ID | `id.nashira.tahlil.fsw` |
+| Application ID | `com.nashira.fsw` |
 | Initial version | `0.0.1-beta` |
 | Owner | `itsmefsw` |
 | Owner profile | [itsmefsw](https://itsmefsw-portfolio.ai.studio/) |

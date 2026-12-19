@@ -1,0 +1,172 @@
+import type {
+  GenderOption,
+  MajelisRole,
+  NashiraUserProfile,
+} from '../components/profile';
+
+export const USER_PROFILE_STORAGE_KEY = 'nashira_user_profile_v1';
+export const CLOUD_SYNC_STORAGE_KEY = 'nashira_cloud_sync_enabled_v1';
+export const SECURITY_PREFS_STORAGE_KEY = 'nashira_security_prefs_v1';
+export const FEEDBACK_LOG_STORAGE_KEY = 'nashira_feedback_entries_v1';
+
+export interface SecurityPreferences {
+  biometricLock: boolean;
+  appPasscodeEnabled: boolean;
+  appPasscodeHash: string;
+  twoFactorEnabled: boolean;
+}
+
+export interface FeedbackEntry {
+  id: string;
+  rating: number;
+  category: 'Saran Fitur' | 'Lapor Bug' | 'Koreksi Bacaan' | 'Lainnya';
+  message: string;
+  createdAt: string;
+}
+
+const VALID_ROLES: MajelisRole[] = [
+  'Jamaah',
+  'Pengurus / Admin',
+  'Imam / Qari',
+  'Pembawa Acara',
+];
+
+export function createDefaultUserProfile(defaultCity = ''): NashiraUserProfile {
+  return {
+    fullName: '',
+    dateOfBirth: '',
+    gender: '',
+    phone: '',
+    email: '',
+    city: defaultCity,
+    majelisName: '',
+    role: 'Jamaah',
+    avatarUrl: undefined,
+  };
+}
+
+export function loadUserProfile(defaultCity = ''): NashiraUserProfile {
+  if (typeof window === 'undefined') return createDefaultUserProfile(defaultCity);
+  try {
+    const raw = window.localStorage.getItem(USER_PROFILE_STORAGE_KEY);
+    if (!raw) return createDefaultUserProfile(defaultCity);
+    const parsed = JSON.parse(raw) as Partial<NashiraUserProfile>;
+    const gender: GenderOption | '' =
+      parsed.gender === 'Laki-laki' || parsed.gender === 'Perempuan' ? parsed.gender : '';
+    const role: MajelisRole =
+      parsed.role && VALID_ROLES.includes(parsed.role) ? parsed.role : 'Jamaah';
+    return {
+      fullName: typeof parsed.fullName === 'string' ? parsed.fullName : '',
+      dateOfBirth: typeof parsed.dateOfBirth === 'string' ? parsed.dateOfBirth : '',
+      gender,
+      phone: typeof parsed.phone === 'string' ? parsed.phone : '',
+      email: typeof parsed.email === 'string' ? parsed.email : '',
+      city: typeof parsed.city === 'string' && parsed.city.trim() ? parsed.city : defaultCity,
+      majelisName: typeof parsed.majelisName === 'string' ? parsed.majelisName : '',
+      role,
+      avatarUrl: typeof parsed.avatarUrl === 'string' && parsed.avatarUrl ? parsed.avatarUrl : undefined,
+    };
+  } catch {
+    return createDefaultUserProfile(defaultCity);
+  }
+}
+
+export function saveUserProfile(profile: NashiraUserProfile): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadCloudSyncEnabled(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(CLOUD_SYNC_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveCloudSyncEnabled(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CLOUD_SYNC_STORAGE_KEY, enabled ? '1' : '0');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadSecurityPreferences(): SecurityPreferences {
+  if (typeof window === 'undefined') {
+    return {
+      biometricLock: false,
+      appPasscodeEnabled: false,
+      appPasscodeHash: '',
+      twoFactorEnabled: false,
+    };
+  }
+  try {
+    const raw = window.localStorage.getItem(SECURITY_PREFS_STORAGE_KEY);
+    if (!raw) {
+      return {
+        biometricLock: false,
+        appPasscodeEnabled: false,
+        appPasscodeHash: '',
+        twoFactorEnabled: false,
+      };
+    }
+    const parsed = JSON.parse(raw) as Partial<SecurityPreferences>;
+    return {
+      biometricLock: Boolean(parsed.biometricLock),
+      appPasscodeEnabled: Boolean(parsed.appPasscodeEnabled),
+      appPasscodeHash: typeof parsed.appPasscodeHash === 'string' ? parsed.appPasscodeHash : '',
+      twoFactorEnabled: Boolean(parsed.twoFactorEnabled),
+    };
+  } catch {
+    return {
+      biometricLock: false,
+      appPasscodeEnabled: false,
+      appPasscodeHash: '',
+      twoFactorEnabled: false,
+    };
+  }
+}
+
+export function saveSecurityPreferences(prefs: SecurityPreferences): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SECURITY_PREFS_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function appendFeedbackEntry(entry: Omit<FeedbackEntry, 'id' | 'createdAt'>): FeedbackEntry {
+  const full: FeedbackEntry = {
+    id: `fb_${Date.now()}`,
+    createdAt: new Date().toISOString(),
+    ...entry,
+  };
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(FEEDBACK_LOG_STORAGE_KEY);
+      const list = raw ? (JSON.parse(raw) as FeedbackEntry[]) : [];
+      const next = [full, ...(Array.isArray(list) ? list : [])].slice(0, 30);
+      window.localStorage.setItem(FEEDBACK_LOG_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return full;
+}
+
+export function getInitials(name: string, email?: string): string {
+  const source = name.trim() || (email ? email.split('@')[0] : '') || 'N';
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}

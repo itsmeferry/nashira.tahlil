@@ -53,10 +53,10 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   },
   {
     id: 'akun',
-    label: 'Akun',
-    pageTitle: 'Akun',
+    label: 'Profile',
+    pageTitle: 'Profile',
     arabicTitle: 'الحِسَابُ وَالتَّفْضِيلَاتُ',
-    description: 'Pengaturan profil, tampilan, bahasa, dan cadangan data pengguna akan tersedia di sini.',
+    description: 'Profil pengguna, sinkronisasi cloud, preferensi, dan pengaturan aplikasi.',
     icon: UserRound,
   },
 ] as const;

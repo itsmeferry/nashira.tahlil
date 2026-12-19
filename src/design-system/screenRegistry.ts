@@ -32,7 +32,7 @@ export const SCREEN_REGISTRY: ScreenRegistryItem[] = [
   { id: 'SCR-021', name: 'Theme settings', indonesianTitle: 'Pengaturan Tema', navSection: 'Settings', subphase: '01.01', summary: 'Empat palet warna dan mode Terang/Gelap/Sistem', onConceptBoard: false },
   { id: 'SCR-022', name: 'General settings', indonesianTitle: 'Pengaturan Umum', navSection: 'Settings', subphase: '01.07', summary: 'Preferensi bacaan, bahasa, pengaturan audio', onConceptBoard: true },
   { id: 'SCR-023', name: 'Backup & restore', indonesianTitle: 'Cadangan & Pulihkan', navSection: 'Settings', subphase: '01.07', summary: 'Ekspor/impor JSON lokal berversi', onConceptBoard: false },
-  { id: 'SCR-024', name: 'About', indonesianTitle: 'Tentang Aplikasi', navSection: 'Settings', subphase: '01.07', summary: 'Identitas id.nashira.tahlil.fsw, versi 0.0.5-beta, paket ikon resmi', onConceptBoard: true },
+  { id: 'SCR-024', name: 'About', indonesianTitle: 'Tentang Aplikasi', navSection: 'Settings', subphase: '01.07', summary: 'Identitas com.nashira.fsw, versi 0.0.5-beta, paket ikon resmi', onConceptBoard: true },
   { id: 'SCR-025', name: 'Empty/error states', indonesianTitle: 'Status Kosong & Galat', navSection: 'Global', subphase: '01.07', summary: 'Keadaan tanpa jadwal, tanpa petugas, dan galat penyimpanan', onConceptBoard: false },
   { id: 'SCR-026', name: 'First-run permissions', indonesianTitle: 'Izin Penggunaan Awal', navSection: 'Global', subphase: '01.07', summary: 'Permintaan izin hanya saat fitur membutuhkannya', onConceptBoard: false },
 ];

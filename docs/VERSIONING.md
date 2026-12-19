@@ -1,6 +1,6 @@
 # Kebijakan Versi Permanen NASHIRA
 
-Panduan penomoran versi global permanen untuk proyek **NASHIRA** (`id.nashira.tahlil.fsw`, mencakup `versionName` dan `versionCode` Android) dengan alur rilis terstruktur dari pengembangan awal hingga rilis publik.
+Panduan penomoran versi global permanen untuk proyek **NASHIRA** (`com.nashira.fsw`, mencakup `versionName` dan `versionCode` Android) dengan alur rilis terstruktur dari pengembangan awal hingga rilis publik.
 
 ## 1. Alur Tahapan Rilis (4 Fase)
 

@@ -48,7 +48,7 @@ jobs:
           npm install --no-save --legacy-peer-deps @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest @capacitor/app@latest @capacitor/geolocation@latest @capacitor/local-notifications@latest
           cat << 'CAPEOF' > capacitor.config.json
           {
-            "appId": "id.nashira.tahlil.fsw",
+            "appId": "com.nashira.fsw",
             "appName": "NASHIRA",
             "webDir": "dist",
             "plugins": {
@@ -271,10 +271,10 @@ jobs:
               fp_path.write_text(fp_text, encoding="utf-8")
 
           # 3. Write native NashiraUpdaterBridge.java for in-app APK download + FileProvider install
-          pkg_dir = Path("android/app/src/main/java/id/nashira/tahlil/fsw")
+          pkg_dir = Path("android/app/src/main/java/com/nashira/fsw")
           pkg_dir.mkdir(parents=True, exist_ok=True)
 
-          bridge_java = r"""package id.nashira.tahlil.fsw;
+          bridge_java = r"""package com.nashira.fsw;
 
           import android.content.Context;
           import android.content.Intent;
@@ -499,7 +499,7 @@ jobs:
           (pkg_dir / "NashiraUpdaterBridge.java").write_text(bridge_java, encoding="utf-8")
 
           # 4. Write native NashiraNotificationBridge + NashiraPrayerAlarmReceiver for instant & scheduled push notifications
-          receiver_java = r"""package id.nashira.tahlil.fsw;
+          receiver_java = r"""package com.nashira.fsw;
 
           import android.content.BroadcastReceiver;
           import android.content.Context;
@@ -528,7 +528,7 @@ jobs:
           """
           (pkg_dir / "NashiraPrayerAlarmReceiver.java").write_text(receiver_java, encoding="utf-8")
 
-          notifier_java = r"""package id.nashira.tahlil.fsw;
+          notifier_java = r"""package com.nashira.fsw;
 
           import android.Manifest;
           import android.app.Activity;
@@ -1116,7 +1116,7 @@ jobs:
           """
           (pkg_dir / "NashiraNotificationBridge.java").write_text(notifier_java, encoding="utf-8")
 
-          adzan_service_java = r"""package id.nashira.tahlil.fsw;
+          adzan_service_java = r"""package com.nashira.fsw;
 
           import android.Manifest;
           import android.app.Notification;
@@ -1138,8 +1138,8 @@ jobs:
           import androidx.core.content.ContextCompat;
 
           public class NashiraAdzanService extends Service {
-            public static final String ACTION_START_ADZAN = "id.nashira.tahlil.fsw.ACTION_START_ADZAN";
-            public static final String ACTION_STOP_ADZAN = "id.nashira.tahlil.fsw.ACTION_STOP_ADZAN";
+            public static final String ACTION_START_ADZAN = "com.nashira.fsw.ACTION_START_ADZAN";
+            public static final String ACTION_STOP_ADZAN = "com.nashira.fsw.ACTION_STOP_ADZAN";
 
             private MediaPlayer mediaPlayer;
             private PowerManager.WakeLock wakeLock;
@@ -1325,7 +1325,7 @@ jobs:
           (pkg_dir / "NashiraAdzanService.java").write_text(adzan_service_java, encoding="utf-8")
 
           # 5. Write NashiraBackBridge + MainActivity with native OnBackPressedCallback so Android Back never exits prematurely
-          back_java = r"""package id.nashira.tahlil.fsw;
+          back_java = r"""package com.nashira.fsw;
 
           import android.app.Activity;
           import android.webkit.JavascriptInterface;
@@ -1345,7 +1345,7 @@ jobs:
           """
           (pkg_dir / "NashiraBackBridge.java").write_text(back_java, encoding="utf-8")
 
-          haptic_java = r"""package id.nashira.tahlil.fsw;
+          haptic_java = r"""package com.nashira.fsw;
 
           import android.app.Activity;
           import android.content.Context;
@@ -1410,7 +1410,7 @@ jobs:
           """
           (pkg_dir / "NashiraHapticBridge.java").write_text(haptic_java, encoding="utf-8")
 
-          wake_lock_java = r"""package id.nashira.tahlil.fsw;
+          wake_lock_java = r"""package com.nashira.fsw;
 
           import android.app.Activity;
           import android.view.WindowManager;
@@ -1439,7 +1439,7 @@ jobs:
           """
           (pkg_dir / "NashiraWakeLockBridge.java").write_text(wake_lock_java, encoding="utf-8")
 
-          theme_bridge_java = r"""package id.nashira.tahlil.fsw;
+          theme_bridge_java = r"""package com.nashira.fsw;
 
           import android.app.Activity;
           import android.graphics.Color;
@@ -1553,7 +1553,7 @@ jobs:
           """
           (pkg_dir / "NashiraThemeBridge.java").write_text(theme_bridge_java, encoding="utf-8")
 
-          location_java = r"""package id.nashira.tahlil.fsw;
+          location_java = r"""package com.nashira.fsw;
 
           import android.Manifest;
           import android.app.Activity;
@@ -1785,7 +1785,7 @@ jobs:
           """
           (pkg_dir / "NashiraLocationBridge.java").write_text(location_java, encoding="utf-8")
 
-          calendar_java = r"""package id.nashira.tahlil.fsw;
+          calendar_java = r"""package com.nashira.fsw;
 
           import android.Manifest;
           import android.app.Activity;
@@ -1979,7 +1979,7 @@ jobs:
           (pkg_dir / "NashiraCalendarBridge.java").write_text(calendar_java, encoding="utf-8")
 
           main_act = pkg_dir / "MainActivity.java"
-          main_java = r"""package id.nashira.tahlil.fsw;
+          main_java = r"""package com.nashira.fsw;
 
           import android.content.Intent;
           import android.content.SharedPreferences;
@@ -3093,8 +3093,8 @@ jobs:
                   android:shortcutLongLabel="@string/shortcut_quran_long">
                   <intent
                       android:action="android.intent.action.VIEW"
-                      android:targetPackage="id.nashira.tahlil.fsw"
-                      android:targetClass="id.nashira.tahlil.fsw.MainActivity">
+                      android:targetPackage="com.nashira.fsw"
+                      android:targetClass="com.nashira.fsw.MainActivity">
                       <extra android:name="routeTarget" android:value="quran" />
                   </intent>
               </shortcut>
@@ -3106,8 +3106,8 @@ jobs:
                   android:shortcutLongLabel="@string/shortcut_kiblat_long">
                   <intent
                       android:action="android.intent.action.VIEW"
-                      android:targetPackage="id.nashira.tahlil.fsw"
-                      android:targetClass="id.nashira.tahlil.fsw.MainActivity">
+                      android:targetPackage="com.nashira.fsw"
+                      android:targetClass="com.nashira.fsw.MainActivity">
                       <extra android:name="routeTarget" android:value="kiblat" />
                   </intent>
               </shortcut>
@@ -3119,8 +3119,8 @@ jobs:
                   android:shortcutLongLabel="@string/shortcut_tasbih_long">
                   <intent
                       android:action="android.intent.action.VIEW"
-                      android:targetPackage="id.nashira.tahlil.fsw"
-                      android:targetClass="id.nashira.tahlil.fsw.MainActivity">
+                      android:targetPackage="com.nashira.fsw"
+                      android:targetClass="com.nashira.fsw.MainActivity">
                       <extra android:name="routeTarget" android:value="tasbih" />
                   </intent>
               </shortcut>
@@ -3132,8 +3132,8 @@ jobs:
                   android:shortcutLongLabel="@string/shortcut_jadwal_long">
                   <intent
                       android:action="android.intent.action.VIEW"
-                      android:targetPackage="id.nashira.tahlil.fsw"
-                      android:targetClass="id.nashira.tahlil.fsw.MainActivity">
+                      android:targetPackage="com.nashira.fsw"
+                      android:targetClass="com.nashira.fsw.MainActivity">
                       <extra android:name="routeTarget" android:value="jadwal" />
                   </intent>
               </shortcut>
@@ -3199,7 +3199,7 @@ jobs:
           for name, content in widget_infos_v31.items():
               (xml_v31_dir / name).write_text(content.strip() + "\n", encoding="utf-8")
 
-          widget_helper_java = r"""package id.nashira.tahlil.fsw;
+          widget_helper_java = r"""package com.nashira.fsw;
 
           import android.app.AlarmManager;
           import android.app.PendingIntent;
@@ -4089,7 +4089,7 @@ jobs:
           """
           (pkg_dir / "NashiraWidgetHelper.java").write_text(widget_helper_java, encoding="utf-8")
 
-          widget_receiver_java = r"""package id.nashira.tahlil.fsw;
+          widget_receiver_java = r"""package com.nashira.fsw;
 
           import android.content.BroadcastReceiver;
           import android.content.Context;
@@ -4109,7 +4109,7 @@ jobs:
               ("NashiraPrayerWidgetMediumProvider", "medium"),
               ("NashiraPrayerWidgetLargeProvider", "large"),
           ]:
-              provider_java = f"""package id.nashira.tahlil.fsw;
+              provider_java = f"""package com.nashira.fsw;
 
           import android.appwidget.AppWidgetManager;
           import android.appwidget.AppWidgetProvider;
@@ -4145,7 +4145,7 @@ jobs:
           """
               (pkg_dir / f"{cls_name}.java").write_text(provider_java, encoding="utf-8")
 
-          widget_bridge_java = r"""package id.nashira.tahlil.fsw;
+          widget_bridge_java = r"""package com.nashira.fsw;
 
           import android.app.Activity;
           import android.appwidget.AppWidgetManager;

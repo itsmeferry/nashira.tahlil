@@ -1,6 +1,6 @@
 /**
  * NASHIRA Shared Domain Contracts
- * Application ID: id.nashira.tahlil.fsw
+ * Application ID: com.nashira.fsw
  * Mirrored between Web PWA (TypeScript/IndexedDB) and Android Native (Kotlin/Room/DataStore).
  *
  * Migration Note (OPEN-004): ScheduleAssignments currently binds each OfficerRoleKey
@@ -8,7 +8,7 @@
  * BackupArchive.schemaVersion must bump from 1 to 2 and migrate slots to AssignmentSlot[].
  */
 
-export const NASHIRA_APP_ID = 'id.nashira.tahlil.fsw' as const;
+export const NASHIRA_APP_ID = 'com.nashira.fsw' as const;
 export const NASHIRA_VERSION = '1.0.1-rc' as const;
 
 export type OfficerRoleKey = 'mc' | 'yasin' | 'tahlil' | 'doa';

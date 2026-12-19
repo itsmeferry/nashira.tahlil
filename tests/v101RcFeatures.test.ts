@@ -172,7 +172,8 @@ test('Offline audio cache orphan detection, UI wiring, widget accuracy, and Mate
   assert.ok(komunitas.includes('Sinkron Offline'));
 
   const lainnya = readWorkspaceFile('src/features/settings/LainnyaView.tsx');
-  assert.ok(lainnya.includes('AccountSyncCard'));
+  assert.ok(lainnya.includes('NashiraAuthModal'));
+  assert.ok(lainnya.includes('Cloud Sync'));
   assert.ok(lainnya.includes('AES-GCM'));
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');

@@ -2,7 +2,7 @@
 
 - **Report ID**: `MASTER-BUILDER-FINAL-2026-12-05`
 - **Task Name**: Global Master Builder Integration on Approved NASHIRA v2.0 Shell (`TASK-01`) & HOME-01 Dashboard (`TASK-02`)
-- **Application Name / ID / Version**: **NASHIRA** (`id.nashira.tahlil.fsw`) · **`0.0.10-beta`**
+- **Application Name / ID / Version**: **NASHIRA** (`com.nashira.fsw`) · **`0.0.10-beta`**
 - **Implementation Dates**: 2026-12-04 s.d. 2026-12-05
 - **Target Repository**: `https://github.com/itsmeferry/nashira.tahlil` *(disimpan di workspace aktif `/app/applet`; tidak dilakukan commit/push karena workspace non-git & tanpa kredensial GitHub)*
 - **Owner Authorization**: `itsmefsw` *(Owner menyetujui seluruh status sebelumnya untuk langsung menerapkan spesifikasi Master Builder secara global & menyerahkan laporan akhir terkonsolidasi untuk audit ChatGPT)*
@@ -58,7 +58,7 @@ Menuntaskan kesenjangan antara dokumen **Master Builder (`docs/MASTER_BUILD.md`,
    - Menghubungkan prop `onToggleFullscreen` ke tombol header ikon (`Maximize2` / `Minimize2`, label aksesibilitas `Layar Penuh` / `Keluar Layar Penuh`) dan menu cepat `Aa`, mengendalikan `hideChrome` pada `AppShell`.
    - Menambahkan tombol `SkipBack` (`Bagian sebelumnya`) bersama `SkipForward` pada kapsul audio mengambang.
 7. **Backup JSON Tervalidasi Skema & Konfirmasi 2-Langkah (`appStorageService.ts`, `LainnyaView.tsx`)**:
-   - `parseAndValidateBackupArchive` memvalidasi `schemaVersion === 1`, `appId === 'id.nashira.tahlil.fsw'`, struktur array/objek/antrean/preferensi terhadap kontrak `shared/schemas/domain.schema.json`.
+   - `parseAndValidateBackupArchive` memvalidasi `schemaVersion === 1`, `appId === 'com.nashira.fsw'`, struktur array/objek/antrean/preferensi terhadap kontrak `shared/schemas/domain.schema.json`.
    - Unggahan berkas JSON di `LainnyaView.tsx` menampilkan panel konfirmasi **`Konfirmasi Pemulihan Data`** dengan ringkasan metadata berkas serta pilihan eksplisit **`Gabungkan (Merge)`** atau **`Timpa Semua (Replace)`** sebelum data diterapkan via `mergeOrReplaceBackupArchive`.
 8. **Sinkronisasi Dokumentasi & Tata Kelola (`README.md`, `CHANGELOG.md`, `docs/*`)**:
    - Menyelaraskan dokumen governance dengan realitas v2 (`5` tab global, `9` palet Material You, `12` bahasa, `0.0.10-beta`) tanpa menutup paksa item terbuka eksternal (`OPEN-002`, `OPEN-003`, `OPEN-004` single-slot v1, `OPEN-007`, `OPEN-008`, `OPEN-010`).
