@@ -2,6 +2,14 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.5-rc] — 2026-12-19 (Native Android Google Sign-In & Fingerprints SHA-1/SHA-256 Otomatis)
+
+### Fixed & Added
+- **Native Android Google Sign-In Bridge (`.github/workflows/release-apk.yml`, `src/services/authService.ts`, `src/services/firebase.ts`)**: Menambahkan `NashiraGoogleAuthBridge` (Google Play Services `play-services-auth:21.3.0`) dengan `ActivityResultLauncher` di `MainActivity` sehingga login Google di APK Android **`com.nashira.fsw`** menggunakan pemilih akun bawaan Android + `signInWithCredential` — tanpa melempar pengguna ke tab Chrome rusak (`The requested action is invalid.`) atau error `Authorized Domains`.
+- **Pengaman WebView & Durasi Toast Error (`src/services/authService.ts`, `src/components/auth/NashiraAuthModal.tsx`)**: Mencegah fallback `signInWithPopup` / `getRedirectResult` berjalan di dalam WebView Android native, meneruskan secret opsional `VITE_FIREBASE_OAUTH_CLIENT_ID`, dan memperpanjang durasi toast error menjadi 6,5 detik agar panduan perbaikan mudah dibaca.
+- **Sidik Jari Publik SHA-1 & SHA-256 Otomatis (`.github/workflows/release-apk.yml`)**: Mencetak `SHA-1` dan `SHA-256` dari keystore rilis ke `$GITHUB_STEP_SUMMARY` tanpa menampilkan kata sandi agar mudah disalin ke Firebase Console (*Project Settings → Add app → Android*).
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `release-apk.yml`)**: Naik ke **`v1.0.5-rc`** (`versionCode = 100053`).
+
 ## [1.0.4-rc] — 2026-12-19 (Injeksi GitHub Secrets `VITE_FIREBASE_*` ke Build APK)
 
 ### Fixed & Changed

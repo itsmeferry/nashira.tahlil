@@ -10,6 +10,7 @@ export interface NashiraFirebaseConfig {
   messagingSenderId: string;
   appId: string;
   firestoreDatabaseId?: string;
+  oAuthClientId?: string;
 }
 
 export enum OperationType {
@@ -64,6 +65,8 @@ function readEnvConfig(): NashiraFirebaseConfig | null {
   const appId = import.meta.env.VITE_FIREBASE_APP_ID?.trim() || '';
   const firestoreDatabaseId =
     import.meta.env.VITE_FIREBASE_DATABASE_ID?.trim() || undefined;
+  const oAuthClientId =
+    import.meta.env.VITE_FIREBASE_OAUTH_CLIENT_ID?.trim() || undefined;
 
   if (
     isPlaceholderValue(apiKey) ||
@@ -82,6 +85,7 @@ function readEnvConfig(): NashiraFirebaseConfig | null {
     messagingSenderId,
     appId,
     firestoreDatabaseId,
+    oAuthClientId,
   };
 }
 
@@ -101,6 +105,10 @@ function readLocalAppletConfig(): NashiraFirebaseConfig | null {
     typeof raw.firestoreDatabaseId === 'string' && raw.firestoreDatabaseId.trim()
       ? raw.firestoreDatabaseId.trim()
       : undefined;
+  const oAuthClientId =
+    typeof raw.oAuthClientId === 'string' && raw.oAuthClientId.trim()
+      ? raw.oAuthClientId.trim()
+      : undefined;
 
   if (
     isPlaceholderValue(apiKey) ||
@@ -119,6 +127,7 @@ function readLocalAppletConfig(): NashiraFirebaseConfig | null {
     messagingSenderId,
     appId,
     firestoreDatabaseId,
+    oAuthClientId,
   };
 }
 

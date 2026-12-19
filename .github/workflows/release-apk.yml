@@ -34,6 +34,7 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_DATABASE_ID: ${{ secrets.VITE_FIREBASE_DATABASE_ID }}
+          VITE_FIREBASE_OAUTH_CLIENT_ID: ${{ secrets.VITE_FIREBASE_OAUTH_CLIENT_ID }}
         run: |
           npm install --legacy-peer-deps
           npm run lint
@@ -140,6 +141,7 @@ jobs:
                   ("androidx.core:core", "    implementation 'androidx.core:core:1.16.0'"),
                   ("androidx.webkit:webkit", "    implementation 'androidx.webkit:webkit:1.13.0'"),
                   ("com.google.android.gms:play-services-location", "    implementation 'com.google.android.gms:play-services-location:21.3.0'"),
+                  ("com.google.android.gms:play-services-auth", "    implementation 'com.google.android.gms:play-services-auth:21.3.0'"),
               ]
               missing_lines = [line for key, line in extra_deps if key not in gtext]
               if missing_lines and "dependencies {" in gtext:
@@ -1986,6 +1988,143 @@ jobs:
           """
           (pkg_dir / "NashiraCalendarBridge.java").write_text(calendar_java, encoding="utf-8")
 
+          google_auth_java = r"""package com.nashira.fsw;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import com.google.android.gms.auth.api.signin.GoogleSignIn;
+          import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+          import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+          import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+          import com.google.android.gms.common.api.ApiException;
+          import com.google.android.gms.common.api.CommonStatusCodes;
+          import com.google.android.gms.tasks.Task;
+          import org.json.JSONObject;
+
+          @SuppressWarnings("deprecation")
+          public class NashiraGoogleAuthBridge {
+            private final MainActivity activity;
+            private final WebView webView;
+            private GoogleSignInClient currentClient;
+
+            public NashiraGoogleAuthBridge(MainActivity activity, WebView webView) {
+              this.activity = activity;
+              this.webView = webView;
+            }
+
+            private void emitEvent(JSONObject payload) {
+              if (webView == null) return;
+              final String js =
+                  "window.dispatchEvent(new CustomEvent('nashira-native-google-auth',{detail:"
+                      + payload.toString()
+                      + "}));";
+              webView.post(() -> webView.evaluateJavascript(js, null));
+            }
+
+            private void emitError(int code, String message, boolean cancelled) {
+              try {
+                JSONObject obj = new JSONObject();
+                obj.put("ok", false);
+                obj.put("code", code);
+                obj.put("cancelled", cancelled);
+                obj.put("message", message);
+                emitEvent(obj);
+              } catch (Throwable ignored) {}
+            }
+
+            @JavascriptInterface
+            public boolean isAvailable() {
+              return true;
+            }
+
+            @JavascriptInterface
+            public void signIn(final String rawWebClientId) {
+              final String webClientId = rawWebClientId != null ? rawWebClientId.trim() : "";
+              if (webClientId.isEmpty()) {
+                emitError(
+                    -1,
+                    "Google OAuth Client ID belum dikonfigurasi pada build APK. Tambahkan secret VITE_FIREBASE_OAUTH_CLIENT_ID atau gunakan Email/Password & Mode Offline.",
+                    false
+                );
+                return;
+              }
+              activity.runOnUiThread(() -> {
+                try {
+                  GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                      .requestIdToken(webClientId)
+                      .requestEmail()
+                      .build();
+                  currentClient = GoogleSignIn.getClient(activity, gso);
+                  activity.launchGoogleSignInIntent(currentClient.getSignInIntent());
+                } catch (Throwable ex) {
+                  emitError(-2, "Gagal membuka pemilih akun Google: " + ex.getMessage(), false);
+                }
+              });
+            }
+
+            public void handleSignInResult(int resultCode, Intent data) {
+              if (data == null && resultCode == Activity.RESULT_CANCELED) {
+                emitError(12501, "Proses masuk Google dibatalkan.", true);
+                return;
+              }
+              try {
+                Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
+                GoogleSignInAccount account = task.getResult(ApiException.class);
+                String idToken = account != null ? account.getIdToken() : null;
+                if (idToken == null || idToken.isEmpty()) {
+                  emitError(
+                      10,
+                      "Token Google tidak diterima. Pastikan Web Client ID dan SHA-1 keystore com.nashira.fsw sudah terdaftar di Firebase Console.",
+                      false
+                  );
+                  return;
+                }
+                JSONObject obj = new JSONObject();
+                obj.put("ok", true);
+                obj.put("idToken", idToken);
+                obj.put("email", account.getEmail() != null ? account.getEmail() : "");
+                obj.put("displayName", account.getDisplayName() != null ? account.getDisplayName() : "");
+                obj.put("photoUrl", account.getPhotoUrl() != null ? account.getPhotoUrl().toString() : "");
+                emitEvent(obj);
+              } catch (ApiException ex) {
+                int statusCode = ex.getStatusCode();
+                if (statusCode == 12501 || resultCode == Activity.RESULT_CANCELED) {
+                  emitError(statusCode, "Proses masuk Google dibatalkan.", true);
+                } else if (statusCode == CommonStatusCodes.NETWORK_ERROR || statusCode == 7) {
+                  emitError(statusCode, "Tidak ada koneksi internet. Kamu tetap bisa lanjut di Mode Offline.", false);
+                } else if (statusCode == 10 || statusCode == CommonStatusCodes.DEVELOPER_ERROR) {
+                  emitError(
+                      statusCode,
+                      "Sidik jari SHA-1 atau aplikasi Android com.nashira.fsw belum terdaftar di Firebase Console (Project Settings → Add app → Android).",
+                      false
+                  );
+                } else {
+                  emitError(statusCode, "Login Google gagal (kode " + statusCode + "). Coba lagi atau gunakan Email/Password.", false);
+                }
+              } catch (Throwable ex) {
+                emitError(-3, "Login Google gagal: " + ex.getMessage(), false);
+              }
+            }
+
+            @JavascriptInterface
+            public void signOut() {
+              activity.runOnUiThread(() -> {
+                try {
+                  if (currentClient != null) {
+                    currentClient.signOut();
+                  } else {
+                    GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build();
+                    GoogleSignIn.getClient(activity, gso).signOut();
+                  }
+                } catch (Throwable ignored) {}
+              });
+            }
+          }
+          """
+          (pkg_dir / "NashiraGoogleAuthBridge.java").write_text(google_auth_java, encoding="utf-8")
+
           main_act = pkg_dir / "MainActivity.java"
           main_java = r"""package com.nashira.fsw;
 
@@ -2000,6 +2139,8 @@ jobs:
           import android.webkit.WebView;
           import androidx.activity.EdgeToEdge;
           import androidx.activity.OnBackPressedCallback;
+          import androidx.activity.result.ActivityResultLauncher;
+          import androidx.activity.result.contract.ActivityResultContracts;
           import androidx.core.graphics.Insets;
           import androidx.core.splashscreen.SplashScreen;
           import androidx.core.view.ViewCompat;
@@ -2012,6 +2153,14 @@ jobs:
           public class MainActivity extends BridgeActivity {
             private float lastSafeTopDp = 0f;
             private float lastSafeBottomDp = 0f;
+            private ActivityResultLauncher<Intent> googleSignInLauncher;
+            private NashiraGoogleAuthBridge googleAuthBridge;
+
+            public void launchGoogleSignInIntent(Intent intent) {
+              if (googleSignInLauncher != null && intent != null) {
+                googleSignInLauncher.launch(intent);
+              }
+            }
 
             private void pushSafeInsetsToWebView() {
               WebView webView = (this.bridge != null) ? this.bridge.getWebView() : null;
@@ -2064,6 +2213,14 @@ jobs:
               setTheme(R.style.AppTheme_NoActionBar);
               DynamicColors.applyIfAvailable(this);
               super.onCreate(savedInstanceState);
+              googleSignInLauncher = registerForActivityResult(
+                  new ActivityResultContracts.StartActivityForResult(),
+                  result -> {
+                    if (googleAuthBridge != null) {
+                      googleAuthBridge.handleSignInResult(result.getResultCode(), result.getData());
+                    }
+                  }
+              );
               EdgeToEdge.enable(this);
               if (getSupportActionBar() != null) {
                 getSupportActionBar().hide();
@@ -2139,6 +2296,11 @@ jobs:
                 webView.addJavascriptInterface(
                     new NashiraCalendarBridge(this),
                     "NashiraAndroidCalendar"
+                );
+                googleAuthBridge = new NashiraGoogleAuthBridge(this, webView);
+                webView.addJavascriptInterface(
+                    googleAuthBridge,
+                    "NashiraAndroidGoogleAuth"
                 );
 
                 View rootView = getWindow() != null ? getWindow().getDecorView() : webView;
@@ -4218,7 +4380,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.4-rc}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.5-rc}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -4228,6 +4390,20 @@ jobs:
 
           if [ -n "$SIGN_KEYSTORE_B64" ] && [ -n "$SIGN_STORE_PASS" ] && [ -n "$SIGN_KEY_ALIAS" ] && [ -n "$SIGN_KEY_PASS" ]; then
             echo "$SIGN_KEYSTORE_B64" | base64 -d > android/app/nashira-signing.p12
+            FP_OUT=$(keytool -list -v -keystore android/app/nashira-signing.p12 -storetype PKCS12 -alias "$SIGN_KEY_ALIAS" -storepass "$SIGN_STORE_PASS" 2>/dev/null || true)
+            SHA1_FP=$(echo "$FP_OUT" | grep -m1 "SHA1:" | sed 's/.*SHA1:[[:space:]]*//')
+            SHA256_FP=$(echo "$FP_OUT" | grep -m1 "SHA256:" | sed 's/.*SHA256:[[:space:]]*//')
+            if [ -n "$SHA1_FP" ] || [ -n "$SHA256_FP" ]; then
+              echo "APK Signing SHA-1: ${SHA1_FP}"
+              echo "APK Signing SHA-256: ${SHA256_FP}"
+              if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                {
+                  echo "### APK Signing Fingerprints (\`com.nashira.fsw\`)"
+                  echo "- **SHA-1**: \`${SHA1_FP}\`"
+                  echo "- **SHA-256**: \`${SHA256_FP}\`"
+                } >> "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
           else
             echo "::warning::Signing secrets not configured; falling back to runner debug keystore for non-tag build."
           fi
@@ -4236,7 +4412,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v1.0.4-rc"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v1.0.5-rc"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -4254,7 +4430,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 100043
+              version_code = 100053
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -4304,7 +4480,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.4-rc}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.5-rc}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -4320,7 +4496,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v1.0.4-rc").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v1.0.5-rc").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

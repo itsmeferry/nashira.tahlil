@@ -20,22 +20,32 @@ function readWorkspaceFile(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.0.4-rc release metadata, CI versionCode 100043, and docs alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.4-rc');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.4-rc'), 1);
-  assert.equal(compareAppVersions('1.0.4-rc', 'v1.1.0'), 1);
+test('v1.0.5-rc release metadata, CI versionCode 100053, native Google Sign-In bridge, and docs alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.0.5-rc');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.5-rc'), 1);
+  assert.equal(compareAppVersions('1.0.5-rc', 'v1.1.0'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.0.4-rc');
+  assert.equal(pkg.version, '1.0.5-rc');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.0.4-rc'));
-  assert.ok(workflow.includes('100043'));
+  assert.ok(workflow.includes('v1.0.5-rc'));
+  assert.ok(workflow.includes('100053'));
+  assert.ok(workflow.includes('play-services-auth'));
+  assert.ok(workflow.includes('NashiraGoogleAuthBridge'));
+  assert.ok(workflow.includes('NashiraAndroidGoogleAuth'));
+  assert.ok(workflow.includes('VITE_FIREBASE_OAUTH_CLIENT_ID'));
+  assert.ok(workflow.includes('GITHUB_STEP_SUMMARY'));
+
+  const authService = readWorkspaceFile('src/services/authService.ts');
+  assert.ok(authService.includes('signInWithCredential'));
+  assert.ok(authService.includes('NashiraAndroidGoogleAuth'));
+  assert.ok(authService.includes('nashira-native-google-auth'));
 
   const changelog = readWorkspaceFile('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.0.4-rc]'));
+  assert.ok(changelog.includes('## [1.0.5-rc]'));
   const readme = readWorkspaceFile('README.md');
-  assert.ok(readme.includes('## Sorotan Pembaruan v1.0.4-rc'));
+  assert.ok(readme.includes('## Sorotan Pembaruan v1.0.5-rc'));
 });
 
 test('AES-GCM backup encryption roundtrip, envelope detection, and wrong-password rejection', async () => {

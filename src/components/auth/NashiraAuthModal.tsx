@@ -80,7 +80,8 @@ export function NashiraAuthModal({
 
   useEffect(() => {
     if (!feedback) return;
-    const timer = window.setTimeout(() => setFeedback(null), 3600);
+    const delay = feedback.isError ? 6500 : 3600;
+    const timer = window.setTimeout(() => setFeedback(null), delay);
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
