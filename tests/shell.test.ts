@@ -240,9 +240,10 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
   const appTsx = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
   assert.ok(appTsx.includes('AppShell'), 'src/App.tsx must render AppShell');
   assert.ok(!appTsx.includes('NashiraShell'), 'src/App.tsx must not import legacy NashiraShell');
+  const globalToastTsx = fs.readFileSync(path.join(ROOT, 'src/components/GlobalToast.tsx'), 'utf8');
   assert.ok(
-    appTsx.includes('max-w-[calc(100vw-32px)]'),
-    'Exit toast must wrap cleanly on viewports below 320px'
+    appTsx.includes('GlobalToastHost') && globalToastTsx.includes('min(92vw, 360px)'),
+    'Exit toast must wrap cleanly on viewports below 320px via GlobalToastHost'
   );
   for (const requiredRouteFeature of [
     'BerandaView',

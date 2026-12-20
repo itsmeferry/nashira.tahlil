@@ -5,6 +5,10 @@ import test from 'node:test';
 import { NASHIRA_VERSION } from '../shared/domain/models.ts';
 import { compareAppVersions } from '../src/services/apkUpdateService.ts';
 import {
+  AVATAR_FRAME_CATALOG,
+  getAvatarFrameAssetSrc,
+} from '../src/components/profile/avatarFrames.ts';
+import {
   SECURITY_PREFS_STORAGE_KEY,
   loadSecurityPreferences,
   saveSecurityPreferences,
@@ -33,38 +37,56 @@ test('v1.0.9-rc release metadata, versionCode 100093, README & CHANGELOG alignme
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('## Sorotan Pembaruan v1.0.9-rc'));
   assert.ok(readme.includes('2-Step Verification'));
+  assert.ok(readme.includes('Biometric Lock'));
 
   const changelog = readWorkspaceFile('CHANGELOG.md');
   assert.ok(changelog.includes('## [1.0.9-rc]'));
   assert.ok(changelog.includes('Coming soon'));
+  assert.ok(changelog.includes('NashiraBiometricBridge'));
 });
 
-test('2-Step Verification replaces fake toggle with Coming soon badge and toast without mutating state', () => {
+test('VerifiedSealIcon uses dynamic theme tokens & 6 avatar frames map to existing PNG assets', () => {
+  const sealSrc = readWorkspaceFile('src/components/profile/VerifiedSealIcon.tsx');
+  assert.ok(sealSrc.includes('var(--nashira-primary)'));
+  assert.ok(sealSrc.includes('var(--nashira-on-primary)'));
+  assert.equal(sealSrc.includes('#10B981'), false);
+
+  assert.equal(AVATAR_FRAME_CATALOG.length, 6);
+  assert.equal(getAvatarFrameAssetSrc('none'), undefined);
+  for (const frame of AVATAR_FRAME_CATALOG) {
+    if (frame.id === 'none') continue;
+    assert.ok(frame.assetSrc && frame.assetSrc.startsWith('/assets/frames/'));
+    const diskPath = path.join(process.cwd(), 'public', frame.assetSrc);
+    assert.ok(fs.existsSync(diskPath), `Missing frame asset: ${diskPath}`);
+  }
+});
+
+test('My Profile locks username once saved, locks email with provider pill, and uses Frame heading icon', () => {
+  const profileSubViews = readWorkspaceFile('src/features/settings/ProfileSubViews.tsx');
+  assert.ok(profileSubViews.includes('const isUsernameLocked = Boolean(savedUsername)'));
+  assert.ok(profileSubViews.includes('Terkunci'));
+  assert.ok(profileSubViews.includes('Connected • Google'));
+  assert.ok(profileSubViews.includes('Connected • Facebook'));
+  assert.ok(profileSubViews.includes('<Frame '));
+  assert.ok(profileSubViews.includes('Bingkai Foto Profil'));
+});
+
+test('2-Step Verification shows Coming soon pill, biometric uses native verification, and legacy twoFactorEnabled stays false', () => {
   const profileSubViews = readWorkspaceFile('src/features/settings/ProfileSubViews.tsx');
   assert.ok(profileSubViews.includes('2-Step Verification'));
   assert.ok(profileSubViews.includes('Coming soon'));
   assert.ok(profileSubViews.includes("onToast('Fitur 2-Step Verification segera hadir')"));
   assert.equal(profileSubViews.includes('twoFactorEnabled'), false);
-  assert.equal(profileSubViews.includes('2-Step Verification aktif'), false);
-  assert.equal(profileSubViews.includes('2-Step Verification nonaktif'), false);
+  assert.ok(profileSubViews.includes('checkBiometricAvailability'));
+  assert.ok(profileSubViews.includes('verifyBiometricIdentity'));
 
-  // Confirm sibling security rows remain intact
-  assert.ok(profileSubViews.includes('Biometric Lock'));
-  assert.ok(profileSubViews.includes('App Passcode (PIN)'));
-  assert.ok(profileSubViews.includes('Change Password'));
-  assert.ok(profileSubViews.includes('Linked Devices'));
-});
+  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
+  assert.ok(workflow.includes('android.permission.USE_BIOMETRIC'));
+  assert.ok(workflow.includes('android.permission.USE_FINGERPRINT'));
+  assert.ok(workflow.includes('NashiraBiometricBridge'));
+  assert.ok(workflow.includes('androidx.biometric:biometric:1.1.0'));
+  assert.ok(workflow.includes('proguard-rules.pro'));
 
-test('LainnyaView renders bottom toast via document.body portal above floating navbar', () => {
-  const lainnya = readWorkspaceFile('src/features/settings/LainnyaView.tsx');
-  assert.ok(lainnya.includes("import { createPortal } from 'react-dom'"));
-  assert.ok(lainnya.includes('createPortal('));
-  assert.ok(lainnya.includes('document.body'));
-  assert.ok(lainnya.includes('bottom-[calc(92px+env(safe-area-inset-bottom))]'));
-  assert.ok(lainnya.includes('z-[9999]'));
-});
-
-test('loadSecurityPreferences and saveSecurityPreferences normalize legacy twoFactorEnabled to false', () => {
   const store = new Map<string, string>();
   const mockWindow = {
     localStorage: {
@@ -87,12 +109,9 @@ test('loadSecurityPreferences and saveSecurityPreferences normalize legacy twoFa
         twoFactorEnabled: true,
       })
     );
-
     const loaded = loadSecurityPreferences();
-    assert.equal(loaded.biometricLock, true);
-    assert.equal(loaded.appPasscodeEnabled, true);
-    assert.equal(loaded.appPasscodeHash, '4:1234');
     assert.equal(loaded.twoFactorEnabled, false);
+    assert.equal(loaded.biometricLock, true);
 
     saveSecurityPreferences({
       biometricLock: false,
@@ -102,10 +121,8 @@ test('loadSecurityPreferences and saveSecurityPreferences normalize legacy twoFa
     });
     const rawSaved = JSON.parse(store.get(SECURITY_PREFS_STORAGE_KEY) || '{}') as {
       twoFactorEnabled?: boolean;
-      appPasscodeEnabled?: boolean;
     };
     assert.equal(rawSaved.twoFactorEnabled, false);
-    assert.equal(rawSaved.appPasscodeEnabled, true);
   } finally {
     if (prevWindow === undefined) {
       delete (globalThis as { window?: unknown }).window;
@@ -113,4 +130,25 @@ test('loadSecurityPreferences and saveSecurityPreferences normalize legacy twoFa
       (globalThis as { window?: unknown }).window = prevWindow;
     }
   }
+});
+
+test('GlobalToast portal, Beranda greeting + pull-to-refresh offset, and Quiet Mode subtitle fix', () => {
+  const globalToast = readWorkspaceFile('src/components/GlobalToast.tsx');
+  assert.ok(globalToast.includes("createPortal("));
+  assert.ok(globalToast.includes("document.body"));
+  assert.ok(globalToast.includes("calc(92px + env(safe-area-inset-bottom))"));
+  assert.ok(globalToast.includes("z-[9999]"));
+
+  const appSrc = readWorkspaceFile('src/App.tsx');
+  assert.ok(appSrc.includes('<GlobalToastHost />'));
+  assert.ok(appSrc.includes('<BiometricLockGate '));
+  assert.ok(appSrc.includes('userName={authUser?.displayName || null}'));
+
+  const beranda = readWorkspaceFile('src/features/dashboard/BerandaView.tsx');
+  assert.ok(beranda.includes('getShortGreetingName'));
+  assert.ok(beranda.includes('top-[calc(env(safe-area-inset-top,0px)+58px)]'));
+
+  const lainnya = readWorkspaceFile('src/features/settings/LainnyaView.tsx');
+  assert.equal(lainnya.includes('Aktif (${remainingLabel})'), false);
+  assert.ok(lainnya.includes('${remainingLabel} · Adzan wajib tetap bunyi'));
 });

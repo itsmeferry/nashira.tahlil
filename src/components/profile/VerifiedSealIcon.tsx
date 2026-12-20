@@ -1,5 +1,3 @@
-import { useId } from 'react';
-
 interface VerifiedSealIconProps {
   size?: number;
   className?: string;
@@ -7,16 +5,15 @@ interface VerifiedSealIconProps {
 }
 
 /**
- * Segel Verified Islami berbentuk bintang 8 sudut (Rub el Hizb)
- * dengan gradien emerald-mint dan centang putih di tengahnya.
+ * Segel Verified dinamis berbentuk 8-lekuk tumpul membulat (soft scalloped seal)
+ * dengan centang tebal membulat di tengah. Mengikuti token tema aktif
+ * (`--nashira-primary` dan `--nashira-on-primary`) di seluruh palet Light & Dark mode.
  */
 export function VerifiedSealIcon({
   size = 18,
   className = '',
   title = 'Akun Verified NASHIRA',
 }: VerifiedSealIconProps) {
-  const gradId = useId().replace(/:/g, '');
-
   return (
     <svg
       width={size}
@@ -28,44 +25,16 @@ export function VerifiedSealIcon({
       className={`shrink-0 ${className}`}
     >
       <title>{title}</title>
-      <defs>
-        <linearGradient id={`nashira-seal-${gradId}`} x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#34D399" />
-          <stop offset="55%" stopColor="#10B981" />
-          <stop offset="100%" stopColor="#047857" />
-        </linearGradient>
-      </defs>
-      {/* Rub el Hizb: dua persegi yang berputar 45 derajat */}
-      <rect
-        x="4.6"
-        y="4.6"
-        width="14.8"
-        height="14.8"
-        rx="2.4"
-        fill={`url(#nashira-seal-${gradId})`}
-      />
-      <rect
-        x="4.6"
-        y="4.6"
-        width="14.8"
-        height="14.8"
-        rx="2.4"
-        transform="rotate(45 12 12)"
-        fill={`url(#nashira-seal-${gradId})`}
-      />
-      {/* Highlight tepi tipis */}
-      <circle
-        cx="12"
-        cy="12"
-        r="7.4"
-        stroke="rgba(255,255,255,0.22)"
-        strokeWidth="0.7"
-      />
-      {/* Ikon centang putih bersih di tengah */}
+      {/* Siluet segel 8-lekuk tumpul membulat (soft scalloped rosette) */}
       <path
-        d="M8.5 12.2L10.9 14.6L15.6 9.5"
-        stroke="#FFFFFF"
-        strokeWidth="2.35"
+        d="M12 1.75c1.1 0 1.98.68 2.62 1.48.72-.16 1.56-.1 2.28.32.72.42 1.18 1.12 1.42 1.84.84.22 1.66.76 2.08 1.5.42.74.46 1.62.26 2.42.72.64 1.34 1.54 1.34 2.69s-.62 2.05-1.34 2.69c.2.8.16 1.68-.26 2.42-.42.74-1.24 1.28-2.08 1.5-.24.72-.7 1.42-1.42 1.84-.72.42-1.56.48-2.28.32-.64.8-1.52 1.48-2.62 1.48s-1.98-.68-2.62-1.48c-.72.16-1.56.1-2.28-.32-.72-.42-1.18-1.12-1.42-1.84-.84-.22-1.66-.76-2.08-1.5-.42-.74-.46-1.62-.26-2.42C2.62 14.05 2 13.15 2 12s.62-2.05 1.34-2.69c-.2-.8-.16-1.68.26-2.42.42-.74 1.24-1.28 2.08-1.5.24-.72.7-1.42 1.42-1.84.72-.42 1.56-.48 2.28-.32.64-.8 1.52-1.48 2.62-1.48Z"
+        fill="var(--nashira-primary)"
+      />
+      {/* Centang tebal membulat kontras mengikuti tema aktif */}
+      <path
+        d="M8.35 12.25l2.45 2.55 4.95-5.35"
+        stroke="var(--nashira-on-primary)"
+        strokeWidth="2.45"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

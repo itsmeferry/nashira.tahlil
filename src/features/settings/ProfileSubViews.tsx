@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ExternalLink,
   Fingerprint,
+  Frame,
   HelpCircle,
   KeyRound,
   Loader2,
@@ -16,7 +17,6 @@ import {
   RefreshCw,
   ShieldCheck,
   Smartphone,
-  Sparkles,
 } from 'lucide-react';
 import { NASHIRA_APP_ID } from '../../../shared/domain/models';
 import { Android17Switch } from '../../components/Android17Controls';
@@ -42,6 +42,11 @@ import {
   type NashiraAuthUser,
   type UsernameAvailabilityResult,
 } from '../../services/authService';
+import {
+  checkBiometricAvailability,
+  markBiometricGracePeriod,
+  verifyBiometricIdentity,
+} from '../../services/biometricService';
 import type { AvatarFrameStats } from '../../services/frameProgressService';
 import {
   appendFeedbackEntry,
@@ -144,12 +149,15 @@ export function MyProfileSubView({
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
   const effectiveAvatar = draft.avatarUrl || authUser?.photoURL;
+  const savedUsername = normalizeUsername(profile.username ?? '');
+  const isUsernameLocked = Boolean(savedUsername);
   const usernameNormalized = normalizeUsername(draft.username ?? '');
   const usernameCheck = validateUsername(usernameNormalized);
   const isUsernameAvailable =
-    usernameCheck.valid &&
-    usernameStatus.status !== 'taken' &&
-    usernameStatus.status !== 'invalid';
+    isUsernameLocked ||
+    (usernameCheck.valid &&
+      usernameStatus.status !== 'taken' &&
+      usernameStatus.status !== 'invalid');
 
   const verification = getProfileVerificationStatus(
     { ...draft, avatarUrl: effectiveAvatar },
@@ -164,6 +172,15 @@ export function MyProfileSubView({
 
   // Debounced real-time username availability check ke Firestore `usernames/{username}`
   useEffect(() => {
+    if (isUsernameLocked) {
+      setUsernameStatus({
+        status: 'available',
+        normalized: savedUsername,
+        source: 'local',
+        message: '',
+      });
+      return;
+    }
     const clean = normalizeUsername(draft.username ?? '');
     if (!clean) {
       setUsernameStatus({
@@ -210,7 +227,7 @@ export function MyProfileSubView({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [draft.username, authUser?.uid, authUser?.email, authUser?.isVerifiedEmail, profile.username]);
+  }, [draft.username, authUser?.uid, authUser?.email, authUser?.isVerifiedEmail, profile.username, isUsernameLocked, savedUsername]);
 
   const handleRefreshSuggestions = () => {
     const nextSeed = suggestionSeed + 1;
@@ -252,8 +269,10 @@ export function MyProfileSubView({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const cleanUsername = normalizeUsername(draft.username ?? '');
-    if (cleanUsername) {
+    const cleanUsername = isUsernameLocked
+      ? savedUsername
+      : normalizeUsername(draft.username ?? '');
+    if (!isUsernameLocked && cleanUsername) {
       const check = validateUsername(cleanUsername);
       if (!check.valid) {
         onToast(check.error || 'Format @username belum valid.');
@@ -267,7 +286,7 @@ export function MyProfileSubView({
 
     setSaving(true);
     try {
-      if (cleanUsername && authUser && authUser.provider !== 'local') {
+      if (!isUsernameLocked && cleanUsername && authUser && authUser.provider !== 'local') {
         const claim = await claimUsernameInFirestore(
           authUser.uid,
           cleanUsername,
@@ -331,7 +350,10 @@ export function MyProfileSubView({
           className="nashira-group-card p-5 flex flex-col items-center text-center space-y-3"
           style={{
             background:
-              'linear-gradient(145deg, color-mix(in srgb, var(--nashira-primary-container) 72%, var(--nashira-surface)), var(--nashira-surface))',
+              'linear-gradient(145deg, color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface)) 0%, color-mix(in srgb, var(--nashira-primary) 10%, var(--nashira-surface)) 100%)',
+            borderColor: 'color-mix(in srgb, var(--nashira-primary) 30%, var(--nashira-outline))',
+            boxShadow:
+              '0 10px 28px -14px color-mix(in srgb, var(--nashira-primary) 34%, transparent), var(--nashira-elevation-1)',
           }}
         >
           <div className="relative">
@@ -352,7 +374,10 @@ export function MyProfileSubView({
             />
             <button
               type="button"
-              onClick={() => avatarInputRef.current?.click()}
+              onClick={() => {
+                markBiometricGracePeriod(15_000);
+                avatarInputRef.current?.click();
+              }}
               aria-label="Ubah foto profil"
               className="nashira-tap absolute bottom-0.5 right-0.5 z-20 w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer border-2"
               style={{
@@ -491,9 +516,9 @@ export function MyProfileSubView({
         {/* Katalog 6 Bingkai Foto Profil Islami */}
         <section className="nashira-group-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
-              <h2 className="text-[13.5px] font-bold">Bingkai Foto Profil</h2>
+            <div className="flex items-center gap-2">
+              <Frame className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--nashira-primary)' }} aria-hidden="true" />
+              <h2 className="text-[13.5px] font-bold leading-none">Bingkai Foto Profil</h2>
             </div>
             <span className="text-[11px] font-medium tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
               {AVATAR_FRAME_CATALOG.filter((f) =>
@@ -608,22 +633,35 @@ export function MyProfileSubView({
               />
             </div>
 
-            {/* Username dengan normalisasi, cek ketersediaan real-time, & saran Islami */}
+            {/* Username terkunci permanen setelah disimpan; input & saran hanya tampil sebelum diklaim */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2 pl-1">
                 <label htmlFor="mp-username" className="block text-xs font-semibold">
                   Username <span style={{ color: 'var(--nashira-primary)' }}>*</span>
                 </label>
-                <span className="text-[11px] tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {usernameNormalized.length}/20
-                </span>
+                {isUsernameLocked ? (
+                  <span
+                    className="inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
+                    style={{
+                      backgroundColor: 'var(--nashira-surface-container)',
+                      color: 'var(--nashira-text-muted)',
+                    }}
+                  >
+                    <Lock className="w-3 h-3" aria-hidden="true" />
+                    <span>Terkunci</span>
+                  </span>
+                ) : (
+                  <span className="text-[11px] tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {usernameNormalized.length}/20
+                  </span>
+                )}
               </div>
 
               <div className="relative">
                 <span
                   aria-hidden="true"
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold select-none"
-                  style={{ color: 'var(--nashira-primary)' }}
+                  style={{ color: isUsernameLocked ? 'var(--nashira-text-muted)' : 'var(--nashira-primary)' }}
                 >
                   @
                 </span>
@@ -633,18 +671,26 @@ export function MyProfileSubView({
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
-                  value={draft.username ?? ''}
-                  onChange={(e) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      username: normalizeUsername(e.target.value),
-                    }))
+                  readOnly={isUsernameLocked}
+                  disabled={isUsernameLocked}
+                  value={isUsernameLocked ? savedUsername : (draft.username ?? '')}
+                  onChange={
+                    isUsernameLocked
+                      ? undefined
+                      : (e) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            username: normalizeUsername(e.target.value),
+                          }))
                   }
                   placeholder="ferrysurya"
-                  className="nashira-profile-input w-full h-[46px] pl-8 pr-10 text-sm"
+                  className={`nashira-profile-input w-full h-[46px] pl-8 pr-10 text-sm ${
+                    isUsernameLocked ? 'opacity-80 cursor-not-allowed select-all' : ''
+                  }`}
                   style={{
-                    borderColor:
-                      usernameStatus.status === 'taken' || usernameStatus.status === 'invalid'
+                    borderColor: isUsernameLocked
+                      ? undefined
+                      : usernameStatus.status === 'taken' || usernameStatus.status === 'invalid'
                         ? 'var(--nashira-danger)'
                         : usernameStatus.status === 'available'
                           ? 'var(--nashira-primary)'
@@ -652,16 +698,22 @@ export function MyProfileSubView({
                   }}
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center">
-                  {usernameStatus.status === 'checking' && (
-                    <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--nashira-text-muted)' }} />
-                  )}
-                  {(usernameStatus.status === 'available' || usernameStatus.status === 'local-fallback') && (
-                    <Check className="w-4 h-4" strokeWidth={2.8} style={{ color: 'var(--nashira-primary)' }} />
+                  {isUsernameLocked ? (
+                    <Lock className="w-4 h-4" style={{ color: 'var(--nashira-text-muted)' }} aria-hidden="true" />
+                  ) : (
+                    <>
+                      {usernameStatus.status === 'checking' && (
+                        <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--nashira-text-muted)' }} />
+                      )}
+                      {(usernameStatus.status === 'available' || usernameStatus.status === 'local-fallback') && (
+                        <Check className="w-4 h-4" strokeWidth={2.8} style={{ color: 'var(--nashira-primary)' }} />
+                      )}
+                    </>
                   )}
                 </span>
               </div>
 
-              {usernameStatus.message && (
+              {!isUsernameLocked && usernameStatus.message && (
                 <p
                   role={usernameStatus.status === 'taken' || usernameStatus.status === 'invalid' ? 'alert' : 'status'}
                   className="text-[11px] font-medium pl-1 leading-snug"
@@ -678,40 +730,42 @@ export function MyProfileSubView({
                 </p>
               )}
 
-              {/* Saran Username Acak Islami/NASHIRA */}
-              <div className="space-y-1.5 pt-0.5">
-                <div className="flex items-center justify-between gap-2 pl-1">
-                  <span className="text-[11px] font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
-                    Saran username:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleRefreshSuggestions}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer"
-                    style={{ color: 'var(--nashira-primary)' }}
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                    <span>Acak ulang</span>
-                  </button>
+              {/* Saran Username Acak Islami/NASHIRA — otomatis tersembunyi setelah username diklaim */}
+              {!isUsernameLocked && (
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="flex items-center justify-between gap-2 pl-1">
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
+                      Saran username:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleRefreshSuggestions}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer"
+                      style={{ color: 'var(--nashira-primary)' }}
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>Acak ulang</span>
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {suggestions.map((sug) => {
+                      const active = usernameNormalized === sug;
+                      return (
+                        <button
+                          key={sug}
+                          type="button"
+                          onClick={() => setDraft((prev) => ({ ...prev, username: sug }))}
+                          className={`nashira-chip-option nashira-tap px-2.5 py-1 text-[11px] cursor-pointer whitespace-nowrap ${
+                            active ? 'nashira-chip-option--active' : ''
+                          }`}
+                        >
+                          @{sug}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {suggestions.map((sug) => {
-                    const active = usernameNormalized === sug;
-                    return (
-                      <button
-                        key={sug}
-                        type="button"
-                        onClick={() => setDraft((prev) => ({ ...prev, username: sug }))}
-                        className={`nashira-chip-option nashira-tap px-2.5 py-1 text-[11px] cursor-pointer whitespace-nowrap ${
-                          active ? 'nashira-chip-option--active' : ''
-                        }`}
-                      >
-                        @{sug}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -773,17 +827,62 @@ export function MyProfileSubView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="mp-email" className="block text-xs font-semibold pl-1">
-                Email Akun
-              </label>
-              <input
-                id="mp-email"
-                type="email"
-                value={draft.email}
-                onChange={(e) => setDraft((prev) => ({ ...prev, email: e.target.value }))}
-                placeholder="contoh@gmail.com"
-                className="nashira-profile-input w-full h-[46px] px-4 text-sm"
-              />
+              <div className="flex items-center justify-between gap-2 pl-1">
+                <label htmlFor="mp-email" className="block text-xs font-semibold">
+                  Email Akun
+                </label>
+                {authUser && authUser.provider !== 'local' && (
+                  <span
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10.5px] font-semibold whitespace-nowrap shrink-0"
+                    style={{
+                      backgroundColor:
+                        'color-mix(in srgb, var(--nashira-primary-container) 65%, var(--nashira-surface))',
+                      borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, transparent)',
+                      color: 'var(--nashira-on-primary-container)',
+                    }}
+                  >
+                    {authUser.provider === 'google' && (
+                      <>
+                        <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                          <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.95 2.31-2.02 3.02l3.27 2.54c1.91-1.76 3.01-4.35 3.01-7.43 0-.72-.06-1.41-.18-2.03H12Z" />
+                          <path fill="#4285F4" d="M12 22c2.73 0 5.02-.9 6.69-2.44l-3.27-2.54c-.9.61-2.06.97-3.42.97-2.63 0-4.86-1.78-5.65-4.17H2.97v2.62A10 10 0 0 0 12 22Z" />
+                          <path fill="#FBBC05" d="M6.35 13.82A5.97 5.97 0 0 1 6.03 12c0-.63.11-1.24.32-1.82V7.56H2.97A10 10 0 0 0 2 12c0 1.61.39 3.14 1.07 4.44l3.28-2.62Z" />
+                          <path fill="#34A853" d="M12 6.01c1.48 0 2.81.51 3.86 1.51l2.89-2.89C17.01 3 14.72 2 12 2A10 10 0 0 0 2.97 7.56l3.38 2.62C7.14 7.79 9.37 6.01 12 6.01Z" />
+                        </svg>
+                        <span>Connected • Google</span>
+                      </>
+                    )}
+                    {authUser.provider === 'facebook' && (
+                      <>
+                        <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="#1877F2" aria-hidden="true">
+                          <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.23.2 2.23.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12Z" />
+                        </svg>
+                        <span>Connected • Facebook</span>
+                      </>
+                    )}
+                    {authUser.provider === 'email' && (
+                      <>
+                        <Mail className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>Email</span>
+                      </>
+                    )}
+                  </span>
+                )}
+              </div>
+              <div className="relative">
+                <input
+                  id="mp-email"
+                  type="email"
+                  readOnly
+                  disabled
+                  value={draft.email || authUser?.email || ''}
+                  placeholder="Belum terhubung dengan email"
+                  className="nashira-profile-input w-full h-[46px] pl-4 pr-10 text-sm opacity-80 cursor-not-allowed select-all"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center">
+                  <Lock className="w-4 h-4" style={{ color: 'var(--nashira-text-muted)' }} aria-hidden="true" />
+                </span>
+              </div>
             </div>
           </section>
 
@@ -877,6 +976,39 @@ export function SecuritySubView({
 }: SecuritySubViewProps) {
   const [pinDraft, setPinDraft] = useState('');
   const [pinEditorOpen, setPinEditorOpen] = useState(false);
+  const [biometricBusy, setBiometricBusy] = useState(false);
+
+  const handleToggleBiometric = async (next: boolean) => {
+    if (!next) {
+      onUpdatePrefs({ ...prefs, biometricLock: false });
+      onToast('Biometric Lock nonaktif');
+      return;
+    }
+    if (biometricBusy) return;
+    setBiometricBusy(true);
+    try {
+      const avail = await checkBiometricAvailability();
+      if (!avail.available) {
+        onUpdatePrefs({ ...prefs, biometricLock: false });
+        onToast(avail.message);
+        return;
+      }
+      const verify = await verifyBiometricIdentity({
+        title: 'Aktifkan Biometric Lock',
+        subtitle: 'Konfirmasi sidik jari atau wajah untuk mengunci NASHIRA',
+        cancelLabel: 'Batal',
+      });
+      if (!verify.ok) {
+        onUpdatePrefs({ ...prefs, biometricLock: false });
+        onToast(verify.message || 'Aktivasi Biometric Lock dibatalkan.');
+        return;
+      }
+      onUpdatePrefs({ ...prefs, biometricLock: true });
+      onToast('Biometric Lock aktif');
+    } finally {
+      setBiometricBusy(false);
+    }
+  };
 
   const handleSavePin = () => {
     const digits = pinDraft.replace(/\D/g, '');
@@ -909,15 +1041,14 @@ export function SecuritySubView({
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px] font-medium">Biometric Lock</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Sidik jari / Face Unlock saat membuka catatan
+                  Sidik jari / Face Unlock saat membuka aplikasi
                 </span>
               </span>
               <Android17Switch
                 checked={prefs.biometricLock}
                 ariaLabel="Biometric Lock"
                 onChange={(next) => {
-                  onUpdatePrefs({ ...prefs, biometricLock: next });
-                  onToast(next ? 'Biometric Lock aktif' : 'Biometric Lock nonaktif');
+                  void handleToggleBiometric(next);
                 }}
               />
             </div>

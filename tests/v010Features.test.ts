@@ -674,7 +674,7 @@ test('v0.1.5-alpha Sholat Sunnah Tahajud & Dhuha, clean Wirid UI, realtime weath
 
   // App.tsx uses isolated [exitPromptVisible] timeout so re-renders never trap the exit toast
   const appSrc = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
-  assert.ok(appSrc.includes('}, [exitPromptVisible]);'));
+  assert.ok(appSrc.includes('}, [exitPromptVisible, t.beranda.exitAppPrompt]);'));
 });
 
 test('v0.1.6-alpha hidden scrollbars, brief Adzan toast, full-length Adzan service & atmospheric multi-size widgets', () => {

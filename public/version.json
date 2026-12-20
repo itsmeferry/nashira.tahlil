@@ -8,8 +8,9 @@
   "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.9-rc",
   "publishedAt": "2026-12-20T00:00:00.000Z",
   "releaseNotes": [
-    "Menu 2-Step Verification pada halaman Password & Security kini menampilkan pill Coming soon bergaya Material You dengan notifikasi toast ringan saat diketuk.",
-    "State lama twoFactorEnabled otomatis dinormalisasi ke nonaktif agar tidak menampilkan status aktif palsu.",
-    "Toast pengaturan & keamanan kini dirender melalui React Portal di atas floating pill navbar agar tidak tertutup elemen halaman."
+    "Sapaan Beranda kini menampilkan nama panggilan singkat pengguna dengan aksen tema aktif (fallback bersih saat offline), serta posisi indikator pull-to-refresh dirapikan tepat di bawah bilah atas Beranda.",
+    "Badge Verified diperbarui menjadi segel 8-lekuk tumpul dinamis mengikuti warna tema aktif di seluruh palet Light & Dark, kartu hero Profile & My Profile tampil berlatar tonal lembut, dan 5 bingkai avatar PNG transparan terintegrasi rapi ke 6 slot bingkai.",
+    "Username otomatis terkunci setelah disimpan (saran & penghitung karakter disembunyikan), Email Akun dikunci dengan pill status koneksi provider (Google/Facebook/Email), dan teks ganda Quiet Mode diperbaiki.",
+    "Biometric Lock kini memakai AndroidX BiometricPrompt native lengkap Lock Gate & fallback App Passcode PIN, 2-Step Verification tampil sebagai Coming soon, dan seluruh toast disatukan melalui Portal Global di atas navbar."
   ]
 }

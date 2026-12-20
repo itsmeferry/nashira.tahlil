@@ -16,7 +16,9 @@ import {
   type TahlilSchedule,
 } from '../shared/domain/models';
 import { ApkUpdateModal } from './components/ApkUpdateModal';
+import { BiometricLockGate } from './components/BiometricLockGate';
 import { GlobalMiniAudioBar } from './components/GlobalMiniAudioBar';
+import { GlobalToastHost, showGlobalToast } from './components/GlobalToast';
 import { InAppPrayerAlertBanner } from './components/InAppPrayerAlertBanner';
 import {
   NotificationCenterModal,
@@ -1278,14 +1280,15 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Dedicated auto-hide timer so re-renders never cancel the 2-second exit toast timeout
+  // Dedicated auto-hide timer routed through unified GlobalToast portal
   useEffect(() => {
     if (!exitPromptVisible || typeof window === 'undefined') return;
+    showGlobalToast(t.beranda.exitAppPrompt, { durationMs: 2000 });
     const timer = window.setTimeout(() => {
       setExitPromptVisible(false);
     }, 2000);
     return () => window.clearTimeout(timer);
-  }, [exitPromptVisible]);
+  }, [exitPromptVisible, t.beranda.exitAppPrompt]);
 
   // Multi-step back navigation & Android/Browser/Capacitor back button handler
   const handleStepBack = useCallback((): { handled: boolean; nextNav?: PrimaryNavId } => {
@@ -1957,28 +1960,31 @@ export default function App() {
   // with NO bottom navigation bar, NO top header, and NO close `X` button.
   if (showFrontAuthGate) {
     return (
-      <NashiraAuthModal
-        open
-        isGate
-        showCloseButton={false}
-        onClose={() => {}}
-        onAuthenticated={(user) => {
-          syncAuthenticatedAccount(user);
-          setActiveNav('beranda');
-        }}
-        onContinueOffline={() => {
-          saveAuthGateDismissed('offline');
-          setAuthGateDismissed(true);
-          setActiveNav('beranda');
-        }}
-        onOpenTerms={() => {
-          saveAuthGateDismissed('offline');
-          setAuthGateDismissed(true);
-          setAkunSubView('privacy');
-          setActiveNav('akun');
-          setMountedNavs((prev) => new Set(prev).add('akun'));
-        }}
-      />
+      <>
+        <NashiraAuthModal
+          open
+          isGate
+          showCloseButton={false}
+          onClose={() => {}}
+          onAuthenticated={(user) => {
+            syncAuthenticatedAccount(user);
+            setActiveNav('beranda');
+          }}
+          onContinueOffline={() => {
+            saveAuthGateDismissed('offline');
+            setAuthGateDismissed(true);
+            setActiveNav('beranda');
+          }}
+          onOpenTerms={() => {
+            saveAuthGateDismissed('offline');
+            setAuthGateDismissed(true);
+            setAkunSubView('privacy');
+            setActiveNav('akun');
+            setMountedNavs((prev) => new Set(prev).add('akun'));
+          }}
+        />
+        <GlobalToastHost />
+      </>
     );
   }
 
@@ -2012,6 +2018,7 @@ export default function App() {
               palette={palette}
               resolvedDark={resolvedDark}
               language={language}
+              userName={authUser?.displayName || null}
               prayerTracker={prayerTracker}
               onNavigateRoute={handleDashboardRoute}
             />
@@ -2324,21 +2331,8 @@ export default function App() {
         }}
       />
 
-      {exitPromptVisible && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-[98px] lg:bottom-8 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100vw-32px)] px-4 py-2.5 rounded-full text-xs font-medium text-center leading-snug pointer-events-none"
-          style={{
-            backgroundColor: 'var(--nashira-surface-high)',
-            color: 'var(--nashira-text)',
-            border: '1px solid var(--nashira-outline)',
-            boxShadow: 'var(--nashira-elevation-3)',
-          }}
-        >
-          {t.beranda.exitAppPrompt}
-        </div>
-      )}
+      <BiometricLockGate suppressed={!onboardingCompleted || introModalOpen || showFrontAuthGate} />
+      <GlobalToastHost />
     </>
   );
 }

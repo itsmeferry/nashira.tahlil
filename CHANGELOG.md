@@ -2,12 +2,19 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
-## [1.0.9-rc] — 2026-12-20 (Status Coming soon 2-Step Verification & Portal Toast Bawah)
+## [1.0.9-rc] — 2026-12-20 (Sapaan Beranda, Segel Verified Dinamis, Bingkai Avatar PNG, Kunci Username/Email, Biometric Lock Native, Coming soon 2FA & Global Toast Portal)
 
-### Changed & Fixed
-- **2-Step Verification → `Coming soon` (`src/features/settings/ProfileSubViews.tsx`)**: Menghapus toggle ON/OFF palsu pada menu **2-Step Verification** di halaman **Password & Security**, menggantinya dengan pill **`Coming soon`** bergaya Android 17 Material You / Material 3 Expressive yang selaras dengan tema aktif, dan menampilkan toast ringan `"Fitur 2-Step Verification segera hadir"` saat diketuk tanpa mengubah state keamanan. Menu **Biometric Lock**, **App Passcode (PIN)**, **Change Password**, dan **Linked Devices** tidak diubah.
-- **Normalisasi State Lama `twoFactorEnabled` (`src/services/profileService.ts`)**: Memaksa nilai `twoFactorEnabled` menjadi `false` saat memuat maupun menyimpan preferensi keamanan lokal agar state lama tidak menampilkan status aktif palsu.
-- **Portal Toast Bawah di Atas Floating Navbar (`src/features/settings/LainnyaView.tsx`)**: Merender toast melalui `createPortal(..., document.body)` agar selalu berada di posisi bawah tepat di atas *floating pill navbar* tanpa terpotong atau terjebak container bertingkat.
+### Added & Changed
+- **Sapaan Nama Pengguna & Pull-to-Refresh Beranda (`src/features/dashboard/BerandaView.tsx`, `src/App.tsx`)**: Menampilkan nama panggilan singkat pengguna login dengan aksen gradien `--nashira-primary` di samping `"Assalamu’alaikum,"` (fallback bersih tanpa koma menggantung saat Mode Offline), serta memosisikan lingkaran *pull-to-refresh* tepat di bawah bilah header Beranda dengan animasi pegas Material 3 Expressive agar tidak menutupi kartu jadwal sholat.
+- **Segel `Verified` Dinamis & Hero Card Tonal (`src/components/profile/VerifiedSealIcon.tsx`, `src/features/settings/LainnyaView.tsx`, `src/features/settings/ProfileSubViews.tsx`)**: Mengganti SVG segel menjadi bentuk 8-lekuk tumpul membulat dinamis mengikuti `--nashira-primary` dan `--nashira-on-primary` di semua palet Light & Dark, serta memberi *tinted surface* harmonis ber-border halus dan ambient glow lembut pada kartu hero **Profile** & **My Profile**.
+- **Integrasi 5 Bingkai Avatar PNG `512×512` (`src/components/profile/avatarFrames.ts`, `src/components/profile/FramedAvatar.tsx`, `public/assets/frames/*.png`)**: Memasang `emerald-mihrab.png`, `verified-nashira.png`, `cahaya-tilawah.png`, `istiqomah-dzikir.png`, dan `khatam-majelis.png` pada 6 slot bingkai dengan kompatibilitas `avatarFrameId` Firestore tetap terjaga, serta mengganti ikon judul **Bingkai Foto Profil** menjadi `Frame` yang presisi.
+- **Kunci Username & Email Akun + Pill Provider (`src/features/settings/ProfileSubViews.tsx`)**: Mengunci **Username** secara permanen setelah disimpan (label `Terkunci` + menyembunyikan `x/20`, saran, chip, dan tombol acak ulang), serta mengunci **Email Akun** (`readOnly`) lengkap pill **`Connected • Google`**, **`Connected • Facebook`**, atau **`Email`**.
+- **Biometric Lock Native Android + Lock Gate (`src/services/biometricService.ts`, `src/components/BiometricLockGate.tsx`, `.github/workflows/release-apk.yml`)**: Menambahkan `NashiraBiometricBridge` berbasis `androidx.biometric:biometric:1.1.0` (`USE_BIOMETRIC`, `USE_FINGERPRINT`, keep rules R8/ProGuard), verifikasi asli sebelum aktivasi toggle, degradasi halus di browser/PWA, serta *Lock Gate* otomatis saat launch/resume (dengan toleransi jeda dialog OAuth/kamera) dan fallback **App Passcode (PIN)**.
+- **2-Step Verification → `Coming soon` (`src/features/settings/ProfileSubViews.tsx`, `src/services/profileService.ts`)**: Menghapus toggle ON/OFF palsu dan menggantinya dengan pill **`Coming soon`** bertema Material You yang menampilkan toast `"Fitur 2-Step Verification segera hadir"` saat diketuk, serta menormalisasi nilai lama `twoFactorEnabled` ke `false`.
+
+### Fixed
+- **Global Toast Portal (`src/components/GlobalToast.tsx`, `src/App.tsx`, `src/features/settings/LainnyaView.tsx`, `src/components/auth/NashiraAuthFlow.tsx`, `src/components/auth/NashiraAuthModal.tsx`)**: Menyatukan seluruh toast via `createPortal(..., document.body)` agar selalu muncul rapi di bagian bawah di atas *floating pill navbar* tanpa bertumpuk atau menutupi kartu menu.
+- **Teks Duplikat Quiet Mode (`src/features/settings/LainnyaView.tsx`)**: Memperbaiki subjudul dari `"Aktif (Aktif · Sisa 2 jam) · Adzan wajib tetap bunyi"` menjadi **`"Aktif · Sisa 2 jam · Adzan wajib tetap bunyi"`**.
 - **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `release-apk.yml`)**: Naik ke **`v1.0.9-rc`** (`versionCode = 100093`).
 
 ## [1.0.8-rc] — 2026-12-20 (Reservasi Username Developer `@itsmefsw`)
