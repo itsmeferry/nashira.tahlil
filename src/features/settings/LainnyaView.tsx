@@ -1904,7 +1904,15 @@ export function LainnyaView({
                 )}
               </span>
               {verification.isVerified ? (
-                <VerifiedSealIcon size={18} />
+                <span className="inline-flex items-center gap-1.5 shrink-0">
+                  <VerifiedSealIcon size={18} />
+                  <span
+                    className="text-[11.5px] font-semibold tracking-tight"
+                    style={{ color: 'var(--nashira-primary)' }}
+                  >
+                    Verified
+                  </span>
+                </span>
               ) : (
                 <span className="text-[11px] font-semibold tabular-nums shrink-0" style={{ color: 'var(--nashira-text-muted)' }}>
                   {verification.completedCount}/{verification.totalCount}

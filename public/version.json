@@ -1,15 +1,15 @@
 {
   "appName": "NASHIRA",
-  "version": "1.0.6-rc",
-  "versionCode": 100063,
-  "tagName": "v1.0.6-rc",
+  "version": "1.0.7-rc",
+  "versionCode": 100073,
+  "tagName": "v1.0.7-rc",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.6-rc/nashira-v1.0.6-rc.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.6-rc",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.7-rc/nashira-v1.0.7-rc.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.7-rc",
   "publishedAt": "2026-12-20T00:00:00.000Z",
   "releaseNotes": [
-    "Redesign kartu hero Profile dengan gradien tonal emerald, badge Verified segel bintang 8 sudut (Rub el Hizb), serta penggantian email dengan @username unik lengkap cek ketersediaan real-time & saran acak.",
-    "Syarat Verified 100% baru (Akun Google, PIN Aplikasi, Foto Profil, & Data Pribadi lengkap) beserta progress bar Material You dan katalog 6 Bingkai Foto Profil Islami yang terbuka otomatis sesuai pencapaian.",
-    "Perbaikan sinkronisasi ikon mata pada input kata sandi Masuk & Buat Akun, pembaruan tautan Kontak Pengembang itsmefsw di About NASHIRA, serta perapihan notifikasi Update APK tanpa pesan migrasi paket lama."
+    "Integrasi Login Facebook melalui Firebase FacebookAuthProvider (popup utama + fallback redirect otomatis untuk WebView/PWA) lengkap penanganan error Bahasa Indonesia.",
+    "Kartu progress & checklist Verified di My Profile otomatis tersembunyi saat mencapai 100% agar tampilan lebih bersih tanpa ruang kosong berlebih.",
+    "Baris menu My Profile di halaman Profile kini kembali menampilkan badge segel emerald berdampingan dengan teks Verified saat akun sudah terverifikasi."
   ]
 }

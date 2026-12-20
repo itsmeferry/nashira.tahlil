@@ -90,6 +90,12 @@
   box-shadow: 0 6px 18px color-mix(in srgb, var(--nashira-primary) 18%, rgba(0, 0, 0, 0.12));
 }
 
+.nashira-auth-social--facebook {
+  background-color: #ffffff;
+  border: 1.5px solid color-mix(in srgb, #1877f2 42%, rgba(0, 0, 0, 0.08));
+  box-shadow: 0 6px 18px rgba(24, 119, 242, 0.16);
+}
+
 .nashira-auth-checkbox {
   width: 22px;
   height: 22px;

@@ -366,119 +366,115 @@ export function MyProfileSubView({
           </div>
         </div>
 
-        {/* Progress Bar Persentase Verified (Android 17 Material You) */}
-        <section className="nashira-group-card p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              {verification.isVerified ? (
-                <VerifiedSealIcon size={20} />
-              ) : (
+        {/* Progress Bar Persentase Verified (otomatis tersembunyi saat 100% lengkap) */}
+        {!verification.isVerified && (
+          <section className="nashira-group-card p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <ShieldCheck className="w-[18px] h-[18px] shrink-0" style={{ color: 'var(--nashira-primary)' }} />
-              )}
-              <div className="min-w-0">
-                <h2 className="text-[13.5px] font-bold leading-tight">
-                  {verification.isVerified ? 'Akun Verified Aktif' : 'Progress Verifikasi Akun'}
-                </h2>
-                <p className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {verification.isVerified
-                    ? 'Seluruh 4 syarat wajib terpenuhi'
-                    : `${verification.completedCount} dari ${verification.totalCount} syarat selesai`}
-                </p>
+                <div className="min-w-0">
+                  <h2 className="text-[13.5px] font-bold leading-tight">
+                    Progress Verifikasi Akun
+                  </h2>
+                  <p className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {verification.completedCount} dari {verification.totalCount} syarat selesai
+                  </p>
+                </div>
               </div>
+              <span
+                className="text-sm font-extrabold tabular-nums shrink-0"
+                style={{ color: 'var(--nashira-primary)' }}
+              >
+                {verification.percent}%
+              </span>
             </div>
-            <span
-              className="text-sm font-extrabold tabular-nums shrink-0"
-              style={{ color: 'var(--nashira-primary)' }}
-            >
-              {verification.percent}%
-            </span>
-          </div>
 
-          {/* Rounded pill progress track */}
-          <div
-            role="progressbar"
-            aria-valuenow={verification.percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Progress verifikasi akun Verified"
-            className="w-full h-2.5 rounded-full overflow-hidden"
-            style={{ backgroundColor: 'var(--nashira-surface-container)' }}
-          >
+            {/* Rounded pill progress track */}
             <div
-              className="h-full rounded-full transition-all duration-300 ease-out"
-              style={{
-                width: `${verification.percent}%`,
-                background: 'linear-gradient(90deg, #10B981, #34D399)',
-              }}
-            />
-          </div>
+              role="progressbar"
+              aria-valuenow={verification.percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Progress verifikasi akun Verified"
+              className="w-full h-2.5 rounded-full overflow-hidden"
+              style={{ backgroundColor: 'var(--nashira-surface-container)' }}
+            >
+              <div
+                className="h-full rounded-full transition-all duration-300 ease-out"
+                style={{
+                  width: `${verification.percent}%`,
+                  background: 'linear-gradient(90deg, #10B981, #34D399)',
+                }}
+              />
+            </div>
 
-          {/* Daftar ringkas 4 syarat wajib */}
-          <ul className="space-y-2 pt-0.5">
-            {verification.items.map((item) => {
-              const actionHandler =
-                !item.done && item.id === 'google' && onOpenAuth
-                  ? onOpenAuth
-                  : !item.done && item.id === 'pin' && onOpenSecurity
-                    ? onOpenSecurity
-                    : !item.done && item.id === 'avatar'
-                      ? () => avatarInputRef.current?.click()
-                      : undefined;
+            {/* Daftar ringkas 4 syarat wajib */}
+            <ul className="space-y-2 pt-0.5">
+              {verification.items.map((item) => {
+                const actionHandler =
+                  !item.done && item.id === 'google' && onOpenAuth
+                    ? onOpenAuth
+                    : !item.done && item.id === 'pin' && onOpenSecurity
+                      ? onOpenSecurity
+                      : !item.done && item.id === 'avatar'
+                        ? () => avatarInputRef.current?.click()
+                        : undefined;
 
-              return (
-                <li
-                  key={item.id}
-                  className="flex items-start justify-between gap-2.5 text-xs"
-                >
-                  <div className="flex items-start gap-2 min-w-0">
-                    <span
-                      className="mt-0.5 w-4 h-4 rounded-full inline-flex items-center justify-center shrink-0"
-                      style={{
-                        backgroundColor: item.done
-                          ? 'var(--nashira-primary)'
-                          : 'var(--nashira-surface-container)',
-                        color: item.done
-                          ? 'var(--nashira-on-primary)'
-                          : 'var(--nashira-text-muted)',
-                      }}
-                    >
-                      {item.done ? (
-                        <Check className="w-2.5 h-2.5" strokeWidth={3.4} />
-                      ) : (
-                        <span className="w-1.5 h-1.5 rounded-full bg-current opacity-55" />
-                      )}
-                    </span>
-                    <div className="min-w-0">
+                return (
+                  <li
+                    key={item.id}
+                    className="flex items-start justify-between gap-2.5 text-xs"
+                  >
+                    <div className="flex items-start gap-2 min-w-0">
                       <span
-                        className={`block font-semibold leading-snug ${item.done ? '' : 'opacity-90'}`}
-                        style={{ color: item.done ? 'var(--nashira-text)' : 'var(--nashira-text)' }}
+                        className="mt-0.5 w-4 h-4 rounded-full inline-flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: item.done
+                            ? 'var(--nashira-primary)'
+                            : 'var(--nashira-surface-container)',
+                          color: item.done
+                            ? 'var(--nashira-on-primary)'
+                            : 'var(--nashira-text-muted)',
+                        }}
                       >
-                        {item.label}
+                        {item.done ? (
+                          <Check className="w-2.5 h-2.5" strokeWidth={3.4} />
+                        ) : (
+                          <span className="w-1.5 h-1.5 rounded-full bg-current opacity-55" />
+                        )}
                       </span>
-                      <span
-                        className="block text-[11px] leading-snug"
-                        style={{ color: 'var(--nashira-text-muted)' }}
-                      >
-                        {item.detail}
-                      </span>
+                      <div className="min-w-0">
+                        <span
+                          className={`block font-semibold leading-snug ${item.done ? '' : 'opacity-90'}`}
+                          style={{ color: 'var(--nashira-text)' }}
+                        >
+                          {item.label}
+                        </span>
+                        <span
+                          className="block text-[11px] leading-snug"
+                          style={{ color: 'var(--nashira-text-muted)' }}
+                        >
+                          {item.detail}
+                        </span>
+                      </div>
                     </div>
-                  </div>
 
-                  {actionHandler && (
-                    <button
-                      type="button"
-                      onClick={actionHandler}
-                      className="shrink-0 text-[11px] font-semibold underline underline-offset-2 cursor-pointer pt-0.5"
-                      style={{ color: 'var(--nashira-primary)' }}
-                    >
-                      Atur
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+                    {actionHandler && (
+                      <button
+                        type="button"
+                        onClick={actionHandler}
+                        className="shrink-0 text-[11px] font-semibold underline underline-offset-2 cursor-pointer pt-0.5"
+                        style={{ color: 'var(--nashira-primary)' }}
+                      >
+                        Atur
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
 
         {/* Katalog 6 Bingkai Foto Profil Islami */}
         <section className="nashira-group-card p-4 space-y-3">
@@ -1013,9 +1009,11 @@ export function SecuritySubView({
                 onToast(
                   authUser?.provider === 'google'
                     ? 'Kata sandi dikelola melalui akun Google'
-                    : authUser
-                      ? 'Gunakan menu Lupa Kata Sandi saat login untuk mengganti sandi'
-                      : 'Masuk terlebih dahulu untuk mengatur kata sandi akun'
+                    : authUser?.provider === 'facebook'
+                      ? 'Kata sandi dikelola melalui akun Facebook'
+                      : authUser
+                        ? 'Gunakan menu Lupa Kata Sandi saat login untuk mengganti sandi'
+                        : 'Masuk terlebih dahulu untuk mengatur kata sandi akun'
                 )
               }
               className="nashira-row-item cursor-pointer"
@@ -1028,9 +1026,11 @@ export function SecuritySubView({
                 <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
                   {authUser?.provider === 'google'
                     ? 'Akun Google terhubung'
-                    : authUser
-                      ? authUser.email
-                      : 'Mode Offline (belum login)'}
+                    : authUser?.provider === 'facebook'
+                      ? 'Akun Facebook terhubung'
+                      : authUser
+                        ? authUser.email
+                        : 'Mode Offline (belum login)'}
                 </span>
               </span>
               <ChevronRight className="nashira-profile-chevron" />

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.6--rc-0E7C66?style=for-the-badge" alt="Version 1.0.6-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.7--rc-0E7C66?style=for-the-badge" alt="Version 1.0.7-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,12 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.7-rc
+
+- **Integrasi Login Facebook (`firebase.ts`, `authService.ts`, `NashiraAuthFlow.tsx`, `NashiraAuthModal.tsx`)**: Tombol **Facebook** kini terhubung ke Firebase **`FacebookAuthProvider`** (scope `email` dan `public_profile`) menggunakan `signInWithPopup` dengan fallback otomatis ke `signInWithRedirect` + `getRedirectResult` saat popup diblokir atau berjalan di mobile WebView/PWA. Dilengkapi pesan error Bahasa Indonesia ramah (termasuk `auth/account-exists-with-different-credential`, `auth/popup-closed-by-user`, `auth/unauthorized-domain`, dan gangguan jaringan) tanpa secret di kode sumber. Tombol **Apple** tetap *Coming soon*, tombol **Google** dan **Mode Offline** tetap dipertahankan.
+- **Auto-Hide Kartu Progress `Verified` di My Profile (`ProfileSubViews.tsx`)**: Kartu **Progress Verifikasi Akun** beserta progress bar dan daftar 4 syarat wajib otomatis disembunyikan ketika progress mencapai **100%** tanpa meninggalkan ruang kosong berlebih sebelum bagian **Bingkai Foto Profil**, dan otomatis muncul kembali bila ada syarat yang belum lengkap.
+- **Badge + Teks `Verified` di Menu My Profile (`LainnyaView.tsx`)**: Baris menu **My Profile** di bawah grup **Account** pada tab **Profile** kini menampilkan ikon segel bintang 8 sudut emerald berdampingan dengan teks **`Verified`** tepat sebelum panah `>` ketika akun sudah terverifikasi.
 
 ## Sorotan Pembaruan v1.0.6-rc
 

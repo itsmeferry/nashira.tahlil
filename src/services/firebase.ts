@@ -1,5 +1,5 @@
 import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
-import { GoogleAuthProvider, getAuth, type Auth } from 'firebase/auth';
+import { FacebookAuthProvider, GoogleAuthProvider, getAuth, type Auth } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore, type Firestore } from 'firebase/firestore';
 
 export interface NashiraFirebaseConfig {
@@ -217,6 +217,14 @@ export function getFirebaseDb(): Firestore | null {
 export function createGoogleProvider(): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
+  return provider;
+}
+
+export function createFacebookProvider(): FacebookAuthProvider {
+  const provider = new FacebookAuthProvider();
+  provider.addScope('email');
+  provider.addScope('public_profile');
+  provider.setCustomParameters({ display: 'popup' });
   return provider;
 }
 

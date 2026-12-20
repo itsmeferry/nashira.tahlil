@@ -10,6 +10,7 @@ export interface NashiraAuthFlowProps {
   initialStep?: AuthStep;
   loading?: boolean;
   onGoogleSignIn?: () => Promise<void> | void;
+  onFacebookSignIn?: () => Promise<void> | void;
   onEmailSignIn?: (payload: { email: string; password: string }) => Promise<void> | void;
   onEmailSignUp?: (payload: { name: string; email: string; password: string }) => Promise<void> | void;
   onVerifyOtp?: (payload: { email: string; code: string }) => Promise<void> | void;
@@ -23,6 +24,7 @@ export function NashiraAuthFlow({
   initialStep = 'sign-in',
   loading = false,
   onGoogleSignIn,
+  onFacebookSignIn,
   onEmailSignIn,
   onEmailSignUp,
   onVerifyOtp,
@@ -168,9 +170,10 @@ export function NashiraAuthFlow({
 
         <button
           type="button"
-          onClick={() => triggerToast('Coming soon')}
-          aria-label="Masuk dengan Facebook (Segera hadir)"
-          className="nashira-auth-social nashira-tap cursor-pointer opacity-75 hover:opacity-100"
+          disabled={loading}
+          onClick={() => void onFacebookSignIn?.()}
+          aria-label="Lanjutkan dengan Facebook"
+          className="nashira-auth-social nashira-auth-social--facebook nashira-tap cursor-pointer disabled:opacity-60"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" fill="#1877F2" aria-hidden="true">
             <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.23.2 2.23.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12Z" />
