@@ -2,6 +2,18 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.7-rc] — 2026-12-20 (Login Facebook Firebase Auth, Auto-Hide Progress Verified & Badge Teks Verified)
+
+### Added & Changed
+- **Login Facebook via Firebase Authentication (`src/services/firebase.ts`, `src/services/authService.ts`, `src/components/auth/NashiraAuthFlow.tsx`, `src/components/auth/NashiraAuthModal.tsx`, `src/styles/auth.css`, `src/App.tsx`)**:
+  - Mengganti toast *Coming soon* pada tombol sosial Facebook dengan `signInWithFacebook()` berbasis Firebase **`FacebookAuthProvider`** (scope: `email`, `public_profile`).
+  - Memakai `signInWithPopup` sebagai alur utama dengan fallback otomatis ke `signInWithRedirect` dan pemulihan sesi `consumeAuthRedirectResult()` (`getRedirectResult`) saat aplikasi dimuat pada browser mobile, WebView, atau PWA.
+  - Penanganan error ramah Bahasa Indonesia untuk `auth/account-exists-with-different-credential`, `auth/popup-closed-by-user` (toast ringan tanpa error keras), `auth/unauthorized-domain`, serta gangguan jaringan.
+  - Profil dasar (`displayName`, `email`, `photoURL`) otomatis tersinkronisasi ke state dan Firestore `/users/{uid}` seperti alur Google Sign-In; tombol **Apple** tetap *Coming soon*, tombol **Google** dan **Lanjut Tanpa Akun (Mode Offline)** tetap utuh tanpa secret/token di kode sumber.
+- **Auto-Hide Kartu Progress `Verified` di My Profile (`src/features/settings/ProfileSubViews.tsx`)**: Menyembunyikan otomatis kartu progress bar beserta daftar 4 syarat wajib ketika progress mencapai **100%** tanpa celah kosong berlebih di antara hero card dan bagian **Bingkai Foto Profil**.
+- **Badge + Teks `Verified` di Baris Menu My Profile (`src/features/settings/LainnyaView.tsx`)**: Menampilkan kembali ikon segel bintang 8 sudut emerald beserta teks **`Verified`** sejajar rapi di kanan baris **My Profile** (grup *Account*) sebelum ikon chevron `>` ketika akun berstatus verified.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `release-apk.yml`)**: Naik ke **`v1.0.7-rc`** (`versionCode = 100073`).
+
 ## [1.0.6-rc] — 2026-12-20 (Profile Verified Islami, `@username`, 6 Bingkai Avatar, Perapihan Update APK & Perbaikan Ikon Password)
 
 ### Added & Changed

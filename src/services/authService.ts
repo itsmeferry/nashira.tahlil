@@ -28,6 +28,7 @@ import {
 } from '../components/profile';
 import {
   OperationType,
+  createFacebookProvider,
   createGoogleProvider,
   getFirebaseAuth,
   getFirebaseConfig,
@@ -120,7 +121,7 @@ export interface NashiraAuthUser {
   displayName: string;
   email: string;
   photoURL?: string;
-  provider: 'google' | 'email' | 'local';
+  provider: 'google' | 'facebook' | 'email' | 'local';
   isVerifiedEmail: boolean;
 }
 
@@ -128,6 +129,7 @@ export interface AuthActionResult {
   ok: boolean;
   user?: NashiraAuthUser;
   redirecting?: boolean;
+  cancelled?: boolean;
   message: string;
   isFirebaseLive: boolean;
 }
@@ -135,6 +137,7 @@ export interface AuthActionResult {
 export const AUTH_SESSION_STORAGE_KEY = 'nashira_auth_session_v1';
 export const AUTH_GATE_DISMISSED_STORAGE_KEY = 'nashira_auth_gate_dismissed';
 const PENDING_SIGNUP_STORAGE_KEY = 'nashira_auth_pending_otp_v1';
+const PENDING_OAUTH_REDIRECT_KEY = 'nashira_auth_pending_redirect_v1';
 const OFFLINE_MODE_STORAGE_KEY = 'nashira_auth_offline_guest_v1';
 
 export function isFirebaseAuthConfigured(): boolean {
@@ -143,19 +146,21 @@ export function isFirebaseAuthConfigured(): boolean {
 
 function mapFirebaseUser(
   user: User,
-  fallbackProvider: 'google' | 'email' = 'email'
+  fallbackProvider: 'google' | 'facebook' | 'email' = 'email'
 ): NashiraAuthUser {
   const providerId = user.providerData[0]?.providerId ?? '';
   const provider: NashiraAuthUser['provider'] = providerId.includes('google')
     ? 'google'
-    : fallbackProvider;
+    : providerId.includes('facebook')
+      ? 'facebook'
+      : fallbackProvider;
   return {
     uid: user.uid,
     displayName: user.displayName || (user.email ? user.email.split('@')[0] : 'Jamaah NASHIRA'),
     email: user.email || '',
     photoURL: user.photoURL || undefined,
     provider,
-    isVerifiedEmail: Boolean(user.emailVerified || provider === 'google'),
+    isVerifiedEmail: Boolean(user.emailVerified || provider === 'google' || provider === 'facebook'),
   };
 }
 
@@ -174,7 +179,11 @@ export function loadStoredAuthUser(): NashiraAuthUser | null {
       email: parsed.email,
       photoURL: typeof parsed.photoURL === 'string' ? parsed.photoURL : undefined,
       provider:
-        parsed.provider === 'google' || parsed.provider === 'email' ? parsed.provider : 'local',
+        parsed.provider === 'google' ||
+        parsed.provider === 'facebook' ||
+        parsed.provider === 'email'
+          ? parsed.provider
+          : 'local',
       isVerifiedEmail: Boolean(parsed.isVerifiedEmail),
     };
   } catch {
@@ -266,16 +275,22 @@ export function subscribeAuthState(callback: (user: NashiraAuthUser | null) => v
   });
 }
 
-function getFriendlyFirebaseError(error: unknown): string {
+export function getFriendlyFirebaseError(
+  error: unknown,
+  providerLabel: 'Google' | 'Facebook' = 'Google'
+): string {
   const code =
     typeof error === 'object' && error !== null && 'code' in error
       ? String((error as { code?: unknown }).code ?? '')
       : '';
+  if (code === 'auth/account-exists-with-different-credential') {
+    return 'Email ini sudah terdaftar menggunakan metode masuk lain (misalnya Google atau Email). Silakan masuk dengan metode yang sudah terdaftar.';
+  }
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-    return 'Proses masuk Google dibatalkan.';
+    return `Proses masuk ${providerLabel} dibatalkan.`;
   }
   if (code === 'auth/popup-blocked') {
-    return 'Popup browser diblokir. Mengalihkan ke halaman masuk Google...';
+    return `Popup browser diblokir. Mengalihkan ke halaman masuk ${providerLabel}...`;
   }
   if (code === 'auth/unauthorized-domain') {
     return 'Domain ini belum terdaftar di Authorized Domains Firebase Console.';
@@ -307,6 +322,14 @@ function getFriendlyFirebaseError(error: unknown): string {
   return error instanceof Error ? error.message : 'Gagal memproses autentikasi.';
 }
 
+function isCancelledPopupError(error: unknown): boolean {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
+  return code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request';
+}
+
 function shouldFallbackToRedirect(error: unknown): boolean {
   const code =
     typeof error === 'object' && error !== null && 'code' in error
@@ -318,17 +341,46 @@ function shouldFallbackToRedirect(error: unknown): boolean {
   );
 }
 
+function markPendingOAuthRedirect(provider: 'google' | 'facebook' | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (provider) {
+      window.sessionStorage.setItem(PENDING_OAUTH_REDIRECT_KEY, provider);
+    } else {
+      window.sessionStorage.removeItem(PENDING_OAUTH_REDIRECT_KEY);
+    }
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+}
+
+function readPendingOAuthRedirect(): 'google' | 'facebook' | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const val = window.sessionStorage.getItem(PENDING_OAUTH_REDIRECT_KEY);
+    return val === 'facebook' || val === 'google' ? val : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Completes a pending Google redirect sign-in on mobile/WebView browsers.
+ * Completes a pending Google or Facebook redirect sign-in on mobile/WebView/PWA browsers.
  */
-export async function consumeGoogleRedirectResult(): Promise<AuthActionResult | null> {
-  if (isNativeAndroidWebView()) return null;
+export async function consumeAuthRedirectResult(): Promise<AuthActionResult | null> {
+  const pendingProvider = readPendingOAuthRedirect();
+  if (isNativeAndroidWebView() && !pendingProvider) return null;
   const auth = getFirebaseAuth();
   if (!auth) return null;
   try {
     const result = await getRedirectResult(auth);
-    if (!result?.user) return null;
-    const user = mapFirebaseUser(result.user, 'google');
+    if (!result?.user) {
+      markPendingOAuthRedirect(null);
+      return null;
+    }
+    const fallback = pendingProvider ?? 'google';
+    markPendingOAuthRedirect(null);
+    const user = mapFirebaseUser(result.user, fallback);
     saveStoredAuthUser(user);
     return {
       ok: true,
@@ -337,13 +389,18 @@ export async function consumeGoogleRedirectResult(): Promise<AuthActionResult | 
       isFirebaseLive: true,
     };
   } catch (error) {
+    const label = pendingProvider === 'facebook' ? 'Facebook' : 'Google';
+    markPendingOAuthRedirect(null);
     return {
       ok: false,
-      message: getFriendlyFirebaseError(error),
+      cancelled: isCancelledPopupError(error),
+      message: getFriendlyFirebaseError(error, label),
       isFirebaseLive: true,
     };
   }
 }
+
+export const consumeGoogleRedirectResult = consumeAuthRedirectResult;
 
 /**
  * Google Sign-In via Firebase Auth:
@@ -423,6 +480,7 @@ export async function signInWithGoogle(): Promise<AuthActionResult> {
   } catch (error) {
     if (shouldFallbackToRedirect(error)) {
       try {
+        markPendingOAuthRedirect('google');
         await signInWithRedirect(auth, provider);
         return {
           ok: true,
@@ -431,16 +489,75 @@ export async function signInWithGoogle(): Promise<AuthActionResult> {
           isFirebaseLive: true,
         };
       } catch (redirectError) {
+        markPendingOAuthRedirect(null);
         return {
           ok: false,
-          message: getFriendlyFirebaseError(redirectError),
+          cancelled: isCancelledPopupError(redirectError),
+          message: getFriendlyFirebaseError(redirectError, 'Google'),
           isFirebaseLive: true,
         };
       }
     }
     return {
       ok: false,
-      message: getFriendlyFirebaseError(error),
+      cancelled: isCancelledPopupError(error),
+      message: getFriendlyFirebaseError(error, 'Google'),
+      isFirebaseLive: true,
+    };
+  }
+}
+
+/**
+ * Facebook Sign-In via Firebase FacebookAuthProvider (scopes: email, public_profile).
+ * Uses `signInWithPopup` as primary with automatic `signInWithRedirect` fallback
+ * when popups are blocked or running inside mobile WebView / standalone PWA.
+ */
+export async function signInWithFacebook(): Promise<AuthActionResult> {
+  const auth = getFirebaseAuth();
+  if (!auth) {
+    return {
+      ok: false,
+      message: getFirebaseConfigErrorMessage(),
+      isFirebaseLive: false,
+    };
+  }
+
+  const provider = createFacebookProvider();
+  try {
+    const cred = await signInWithPopup(auth, provider);
+    const user = mapFirebaseUser(cred.user, 'facebook');
+    saveStoredAuthUser(user);
+    return {
+      ok: true,
+      user,
+      message: `Berhasil masuk sebagai ${user.displayName}.`,
+      isFirebaseLive: true,
+    };
+  } catch (error) {
+    if (shouldFallbackToRedirect(error) || (isNativeAndroidWebView() && !isCancelledPopupError(error))) {
+      try {
+        markPendingOAuthRedirect('facebook');
+        await signInWithRedirect(auth, provider);
+        return {
+          ok: true,
+          redirecting: true,
+          message: 'Mengalihkan ke halaman masuk Facebook...',
+          isFirebaseLive: true,
+        };
+      } catch (redirectError) {
+        markPendingOAuthRedirect(null);
+        return {
+          ok: false,
+          cancelled: isCancelledPopupError(redirectError),
+          message: getFriendlyFirebaseError(redirectError, 'Facebook'),
+          isFirebaseLive: true,
+        };
+      }
+    }
+    return {
+      ok: false,
+      cancelled: isCancelledPopupError(error),
+      message: getFriendlyFirebaseError(error, 'Facebook'),
       isFirebaseLive: true,
     };
   }
@@ -677,6 +794,7 @@ export async function signOutUser(): Promise<void> {
 
 // Backward-compatible aliases used by existing components
 export const signInWithGoogleAccount = signInWithGoogle;
+export const signInWithFacebookAccount = signInWithFacebook;
 export const signInWithEmailAccount = (payload: { email: string; password: string }) =>
   signInWithEmail(payload.email, payload.password);
 export const signUpWithEmailAccount = (payload: {

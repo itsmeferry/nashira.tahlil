@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { NASHIRA_VERSION } from '../shared/domain/models.ts';
+import { compareAppVersions } from '../src/services/apkUpdateService.ts';
+
+function readWorkspaceFile(relPath: string): string {
+  return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
+}
+
+test('v1.0.7-rc release metadata, versionCode 100073, README & CHANGELOG alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.0.7-rc');
+  assert.equal(compareAppVersions('1.0.6-rc', 'v1.0.7-rc'), 1);
+
+  const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
+  assert.equal(pkg.version, '1.0.7-rc');
+
+  const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
+    version: string;
+    versionCode: number;
+    tagName: string;
+  };
+  assert.equal(versionJson.version, '1.0.7-rc');
+  assert.equal(versionJson.versionCode, 100073);
+  assert.equal(versionJson.tagName, 'v1.0.7-rc');
+
+  const readme = readWorkspaceFile('README.md');
+  assert.ok(readme.includes('## Sorotan Pembaruan v1.0.7-rc'));
+  assert.ok(readme.includes('FacebookAuthProvider'));
+
+  const changelog = readWorkspaceFile('CHANGELOG.md');
+  assert.ok(changelog.includes('## [1.0.7-rc]'));
+  assert.ok(changelog.includes('FacebookAuthProvider'));
+});
+
+test('Facebook Login via Firebase FacebookAuthProvider with popup + redirect fallback and friendly Indonesian errors', () => {
+  const firebaseSrc = readWorkspaceFile('src/services/firebase.ts');
+  assert.ok(firebaseSrc.includes('FacebookAuthProvider'));
+  assert.ok(firebaseSrc.includes('createFacebookProvider'));
+  assert.ok(firebaseSrc.includes("addScope('email')"));
+  assert.ok(firebaseSrc.includes("addScope('public_profile')"));
+
+  const authServiceSrc = readWorkspaceFile('src/services/authService.ts');
+  assert.ok(authServiceSrc.includes('export async function signInWithFacebook'));
+  assert.ok(authServiceSrc.includes('export async function consumeAuthRedirectResult'));
+  assert.ok(authServiceSrc.includes('signInWithPopup'));
+  assert.ok(authServiceSrc.includes('signInWithRedirect'));
+  assert.ok(authServiceSrc.includes('getRedirectResult'));
+  assert.ok(authServiceSrc.includes('auth/account-exists-with-different-credential'));
+  assert.ok(authServiceSrc.includes('auth/popup-closed-by-user'));
+  assert.ok(authServiceSrc.includes('auth/unauthorized-domain'));
+  assert.ok(authServiceSrc.includes('auth/network-request-failed'));
+  assert.ok(authServiceSrc.includes('metode masuk lain'));
+  assert.ok(authServiceSrc.includes('Proses masuk ${providerLabel} dibatalkan.'));
+  assert.ok(authServiceSrc.includes('Authorized Domains'));
+  assert.ok(authServiceSrc.includes('koneksi internet'));
+
+  const authFlowSrc = readWorkspaceFile('src/components/auth/NashiraAuthFlow.tsx');
+  assert.ok(authFlowSrc.includes('onFacebookSignIn'));
+  assert.ok(authFlowSrc.includes('Lanjutkan dengan Facebook'));
+  assert.ok(authFlowSrc.includes('Lanjutkan dengan Google'));
+  assert.ok(authFlowSrc.includes('Masuk dengan Apple (Segera hadir)'));
+  assert.ok(authFlowSrc.includes('Lanjut Tanpa Akun (Mode Offline)'));
+
+  const authModalSrc = readWorkspaceFile('src/components/auth/NashiraAuthModal.tsx');
+  assert.ok(authModalSrc.includes('signInWithFacebook'));
+  assert.ok(authModalSrc.includes('consumeAuthRedirectResult'));
+
+  const appSrc = readWorkspaceFile('src/App.tsx');
+  assert.ok(appSrc.includes('consumeAuthRedirectResult'));
+});
+
+test('Verified UI adjustments: auto-hide progress card at 100% and Verified badge + text on My Profile row', () => {
+  const profileSubViews = readWorkspaceFile('src/features/settings/ProfileSubViews.tsx');
+  assert.ok(profileSubViews.includes('{!verification.isVerified && ('));
+  assert.equal(profileSubViews.includes('Akun Verified Aktif'), false);
+  assert.ok(profileSubViews.includes('Kata sandi dikelola melalui akun Facebook'));
+
+  const lainnya = readWorkspaceFile('src/features/settings/LainnyaView.tsx');
+  assert.match(
+    lainnya,
+    /verification\.isVerified\s*\?\s*\(\s*<span[\s\S]*?<VerifiedSealIcon size=\{18\} \/>[\s\S]*?Verified[\s\S]*?<\/span>/
+  );
+});

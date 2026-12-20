@@ -131,7 +131,7 @@ import {
 } from './services/appStorageService';
 import { serializeBackupWithOptionalEncryption } from './services/cryptoBackupService';
 import {
-  consumeGoogleRedirectResult,
+  consumeAuthRedirectResult,
   loadAuthGateDismissed,
   loadStoredAuthUser,
   saveAuthGateDismissed,
@@ -287,7 +287,7 @@ export default function App() {
         void testFirestoreConnection();
       }
     });
-    void consumeGoogleRedirectResult().then((res) => {
+    void consumeAuthRedirectResult().then((res) => {
       if (!active || !res || !res.ok || !res.user) return;
       syncAuthenticatedAccount(res.user);
     });

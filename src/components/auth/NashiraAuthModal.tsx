@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  consumeGoogleRedirectResult,
+  consumeAuthRedirectResult,
   requestPasswordReset,
   resendSignupOtp,
   saveAuthGateDismissed,
   signInWithEmail,
+  signInWithFacebook,
   signInWithGoogle,
   signUpWithEmail,
   verifySignupOtp,
@@ -53,13 +54,13 @@ export function NashiraAuthModal({
       return;
     }
     let active = true;
-    void consumeGoogleRedirectResult().then((res) => {
+    void consumeAuthRedirectResult().then((res) => {
       if (!active || !res) return;
       if (res.ok && res.user) {
         onAuthenticated(res.user, res.message);
         onClose();
       } else if (!res.ok) {
-        setFeedback({ text: res.message, isError: true });
+        setFeedback({ text: res.message, isError: !res.cancelled });
       }
     });
     return () => {
@@ -100,7 +101,24 @@ export function NashiraAuthModal({
       onAuthenticated(res.user, res.message);
       onClose();
     } else {
-      setFeedback({ text: res.message, isError: true });
+      setFeedback({ text: res.message, isError: !res.cancelled });
+    }
+  };
+
+  const handleFacebookSignIn = async () => {
+    setLoading(true);
+    setFeedback(null);
+    const res = await signInWithFacebook();
+    if (res.redirecting) {
+      setFeedback({ text: res.message, isError: false });
+      return;
+    }
+    setLoading(false);
+    if (res.ok && res.user) {
+      onAuthenticated(res.user, res.message);
+      onClose();
+    } else {
+      setFeedback({ text: res.message, isError: !res.cancelled });
     }
   };
 
@@ -197,6 +215,7 @@ export function NashiraAuthModal({
         initialStep={initialStep}
         loading={loading}
         onGoogleSignIn={handleGoogleSignIn}
+        onFacebookSignIn={handleFacebookSignIn}
         onEmailSignIn={handleEmailSignIn}
         onEmailSignUp={handleEmailSignUp}
         onVerifyOtp={handleVerifyOtp}
