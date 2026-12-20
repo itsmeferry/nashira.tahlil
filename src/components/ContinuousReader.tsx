@@ -947,7 +947,7 @@ export function ContinuousReader({
     >
       {/* Clean Minimalist Safe-Area Sticky Reader Header: Back + Title/Subtitle + Unified Action Pill */}
       <header
-        className={`nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] ${
+        className={`nashira-sticky-bar sticky top-0 z-40 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] ${
           fullscreen ? 'pb-1.5' : 'pb-2'
         }`}
       >

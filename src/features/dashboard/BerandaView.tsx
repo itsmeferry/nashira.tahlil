@@ -1277,29 +1277,29 @@ export function BerandaView({
           aria-live="polite"
           aria-label={isRefreshingPull ? 'Menyegarkan data beranda' : 'Tarik ke bawah untuk menyegarkan'}
           data-pull-refresh="material-circle"
-          className="fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+58px)] z-50 pointer-events-none transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+          className="fixed left-1/2 top-[calc(max(env(safe-area-inset-top,0px),var(--nashira-safe-top,0px))+44px)] z-50 pointer-events-none transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
           style={{
-            transform: `translate3d(-50%, ${isRefreshingPull ? 10 : Math.min(20, Math.round(pullOffset * 0.28))}px, 0) scale(${isRefreshingPull ? 1 : 0.72 + pullProgress * 0.28})`,
-            opacity: isRefreshingPull ? 1 : Math.min(1, pullOffset / 24),
+            transform: `translate3d(-50%, ${isRefreshingPull ? 6 : Math.min(14, Math.round(pullOffset * 0.24))}px, 0) scale(${isRefreshingPull ? 1 : 0.74 + pullProgress * 0.26})`,
+            opacity: isRefreshingPull ? 1 : Math.min(1, pullOffset / 22),
           }}
         >
           <div
-            className="w-11 h-11 rounded-full flex items-center justify-center border"
+            className="w-9 h-9 rounded-full flex items-center justify-center border"
             style={{
-              backgroundColor: 'var(--nashira-primary)',
-              borderColor: 'color-mix(in srgb, var(--nashira-primary-container) 45%, transparent)',
-              color: 'var(--nashira-on-primary)',
+              backgroundColor: 'var(--nashira-primary-container)',
+              borderColor: 'color-mix(in srgb, var(--nashira-primary) 42%, transparent)',
+              color: 'var(--nashira-primary)',
               boxShadow:
-                '0 6px 20px color-mix(in srgb, var(--nashira-primary) 42%, transparent), var(--nashira-elevation-2)',
+                '0 4px 14px color-mix(in srgb, var(--nashira-primary) 26%, transparent), var(--nashira-elevation-2)',
             }}
           >
             <RefreshCw
-              className={`w-5 h-5 ${isRefreshingPull ? 'animate-spin' : ''}`}
+              className={`w-4 h-4 ${isRefreshingPull ? 'animate-spin' : ''}`}
               style={
                 !isRefreshingPull
                   ? {
                       transform: `rotate(${Math.round(pullProgress * 270)}deg)`,
-                      opacity: 0.65 + pullProgress * 0.35,
+                      opacity: 0.72 + pullProgress * 0.28,
                     }
                   : undefined
               }

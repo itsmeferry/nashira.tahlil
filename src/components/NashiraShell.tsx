@@ -145,7 +145,7 @@ export function NashiraShell({
       <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
         {/* Sticky Top App Bar - hidden cleanly when reader owns its minimalist header */}
         {!hideTopBar && (
-          <header className="nashira-sticky-bar sticky top-0 z-30 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2">
+          <header className="nashira-sticky-bar sticky top-0 z-40 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2">
             <HeaderScrimLayer />
             <div className="relative z-10 px-4 md:px-8 min-h-[58px] flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">

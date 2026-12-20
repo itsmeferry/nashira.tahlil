@@ -2,6 +2,19 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.12-rc] — 2026-12-20 (Header Solid-Opaque, Navigasi Profile 1-Tahap, Normalisasi 6 Bingkai Avatar & Toast/PTR Presisi)
+
+### Added & Changed
+- **Penggabungan `Settings` ke Halaman `Profile` (`src/features/settings/LainnyaView.tsx`, `src/App.tsx`, `src/features/settings/ProfileSubViews.tsx`, `src/components/profile/profileData.ts`)**: Menghapus layar perantara **Settings** dan menyusun seluruh menu langsung di **Profile** dalam 4 grup tanpa duplikasi (**Account**, **Preferences**, **Security & Data**, **Support & Info**); seluruh tombol *Back* sub-halaman kini kembali langsung ke **Profile**.
+- **Perapihan Field `Email Akun` & `Username` (`src/features/settings/ProfileSubViews.tsx`)**: Memindahkan pill **`Connected • Google` / `Connected • Facebook` / `Email`** ke sisi kanan di dalam kotak input email menggantikan ikon gembok dengan teks *muted accent*, serta menghapus pill `Terkunci` dan ikon gembok dari field `Username` terkunci sambil mempertahankan status *read-only* dengan aksen warna primer lembut.
+- **Normalisasi 6 Bingkai Avatar, Hero Card & Chip `Ubah Foto` (`src/components/profile/avatarFrames.ts`, `src/components/profile/FramedAvatar.tsx`, `src/features/settings/ProfileSubViews.tsx`, `src/features/settings/LainnyaView.tsx`)**: Menetapkan diameter foto bulat 100% seragam (`UNIFORM_INNER_RATIO = 0.61`) di seluruh 6 bingkai, memperbarui deskripsi `emerald-minimal` ke cincin emerald glossy dual-layer, memindahkan tombol kamera keluar dari medali `N` menjadi chip **`Ubah Foto`**, mengganti ikon judul **Bingkai Foto Profil** menjadi `Award`, dan menambahkan ambient glow + pola geometris islami + chip peran/kota pada Hero Card **My Profile**.
+
+### Fixed
+- **Sticky Header Solid-Opaque (`src/styles/profile-settings.css`, `src/index.css`, `src/components/shell/HeaderChrome.tsx`, `src/components/shell/TopAppBar.tsx`, `src/components/ContinuousReader.tsx`, `src/features/reading/QuranView.tsx`, `src/components/NashiraShell.tsx`, `src/features/settings/ProfileSubViews.tsx`)**: Mengganti header gradasi transparan dengan latar solid rapat (`98%` + `blur(18px)` + border bawah halus) dan `z-index: 40` agar tidak pernah tembus atau tertindih konten scroll.
+- **Toast Solid-Opaque Ringkas (`src/components/GlobalToast.tsx`)**: Memperkecil padding/font, mengatur `maxWidth: min(86vw, 310px)`, menurunkan posisi ke `calc(74px + env(safe-area-inset-bottom))`, dan memakai latar solid-opaque sesuai token tema aktif.
+- **Pull-to-Refresh Beranda (`src/features/dashboard/BerandaView.tsx`)**: Memperkecil indikator menjadi `36px` (`w-9 h-9`), menaikkan posisi tepat di bawah header Beranda, dan menyesuaikan warna dinamis `var(--nashira-primary-container)` / `var(--nashira-primary)`.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.0.12-rc`** (`versionCode = 100114`).
+
 ## [1.0.11-rc] — 2026-12-20 (Bingkai Profil V2, Segel Verified Dinamis & Penggantian Penuh Seluruh Ikon `Sparkles`)
 
 ### Added & Changed

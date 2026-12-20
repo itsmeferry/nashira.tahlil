@@ -24,7 +24,6 @@ import {
   MessageSquare,
   Palette,
   RefreshCw,
-  Settings,
   Shield,
   ShieldCheck,
   UserRound,
@@ -118,7 +117,6 @@ import {
 export type LainnyaSubView =
   | 'menu'
   | 'my-profile'
-  | 'settings'
   | 'security'
   | 'prayer-notifications'
   | 'theme'
@@ -392,7 +390,7 @@ export function LainnyaView({
           prefs={securityPrefs}
           authUser={authUser}
           onUpdatePrefs={handleUpdateSecurity}
-          onBack={() => onChangeSubView('settings')}
+          onBack={() => onChangeSubView('menu')}
           onToast={triggerToast}
         />
         {toastEl}
@@ -446,8 +444,8 @@ export function LainnyaView({
       <div className="max-w-2xl mx-auto pb-8">
         <ProfileSubHeader
           title={t.settings.rowPrayerTitle}
-          onBack={() => onChangeSubView('settings')}
-          backLabel="Kembali ke Settings"
+          onBack={() => onChangeSubView('menu')}
+          backLabel="Kembali ke Profile"
         />
         <div className="space-y-5 pt-1">
           <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -666,8 +664,8 @@ export function LainnyaView({
       <div className="max-w-2xl mx-auto pb-8">
         <ProfileSubHeader
           title="Language"
-          onBack={() => onChangeSubView('settings')}
-          backLabel="Kembali ke Settings"
+          onBack={() => onChangeSubView('menu')}
+          backLabel="Kembali ke Profile"
         />
         <div className="space-y-6 pt-1">
           <p className="text-sm leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -709,8 +707,8 @@ export function LainnyaView({
       <div className="max-w-4xl mx-auto pb-8">
         <ProfileSubHeader
           title="Theme & Display Mode"
-          onBack={() => onChangeSubView('settings')}
-          backLabel="Kembali ke Settings"
+          onBack={() => onChangeSubView('menu')}
+          backLabel="Kembali ke Profile"
         />
         <div className="space-y-5 pt-1">
           <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -928,8 +926,8 @@ export function LainnyaView({
       <div className="max-w-3xl mx-auto pb-8">
         <ProfileSubHeader
           title="Data & Backup"
-          onBack={() => onChangeSubView('settings')}
-          backLabel="Kembali ke Settings"
+          onBack={() => onChangeSubView('menu')}
+          backLabel="Kembali ke Profile"
         />
         <div className="space-y-5 pt-1">
           <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -1561,264 +1559,7 @@ export function LainnyaView({
     );
   }
 
-  // Sub-page: Settings Hub (NO inline login card, NO duplicated Profile/About items)
-  if (subView === 'settings') {
-    const widgetSizeLabel =
-      widgetPrefs.homeSize === 'compact'
-        ? '2×1'
-        : widgetPrefs.homeSize === 'medium'
-          ? '4×1'
-          : '4×2';
-    const prayerBadge = quietMode.enabled
-      ? 'Tenang'
-      : prayerTracker.reminderSettings.masterEnabled
-        ? 'Active'
-        : 'Paused';
-
-    return (
-      <div className="max-w-2xl mx-auto pb-8">
-        <ProfileSubHeader
-          title="Settings"
-          onBack={() => onChangeSubView('menu')}
-          backLabel="Kembali ke Profile"
-        />
-
-        <div className="space-y-5 pt-1">
-          {/* Group: General */}
-          <section>
-            <h2 className="nashira-section-label">General</h2>
-            <div className="nashira-group-card">
-              <button
-                type="button"
-                onClick={() => onChangeSubView('prayer-notifications')}
-                className="nashira-row-item cursor-pointer"
-              >
-                <span className="nashira-icon-badge">
-                  {quietMode.enabled ? (
-                    <BellOff className="w-[18px] h-[18px]" />
-                  ) : (
-                    <BellRing className="w-[18px] h-[18px]" />
-                  )}
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[14px] font-medium">Prayer Time &amp; Reminders</span>
-                  <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                    {prayerTracker.regionSelection.region.name} · Kemenag RI
-                  </span>
-                </span>
-                <span
-                  className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
-                  style={{
-                    backgroundColor: prayerTracker.reminderSettings.masterEnabled || quietMode.enabled
-                      ? 'var(--nashira-primary-container)'
-                      : 'var(--nashira-surface-container)',
-                    color: prayerTracker.reminderSettings.masterEnabled || quietMode.enabled
-                      ? 'var(--nashira-on-primary-container)'
-                      : 'var(--nashira-text-muted)',
-                  }}
-                >
-                  {prayerBadge}
-                </span>
-                <ChevronRight className="nashira-profile-chevron" />
-              </button>
-
-              <div className="nashira-row-divider" />
-
-              <button
-                type="button"
-                onClick={() => setWidgetModalOpen(true)}
-                className="nashira-row-item cursor-pointer"
-              >
-                <span className="nashira-icon-badge">
-                  <LayoutGrid className="w-[18px] h-[18px]" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[14px] font-medium">Home Screen &amp; Widgets</span>
-                  <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                    Widget jadwal sholat ({widgetSizeLabel})
-                  </span>
-                </span>
-                <span
-                  className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shrink-0 tabular-nums"
-                  style={{
-                    backgroundColor: 'var(--nashira-surface-container)',
-                    color: 'var(--nashira-text)',
-                  }}
-                >
-                  {widgetSizeLabel}
-                </span>
-                <ChevronRight className="nashira-profile-chevron" />
-              </button>
-
-              <div className="nashira-row-divider" />
-
-              <button
-                type="button"
-                onClick={() => onChangeSubView('theme')}
-                className="nashira-row-item cursor-pointer"
-              >
-                <span className="nashira-icon-badge">
-                  <Palette className="w-[18px] h-[18px]" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[14px] font-medium">Theme &amp; Display Mode</span>
-                  <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                    {activePaletteMeta.label} · {PALETTE_LIST.length} Material You Palettes
-                  </span>
-                </span>
-                <ChevronRight className="nashira-profile-chevron" />
-              </button>
-
-              <div className="nashira-row-divider" />
-
-              <button
-                type="button"
-                onClick={onOpenReadingPreferences}
-                className="nashira-row-item cursor-pointer"
-              >
-                <span className="nashira-icon-badge">
-                  <BookOpen className="w-[18px] h-[18px]" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[14px] font-medium">Reading &amp; Audio</span>
-                  <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                    Font Arab, qari, auto-scroll
-                  </span>
-                </span>
-                <ChevronRight className="nashira-profile-chevron" />
-              </button>
-
-              <div className="nashira-row-divider" />
-
-              <button
-                type="button"
-                onClick={() => onChangeSubView('language')}
-                className="nashira-row-item cursor-pointer"
-              >
-                <span className="nashira-icon-badge">
-                  <Globe className="w-[18px] h-[18px]" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[14px] font-medium">Language</span>
-                  <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                    {activeLanguageMeta.name} (Indonesia / English &amp; lainnya)
-                  </span>
-                </span>
-                <span
-                  className="text-[10.5px] font-bold px-2 py-0.5 rounded-full shrink-0"
-                  style={{
-                    backgroundColor: 'var(--nashira-surface-container)',
-                    color: 'var(--nashira-text-muted)',
-                  }}
-                >
-                  {activeLanguageMeta.code}
-                </span>
-                <ChevronRight className="nashira-profile-chevron" />
-              </button>
-
-              <div className="nashira-row-divider" />
-
-              <div className="nashira-row-item">
-                <span className="nashira-icon-badge">
-                  <BellOff className="w-[18px] h-[18px]" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[14px] font-medium">Quiet Mode</span>
-                  <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                    {quietMode.enabled
-                      ? `${remainingLabel} · Adzan wajib tetap bunyi`
-                      : 'Redam popup non-kritis saat majelis'}
-                  </span>
-                </span>
-                <Android17Switch
-                  checked={quietMode.enabled}
-                  ariaLabel="Quiet Mode"
-                  onChange={(next) => {
-                    if (next) {
-                      activatePreset('2h');
-                      triggerToast('Quiet Mode aktif (2 jam)');
-                    } else {
-                      disableQuietMode();
-                      triggerToast('Quiet Mode dimatikan');
-                    }
-                  }}
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Group: Security & Data */}
-          <section>
-            <h2 className="nashira-section-label">Security &amp; Data</h2>
-            <div className="nashira-group-card">
-              <button
-                type="button"
-                onClick={() => onChangeSubView('security')}
-                className="nashira-row-item cursor-pointer"
-              >
-                <span className="nashira-icon-badge">
-                  <Shield className="w-[18px] h-[18px]" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[14px] font-medium">Password &amp; Security</span>
-                  <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                    Biometric Lock, PIN, 2-Step Verification &amp; Devices
-                  </span>
-                </span>
-                <ChevronRight className="nashira-profile-chevron" />
-              </button>
-
-              <div className="nashira-row-divider" />
-
-              <button
-                type="button"
-                onClick={() => onChangeSubView('backup')}
-                className="nashira-row-item cursor-pointer"
-              >
-                <span className="nashira-icon-badge">
-                  <DatabaseBackup className="w-[18px] h-[18px]" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[14px] font-medium">Data &amp; Backup</span>
-                  <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                    Export / Import JSON terenkripsi
-                  </span>
-                </span>
-                <ChevronRight className="nashira-profile-chevron" />
-              </button>
-            </div>
-          </section>
-
-          <PWAInstallCard />
-        </div>
-
-        <PrayerWidgetModal
-          open={widgetModalOpen}
-          onClose={() => setWidgetModalOpen(false)}
-          language={language}
-          palette={palette}
-          resolvedDark={resolvedDark}
-          schedule={prayerTracker.schedule}
-          regionSelection={prayerTracker.regionSelection}
-          prefs={widgetPrefs}
-          onUpdatePrefs={(next) => {
-            setWidgetPrefs(next);
-            savePrayerWidgetPrefs(next);
-          }}
-          localizedPrayerNames={{
-            subuh: t.beranda.prayerSubuh,
-            dzuhur: t.beranda.prayerDzuhur,
-            ashar: t.beranda.prayerAshar,
-            maghrib: t.beranda.prayerMaghrib,
-            isya: t.beranda.prayerIsya,
-          }}
-        />
-        {toastEl}
-      </div>
-    );
-  }
-
-  // Root Tab: Profile (Strict non-duplicated layout)
+  // Root Tab: Profile (Merged Settings hub — 1-level navigation, zero duplicates)
   const displayName =
     userProfile.fullName.trim() ||
     authUser?.displayName ||
@@ -1828,20 +1569,31 @@ export function LainnyaView({
   const displayMajelis = userProfile.majelisName?.trim();
   const initials = getInitials(displayName, authUser?.email);
   const hasApkUpdate = apkUpdater.checkResult.status === 'update-available';
+  const widgetSizeLabel =
+    widgetPrefs.homeSize === 'compact'
+      ? '2×1'
+      : widgetPrefs.homeSize === 'medium'
+        ? '4×1'
+        : '4×2';
+  const prayerBadge = quietMode.enabled
+    ? 'Tenang'
+    : prayerTracker.reminderSettings.masterEnabled
+      ? 'Active'
+      : 'Paused';
 
   return (
     <div className="max-w-2xl mx-auto pb-8">
       <ProfileSubHeader title="Profile" />
 
       <div className="space-y-5 pt-1">
-        {/* Top Hero User Card -> opens My Profile (gradient emerald tonal matching About NASHIRA) */}
+        {/* Hero Profile Card -> opens My Profile */}
         <button
           type="button"
           onClick={() => onChangeSubView('my-profile')}
-          className="nashira-group-card nashira-tap w-full p-4 flex items-center gap-3.5 text-left cursor-pointer"
+          className="nashira-group-card nashira-tap relative overflow-hidden w-full p-4 flex items-center gap-3.5 text-left cursor-pointer"
           style={{
             background:
-              'linear-gradient(145deg, color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface)) 0%, color-mix(in srgb, var(--nashira-primary) 10%, var(--nashira-surface)) 100%)',
+              'linear-gradient(145deg, color-mix(in srgb, var(--nashira-primary-container) 80%, var(--nashira-surface)) 0%, color-mix(in srgb, var(--nashira-primary) 10%, var(--nashira-surface)) 100%)',
             borderColor: 'color-mix(in srgb, var(--nashira-primary) 30%, var(--nashira-outline))',
             boxShadow:
               '0 10px 28px -14px color-mix(in srgb, var(--nashira-primary) 34%, transparent), var(--nashira-elevation-1)',
@@ -1852,7 +1604,7 @@ export function LainnyaView({
             src={effectiveAvatarUrl}
             alt={displayName}
             initials={initials}
-            size={62}
+            size={74}
           />
 
           <div className="flex-1 min-w-0 space-y-0.5">
@@ -1861,7 +1613,7 @@ export function LainnyaView({
               {verification.isVerified && <VerifiedSealIcon size={18} />}
             </div>
             <div
-              className="text-xs font-medium truncate"
+              className="text-xs font-semibold truncate"
               style={{ color: normalizedHandle ? 'var(--nashira-primary)' : 'var(--nashira-text-muted)' }}
             >
               {normalizedHandle ? `@${normalizedHandle}` : 'Belum atur @username · Ketuk untuk lengkapi'}
@@ -1955,16 +1707,198 @@ export function LainnyaView({
           <div className="nashira-group-card">
             <button
               type="button"
-              onClick={() => onChangeSubView('settings')}
+              onClick={() => onChangeSubView('prayer-notifications')}
               className="nashira-row-item cursor-pointer"
             >
               <span className="nashira-icon-badge">
-                <Settings className="w-[18px] h-[18px]" />
+                {quietMode.enabled ? (
+                  <BellOff className="w-[18px] h-[18px]" />
+                ) : (
+                  <BellRing className="w-[18px] h-[18px]" />
+                )}
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Settings</span>
+                <span className="block text-[14px] font-medium">Prayer Time &amp; Reminders</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Jadwal sholat, widget, tema, bahasa &amp; keamanan
+                  {prayerTracker.regionSelection.region.name} · Kemenag RI
+                </span>
+              </span>
+              <span
+                className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
+                style={{
+                  backgroundColor: prayerTracker.reminderSettings.masterEnabled || quietMode.enabled
+                    ? 'var(--nashira-primary-container)'
+                    : 'var(--nashira-surface-container)',
+                  color: prayerTracker.reminderSettings.masterEnabled || quietMode.enabled
+                    ? 'var(--nashira-on-primary-container)'
+                    : 'var(--nashira-text-muted)',
+                }}
+              >
+                {prayerBadge}
+              </span>
+              <ChevronRight className="nashira-profile-chevron" />
+            </button>
+
+            <div className="nashira-row-divider" />
+
+            <button
+              type="button"
+              onClick={() => setWidgetModalOpen(true)}
+              className="nashira-row-item cursor-pointer"
+            >
+              <span className="nashira-icon-badge">
+                <LayoutGrid className="w-[18px] h-[18px]" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-medium">Home Screen &amp; Widgets</span>
+                <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Widget jadwal sholat ({widgetSizeLabel})
+                </span>
+              </span>
+              <span
+                className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shrink-0 tabular-nums"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  color: 'var(--nashira-text)',
+                }}
+              >
+                {widgetSizeLabel}
+              </span>
+              <ChevronRight className="nashira-profile-chevron" />
+            </button>
+
+            <div className="nashira-row-divider" />
+
+            <button
+              type="button"
+              onClick={() => onChangeSubView('theme')}
+              className="nashira-row-item cursor-pointer"
+            >
+              <span className="nashira-icon-badge">
+                <Palette className="w-[18px] h-[18px]" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-medium">Theme &amp; Display Mode</span>
+                <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {activePaletteMeta.label} · {PALETTE_LIST.length} Material You Palettes
+                </span>
+              </span>
+              <ChevronRight className="nashira-profile-chevron" />
+            </button>
+
+            <div className="nashira-row-divider" />
+
+            <button
+              type="button"
+              onClick={onOpenReadingPreferences}
+              className="nashira-row-item cursor-pointer"
+            >
+              <span className="nashira-icon-badge">
+                <BookOpen className="w-[18px] h-[18px]" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-medium">Reading &amp; Audio</span>
+                <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Font Arab, qari, auto-scroll
+                </span>
+              </span>
+              <ChevronRight className="nashira-profile-chevron" />
+            </button>
+
+            <div className="nashira-row-divider" />
+
+            <button
+              type="button"
+              onClick={() => onChangeSubView('language')}
+              className="nashira-row-item cursor-pointer"
+            >
+              <span className="nashira-icon-badge">
+                <Globe className="w-[18px] h-[18px]" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-medium">Language</span>
+                <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {activeLanguageMeta.name} (Indonesia / English &amp; lainnya)
+                </span>
+              </span>
+              <span
+                className="text-[10.5px] font-bold px-2 py-0.5 rounded-full shrink-0"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  color: 'var(--nashira-text-muted)',
+                }}
+              >
+                {activeLanguageMeta.code}
+              </span>
+              <ChevronRight className="nashira-profile-chevron" />
+            </button>
+
+            <div className="nashira-row-divider" />
+
+            <div className="nashira-row-item">
+              <span className="nashira-icon-badge">
+                <BellOff className="w-[18px] h-[18px]" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-medium">Quiet Mode</span>
+                <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {quietMode.enabled
+                    ? `${remainingLabel} · Adzan wajib tetap bunyi`
+                    : 'Redam popup non-kritis saat majelis'}
+                </span>
+              </span>
+              <Android17Switch
+                checked={quietMode.enabled}
+                ariaLabel="Quiet Mode"
+                onChange={(next) => {
+                  if (next) {
+                    activatePreset('2h');
+                    triggerToast('Quiet Mode aktif (2 jam)');
+                  } else {
+                    disableQuietMode();
+                    triggerToast('Quiet Mode dimatikan');
+                  }
+                }}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Group: Security & Data */}
+        <section>
+          <h2 className="nashira-section-label">Security &amp; Data</h2>
+          <div className="nashira-group-card">
+            <button
+              type="button"
+              onClick={() => onChangeSubView('security')}
+              className="nashira-row-item cursor-pointer"
+            >
+              <span className="nashira-icon-badge">
+                <Shield className="w-[18px] h-[18px]" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-medium">Password &amp; Security</span>
+                <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Biometric Lock, PIN, 2-Step Verification &amp; Devices
+                </span>
+              </span>
+              <ChevronRight className="nashira-profile-chevron" />
+            </button>
+
+            <div className="nashira-row-divider" />
+
+            <button
+              type="button"
+              onClick={() => onChangeSubView('backup')}
+              className="nashira-row-item cursor-pointer"
+            >
+              <span className="nashira-icon-badge">
+                <DatabaseBackup className="w-[18px] h-[18px]" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-medium">Data &amp; Backup</span>
+                <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Export / Import JSON terenkripsi
                 </span>
               </span>
               <ChevronRight className="nashira-profile-chevron" />
@@ -1972,9 +1906,9 @@ export function LainnyaView({
           </div>
         </section>
 
-        {/* Group: Support */}
+        {/* Group: Support & Info */}
         <section>
-          <h2 className="nashira-section-label">Support</h2>
+          <h2 className="nashira-section-label">Support &amp; Info</h2>
           <div className="nashira-group-card">
             <button
               type="button"
@@ -2100,7 +2034,31 @@ export function LainnyaView({
             )}
           </div>
         </section>
+
+        <PWAInstallCard />
       </div>
+
+      <PrayerWidgetModal
+        open={widgetModalOpen}
+        onClose={() => setWidgetModalOpen(false)}
+        language={language}
+        palette={palette}
+        resolvedDark={resolvedDark}
+        schedule={prayerTracker.schedule}
+        regionSelection={prayerTracker.regionSelection}
+        prefs={widgetPrefs}
+        onUpdatePrefs={(next) => {
+          setWidgetPrefs(next);
+          savePrayerWidgetPrefs(next);
+        }}
+        localizedPrayerNames={{
+          subuh: t.beranda.prayerSubuh,
+          dzuhur: t.beranda.prayerDzuhur,
+          ashar: t.beranda.prayerAshar,
+          maghrib: t.beranda.prayerMaghrib,
+          isya: t.beranda.prayerIsya,
+        }}
+      />
 
       {toastEl}
     </div>

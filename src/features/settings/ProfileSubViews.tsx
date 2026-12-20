@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import {
+  Award,
   Camera,
   Check,
   ChevronDown,
   ChevronRight,
   ExternalLink,
   Fingerprint,
-  Frame,
   HelpCircle,
   KeyRound,
   Loader2,
@@ -71,7 +71,7 @@ export function ProfileSubHeader({
   backLabel = 'Kembali',
 }: ProfileSubHeaderProps) {
   return (
-    <header className="nashira-profile-sticky-header sticky top-0 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-[max(14px,env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-3 flex items-center justify-between gap-3">
+    <header className="nashira-profile-sticky-header sticky top-0 z-40 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-[max(14px,env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-3 flex items-center justify-between gap-3">
       {onBack ? (
         <button
           type="button"
@@ -347,22 +347,49 @@ export function MyProfileSubView({
       <div className="space-y-5 pt-2">
         {/* Hero Avatar + Frame + Segel Verified */}
         <div
-          className="nashira-group-card p-5 flex flex-col items-center text-center space-y-3"
+          className="nashira-group-card relative overflow-hidden p-5 sm:p-6 flex flex-col items-center text-center space-y-3"
           style={{
             background:
-              'linear-gradient(145deg, color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface)) 0%, color-mix(in srgb, var(--nashira-primary) 10%, var(--nashira-surface)) 100%)',
-            borderColor: 'color-mix(in srgb, var(--nashira-primary) 30%, var(--nashira-outline))',
+              'linear-gradient(150deg, color-mix(in srgb, var(--nashira-primary-container) 82%, var(--nashira-surface)) 0%, color-mix(in srgb, var(--nashira-primary) 11%, var(--nashira-surface)) 58%, var(--nashira-surface) 100%)',
+            borderColor: 'color-mix(in srgb, var(--nashira-primary) 32%, var(--nashira-outline))',
             boxShadow:
-              '0 10px 28px -14px color-mix(in srgb, var(--nashira-primary) 34%, transparent), var(--nashira-elevation-1)',
+              '0 12px 30px -16px color-mix(in srgb, var(--nashira-primary) 38%, transparent), var(--nashira-elevation-1)',
           }}
         >
-          <div className="relative">
+          {/* Ambient radial glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-56 h-36 rounded-full opacity-55"
+            style={{
+              background:
+                'radial-gradient(ellipse at center, color-mix(in srgb, var(--nashira-primary) 32%, transparent) 0%, transparent 72%)',
+            }}
+          />
+          {/* Subtle Islamic 8-point star geometric watermark */}
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.07]"
+            style={{ color: 'var(--nashira-primary)' }}
+          >
+            <defs>
+              <pattern id="nashira-hero-geo" width="48" height="48" patternUnits="userSpaceOnUse">
+                <g fill="none" stroke="currentColor" strokeWidth="1">
+                  <rect x="14" y="14" width="20" height="20" />
+                  <rect x="14" y="14" width="20" height="20" transform="rotate(45 24 24)" />
+                  <circle cx="24" cy="24" r="3" />
+                </g>
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#nashira-hero-geo)" />
+          </svg>
+
+          <div className="relative z-10 flex flex-col items-center gap-2">
             <FramedAvatar
               frameId={selectedFrameId}
               src={effectiveAvatar}
               alt={draft.fullName || 'Foto Profil'}
               initials={initials}
-              size={92}
+              size={112}
             />
 
             <input
@@ -379,27 +406,41 @@ export function MyProfileSubView({
                 avatarInputRef.current?.click();
               }}
               aria-label="Ubah foto profil"
-              className="nashira-tap absolute bottom-0.5 right-0.5 z-20 w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer border-2"
+              className="nashira-tap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold cursor-pointer border transition-colors"
               style={{
-                backgroundColor: 'var(--nashira-primary)',
-                color: 'var(--nashira-on-primary)',
-                borderColor: 'var(--nashira-surface)',
+                backgroundColor: 'var(--nashira-surface)',
+                color: 'var(--nashira-primary)',
+                borderColor: 'color-mix(in srgb, var(--nashira-primary) 34%, var(--nashira-outline))',
+                boxShadow: 'var(--nashira-elevation-1)',
               }}
             >
-              <Camera className="w-3.5 h-3.5" />
+              <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Ubah Foto</span>
             </button>
           </div>
 
-          <div className="space-y-0.5">
+          <div className="relative z-10 space-y-1">
             <div className="inline-flex items-center justify-center gap-1.5">
-              <span className="text-[17px] font-bold tracking-tight">
+              <span className="text-[18px] font-bold tracking-tight">
                 {draft.fullName.trim() || authUser?.displayName || 'Jamaah NASHIRA'}
               </span>
               {verification.isVerified && <VerifiedSealIcon size={19} />}
             </div>
-            <p className="text-xs font-medium" style={{ color: 'var(--nashira-primary)' }}>
+            <p className="text-xs font-semibold" style={{ color: 'var(--nashira-primary)' }}>
               {usernameNormalized ? `@${usernameNormalized}` : 'Belum mengatur @username'}
             </p>
+            <div className="pt-0.5 flex justify-center">
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 82%, transparent)',
+                  borderColor: 'color-mix(in srgb, var(--nashira-outline) 64%, transparent)',
+                  color: 'var(--nashira-text-muted)',
+                }}
+              >
+                {draft.city.trim() ? `${draft.role} · ${draft.city.trim()}` : draft.role}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -517,7 +558,7 @@ export function MyProfileSubView({
         <section className="nashira-group-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Frame className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--nashira-primary)' }} aria-hidden="true" />
+              <Award className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--nashira-primary)' }} aria-hidden="true" />
               <h2 className="text-[13.5px] font-bold leading-none">Bingkai Foto Profil</h2>
             </div>
             <span className="text-[11px] font-medium tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -561,7 +602,7 @@ export function MyProfileSubView({
                       src={effectiveAvatar}
                       alt={frame.label}
                       initials={initials}
-                      size={58}
+                      size={74}
                     />
                     {!unlock.unlocked && (
                       <span
@@ -633,24 +674,13 @@ export function MyProfileSubView({
               />
             </div>
 
-            {/* Username terkunci permanen setelah disimpan; input & saran hanya tampil sebelum diklaim */}
+            {/* Username terkunci permanen setelah disimpan; saran & counter otomatis hilang tanpa simbol gembok */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2 pl-1">
                 <label htmlFor="mp-username" className="block text-xs font-semibold">
                   Username <span style={{ color: 'var(--nashira-primary)' }}>*</span>
                 </label>
-                {isUsernameLocked ? (
-                  <span
-                    className="inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
-                    style={{
-                      backgroundColor: 'var(--nashira-surface-container)',
-                      color: 'var(--nashira-text-muted)',
-                    }}
-                  >
-                    <Lock className="w-3 h-3" aria-hidden="true" />
-                    <span>Terkunci</span>
-                  </span>
-                ) : (
+                {!isUsernameLocked && (
                   <span className="text-[11px] tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
                     {usernameNormalized.length}/20
                   </span>
@@ -661,7 +691,7 @@ export function MyProfileSubView({
                 <span
                   aria-hidden="true"
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold select-none"
-                  style={{ color: isUsernameLocked ? 'var(--nashira-text-muted)' : 'var(--nashira-primary)' }}
+                  style={{ color: 'var(--nashira-primary)' }}
                 >
                   @
                 </span>
@@ -684,12 +714,15 @@ export function MyProfileSubView({
                           }))
                   }
                   placeholder="ferrysurya"
-                  className={`nashira-profile-input w-full h-[46px] pl-8 pr-10 text-sm ${
-                    isUsernameLocked ? 'opacity-80 cursor-not-allowed select-all' : ''
+                  className={`nashira-profile-input w-full h-[46px] pl-8 text-sm ${
+                    isUsernameLocked ? 'pr-4 font-semibold cursor-default select-all' : 'pr-10'
                   }`}
                   style={{
+                    color: isUsernameLocked
+                      ? 'color-mix(in srgb, var(--nashira-primary) 88%, var(--nashira-text))'
+                      : undefined,
                     borderColor: isUsernameLocked
-                      ? undefined
+                      ? 'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))'
                       : usernameStatus.status === 'taken' || usernameStatus.status === 'invalid'
                         ? 'var(--nashira-danger)'
                         : usernameStatus.status === 'available'
@@ -697,20 +730,16 @@ export function MyProfileSubView({
                           : undefined,
                   }}
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center">
-                  {isUsernameLocked ? (
-                    <Lock className="w-4 h-4" style={{ color: 'var(--nashira-text-muted)' }} aria-hidden="true" />
-                  ) : (
-                    <>
-                      {usernameStatus.status === 'checking' && (
-                        <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--nashira-text-muted)' }} />
-                      )}
-                      {(usernameStatus.status === 'available' || usernameStatus.status === 'local-fallback') && (
-                        <Check className="w-4 h-4" strokeWidth={2.8} style={{ color: 'var(--nashira-primary)' }} />
-                      )}
-                    </>
-                  )}
-                </span>
+                {!isUsernameLocked && (
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center">
+                    {usernameStatus.status === 'checking' && (
+                      <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--nashira-text-muted)' }} />
+                    )}
+                    {(usernameStatus.status === 'available' || usernameStatus.status === 'local-fallback') && (
+                      <Check className="w-4 h-4" strokeWidth={2.8} style={{ color: 'var(--nashira-primary)' }} />
+                    )}
+                  </span>
+                )}
               </div>
 
               {!isUsernameLocked && usernameStatus.message && (
@@ -827,17 +856,37 @@ export function MyProfileSubView({
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 pl-1">
-                <label htmlFor="mp-email" className="block text-xs font-semibold">
-                  Email Akun
-                </label>
+              <label htmlFor="mp-email" className="block text-xs font-semibold pl-1">
+                Email Akun
+              </label>
+              <div
+                className="nashira-profile-input flex items-center gap-2 w-full h-[46px] pl-4 pr-2"
+                style={{
+                  borderColor:
+                    authUser && authUser.provider !== 'local'
+                      ? 'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))'
+                      : undefined,
+                }}
+              >
+                <input
+                  id="mp-email"
+                  type="email"
+                  readOnly
+                  disabled
+                  value={draft.email || authUser?.email || ''}
+                  placeholder="Belum terhubung dengan email"
+                  className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm font-medium cursor-default select-all truncate"
+                  style={{
+                    color: 'color-mix(in srgb, var(--nashira-primary) 72%, var(--nashira-text-muted))',
+                  }}
+                />
                 {authUser && authUser.provider !== 'local' && (
                   <span
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10.5px] font-semibold whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-semibold whitespace-nowrap shrink-0"
                     style={{
                       backgroundColor:
-                        'color-mix(in srgb, var(--nashira-primary-container) 65%, var(--nashira-surface))',
-                      borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, transparent)',
+                        'color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface))',
+                      borderColor: 'color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
                       color: 'var(--nashira-on-primary-container)',
                     }}
                   >
@@ -868,20 +917,6 @@ export function MyProfileSubView({
                     )}
                   </span>
                 )}
-              </div>
-              <div className="relative">
-                <input
-                  id="mp-email"
-                  type="email"
-                  readOnly
-                  disabled
-                  value={draft.email || authUser?.email || ''}
-                  placeholder="Belum terhubung dengan email"
-                  className="nashira-profile-input w-full h-[46px] pl-4 pr-10 text-sm opacity-80 cursor-not-allowed select-all"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center">
-                  <Lock className="w-4 h-4" style={{ color: 'var(--nashira-text-muted)' }} aria-hidden="true" />
-                </span>
               </div>
             </div>
           </section>
@@ -1028,7 +1063,7 @@ export function SecuritySubView({
 
   return (
     <div className="max-w-2xl mx-auto pb-8">
-      <ProfileSubHeader title="Password & Security" onBack={onBack} backLabel="Kembali ke Settings" />
+      <ProfileSubHeader title="Password & Security" onBack={onBack} backLabel="Kembali ke Profile" />
 
       <div className="space-y-5 pt-1">
         <section>
@@ -1403,7 +1438,7 @@ export function HelpSupportSubView({
             <div>
               <div className="font-bold mb-0.5">Widget sholat belum memperbarui</div>
               <p style={{ color: 'var(--nashira-text-muted)' }}>
-                Buka tab Profile → Settings → Home Screen &amp; Widgets lalu simpan ulang ukuran widget atau segarkan lokasi sholat.
+                Buka tab Profile → Home Screen &amp; Widgets lalu simpan ulang ukuran widget atau segarkan lokasi sholat.
               </p>
             </div>
           </div>

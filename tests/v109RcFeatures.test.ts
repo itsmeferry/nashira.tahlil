@@ -19,20 +19,20 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.9-rc release metadata, versionCode 100093, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.11-rc');
-  assert.equal(compareAppVersions('1.0.8-rc', 'v1.0.11-rc'), 1);
+  assert.equal(NASHIRA_VERSION, '1.0.12-rc');
+  assert.equal(compareAppVersions('1.0.8-rc', 'v1.0.12-rc'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.0.11-rc');
+  assert.equal(pkg.version, '1.0.12-rc');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
     versionCode: number;
     tagName: string;
   };
-  assert.equal(versionJson.version, '1.0.11-rc');
-  assert.equal(versionJson.versionCode, 100113);
-  assert.equal(versionJson.tagName, 'v1.0.11-rc');
+  assert.equal(versionJson.version, '1.0.12-rc');
+  assert.equal(versionJson.versionCode, 100114);
+  assert.equal(versionJson.tagName, 'v1.0.12-rc');
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('## Sorotan Pembaruan v1.0.9-rc'));
@@ -61,13 +61,13 @@ test('VerifiedSealIcon uses dynamic theme tokens & 6 avatar frames map to existi
   }
 });
 
-test('My Profile locks username once saved, locks email with provider pill, and uses Frame heading icon', () => {
+test('My Profile locks username once saved without Terkunci pill, places provider pill inside email input, and uses Award heading icon', () => {
   const profileSubViews = readWorkspaceFile('src/features/settings/ProfileSubViews.tsx');
   assert.ok(profileSubViews.includes('const isUsernameLocked = Boolean(savedUsername)'));
-  assert.ok(profileSubViews.includes('Terkunci'));
+  assert.equal(profileSubViews.includes('<span>Terkunci</span>'), false);
   assert.ok(profileSubViews.includes('Connected • Google'));
   assert.ok(profileSubViews.includes('Connected • Facebook'));
-  assert.ok(profileSubViews.includes('<Frame '));
+  assert.ok(profileSubViews.includes('<Award '));
   assert.ok(profileSubViews.includes('Bingkai Foto Profil'));
 });
 
@@ -136,7 +136,7 @@ test('GlobalToast portal, Beranda greeting + pull-to-refresh offset, and Quiet M
   const globalToast = readWorkspaceFile('src/components/GlobalToast.tsx');
   assert.ok(globalToast.includes("createPortal("));
   assert.ok(globalToast.includes("document.body"));
-  assert.ok(globalToast.includes("calc(92px + env(safe-area-inset-bottom))"));
+  assert.ok(globalToast.includes("calc(74px + env(safe-area-inset-bottom))"));
   assert.ok(globalToast.includes("z-[9999]"));
 
   const appSrc = readWorkspaceFile('src/App.tsx');
@@ -146,7 +146,7 @@ test('GlobalToast portal, Beranda greeting + pull-to-refresh offset, and Quiet M
 
   const beranda = readWorkspaceFile('src/features/dashboard/BerandaView.tsx');
   assert.ok(beranda.includes('getShortGreetingName'));
-  assert.ok(beranda.includes('top-[calc(env(safe-area-inset-top,0px)+58px)]'));
+  assert.ok(beranda.includes('top-[calc(max(env(safe-area-inset-top,0px),var(--nashira-safe-top,0px))+44px)]'));
 
   const lainnya = readWorkspaceFile('src/features/settings/LainnyaView.tsx');
   assert.equal(lainnya.includes('Aktif (${remainingLabel})'), false);

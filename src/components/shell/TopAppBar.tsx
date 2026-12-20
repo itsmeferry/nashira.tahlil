@@ -32,7 +32,7 @@ export function TopAppBar({
   return (
     <header
       role="banner"
-      className="nashira-sticky-bar sticky top-0 z-30 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2"
+      className="nashira-sticky-bar sticky top-0 z-40 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2"
     >
       <HeaderScrimLayer />
       <div className={`relative z-10 w-full max-w-6xl mx-auto min-h-[58px] ${actions && !showBrandMark ? 'px-3 sm:px-6 lg:px-8' : 'px-4 sm:px-6 lg:px-8'} flex items-center justify-between gap-2 sm:gap-4`}>

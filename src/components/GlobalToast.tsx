@@ -71,8 +71,8 @@ export function GlobalToastHost() {
   const isError = activeToast.tone === 'error';
   const bottomStyle =
     activeToast.bottomOffset === 'safe'
-      ? 'calc(20px + env(safe-area-inset-bottom))'
-      : 'calc(92px + env(safe-area-inset-bottom))';
+      ? 'calc(18px + env(safe-area-inset-bottom))'
+      : 'calc(74px + env(safe-area-inset-bottom))';
 
   return createPortal(
     <div
@@ -80,20 +80,20 @@ export function GlobalToastHost() {
       role={isError ? 'alert' : 'status'}
       aria-live="polite"
       data-global-toast="portal"
-      className="nashira-auth-enter pointer-events-none fixed left-1/2 -translate-x-1/2 z-[9999] px-4 py-2 rounded-full border text-xs font-semibold leading-snug text-center"
+      className="nashira-auth-enter pointer-events-none fixed left-1/2 -translate-x-1/2 z-[9999] px-3 py-1.5 rounded-full border text-[12px] font-semibold leading-snug text-center"
       style={{
         bottom: bottomStyle,
-        maxWidth: 'min(92vw, 360px)',
+        maxWidth: 'min(86vw, 310px)',
         backgroundColor: isError
           ? 'var(--nashira-danger-container)'
-          : 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
+          : 'var(--nashira-primary-container)',
         borderColor: isError
           ? 'var(--nashira-danger)'
-          : 'color-mix(in srgb, var(--nashira-primary) 52%, var(--nashira-outline))',
-        color: isError ? 'var(--nashira-danger)' : 'var(--nashira-text)',
-        boxShadow: 'var(--nashira-elevation-2)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
+          : 'var(--nashira-primary)',
+        color: isError
+          ? 'var(--nashira-danger)'
+          : 'var(--nashira-on-primary-container)',
+        boxShadow: '0 6px 18px rgba(0, 0, 0, 0.16), var(--nashira-elevation-2)',
       }}
     >
       {activeToast.message}

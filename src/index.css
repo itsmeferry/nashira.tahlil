@@ -84,33 +84,24 @@ body::-webkit-scrollbar,
 
 /* 160Hz+ High-Refresh-Rate Scroll & Compositor Optimization */
 .nashira-sticky-bar {
+  z-index: 40;
   transform: translateZ(0);
   backface-visibility: hidden;
   will-change: transform;
 }
 
 .nashira-header-scrim {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--nashira-bg) 88%, #000000 6%) 0%,
-    color-mix(in srgb, var(--nashira-bg) 70%, #000000 4%) 46%,
-    color-mix(in srgb, var(--nashira-bg) 28%, transparent) 78%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.92) 48%, rgba(0, 0, 0, 0.45) 76%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.92) 48%, rgba(0, 0, 0, 0.45) 76%, transparent 100%);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
-  backdrop-filter: blur(14px) saturate(1.1);
+  background-color: color-mix(in srgb, var(--nashira-bg) 98%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.08);
+  backdrop-filter: blur(18px) saturate(1.08);
+  border-bottom: 1px solid color-mix(in srgb, var(--nashira-outline) 34%, transparent);
+  box-shadow: 0 4px 16px -12px rgba(0, 0, 0, 0.14);
 }
 
 .dark .nashira-header-scrim {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--nashira-bg) 90%, #000000 10%) 0%,
-    color-mix(in srgb, var(--nashira-bg) 72%, #000000 7%) 46%,
-    color-mix(in srgb, var(--nashira-bg) 28%, transparent) 78%,
-    transparent 100%
-  );
+  background-color: color-mix(in srgb, var(--nashira-bg) 98%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--nashira-outline) 42%, transparent);
+  box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.42);
 }
 
 .nashira-footer-scrim {

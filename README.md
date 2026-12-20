@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.11--rc-0E7C66?style=for-the-badge" alt="Version 1.0.11-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.12--rc-0E7C66?style=for-the-badge" alt="Version 1.0.12-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,13 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.12-rc
+
+- **Sticky Header Solid-Opaque & Anti Bleed-Through (`profile-settings.css`, `index.css`, `TopAppBar.tsx`, `HeaderChrome.tsx`, `ProfileSubViews.tsx`, `ContinuousReader.tsx`, `QuranView.tsx`, `NashiraShell.tsx`)**: Mengganti seluruh header transparan bergradien dengan latar solid rapat (`98%` + `blur(18px)` + garis bawah halus) ber-`z-index: 40` dan *safe-area* atas konsisten agar judul, Hero Card, foto profil, dan tombol tidak pernah bertumpuk saat di-scroll.
+- **Penggabungan `Settings` Langsung ke Halaman `Profile` (`LainnyaView.tsx`, `App.tsx`, `ProfileSubViews.tsx`, `profileData.ts`)**: Menghapus layar perantara **Settings** agar navigasi ringkas 1 tahap dengan 4 grup rapi tanpa duplikasi menu (**Account**, **Preferences**, **Security & Data**, **Support & Info**) serta mengarahkan seluruh tombol *Back* langsung kembali ke **Profile**.
+- **Perapihan `Email Akun`, `Username`, Hero Card & Normalisasi 6 Bingkai Avatar (`avatarFrames.ts`, `FramedAvatar.tsx`, `ProfileSubViews.tsx`)**: Memindahkan pill dinamis **`Connected • Google` / `Facebook` / `Email`** ke sisi kanan di dalam kotak input email tanpa ikon gembok, membersihkan label `Terkunci` & ikon gembok pada `@username` beku beraksen primer lembut, menyamakan diameter foto bulat (`UNIFORM_INNER_RATIO = 0.61`) di seluruh 6 slot bingkai, memindahkan tombol kamera menjadi chip **`Ubah Foto`** di bawah bingkai, mengganti ikon judul **Bingkai Foto Profil** menjadi `Award`, dan memperkaya Hero Card dengan pola geometris islami + chip peran/kota.
+- **Toast Solid-Opaque Ringkas & Pull-to-Refresh Beranda Presisi (`GlobalToast.tsx`, `BerandaView.tsx`)**: Memperkecil ukuran toast (`min(86vw, 310px)`), menurunkannya ke `calc(74px + env(safe-area-inset-bottom))`, serta memakai latar *solid-opaque* dinamis sesuai tema; indikator *pull-to-refresh* Beranda diperkecil (`36px`), diangkat tepat di bawah header, dan diberi warna *primary-container* tema aktif.
 
 ## Sorotan Pembaruan v1.0.11-rc
 

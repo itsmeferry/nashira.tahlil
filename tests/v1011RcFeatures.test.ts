@@ -23,25 +23,25 @@ function listSourceFiles(dir: string): string[] {
   return out;
 }
 
-test('v1.0.11-rc release metadata, versionCode 100113, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.11-rc');
-  assert.equal(compareAppVersions('1.0.10-rc', 'v1.0.11-rc'), 1);
+test('v1.0.11-rc release metadata, versionCode 100114, README & CHANGELOG alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.0.12-rc');
+  assert.equal(compareAppVersions('1.0.10-rc', 'v1.0.12-rc'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.0.11-rc');
+  assert.equal(pkg.version, '1.0.12-rc');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
     versionCode: number;
     tagName: string;
   };
-  assert.equal(versionJson.version, '1.0.11-rc');
-  assert.equal(versionJson.versionCode, 100113);
-  assert.equal(versionJson.tagName, 'v1.0.11-rc');
+  assert.equal(versionJson.version, '1.0.12-rc');
+  assert.equal(versionJson.versionCode, 100114);
+  assert.equal(versionJson.tagName, 'v1.0.12-rc');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.0.11-rc'));
-  assert.ok(workflow.includes('100113'));
+  assert.ok(workflow.includes('v1.0.12-rc'));
+  assert.ok(workflow.includes('100114'));
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('## Sorotan Pembaruan v1.0.11-rc'));
