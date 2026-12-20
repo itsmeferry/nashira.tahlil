@@ -1,16 +1,15 @@
 {
   "appName": "NASHIRA",
-  "version": "1.0.9-rc",
-  "versionCode": 100093,
-  "tagName": "v1.0.9-rc",
+  "version": "1.0.10-rc",
+  "versionCode": 100103,
+  "tagName": "v1.0.10-rc",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.9-rc/nashira-v1.0.9-rc.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.9-rc",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.10-rc/nashira-v1.0.10-rc.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.10-rc",
   "publishedAt": "2026-12-20T00:00:00.000Z",
   "releaseNotes": [
-    "Sapaan Beranda kini menampilkan nama panggilan singkat pengguna dengan aksen tema aktif (fallback bersih saat offline), serta posisi indikator pull-to-refresh dirapikan tepat di bawah bilah atas Beranda.",
-    "Badge Verified diperbarui menjadi segel 8-lekuk tumpul dinamis mengikuti warna tema aktif di seluruh palet Light & Dark, kartu hero Profile & My Profile tampil berlatar tonal lembut, dan 5 bingkai avatar PNG transparan terintegrasi rapi ke 6 slot bingkai.",
-    "Username otomatis terkunci setelah disimpan (saran & penghitung karakter disembunyikan), Email Akun dikunci dengan pill status koneksi provider (Google/Facebook/Email), dan teks ganda Quiet Mode diperbaiki.",
-    "Biometric Lock kini memakai AndroidX BiometricPrompt native lengkap Lock Gate & fallback App Passcode PIN, 2-Step Verification tampil sebagai Coming soon, dan seluruh toast disatukan melalui Portal Global di atas navbar."
+    "Ikon modal Pembaruan Tersedia diganti menjadi ikon unduhan tegas (ArrowDownToLine) dan ikon judul Fitur Utama NASHIRA di About NASHIRA diganti menjadi Layers agar unik tanpa duplikasi.",
+    "Progress bar unduhan APK live Material 3 Expressive kini tampil langsung di modal Pembaruan dan kartu About NASHIRA lengkap dengan persentase real-time, ukuran terunduh/total (MB), kecepatan, serta status berurutan hingga tombol Pasang Sekarang.",
+    "Notifikasi progress unduhan APK native Android (channel nashira_apk_updates) kini tampil langsung di panel notifikasi HP saat mengunduh bahkan ketika aplikasi diminimize, lengkap dengan penanganan aman izin POST_NOTIFICATIONS Android 13+ dan pemulihan Coba Lagi."
   ]
 }

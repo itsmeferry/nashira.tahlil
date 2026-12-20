@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.9--rc-0E7C66?style=for-the-badge" alt="Version 1.0.9-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.10--rc-0E7C66?style=for-the-badge" alt="Version 1.0.10-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,12 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.10-rc
+
+- **Pembaruan Ikon Modal Pembaruan & Fitur Utama About NASHIRA (`ApkUpdateModal.tsx`, `LainnyaView.tsx`)**: Mengganti ikon *Sparkles* pada header bottom sheet **Pembaruan Tersedia** menjadi ikon unduhan tegas **`ArrowDownToLine`** dan mengganti ikon *Sparkles* di samping judul **Fitur Utama NASHIRA** pada halaman **About NASHIRA** menjadi **`Layers`** agar unik tanpa duplikasi dengan menu lain.
+- **Progress Bar Unduhan APK Live In-App (`ApkDownloadProgressCard.tsx`, `ApkUpdateModal.tsx`, `LainnyaView.tsx`, `apkUpdateService.ts`, `useApkUpdater.ts`)**: Menampilkan linear progress bar Material 3 Expressive lengkap dengan persentase real-time (`0%–100%`), ukuran terunduh/total (`MB`), kecepatan transfer, serta urutan status jelas (*Menyiapkan pembaruan…* → *Mengunduh APK…* → *Membuka pemasang…*) dan tombol **Pasang Sekarang** / **Coba Lagi**.
+- **Progress Bar Unduhan APK di Notification Bar Android (`release-apk.yml`)**: Mengupgrade `NashiraUpdaterBridge.java` dengan channel khusus **`nashira_apk_updates`** (`NotificationCompat.Builder.setProgress(100, progress, false)`), penanganan aman izin `POST_NOTIFICATIONS` Android 13+, dan aksi ketuk langsung ke pemasang APK saat unduhan selesai.
 
 ## Sorotan Pembaruan v1.0.9-rc
 

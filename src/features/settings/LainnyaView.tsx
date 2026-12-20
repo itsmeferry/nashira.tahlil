@@ -14,6 +14,7 @@ import {
   Globe,
   HelpCircle,
   Info,
+  Layers,
   LayoutGrid,
   Loader2,
   Lock,
@@ -26,7 +27,6 @@ import {
   Settings,
   Shield,
   ShieldCheck,
-  Sparkles,
   UserRound,
   Wand2,
 } from 'lucide-react';
@@ -36,6 +36,7 @@ import {
   type ThemePaletteId,
 } from '../../../shared/domain/models';
 import { Android17Switch } from '../../components/Android17Controls';
+import { ApkDownloadProgressCard } from '../../components/ApkDownloadProgressCard';
 import { NashiraBrandMark } from '../../components/NashiraBrandMark';
 import {
   FramedAvatar,
@@ -1442,8 +1443,18 @@ export function LainnyaView({
                     </li>
                   ))}
                 </ul>
+                {downloadProgress.phase !== 'error' && (
+                  <ApkDownloadProgressCard
+                    progress={downloadProgress}
+                    fallbackTotalBytes={release.apkSizeBytes}
+                    compact
+                  />
+                )}
                 {downloadProgress.phase === 'error' && (
-                  <p className="text-xs font-medium">{downloadProgress.errorMessage}</p>
+                  <p className="text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {downloadProgress.errorMessage ||
+                      'Koneksi terganggu saat mengunduh APK. Silakan coba lagi.'}
+                  </p>
                 )}
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   {downloadProgress.phase === 'ready' ? (
@@ -1457,20 +1468,38 @@ export function LainnyaView({
                       }}
                     >
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Update Sekarang</span>
+                      <span>Pasang Sekarang</span>
+                    </button>
+                  ) : downloadProgress.phase === 'installing' ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="flex-1 min-h-[42px] px-4 rounded-full border text-xs font-semibold flex items-center justify-center gap-2 opacity-90 cursor-wait"
+                      style={{
+                        backgroundColor: 'var(--nashira-primary-container)',
+                        borderColor: 'var(--nashira-primary)',
+                        color: 'var(--nashira-on-primary-container)',
+                      }}
+                    >
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Membuka pemasang…</span>
                     </button>
                   ) : downloadProgress.phase === 'downloading' || downloadProgress.phase === 'idle' ? (
                     <button
                       type="button"
                       disabled
-                      className="flex-1 min-h-[42px] px-4 rounded-full border text-xs font-semibold flex items-center justify-center gap-2 opacity-80 cursor-wait"
+                      className="flex-1 min-h-[42px] px-4 rounded-full border text-xs font-semibold flex items-center justify-center gap-2 opacity-85 cursor-wait tabular-nums"
                       style={{
                         backgroundColor: 'var(--nashira-surface)',
                         borderColor: 'var(--nashira-outline)',
                       }}
                     >
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Menyiapkan Pembaruan…</span>
+                      <span>
+                        {downloadProgress.phase === 'downloading' && downloadProgress.percent > 0
+                          ? `Mengunduh APK… (${Math.round(downloadProgress.percent)}%)`
+                          : 'Menyiapkan pembaruan…'}
+                      </span>
                     </button>
                   ) : (
                     <button
@@ -1483,7 +1512,7 @@ export function LainnyaView({
                       }}
                     >
                       <RefreshCw className="w-4 h-4" />
-                      <span>Coba Siapkan Lagi</span>
+                      <span>Coba Lagi</span>
                     </button>
                   )}
                 </div>
@@ -1511,7 +1540,7 @@ export function LainnyaView({
 
           <div className="nashira-group-card p-5 space-y-3">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+              <Layers className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
               <h2 className="text-sm font-bold">{t.settings.aboutFeaturesTitle}</h2>
             </div>
             <ul className="space-y-2 text-xs leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>

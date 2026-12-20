@@ -19,20 +19,20 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.9-rc release metadata, versionCode 100093, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.9-rc');
-  assert.equal(compareAppVersions('1.0.8-rc', 'v1.0.9-rc'), 1);
+  assert.equal(NASHIRA_VERSION, '1.0.10-rc');
+  assert.equal(compareAppVersions('1.0.8-rc', 'v1.0.10-rc'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.0.9-rc');
+  assert.equal(pkg.version, '1.0.10-rc');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
     versionCode: number;
     tagName: string;
   };
-  assert.equal(versionJson.version, '1.0.9-rc');
-  assert.equal(versionJson.versionCode, 100093);
-  assert.equal(versionJson.tagName, 'v1.0.9-rc');
+  assert.equal(versionJson.version, '1.0.10-rc');
+  assert.equal(versionJson.versionCode, 100103);
+  assert.equal(versionJson.tagName, 'v1.0.10-rc');
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('## Sorotan Pembaruan v1.0.9-rc'));

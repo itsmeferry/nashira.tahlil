@@ -92,7 +92,7 @@ export interface ApkCheckResult {
 }
 
 export interface ApkDownloadProgress {
-  phase: 'idle' | 'downloading' | 'ready' | 'error';
+  phase: 'idle' | 'downloading' | 'ready' | 'installing' | 'error';
   percent: number;
   downloadedBytes: number;
   totalBytes: number;
@@ -567,13 +567,94 @@ export async function downloadApkWithProgress(
 }
 
 export interface NativeAndroidApkProgressDetail {
-  phase: 'downloading' | 'ready' | 'error';
+  phase: 'downloading' | 'ready' | 'installing' | 'error';
   percent?: number;
   downloadedBytes?: number;
   totalBytes?: number;
   speedBps?: number;
   filename?: string;
   errorMessage?: string;
+}
+
+export interface ApkProgressDisplayState {
+  statusText: string;
+  percent: number;
+  indeterminate: boolean;
+  sizeLabel: string;
+  speedLabel: string;
+}
+
+export function getApkProgressDisplayState(
+  progress: ApkDownloadProgress,
+  fallbackTotalBytes = 0
+): ApkProgressDisplayState {
+  const effectiveTotal = Math.max(0, progress.totalBytes || fallbackTotalBytes);
+  const downloaded = Math.max(0, progress.downloadedBytes || 0);
+  const clampedPct = Math.min(100, Math.max(0, Math.round(progress.percent || 0)));
+
+  if (progress.phase === 'installing') {
+    return {
+      statusText: 'Membuka pemasang…',
+      percent: 100,
+      indeterminate: false,
+      sizeLabel:
+        effectiveTotal > 0
+          ? `${formatBytesMb(effectiveTotal)} · Memulai instalasi APK`
+          : 'Memulai instalasi APK',
+      speedLabel: '',
+    };
+  }
+
+  if (progress.phase === 'ready') {
+    return {
+      statusText: 'Unduhan selesai · Siap dipasang',
+      percent: 100,
+      indeterminate: false,
+      sizeLabel:
+        effectiveTotal > 0
+          ? `${formatBytesMb(effectiveTotal)} / ${formatBytesMb(effectiveTotal)}`
+          : 'Berkas APK siap dipasang',
+      speedLabel: '',
+    };
+  }
+
+  if (progress.phase === 'downloading') {
+    const isPreparingStream = downloaded === 0 && clampedPct === 0;
+    const isKnownTotal = effectiveTotal > 0;
+    const sizeLabel = isKnownTotal
+      ? `${formatBytesMb(downloaded)} / ${formatBytesMb(effectiveTotal)}`
+      : downloaded > 0
+        ? formatBytesMb(downloaded)
+        : 'Menghubungkan ke server rilis…';
+    return {
+      statusText: isPreparingStream ? 'Menyiapkan pembaruan…' : 'Mengunduh APK…',
+      percent: isPreparingStream ? 0 : clampedPct,
+      indeterminate: isPreparingStream || (!isKnownTotal && downloaded > 0),
+      sizeLabel,
+      speedLabel: progress.speedBps > 0 ? formatTransferSpeed(progress.speedBps) : '',
+    };
+  }
+
+  if (progress.phase === 'error') {
+    return {
+      statusText: 'Unduhan terhenti',
+      percent: clampedPct,
+      indeterminate: false,
+      sizeLabel: progress.errorMessage || 'Periksa koneksi internet lalu coba lagi.',
+      speedLabel: '',
+    };
+  }
+
+  return {
+    statusText: 'Menyiapkan pembaruan…',
+    percent: 0,
+    indeterminate: true,
+    sizeLabel:
+      effectiveTotal > 0
+        ? `0.0 MB / ${formatBytesMb(effectiveTotal)}`
+        : 'Menghubungkan ke server rilis…',
+    speedLabel: '',
+  };
 }
 
 export interface NashiraAndroidUpdaterBridge {
