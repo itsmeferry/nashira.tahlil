@@ -63,6 +63,7 @@ import {
 } from '../../services/onlineContentService';
 import { appendActivityLogEntry } from '../../services/appStorageService';
 import { advanceKhatamPages, loadKhatamFastingState } from '../../services/dailyIbadahService';
+import { recordReadingSession } from '../../services/frameProgressService';
 import { resolvePlayableMurottalUrl } from '../../services/offlineMurottalService';
 import { OfflineMurottalManagerPanel } from '../../components/OfflineMurottalManagerPanel';
 import {
@@ -685,6 +686,7 @@ export function QuranView({
           progressLabel: `${res.items.jumlahAyat} ayat`,
           timestamp: nextPos.updatedAt,
         });
+        recordReadingSession('quran');
         if (targetAyah && targetAyah > 1) {
           window.setTimeout(() => {
             document

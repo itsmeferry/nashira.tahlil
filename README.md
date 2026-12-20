@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.5--rc-0E7C66?style=for-the-badge" alt="Version 1.0.5-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.6--rc-0E7C66?style=for-the-badge" alt="Version 1.0.6-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,12 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.6-rc
+
+- **Redesign Kartu Profile, Segel `Verified` Islami & `@username` (`LainnyaView.tsx`, `ProfileSubViews.tsx`, `VerifiedSealIcon.tsx`, `usernameUtils.ts`, `firestore.rules`)**: Kartu hero atas Profile memakai gradien *primary-container* emerald lembut (tanpa pill `● Online` dan tanpa menampilkan email), mengganti pill biasa dengan segel bintang 8 sudut (*Rub el Hizb*) emerald-mint, serta mendukung `@username` unik dengan normalisasi otomatis, cek ketersediaan *real-time* (Firestore `/usernames/{username}` + fallback lokal), dan chip saran islami acak.
+- **4 Syarat Wajib `Verified` + Progress Bar & 6 Bingkai Avatar Islami (`profileData.ts`, `avatarFrames.ts`, `FramedAvatar.tsx`, `frameProgressService.ts`)**: Status `Verified` 100% hanya terbuka bila Google Sign-In aktif, PIN/Passcode aplikasi aktif, foto profil terpasang, dan seluruh data diri My Profile lengkap (lengkap progress bar `0%–100%`). Tersedia 6 bingkai avatar islami SVG/CSS ringan yang terbuka berdasarkan pencapaian ibadah (Tilawah, streak Dzikir 7 hari, Khatam/Majelis aktif, dan Verified).
+- **Perapihan Update APK, Sinkron Ikon Mata Kata Sandi & Kontak About `itsmefsw` (`ApkUpdateModal.tsx`, `apkUpdateService.ts`, `NashiraAuthFlow.tsx`, `LainnyaView.tsx`)**: Menghapus seluruh banner migrasi paket lama (`id.nashira.tahlil.fsw` → `com.nashira.fsw`), memperbaiki sinkronisasi ikon mata (`Eye` ↔ `EyeOff`) secara independen di Masuk & Buat Akun, serta memperbarui baris Kontak Pengembang di About NASHIRA ke tautan **`itsmefsw`** (`https://itsmefsw-portfolio.ai.studio`).
 
 ## Sorotan Pembaruan v1.0.5-rc
 

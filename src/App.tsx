@@ -144,6 +144,7 @@ import {
   saveCloudSyncEnabled,
   saveUserProfile,
 } from './services/profileService';
+import { recordReadingSession } from './services/frameProgressService';
 import type { PrayerKey } from './services/prayerTimesService';
 import {
   advanceQueuesForScheduleStatus,
@@ -361,6 +362,9 @@ export default function App() {
         return next;
       });
       persistReadingProgressUpdate(category, nextIndex, record);
+      if (category === 'yasin' || category === 'tahlil' || category === 'doa') {
+        recordReadingSession(category);
+      }
     },
     []
   );
@@ -2317,11 +2321,6 @@ export default function App() {
         onInstallUpdate={apkUpdater.installDownloadedApk}
         onRetryDownload={() => {
           void apkUpdater.retryBackgroundDownload();
-        }}
-        onOpenBackup={() => {
-          apkUpdater.dismissPopup();
-          setAkunSubView('backup');
-          navigateTo('akun', false);
         }}
       />
 

@@ -31,9 +31,6 @@ export interface ApkUpdateManifest {
   versionCode?: number;
   tagName?: string;
   targetPackageId?: string;
-  migratedFromPackageId?: string;
-  requiresFreshInstall?: boolean;
-  migrationNotice?: string;
   apkDownloadUrl?: string;
   releaseNotesUrl?: string;
   publishedAt?: string;
@@ -51,46 +48,21 @@ export interface ApkReleaseInfo {
   apkName: string;
   apkDownloadUrl: string;
   apkSizeBytes: number;
-  migratedFromPackageId?: string;
   targetPackageId?: string;
-  requiresFreshInstall?: boolean;
-  migrationNotice?: string;
 }
 
-export function isPackageMigrationRelease(release?: ApkReleaseInfo | null): boolean {
-  if (!release) return false;
-  const fromPkg = release.migratedFromPackageId?.trim();
-  const targetPkg = release.targetPackageId?.trim();
-  return Boolean(fromPkg && targetPkg && fromPkg !== targetPkg);
-}
-
-export function extractMigrationMetadataFromBody(
+export function extractReleaseMetadataFromBody(
   rawBody: string
-): Pick<
-  ApkUpdateManifest,
-  'migratedFromPackageId' | 'targetPackageId' | 'requiresFreshInstall' | 'migrationNotice' | 'versionCode'
-> {
+): Pick<ApkUpdateManifest, 'targetPackageId' | 'versionCode'> {
   if (!rawBody) return {};
   const commentMatch = rawBody.match(/<!--\s*nashira-migration:\s*(\{[\s\S]*?\})\s*-->/i);
   if (commentMatch?.[1]) {
     try {
       const parsed = JSON.parse(commentMatch[1]) as Partial<ApkUpdateManifest>;
       return {
-        migratedFromPackageId:
-          typeof parsed.migratedFromPackageId === 'string'
-            ? parsed.migratedFromPackageId.trim()
-            : undefined,
         targetPackageId:
           typeof parsed.targetPackageId === 'string'
             ? parsed.targetPackageId.trim()
-            : undefined,
-        requiresFreshInstall:
-          typeof parsed.requiresFreshInstall === 'boolean'
-            ? parsed.requiresFreshInstall
-            : undefined,
-        migrationNotice:
-          typeof parsed.migrationNotice === 'string'
-            ? parsed.migrationNotice.trim()
             : undefined,
         versionCode:
           typeof parsed.versionCode === 'number' && Number.isFinite(parsed.versionCode)
@@ -376,11 +348,11 @@ export function selectLatestReleaseFromList(
     );
     if (!apkAsset?.browser_download_url) continue;
 
-    const migrationMeta = extractMigrationMetadataFromBody(item.body ?? '');
+    const releaseMeta = extractReleaseMetadataFromBody(item.body ?? '');
 
     const candidate: ApkReleaseInfo = {
       version,
-      versionCode: migrationMeta.versionCode,
+      versionCode: releaseMeta.versionCode,
       tagName,
       title: item.name || `NASHIRA ${tagName}`,
       releaseNotes: formatCleanReleaseNotes(item.body ?? '', version),
@@ -389,10 +361,7 @@ export function selectLatestReleaseFromList(
       apkName: apkAsset.name || `nashira-${version}.apk`,
       apkDownloadUrl: apkAsset.browser_download_url,
       apkSizeBytes: apkAsset.size ?? 0,
-      migratedFromPackageId: migrationMeta.migratedFromPackageId,
-      targetPackageId: migrationMeta.targetPackageId,
-      requiresFreshInstall: migrationMeta.requiresFreshInstall,
-      migrationNotice: migrationMeta.migrationNotice,
+      targetPackageId: releaseMeta.targetPackageId,
     };
 
     if (!best || compareAppVersions(best.version, candidate.version) === 1) {
@@ -423,10 +392,7 @@ export function mergeReleaseWithManifest(
   return {
     ...release,
     versionCode: release.versionCode ?? manifest.versionCode,
-    migratedFromPackageId: release.migratedFromPackageId ?? manifest.migratedFromPackageId,
     targetPackageId: release.targetPackageId ?? manifest.targetPackageId,
-    requiresFreshInstall: release.requiresFreshInstall ?? manifest.requiresFreshInstall,
-    migrationNotice: release.migrationNotice ?? manifest.migrationNotice,
   };
 }
 

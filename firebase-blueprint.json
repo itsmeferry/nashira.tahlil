@@ -17,6 +17,12 @@
           "description": "User display or full name.",
           "maxLength": 120
         },
+        "username": {
+          "type": "string",
+          "description": "Unique lowercase @username without leading '@'.",
+          "maxLength": 20,
+          "pattern": "^$|^[a-z0-9._]{4,20}$"
+        },
         "email": {
           "type": "string",
           "format": "email",
@@ -56,6 +62,17 @@
           "description": "Optional HTTPS avatar URL (never large base64 blobs).",
           "maxLength": 600
         },
+        "avatarFrameId": {
+          "type": "string",
+          "enum": [
+            "none",
+            "emerald-minimal",
+            "verified-seal",
+            "cahaya-tilawah",
+            "istiqomah-dzikir",
+            "khatam-majelis"
+          ]
+        },
         "cloudSyncEnabled": {
           "type": "boolean"
         },
@@ -69,12 +86,44 @@
         }
       },
       "required": ["ownerId", "fullName", "email", "role", "cloudSyncEnabled", "createdAt", "updatedAt"]
+    },
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Public uniqueness index for @username reservations (no PII stored).",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^[a-z0-9._]{4,20}$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["username", "ownerId", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Owner-only private profile document synchronized when Cloud Sync is enabled."
+    },
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameClaim" },
+      "description": "Unique @username reservation index (single-doc get for availability check, owner-only write/delete)."
     }
   }
 }

@@ -13,12 +13,19 @@ import {
   type User,
 } from 'firebase/auth';
 import {
+  deleteDoc,
   doc,
   getDoc,
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
-import type { NashiraUserProfile } from '../components/profile';
+import {
+  isLocallyReservedUsername,
+  isValidAvatarFrameId,
+  normalizeUsername,
+  validateUsername,
+  type NashiraUserProfile,
+} from '../components/profile';
 import {
   OperationType,
   createGoogleProvider,
@@ -705,6 +712,7 @@ export async function syncUserProfileToFirestore(
     const basePayload = {
       ownerId: uid,
       fullName: profile.fullName.trim().slice(0, 120),
+      username: normalizeUsername(profile.username ?? ''),
       email: profile.email.trim().slice(0, 160),
       dateOfBirth: profile.dateOfBirth.trim().slice(0, 20),
       gender: profile.gender === 'Laki-laki' || profile.gender === 'Perempuan' ? profile.gender : '',
@@ -713,6 +721,7 @@ export async function syncUserProfileToFirestore(
       majelisName: (profile.majelisName ?? '').trim().slice(0, 140),
       role: profile.role,
       avatarUrl: safeAvatarUrl,
+      avatarFrameId: isValidAvatarFrameId(profile.avatarFrameId) ? profile.avatarFrameId : 'none',
       cloudSyncEnabled,
       updatedAt: serverTimestamp(),
     };
@@ -748,6 +757,7 @@ export async function fetchUserProfileFromFirestore(
     const data = snap.data() as Record<string, unknown>;
     return {
       fullName: typeof data.fullName === 'string' ? data.fullName : undefined,
+      username: typeof data.username === 'string' ? normalizeUsername(data.username) : undefined,
       email: typeof data.email === 'string' ? data.email : undefined,
       dateOfBirth: typeof data.dateOfBirth === 'string' ? data.dateOfBirth : undefined,
       gender:
@@ -758,6 +768,7 @@ export async function fetchUserProfileFromFirestore(
       city: typeof data.city === 'string' ? data.city : undefined,
       majelisName: typeof data.majelisName === 'string' ? data.majelisName : undefined,
       avatarUrl: typeof data.avatarUrl === 'string' && data.avatarUrl ? data.avatarUrl : undefined,
+      avatarFrameId: isValidAvatarFrameId(data.avatarFrameId) ? data.avatarFrameId : undefined,
     };
   } catch (error) {
     try {
@@ -765,5 +776,158 @@ export async function fetchUserProfileFromFirestore(
     } catch {
       return null;
     }
+  }
+}
+
+export type UsernameAvailabilityStatus =
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'taken'
+  | 'invalid'
+  | 'local-fallback';
+
+export interface UsernameAvailabilityResult {
+  status: UsernameAvailabilityStatus;
+  normalized: string;
+  source: 'firestore' | 'local';
+  message: string;
+}
+
+/**
+ * Mengecek ketersediaan @username secara real-time ke Firestore `usernames/{username}`.
+ * Otomatis jatuh ke validasi lokal bila offline atau Firebase belum terhubung.
+ */
+export async function checkUsernameAvailability(
+  rawUsername: string,
+  currentUid?: string | null,
+  currentSavedUsername?: string
+): Promise<UsernameAvailabilityResult> {
+  const check = validateUsername(rawUsername);
+  if (!check.valid) {
+    return {
+      status: 'invalid',
+      normalized: check.normalized,
+      source: 'local',
+      message: check.error || 'Format username belum valid.',
+    };
+  }
+
+  const normalized = check.normalized;
+  const savedNorm = normalizeUsername(currentSavedUsername ?? '');
+  if (savedNorm && normalized === savedNorm) {
+    return {
+      status: 'available',
+      normalized,
+      source: 'local',
+      message: `@${normalized} adalah username Anda saat ini.`,
+    };
+  }
+
+  if (isLocallyReservedUsername(normalized)) {
+    return {
+      status: 'taken',
+      normalized,
+      source: 'local',
+      message: `@${normalized} sudah dipakai. Silakan pilih username lain.`,
+    };
+  }
+
+  const db = getFirebaseDb();
+  const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+  if (!db || !isOnline) {
+    return {
+      status: 'local-fallback',
+      normalized,
+      source: 'local',
+      message: `@${normalized} tersedia (dicek lokal / offline).`,
+    };
+  }
+
+  try {
+    const snap = await getDoc(doc(db, 'usernames', normalized));
+    if (!snap.exists()) {
+      return {
+        status: 'available',
+        normalized,
+        source: 'firestore',
+        message: `@${normalized} tersedia!`,
+      };
+    }
+    const data = snap.data() as { ownerId?: unknown };
+    if (currentUid && data.ownerId === currentUid) {
+      return {
+        status: 'available',
+        normalized,
+        source: 'firestore',
+        message: `@${normalized} terdaftar pada akun Anda.`,
+      };
+    }
+    return {
+      status: 'taken',
+      normalized,
+      source: 'firestore',
+      message: `@${normalized} sudah dipakai. Silakan pilih yang lain.`,
+    };
+  } catch {
+    return {
+      status: 'local-fallback',
+      normalized,
+      source: 'local',
+      message: `@${normalized} valid (pengecekan online tertunda).`,
+    };
+  }
+}
+
+/**
+ * Mengklaim dokumen unik `usernames/{username}` di Firestore saat menyimpan profil.
+ * Melepas username lama bila pengguna menggantinya.
+ */
+export async function claimUsernameInFirestore(
+  uid: string,
+  nextRawUsername: string,
+  prevRawUsername?: string
+): Promise<{ ok: boolean; message?: string }> {
+  const check = validateUsername(nextRawUsername);
+  if (!check.valid) return { ok: false, message: check.error };
+  const db = getFirebaseDb();
+  const auth = getFirebaseAuth();
+  if (!db || !auth?.currentUser || auth.currentUser.uid !== uid) {
+    return { ok: true };
+  }
+
+  const nextName = check.normalized;
+  const prevName = normalizeUsername(prevRawUsername ?? '');
+  try {
+    const ref = doc(db, 'usernames', nextName);
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      const data = snap.data() as { ownerId?: unknown };
+      if (data.ownerId !== uid) {
+        return { ok: false, message: `@${nextName} sudah dipakai. Silakan pilih username lain.` };
+      }
+    } else {
+      await setDoc(ref, {
+        username: nextName,
+        ownerId: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    if (prevName && prevName !== nextName) {
+      try {
+        const oldRef = doc(db, 'usernames', prevName);
+        const oldSnap = await getDoc(oldRef);
+        if (oldSnap.exists() && (oldSnap.data() as { ownerId?: unknown }).ownerId === uid) {
+          await deleteDoc(oldRef);
+        }
+      } catch {
+        // Ignore cleanup failure for previous username
+      }
+    }
+    return { ok: true };
+  } catch {
+    return { ok: true };
   }
 }

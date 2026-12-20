@@ -1,8 +1,12 @@
+import type { AvatarFrameId } from './avatarFrames';
+import { validateUsername } from './usernameUtils';
+
 export type GenderOption = 'Laki-laki' | 'Perempuan';
 export type MajelisRole = 'Jamaah' | 'Pengurus / Admin' | 'Imam / Qari' | 'Pembawa Acara';
 
 export interface NashiraUserProfile {
   fullName: string;
+  username?: string;
   dateOfBirth: string; // YYYY-MM-DD
   gender: GenderOption | '';
   phone: string;
@@ -11,33 +15,112 @@ export interface NashiraUserProfile {
   majelisName?: string;
   role: MajelisRole;
   avatarUrl?: string;
+  avatarFrameId?: AvatarFrameId;
+}
+
+export interface VerificationRequirementItem {
+  id: 'google' | 'pin' | 'avatar' | 'personal-data';
+  label: string;
+  detail: string;
+  done: boolean;
+}
+
+export interface ProfileVerificationContext {
+  isGoogleLinked?: boolean;
+  appPasscodeEnabled?: boolean;
+  avatarUrl?: string;
+  usernameAvailable?: boolean;
+}
+
+export interface ProfileVerificationResult {
+  isVerified: boolean;
+  percent: number;
+  completedCount: number;
+  totalCount: number;
+  missingCount: number;
+  missingFields: string[];
+  items: VerificationRequirementItem[];
 }
 
 /**
- * Mengembalikan status verifikasi identitas pengguna NASHIRA.
- * Badge Verified aktif otomatis ketika 6 kolom wajib terisi lengkap.
+ * Mengembalikan status verifikasi identitas pengguna NASHIRA (0%–100%).
+ * Badge Verified 100% tercapai hanya bila seluruh 4 syarat wajib terpenuhi:
+ * 1. Terhubung ke akun Google (Firebase Google Sign-In aktif)
+ * 2. PIN Aplikasi sudah diatur (App Passcode / PIN aktif)
+ * 3. Foto profil sudah terpasang (bukan avatar inisial default)
+ * 4. Data pribadi My Profile lengkap (Nama, @username valid & tersedia,
+ *    Tanggal Lahir, Jenis Kelamin, Nomor HP/WhatsApp, Kota / Wilayah Sholat)
  */
-export function getProfileVerificationStatus(profile: NashiraUserProfile): {
-  isVerified: boolean;
-  missingCount: number;
-  missingFields: string[];
-} {
-  const checks: Array<[string, string]> = [
+export function getProfileVerificationStatus(
+  profile: NashiraUserProfile,
+  context: ProfileVerificationContext = {}
+): ProfileVerificationResult {
+  const personalChecks: Array<[string, string]> = [
     ['Nama Lengkap', profile.fullName],
     ['Tanggal Lahir', profile.dateOfBirth],
     ['Jenis Kelamin', profile.gender],
     ['Nomor WhatsApp / HP', profile.phone],
-    ['Email Akun', profile.email],
     ['Kota / Wilayah Sholat', profile.city],
   ];
-  const missingFields = checks
+
+  const missingPersonal = personalChecks
     .filter(([, value]) => !value || !value.trim())
     .map(([label]) => label);
 
+  const usernameCheck = validateUsername(profile.username ?? '');
+  const usernameOk = usernameCheck.valid && context.usernameAvailable !== false;
+  if (!usernameOk) {
+    missingPersonal.unshift('@username valid');
+  }
+
+  const isGoogleLinked = Boolean(context.isGoogleLinked);
+  const hasPin = Boolean(context.appPasscodeEnabled);
+  const effectiveAvatar = (context.avatarUrl ?? profile.avatarUrl ?? '').trim();
+  const hasAvatar = effectiveAvatar.length > 0;
+  const hasCompleteData = missingPersonal.length === 0;
+
+  const items: VerificationRequirementItem[] = [
+    {
+      id: 'google',
+      label: 'Akun Google Terhubung',
+      detail: isGoogleLinked ? 'Google Sign-In aktif' : 'Masuk dengan Google',
+      done: isGoogleLinked,
+    },
+    {
+      id: 'pin',
+      label: 'PIN Aplikasi Aktif',
+      detail: hasPin ? 'App Passcode terpasang' : 'Atur di Password & Security',
+      done: hasPin,
+    },
+    {
+      id: 'avatar',
+      label: 'Foto Profil Terpasang',
+      detail: hasAvatar ? 'Foto profil aktif' : 'Unggah foto (bukan inisial)',
+      done: hasAvatar,
+    },
+    {
+      id: 'personal-data',
+      label: 'Data Pribadi Lengkap',
+      detail: hasCompleteData
+        ? 'Semua kolom & @username lengkap'
+        : `Kurang: ${missingPersonal.join(', ')}`,
+      done: hasCompleteData,
+    },
+  ];
+
+  const completedCount = items.filter((item) => item.done).length;
+  const totalCount = items.length;
+  const percent = Math.round((completedCount / totalCount) * 100);
+  const missingCount = totalCount - completedCount;
+
   return {
-    isVerified: missingFields.length === 0,
-    missingCount: missingFields.length,
-    missingFields,
+    isVerified: completedCount === totalCount,
+    percent,
+    completedCount,
+    totalCount,
+    missingCount,
+    missingFields: missingPersonal,
+    items,
   };
 }
 
@@ -58,7 +141,7 @@ export const NASHIRA_FAQ_ITEMS: FaqItem[] = [
     id: 'verified-badge',
     question: 'Bagaimana cara mendapat badge Verified?',
     answer:
-      'Buka menu My Profile lalu lengkapi kolom wajib (Nama Lengkap, Tanggal Lahir, Jenis Kelamin, Nomor HP/WhatsApp, Email, dan Kota/Wilayah Sholat). Badge Verified akan aktif otomatis setelah disimpan.',
+      'Badge Verified (segel bintang 8 sudut emerald) terbuka otomatis saat progress mencapai 100%: terhubung ke akun Google, mengaktifkan PIN Aplikasi di Password & Security, memasang foto profil, serta melengkapi data pribadi My Profile termasuk @username unik yang tersedia.',
   },
   {
     id: 'prayer-source',

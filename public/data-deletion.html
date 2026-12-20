@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Instruksi Penghapusan Data — NASHIRA</title>
+    <meta
+      name="description"
+      content="Panduan lengkap penghapusan data lokal, akun cloud Firebase, dan pencabutan izin Facebook Login untuk aplikasi NASHIRA (com.nashira.fsw)."
+    />
+    <meta name="theme-color" content="#176B55" />
+    <link rel="icon" type="image/png" href="./pwa-192x192.png" />
+    <style>
+      :root {
+        --bg: #f4f7f5;
+        --surface: #ffffff;
+        --surface-tonal: #e4f2ec;
+        --warn-bg: #fff4e8;
+        --warn-border: #f2cfa3;
+        --warn-text: #7a420d;
+        --text: #13211c;
+        --text-muted: #4b6159;
+        --primary: #176b55;
+        --primary-strong: #0e5240;
+        --outline: #cfe0d8;
+        --shadow: 0 8px 28px rgba(15, 58, 46, 0.06);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1411;
+          --surface: #121f1a;
+          --surface-tonal: #153127;
+          --warn-bg: #2a1e12;
+          --warn-border: #5e4120;
+          --warn-text: #ffd6a5;
+          --text: #edf5f1;
+          --text-muted: #a4bab1;
+          --primary: #6fd3b3;
+          --primary-strong: #8be2c6;
+          --outline: #233c33;
+          --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wrap {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 24px 16px 56px;
+      }
+
+      .hero {
+        background: linear-gradient(135deg, var(--surface-tonal), var(--surface));
+        border: 1px solid var(--outline);
+        border-radius: 28px;
+        padding: 28px 24px;
+        box-shadow: var(--shadow);
+        margin-bottom: 20px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+
+      .brand img {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        flex-shrink: 0;
+      }
+
+      .brand-name {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+      }
+
+      .brand-pkg {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12.5px;
+        color: var(--primary);
+        font-weight: 600;
+      }
+
+      h1 {
+        font-size: clamp(24px, 4vw, 30px);
+        line-height: 1.2;
+        margin: 6px 0 8px;
+        letter-spacing: -0.02em;
+      }
+
+      .meta {
+        font-size: 13.5px;
+        color: var(--text-muted);
+        margin: 0;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--outline);
+        border-radius: 24px;
+        padding: 22px 24px;
+        margin-bottom: 16px;
+        box-shadow: var(--shadow);
+      }
+
+      .callout {
+        background: var(--warn-bg);
+        border: 1px solid var(--warn-border);
+        color: var(--warn-text);
+        border-radius: 18px;
+        padding: 14px 16px;
+        font-size: 13.5px;
+        margin-bottom: 16px;
+      }
+
+      h2 {
+        font-size: 17px;
+        line-height: 1.35;
+        margin: 0 0 10px;
+        color: var(--primary);
+      }
+
+      h3 {
+        font-size: 14.5px;
+        margin: 14px 0 6px;
+        color: var(--text);
+      }
+
+      p {
+        margin: 0 0 10px;
+        font-size: 14.5px;
+      }
+
+      ol,
+      ul {
+        margin: 6px 0 10px;
+        padding-left: 22px;
+        font-size: 14.5px;
+      }
+
+      li {
+        margin-bottom: 7px;
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 13px;
+        background: var(--surface-tonal);
+        color: var(--primary-strong);
+        padding: 2px 7px;
+        border-radius: 8px;
+      }
+
+      a {
+        color: var(--primary);
+        font-weight: 600;
+        text-decoration: none;
+        border-bottom: 1px solid transparent;
+      }
+
+      a:hover,
+      a:focus-visible {
+        border-bottom-color: currentColor;
+      }
+
+      .nav-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        font-size: 13.5px;
+        font-weight: 600;
+        border: 1px solid var(--outline);
+        background: var(--surface);
+        color: var(--text);
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        color: #ffffff;
+        border-color: transparent;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .btn-primary {
+          color: #092018;
+        }
+      }
+
+      .contact-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin-top: 10px;
+      }
+
+      .contact-item {
+        background: var(--surface-tonal);
+        border: 1px solid var(--outline);
+        border-radius: 16px;
+        padding: 12px 14px;
+        font-size: 13.5px;
+      }
+
+      .contact-label {
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-muted);
+        margin-bottom: 2px;
+        font-weight: 600;
+      }
+
+      footer {
+        text-align: center;
+        font-size: 12.5px;
+        color: var(--text-muted);
+        margin-top: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="hero">
+        <div class="brand">
+          <img src="./nashira-icon-transparent.png" alt="Logo NASHIRA" />
+          <div>
+            <div class="brand-name">NASHIRA — Your Islamic Companion</div>
+            <div class="brand-pkg">com.nashira.fsw</div>
+          </div>
+        </div>
+        <h1>Instruksi Penghapusan Data</h1>
+        <p class="meta">
+          Berlaku efektif: 20 Desember 2026 &middot; Memenuhi standar privasi Google Play &amp; Meta
+          Platform (Facebook Login)
+        </p>
+        <div class="nav-links">
+          <a class="btn btn-primary" href="mailto:fsurya1992@gmail.com?subject=Permintaan%20Hapus%20Akun%20%26%20Data%20NASHIRA">
+            Ajukan Hapus Data via Email
+          </a>
+          <a class="btn" href="./privacy-policy.html">Baca Kebijakan Privasi</a>
+        </div>
+      </header>
+
+      <div class="callout">
+        <strong>Catatan Penting:</strong> Penghapusan data bersifat permanen dan tidak dapat
+        dibatalkan. Jika Anda masih ingin menyimpan jadwal majelis, daftar ahli kubur, atau riwayat
+        khatam, silakan ekspor cadangan melalui menu <strong>Settings &rarr; Data &amp; Backup</strong>
+        terlebih dahulu.
+      </div>
+
+      <section class="card">
+        <h2>1. Menghapus Data Lokal di Perangkat</h2>
+        <p>
+          Data lokal mencakup pengaturan aplikasi, preferensi qari, markah ayat, catatan ibadah
+          harian, daftar selametan, jadwal majelis lokal, dan cache murottal luring.
+        </p>
+        <h3>A. Pada Aplikasi Android (<code>com.nashira.fsw</code>)</h3>
+        <ol>
+          <li>Buka <strong>Pengaturan Android</strong> pada ponsel Anda.</li>
+          <li>Pilih menu <strong>Aplikasi</strong> (<em>Apps</em>) &rarr; cari <strong>NASHIRA</strong>.</li>
+          <li>Ketuk <strong>Penyimpanan &amp; cache</strong> (<em>Storage &amp; cache</em>).</li>
+          <li>Pilih <strong>Hapus penyimpanan / Hapus data</strong> (<em>Clear storage / Clear data</em>).</li>
+          <li>Anda juga dapat menghapus cache audio dari dalam aplikasi melalui <strong>Settings &rarr; Unduhan Audio Luring</strong> lalu pilih <strong>Hapus Semua</strong>, atau mencopot pemasangan (<em>uninstall</em>) aplikasi NASHIRA.</li>
+        </ol>
+        <h3>B. Pada Versi Web / PWA (Browser)</h3>
+        <ol>
+          <li>Buka pengaturan situs pada browser Anda (ikon gembok/setelan di bilah alamat).</li>
+          <li>Pilih <strong>Setelan Situs</strong> / <strong>Cookie dan data situs</strong>.</li>
+          <li>Hapus seluruh penyimpanan lokal (<em>Local Storage</em>, <em>IndexedDB</em>, dan <em>Cache</em>) untuk domain NASHIRA.</li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>2. Menghapus Akun Cloud &amp; Data Firestore</h2>
+        <p>
+          Jika Anda pernah masuk menggunakan Google Sign-In, Email/Password, atau layanan login lain
+          dan mengaktifkan <em>Cloud Sync</em>, ikuti langkah berikut untuk menghapus akun beserta
+          seluruh data cloud (dokumen profil di <code>/users/{userId}</code> dan reservasi
+          <code>/usernames/{username}</code>):
+        </p>
+        <ol>
+          <li>Keluar dari sesi aktif di dalam aplikasi: buka tab <strong>Profile</strong> &rarr; ketuk <strong>Sign Out</strong>.</li>
+          <li>
+            Kirim email permohonan penghapusan akun ke
+            <a href="mailto:fsurya1992@gmail.com?subject=Permintaan%20Hapus%20Akun%20%26%20Data%20NASHIRA">
+              fsurya1992@gmail.com
+            </a>
+            menggunakan alamat email yang terdaftar pada akun NASHIRA Anda.
+          </li>
+          <li>
+            Cantumkan subjek: <strong>Permintaan Hapus Akun &amp; Data NASHIRA</strong> serta
+            sertakan <strong>alamat email akun</strong> dan <strong><code>@username</code></strong>
+            (jika sudah diatur).
+          </li>
+          <li>
+            Tim pengembang akan memverifikasi kepemilikan akun dan menghapus permanen akun Firebase
+            Authentication, data profil Firestore, serta reservasi <code>@username</code> maksimal
+            dalam <strong>7 hari kerja</strong>, lalu mengirimkan konfirmasi via email.
+          </li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>3. Mencabut Izin Facebook Login (Meta)</h2>
+        <p>
+          Apabila Anda pernah menautkan akun Facebook ke NASHIRA, Anda dapat mencabut izin akses dan
+          meminta penghapusan data langsung dari pengaturan akun Facebook Anda:
+        </p>
+        <ol>
+          <li>Masuk ke akun Facebook Anda melalui aplikasi atau situs web <strong>facebook.com</strong>.</li>
+          <li>Buka <strong>Pengaturan &amp; Privasi</strong> (<em>Settings &amp; Privacy</em>) &rarr; pilih <strong>Pengaturan</strong> (<em>Settings</em>).</li>
+          <li>Pilih menu <strong>Aplikasi dan Situs Web</strong> (<em>Apps and Websites</em>).</li>
+          <li>Cari dan pilih aplikasi <strong>NASHIRA</strong> pada daftar aplikasi aktif.</li>
+          <li>Ketuk tombol <strong>Hapus</strong> (<em>Remove</em>) dan konfirmasikan penghapusan. Anda juga dapat mencentang opsi untuk menghapus aktivitas terkait jika tersedia.</li>
+          <li>
+            Untuk memastikan seluruh data profil cloud yang terhubung dengan UID Facebook tersebut
+            ikut terhapus dari server NASHIRA, kirimkan juga email konfirmasi ke
+            <a href="mailto:fsurya1992@gmail.com?subject=Hapus%20Data%20Facebook%20Login%20NASHIRA">
+              fsurya1992@gmail.com
+            </a>
+            dengan subjek <strong>Hapus Data Facebook Login NASHIRA</strong>.
+          </li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>4. Mencabut Izin Google Sign-In (Opsional)</h2>
+        <ol>
+          <li>Buka halaman keamanan akun Google Anda di <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>.</li>
+          <li>Temukan <strong>NASHIRA</strong> pada daftar aplikasi pihak ketiga.</li>
+          <li>Pilih <strong>Hapus semua koneksi</strong> (<em>Delete all connections</em>) untuk mencabut akses login.</li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>5. Kontak &amp; Bantuan Privasi</h2>
+        <p>
+          Jika Anda mengalami kendala saat menghapus data atau membutuhkan salinan data sebelum
+          penghapusan, hubungi pengembang melalui kontak resmi berikut:
+        </p>
+        <div class="contact-grid">
+          <div class="contact-item">
+            <div class="contact-label">Email Pengembang</div>
+            <a href="mailto:fsurya1992@gmail.com">fsurya1992@gmail.com</a>
+          </div>
+          <div class="contact-item">
+            <div class="contact-label">Portofolio &amp; Situs Pengembang</div>
+            <a href="https://itsmefsw-portfolio.ai.studio" target="_blank" rel="noopener noreferrer">
+              itsmefsw-portfolio.ai.studio
+            </a>
+          </div>
+          <div class="contact-item">
+            <div class="contact-label">Application ID / Package</div>
+            <code>com.nashira.fsw</code>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        &copy; 2026 NASHIRA (<code>com.nashira.fsw</code>) &middot; Dikembangkan oleh itsmefsw &middot;
+        <a href="./privacy-policy.html">Kebijakan Privasi</a>
+      </footer>
+    </main>
+  </body>
+</html>

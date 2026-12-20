@@ -2,6 +2,22 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.6-rc] — 2026-12-20 (Profile Verified Islami, `@username`, 6 Bingkai Avatar, Perapihan Update APK & Perbaikan Ikon Password)
+
+### Added & Changed
+- **Kontak Pengembang About NASHIRA (`src/features/settings/LainnyaView.tsx`)**: Mengubah baris **Kontak Pengembang** menjadi **`itsmefsw`** dengan hyperlink ke `https://itsmefsw-portfolio.ai.studio` (`target="_blank" rel="noopener noreferrer"`) beserta ikon `ExternalLink` yang seragam dengan baris **Repositori**.
+- **Perapihan Notifikasi Update APK (`src/components/ApkUpdateModal.tsx`, `src/services/apkUpdateService.ts`, `public/version.json`)**: Menghapus seluruh banner/peringatan migrasi paket lama (`id.nashira.tahlil.fsw` → `com.nashira.fsw`) dan properti `requiresFreshInstall` karena aplikasi sudah berjalan penuh di `com.nashira.fsw`.
+- **Redesign Kartu Atas Profile + Segel Verified Islami + `@username` (`src/features/settings/LainnyaView.tsx`, `src/features/settings/ProfileSubViews.tsx`, `src/components/profile/VerifiedSealIcon.tsx`, `src/components/profile/usernameUtils.ts`, `src/services/authService.ts`, `src/services/profileService.ts`, `firebase-blueprint.json`, `firestore.rules`)**:
+  - Menghapus pill `● Online` dan menyembunyikan email dari kartu hero atas Profile, menggantinya dengan `@username` di atas gradien emerald *primary-container* lembut.
+  - Mengganti pill `Verified` dengan segel bintang 8 sudut (*Rub el Hizb*) emerald-mint bercentang putih.
+  - Menambahkan input `Username` di **My Profile** dengan normalisasi otomatis (`a-z`, `0-9`, `.`, `_`, 4–20 karakter), cek ketersediaan *real-time* (debounced) ke koleksi Firestore `/usernames/{username}` (+ fallback lokal), peringatan merah jika sudah dipakai, serta saran username islami acak (chip siap ketuk + tombol **Acak ulang**).
+- **4 Syarat Wajib Badge Verified + Progress Bar (`src/components/profile/profileData.ts`, `src/features/settings/ProfileSubViews.tsx`, `src/features/settings/LainnyaView.tsx`)**: Badge `Verified` 100% hanya tercapai jika Google Sign-In aktif, PIN/Passcode aplikasi aktif, foto profil terpasang, dan seluruh data diri My Profile lengkap (dilengkapi progress bar rounded pill `0%–100%` dan checklist interaktif).
+- **6 Bingkai Avatar Islami (`src/components/profile/avatarFrames.ts`, `src/components/profile/FramedAvatar.tsx`, `src/services/frameProgressService.ts`)**: Menambahkan katalog bingkai **Tanpa Bingkai**, **Emerald Minimal**, **Bingkai Verified**, **Cahaya Tilawah** (7 sesi baca), **Istiqomah Dzikir** (streak 7 hari), dan **Khatam & Majelis** (1 majelis aktif non-contoh / 1 khatam selesai), terhubung otomatis ke pembacaan Al-Qur'an/Yasin/Tahlil/Doa, Tasbih, dan Mutaba'ah.
+
+### Fixed
+- **Sinkronisasi Ikon Mata Kata Sandi (`src/components/auth/NashiraAuthFlow.tsx`)**: Memperbaiki toggle visibilitas password agar independen antara form **Masuk** (`showLoginPw`) dan **Buat Akun** (`showRegPw`), dengan `Eye` saat tersembunyi (`type="password"`) dan `EyeOff` saat terlihat (`type="text"`).
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `release-apk.yml`)**: Naik ke **`v1.0.6-rc`** (`versionCode = 100063`).
+
 ## [1.0.5-rc] — 2026-12-19 (Native Android Google Sign-In & Fingerprints SHA-1/SHA-256 Otomatis)
 
 ### Fixed & Added

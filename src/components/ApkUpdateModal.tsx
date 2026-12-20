@@ -1,20 +1,16 @@
 import { useEffect } from 'react';
 import {
-  AlertTriangle,
   CheckCircle2,
-  DatabaseBackup,
   ExternalLink,
   Loader2,
   RefreshCw,
   Sparkles,
   X,
 } from 'lucide-react';
-import { NASHIRA_APP_ID } from '../../shared/domain/models';
 import {
   extractReleaseFeatureBullets,
   formatBytesMb,
   getEffectiveInstalledVersion,
-  isPackageMigrationRelease,
   type ApkCheckResult,
   type ApkDownloadProgress,
 } from '../services/apkUpdateService';
@@ -28,7 +24,6 @@ interface ApkUpdateModalProps {
   onCheckAgain: () => void;
   onInstallUpdate: () => void;
   onRetryDownload?: () => void;
-  onOpenBackup?: () => void;
 }
 
 export function ApkUpdateModal({
@@ -40,7 +35,6 @@ export function ApkUpdateModal({
   onCheckAgain,
   onInstallUpdate,
   onRetryDownload,
-  onOpenBackup,
 }: ApkUpdateModalProps) {
   useEffect(() => {
     if (!open || typeof window === 'undefined') return;
@@ -64,8 +58,6 @@ export function ApkUpdateModal({
   const installedVersion = getEffectiveInstalledVersion();
   const release = checkResult.release;
   const isUpdateAvailable = checkResult.status === 'update-available' && Boolean(release);
-  const showMigrationNotice = isPackageMigrationRelease(release);
-  const targetPackageId = release?.targetPackageId || NASHIRA_APP_ID;
   const releaseHighlights = release
     ? extractReleaseFeatureBullets(release.releaseNotes, release.version)
     : [];
@@ -129,78 +121,6 @@ export function ApkUpdateModal({
         </div>
 
         <div className="p-5 space-y-4 overflow-y-auto flex-1">
-          {showMigrationNotice && release && (
-            <div
-              role="alert"
-              className="rounded-2xl border p-4 space-y-3"
-              style={{
-                backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 45%, var(--nashira-surface))',
-                borderColor: 'var(--nashira-primary)',
-              }}
-            >
-              <div className="flex items-start gap-2.5">
-                <AlertTriangle
-                  className="w-4 h-4 shrink-0 mt-0.5"
-                  style={{ color: 'var(--nashira-primary)' }}
-                />
-                <div className="space-y-1 text-xs leading-relaxed">
-                  <div className="font-bold" style={{ color: 'var(--nashira-text)' }}>
-                    Pemberitahuan Migrasi Paket ({targetPackageId})
-                  </div>
-                  <p style={{ color: 'var(--nashira-text-muted)' }}>
-                    {release.migrationNotice ||
-                      `NASHIRA berpindah dari paket lama ke paket baru (${targetPackageId}) sehingga APK baru terpasang berdampingan dan tidak menimpa versi lama.`}
-                  </p>
-                  <p style={{ color: 'var(--nashira-text)' }}>
-                    Harap <strong>Export Backup JSON</strong> terlebih dahulu melalui menu{' '}
-                    <strong>Data &amp; Backup</strong> (atau aktifkan Cloud Sync) sebelum menghapus versi lama.
-                  </p>
-                </div>
-              </div>
-
-              <ol
-                className="text-[11px] leading-relaxed pl-4 list-decimal space-y-0.5"
-                style={{ color: 'var(--nashira-text-muted)' }}
-              >
-                <li>Export Backup JSON di aplikasi lama</li>
-                <li>Install APK baru ({targetPackageId})</li>
-                <li>Import JSON / Login Google di APK baru</li>
-                <li>Uninstall APK lama setelah data aman</li>
-              </ol>
-
-              <div className="flex flex-wrap gap-2 pt-0.5">
-                <a
-                  href={release.apkDownloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="nashira-tap flex-1 min-h-[40px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5"
-                  style={{
-                    backgroundColor: 'var(--nashira-primary)',
-                    color: 'var(--nashira-on-primary)',
-                  }}
-                >
-                  <span>Unduh APK Baru</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-                {onOpenBackup && (
-                  <button
-                    type="button"
-                    onClick={onOpenBackup}
-                    className="nashira-tap min-h-[40px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--nashira-surface)',
-                      borderColor: 'var(--nashira-outline)',
-                      color: 'var(--nashira-text)',
-                    }}
-                  >
-                    <DatabaseBackup className="w-3.5 h-3.5" />
-                    <span>Data &amp; Backup</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
           {isUpdateAvailable && release ? (
             <>
               <div
@@ -275,7 +195,7 @@ export function ApkUpdateModal({
                     }}
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>{showMigrationNotice ? 'Pasang APK Baru' : 'Update Sekarang'}</span>
+                    <span>Update Sekarang</span>
                   </button>
                 ) : isPreparing ? (
                   <button
