@@ -1,4 +1,4 @@
-import { getAvatarFrameAssetSrc, type AvatarFrameId } from './avatarFrames';
+import { getAvatarFrameDefinition, type AvatarFrameId } from './avatarFrames';
 
 interface FramedAvatarProps {
   frameId?: AvatarFrameId;
@@ -10,8 +10,10 @@ interface FramedAvatarProps {
 }
 
 /**
- * Render avatar foto profil / inisial dengan 6 slot bingkai Islami
+ * Render avatar foto profil / inisial dengan 6 slot bingkai Islami V2
  * berbasis aset PNG transparan 512x512 RGBA (`/assets/frames/*.png`).
+ * Ukuran dan posisi vertikal foto bulat diselaraskan presisi ke bukaan
+ * alfa transparan masing-masing bingkai.
  */
 export function FramedAvatar({
   frameId = 'none',
@@ -21,35 +23,40 @@ export function FramedAvatar({
   size = 56,
   className = '',
 }: FramedAvatarProps) {
-  const frameSrc = getAvatarFrameAssetSrc(frameId);
+  const frameDef = getAvatarFrameDefinition(frameId);
+  const frameSrc = frameDef?.assetSrc;
   const hasFrame = Boolean(frameSrc);
-  const innerSize = hasFrame ? Math.round(size * 0.72) : size;
-  const fontSize = Math.max(11, Math.round(innerSize * 0.34));
+  const innerScale = hasFrame ? (frameDef?.innerScale ?? 0.61) : 1;
+  const centerYPercent = hasFrame ? (frameDef?.innerCenterYPercent ?? 50) : 50;
+  const innerSize = Math.round(size * innerScale);
+  const fontSize = Math.max(10, Math.round(innerSize * 0.36));
 
   return (
     <div
       className={`relative inline-flex items-center justify-center shrink-0 select-none ${className}`}
       style={{ width: size, height: size }}
     >
-      {/* Inner Avatar Photo / Initials */}
+      {/* Inner Avatar Photo / Initials centered exactly inside transparent V2 aperture */}
       {src ? (
         <img
           src={src}
           alt={alt}
           referrerPolicy="no-referrer"
-          className="rounded-full object-cover relative z-10"
+          className="rounded-full object-cover absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
           style={{
+            top: `${centerYPercent}%`,
             width: innerSize,
             height: innerSize,
             border: hasFrame
-              ? '1.5px solid var(--nashira-surface)'
+              ? 'none'
               : '1.5px solid color-mix(in srgb, var(--nashira-primary) 35%, transparent)',
           }}
         />
       ) : (
         <div
-          className="rounded-full flex items-center justify-center font-bold relative z-10"
+          className="rounded-full flex items-center justify-center font-bold absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
           style={{
+            top: `${centerYPercent}%`,
             width: innerSize,
             height: innerSize,
             fontSize,
@@ -57,7 +64,7 @@ export function FramedAvatar({
               'linear-gradient(145deg, var(--nashira-primary-container), color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-primary-container)))',
             color: 'var(--nashira-on-primary-container)',
             border: hasFrame
-              ? '1.5px solid var(--nashira-surface)'
+              ? 'none'
               : '1.5px solid color-mix(in srgb, var(--nashira-primary) 35%, transparent)',
           }}
         >
@@ -65,7 +72,7 @@ export function FramedAvatar({
         </div>
       )}
 
-      {/* High-resolution PNG Frame Overlay centered cleanly without clipping */}
+      {/* High-resolution V2 PNG Frame Overlay centered cleanly without clipping */}
       {frameSrc && (
         <img
           src={frameSrc}

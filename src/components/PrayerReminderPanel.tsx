@@ -8,8 +8,8 @@ import {
   MapPin,
   Play,
   ShieldAlert,
-  Sparkles,
   Square,
+  SunMoon,
   Vibrate,
   Volume2,
   X,
@@ -763,7 +763,7 @@ export function PrayerReminderPanel({
                 color: 'var(--nashira-on-secondary-container)',
               }}
             >
-              <Sparkles className="w-4 h-4" />
+              <SunMoon className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="text-sm font-semibold leading-snug">{t.settings.wiridReminderTitle}</div>

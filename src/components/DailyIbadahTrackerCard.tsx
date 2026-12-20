@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { BookOpenCheck, Check, Flame, Minus, Moon, Plus, Sparkles } from 'lucide-react';
+import {
+  BookOpenCheck,
+  Check,
+  Flame,
+  Minus,
+  Moon,
+  Plus,
+  Sunrise,
+  Sunset,
+} from 'lucide-react';
 import type { IndonesiaTimezone } from '../data/indonesiaRegions';
 import {
   DAILY_PRAYER_CHECK_ORDER,
@@ -264,7 +273,7 @@ export function DailyIbadahTrackerCard({
                 : 'var(--nashira-text)',
             }}
           >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <Sunrise className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Wirid Pagi</span>
           </button>
           <button
@@ -283,7 +292,7 @@ export function DailyIbadahTrackerCard({
                 : 'var(--nashira-text)',
             }}
           >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <Sunset className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Wirid Petang</span>
           </button>
         </div>

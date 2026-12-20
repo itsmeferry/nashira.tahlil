@@ -2,6 +2,14 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.11-rc] — 2026-12-20 (Bingkai Profil V2, Segel Verified Dinamis & Penggantian Penuh Seluruh Ikon `Sparkles`)
+
+### Added & Changed
+- **Segel `Verified` Dinamis (`src/components/profile/VerifiedSealIcon.tsx`)**: Memperbarui path inline SVG segel 8-lekuk tumpul membulat (*soft scalloped seal*) dengan centang tebal membulat persis referensi, memakai `--nashira-primary` dan `--nashira-on-primary` di seluruh palet Light & Dark mode serta tampil konsisten di Hero Card **Profile**, Hero Card **My Profile**, dan pill **`Verified`** menu **My Profile**.
+- **Audit & Penggantian Penuh Seluruh Ikon `Sparkles` (`src/`)**: Mengganti 100% ikon `Sparkles` yang tersisa di seluruh 13 berkas aplikasi (`DailyIbadahTrackerCard`, `BerandaView`, `DzikirDoaView`, `CariAyatView`, `QuranView`, `PanduanSholatView`, `TutorialIbadahView`, `KalenderHijriahView`, `KomunitasHub`, `PrayerWidgetModal`, `NotificationCenterModal`, `PrayerReminderPanel`, `InAppPrayerAlertBanner`) dengan ikon `lucide-react` yang spesifik dan unik (`Sunrise`, `Sunset`, `BookMarked`, `Feather`, `ScrollText`, `BookmarkCheck`, `HelpCircle`, `HandHeart`, `MoonStar`, `FolderPlus`, `LayoutDashboard`, `SunMedium`, `SunMoon`).
+- **Pembaruan Bingkai Foto Profil V2 (`public/assets/frames/*.png`, `src/components/profile/avatarFrames.ts`, `src/components/profile/FramedAvatar.tsx`)**: Memasang seluruh 5 PNG transparan `512×512` RGBA versi V2 (`emerald-mihrab.png`, `verified-nashira.png`, `cahaya-tilawah.png`, `istiqomah-dzikir.png`, `khatam-majelis.png`) disertai kalibrasi presisi `innerScale` dan `innerCenterYPercent` sesuai bukaan transparan tiap bingkai.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `release-apk.yml`)**: Naik ke **`v1.0.11-rc`** (`versionCode = 100113`).
+
 ## [1.0.10-rc] — 2026-12-20 (Ikon Pembaruan & About Baru + Live Progress Bar APK In-App & Notification Bar)
 
 ### Added & Changed

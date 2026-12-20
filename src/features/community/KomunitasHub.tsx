@@ -3,9 +3,9 @@ import {
   BookOpen,
   Calendar,
   Check,
+  FolderPlus,
   Plus,
   Share2,
-  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -168,7 +168,7 @@ export function KomunitasHub({
                   color: 'var(--nashira-on-primary-container)',
                 }}
               >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <FolderPlus className="w-3.5 h-3.5 shrink-0" />
                 <span>{t.komunitas.loadSampleBtn}</span>
               </button>
             )}

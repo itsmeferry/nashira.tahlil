@@ -14,6 +14,10 @@ export interface AvatarFrameDefinition {
   description: string;
   requirementLabel: string;
   assetSrc?: string;
+  /** Rasio diameter foto bulat relatif terhadap ukuran luar bingkai V2 (hasil ukur bukaan alfa transparan). */
+  innerScale?: number;
+  /** Posisi vertikal titik tengah bukaan transparan bingkai (%) agar foto bulat presisi di tengah. */
+  innerCenterYPercent?: number;
   alwaysUnlocked?: boolean;
 }
 
@@ -37,6 +41,8 @@ export const AVATAR_FRAME_CATALOG: readonly AvatarFrameDefinition[] = [
     description: 'Bingkai mihrab emerald khas NASHIRA',
     requirementLabel: 'Terbuka',
     assetSrc: '/assets/frames/emerald-mihrab.png',
+    innerScale: 0.84,
+    innerCenterYPercent: 50,
     alwaysUnlocked: true,
   },
   {
@@ -45,32 +51,44 @@ export const AVATAR_FRAME_CATALOG: readonly AvatarFrameDefinition[] = [
     description: 'Bingkai eksklusif medali N resmi NASHIRA',
     requirementLabel: 'Progress Verified 100%',
     assetSrc: '/assets/frames/verified-nashira.png',
+    innerScale: 0.61,
+    innerCenterYPercent: 46.5,
   },
   {
     id: 'cahaya-tilawah',
     label: 'Cahaya Tilawah',
-    description: 'Aksen lengkungan mihrab bernuansa emas lembut',
+    description: 'Aksen Al-Qur’an & bulan sabit bernuansa emas lembut',
     requirementLabel: 'Min. 7 sesi bacaan Qur’an / Yasin / Tahlil',
     assetSrc: '/assets/frames/cahaya-tilawah.png',
+    innerScale: 0.61,
+    innerCenterYPercent: 46.3,
   },
   {
     id: 'istiqomah-dzikir',
     label: 'Istiqomah Dzikir',
-    description: 'Cincin geometris Islami perak-emerald',
+    description: 'Aksen butiran tasbih perak-emerald',
     requirementLabel: 'Streak dzikir/tasbih 7 hari berturut-turut',
     assetSrc: '/assets/frames/istiqomah-dzikir.png',
+    innerScale: 0.61,
+    innerCenterYPercent: 46.7,
   },
   {
     id: 'khatam-majelis',
     label: 'Khatam & Majelis',
-    description: 'Rub el Hizb ganda emerald-emas eksklusif',
+    description: 'Aksen Rub el Hizb & kubah masjid eksklusif',
     requirementLabel: 'Aktif di 1 Ruang Majelis atau 1 target khatam',
     assetSrc: '/assets/frames/khatam-majelis.png',
+    innerScale: 0.61,
+    innerCenterYPercent: 46.5,
   },
 ] as const;
 
+export function getAvatarFrameDefinition(frameId: AvatarFrameId): AvatarFrameDefinition | undefined {
+  return AVATAR_FRAME_CATALOG.find((item) => item.id === frameId);
+}
+
 export function getAvatarFrameAssetSrc(frameId: AvatarFrameId): string | undefined {
-  return AVATAR_FRAME_CATALOG.find((item) => item.id === frameId)?.assetSrc;
+  return getAvatarFrameDefinition(frameId)?.assetSrc;
 }
 
 export function isValidAvatarFrameId(value: unknown): value is AvatarFrameId {

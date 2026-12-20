@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AppWindow,
   AlertTriangle,
+  AppWindow,
   Bell,
   BookMarked,
   BookOpen,
@@ -29,7 +29,6 @@ import {
   Search,
   ShieldAlert,
   SlidersHorizontal,
-  Sparkles,
   Users,
   WifiOff,
   X,
@@ -2538,7 +2537,7 @@ export function BerandaView({
               color: 'var(--nashira-text)',
             }}
           >
-            <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+            <BookMarked className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
             <span>{t.beranda.startReadingActivityBtn}</span>
             <ChevronRight className="w-4 h-4 shrink-0" />
           </button>

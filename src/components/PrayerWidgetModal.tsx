@@ -12,12 +12,12 @@ import {
   CloudLightning,
   CloudRain,
   CloudSun,
+  LayoutDashboard,
   LayoutGrid,
   MapPin,
   Moon,
   PlusSquare,
   Smartphone,
-  Sparkles,
   Sun,
   Wind,
   X,
@@ -619,7 +619,7 @@ export function PrayerWidgetModal({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+                  <LayoutDashboard className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
                   <span className="text-xs font-bold">
                     {isEn ? 'Full Prayer Card Widget (4×2)' : 'Widget Kartu Sholat Lengkap (4×2)'}
                   </span>

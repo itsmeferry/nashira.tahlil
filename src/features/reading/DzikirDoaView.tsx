@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
-  Bookmark,
   BookOpen,
+  Bookmark,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Feather,
   RefreshCw,
   RotateCcw,
   Search,
-  Sparkles,
   WifiOff,
 } from 'lucide-react';
 import type { BookmarkItem, ContentCategory, ReadingPreferences } from '../../../shared/domain/models';
@@ -1076,7 +1076,7 @@ export function DzikirDoaView({
               }}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+                <Feather className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
                 <div className="min-w-0">
                   <div className="text-xs font-bold truncate">Qasidah Li Khamsatun Uthfii Biha</div>
                   <div className="text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
