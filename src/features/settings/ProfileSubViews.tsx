@@ -990,25 +990,33 @@ export function SecuritySubView({
 
             <div className="nashira-row-divider" />
 
-            <div className="nashira-row-item">
+            <button
+              type="button"
+              onClick={() => onToast('Fitur 2-Step Verification segera hadir')}
+              className="nashira-row-item cursor-pointer"
+              aria-label="2-Step Verification, segera hadir"
+            >
               <span className="nashira-icon-badge">
                 <ShieldCheck className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px] font-medium">2-Step Verification</span>
                 <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Lindungi akun majelis dengan OTP
+                  Perlindungan tambahan akun dengan OTP
                 </span>
               </span>
-              <Android17Switch
-                checked={prefs.twoFactorEnabled}
-                ariaLabel="2-Step Verification"
-                onChange={(next) => {
-                  onUpdatePrefs({ ...prefs, twoFactorEnabled: next });
-                  onToast(next ? '2-Step Verification aktif' : '2-Step Verification nonaktif');
+              <span
+                className="text-[10.5px] font-bold tracking-wide px-2.5 py-0.5 rounded-full border shrink-0 whitespace-nowrap"
+                style={{
+                  backgroundColor:
+                    'color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface))',
+                  color: 'var(--nashira-on-primary-container)',
+                  borderColor: 'color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
                 }}
-              />
-            </div>
+              >
+                Coming soon
+              </span>
+            </button>
           </div>
         </section>
 

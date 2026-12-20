@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BellOff,
   BellRing,
@@ -371,23 +372,27 @@ export function LainnyaView({
     onSignedOut?.();
   };
 
-  const toastEl = toast ? (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed bottom-[98px] lg:bottom-8 left-1/2 -translate-x-1/2 z-[60] max-w-[calc(100vw-32px)] px-4 py-2 rounded-full border text-xs font-semibold text-center whitespace-nowrap nashira-auth-enter"
-      style={{
-        backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 95%, transparent)',
-        borderColor: 'color-mix(in srgb, var(--nashira-primary) 55%, var(--nashira-outline))',
-        color: 'var(--nashira-text)',
-        boxShadow: 'var(--nashira-elevation-2)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-      }}
-    >
-      {toast}
-    </div>
-  ) : null;
+  const toastEl =
+    toast && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-[calc(92px+env(safe-area-inset-bottom))] lg:bottom-8 left-1/2 -translate-x-1/2 z-[9999] max-w-[min(92vw,360px)] px-4 py-2 rounded-full border text-xs font-semibold leading-snug text-center nashira-auth-enter pointer-events-none"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 95%, transparent)',
+              borderColor: 'color-mix(in srgb, var(--nashira-primary) 55%, var(--nashira-outline))',
+              color: 'var(--nashira-text)',
+              boxShadow: 'var(--nashira-elevation-2)',
+              backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+            }}
+          >
+            {toast}
+          </div>,
+          document.body
+        )
+      : null;
 
   // Sub-page: My Profile
   if (subView === 'my-profile') {

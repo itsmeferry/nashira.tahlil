@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.8--rc-0E7C66?style=for-the-badge" alt="Version 1.0.8-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.9--rc-0E7C66?style=for-the-badge" alt="Version 1.0.9-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,10 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.9-rc
+
+- **Status `Coming soon` pada 2-Step Verification (`ProfileSubViews.tsx`, `profileService.ts`, `LainnyaView.tsx`)**: Menghapus toggle ON/OFF palsu pada baris **2-Step Verification** di halaman **Password & Security** dan menggantinya dengan badge pill **`Coming soon`** bertema Material You; mengetuk baris menampilkan toast ringan `"Fitur 2-Step Verification segera hadir"` melalui *portal* di atas *floating pill navbar* tanpa mengubah state keamanan apa pun, serta menormalisasi nilai lama `twoFactorEnabled` ke `false`.
 
 ## Sorotan Pembaruan v1.0.8-rc
 

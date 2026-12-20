@@ -87,8 +87,8 @@ import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
 test('v1.0.1-rc release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.8-rc');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.8-rc'), 1);
+  assert.equal(NASHIRA_VERSION, '1.0.9-rc');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.9-rc'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');

@@ -128,7 +128,7 @@ export function loadSecurityPreferences(): SecurityPreferences {
       biometricLock: Boolean(parsed.biometricLock),
       appPasscodeEnabled: Boolean(parsed.appPasscodeEnabled),
       appPasscodeHash: typeof parsed.appPasscodeHash === 'string' ? parsed.appPasscodeHash : '',
-      twoFactorEnabled: Boolean(parsed.twoFactorEnabled),
+      twoFactorEnabled: false,
     };
   } catch {
     return {
@@ -143,7 +143,11 @@ export function loadSecurityPreferences(): SecurityPreferences {
 export function saveSecurityPreferences(prefs: SecurityPreferences): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(SECURITY_PREFS_STORAGE_KEY, JSON.stringify(prefs));
+    const normalized: SecurityPreferences = {
+      ...prefs,
+      twoFactorEnabled: false,
+    };
+    window.localStorage.setItem(SECURITY_PREFS_STORAGE_KEY, JSON.stringify(normalized));
   } catch {
     // Ignore storage errors
   }

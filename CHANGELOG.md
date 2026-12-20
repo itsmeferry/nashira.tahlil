@@ -2,6 +2,14 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.9-rc] — 2026-12-20 (Status Coming soon 2-Step Verification & Portal Toast Bawah)
+
+### Changed & Fixed
+- **2-Step Verification → `Coming soon` (`src/features/settings/ProfileSubViews.tsx`)**: Menghapus toggle ON/OFF palsu pada menu **2-Step Verification** di halaman **Password & Security**, menggantinya dengan pill **`Coming soon`** bergaya Android 17 Material You / Material 3 Expressive yang selaras dengan tema aktif, dan menampilkan toast ringan `"Fitur 2-Step Verification segera hadir"` saat diketuk tanpa mengubah state keamanan. Menu **Biometric Lock**, **App Passcode (PIN)**, **Change Password**, dan **Linked Devices** tidak diubah.
+- **Normalisasi State Lama `twoFactorEnabled` (`src/services/profileService.ts`)**: Memaksa nilai `twoFactorEnabled` menjadi `false` saat memuat maupun menyimpan preferensi keamanan lokal agar state lama tidak menampilkan status aktif palsu.
+- **Portal Toast Bawah di Atas Floating Navbar (`src/features/settings/LainnyaView.tsx`)**: Merender toast melalui `createPortal(..., document.body)` agar selalu berada di posisi bawah tepat di atas *floating pill navbar* tanpa terpotong atau terjebak container bertingkat.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `release-apk.yml`)**: Naik ke **`v1.0.9-rc`** (`versionCode = 100093`).
+
 ## [1.0.8-rc] — 2026-12-20 (Reservasi Username Developer `@itsmefsw`)
 
 ### Fixed & Secured
