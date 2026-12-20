@@ -142,6 +142,7 @@ import {
 } from './services/authService';
 import { testFirestoreConnection } from './services/firebase';
 import {
+  USER_PROFILE_UPDATED_EVENT,
   loadUserProfile,
   saveCloudSyncEnabled,
   saveUserProfile,
@@ -182,6 +183,9 @@ export default function App() {
   const [onboardingCompleted, setOnboardingCompleted] = useState<boolean>(loadOnboardingCompleted);
   const [introModalOpen, setIntroModalOpen] = useState<boolean>(() => !loadOnboardingCompleted());
   const [authUser, setAuthUser] = useState<NashiraAuthUser | null>(loadStoredAuthUser);
+  const [profileFullName, setProfileFullName] = useState<string>(
+    () => loadUserProfile('').fullName
+  );
   const [authGateDismissed, setAuthGateDismissed] = useState<boolean>(
     () => loadAuthGateDismissed() === 'offline'
   );
@@ -253,10 +257,24 @@ export default function App() {
       setNotifReadIds(loadStringArrayStorage(NOTIF_READ_IDS_KEY));
       setNotifArchivedIds(loadStringArrayStorage(NOTIF_ARCHIVED_IDS_KEY));
       setNotifClearedIds(loadStringArrayStorage(NOTIF_CLEARED_IDS_KEY));
+      setProfileFullName(loadUserProfile('').fullName);
     });
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const handleProfileUpdated = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ fullName?: string }>).detail;
+      if (detail && typeof detail.fullName === 'string') {
+        setProfileFullName(detail.fullName);
+      } else {
+        setProfileFullName(loadUserProfile('').fullName);
+      }
+    };
+    window.addEventListener(USER_PROFILE_UPDATED_EVENT, handleProfileUpdated);
+    return () => window.removeEventListener(USER_PROFILE_UPDATED_EVENT, handleProfileUpdated);
   }, []);
 
   const handleCompleteOnboarding = useCallback(() => {
@@ -1898,17 +1916,17 @@ export default function App() {
     }
 
     if (activeNav === 'akun' && akunSubView !== 'menu') {
-      if (akunSubView === 'my-profile') return 'My Profile';
-      if (akunSubView === 'security') return 'Password & Security';
-      if (akunSubView === 'faq') return 'FAQ';
-      if (akunSubView === 'privacy') return 'Privacy Policy';
-      if (akunSubView === 'help') return 'Help & Support';
-      if (akunSubView === 'feedback') return 'Feedback';
-      if (akunSubView === 'prayer-notifications') return t.settings.rowPrayerTitle;
-      if (akunSubView === 'theme') return t.settings.themeScreenTitle;
-      if (akunSubView === 'language') return t.settings.languageScreenTitle;
-      if (akunSubView === 'backup') return t.settings.backupScreenTitle;
-      if (akunSubView === 'about' || akunSubView === 'apk-update') return 'About NASHIRA';
+      if (akunSubView === 'my-profile') return t.profile.manageProfile;
+      if (akunSubView === 'security') return t.profile.passwordSecurity;
+      if (akunSubView === 'faq') return t.profile.faq;
+      if (akunSubView === 'privacy') return t.profile.privacyPolicy;
+      if (akunSubView === 'help') return t.profile.helpSupport;
+      if (akunSubView === 'feedback') return t.profile.feedback;
+      if (akunSubView === 'prayer-notifications') return t.profile.prayerReminders;
+      if (akunSubView === 'theme') return t.profile.themeDisplay;
+      if (akunSubView === 'language') return t.profile.language;
+      if (akunSubView === 'backup') return t.profile.dataBackup;
+      if (akunSubView === 'about' || akunSubView === 'apk-update') return t.profile.aboutNashira;
     }
 
     return navLabels[activeNav] ?? activeItem.pageTitle;
@@ -1938,11 +1956,17 @@ export default function App() {
     t.jadwal.addEventTitle,
     t.jadwal.detailTitle,
     t.jadwal.editEventTitle,
-    t.settings.backupScreenTitle,
-    t.settings.languageScreenTitle,
-    t.settings.rowAboutTitle,
-    t.settings.rowPrayerTitle,
-    t.settings.themeScreenTitle,
+    t.profile.aboutNashira,
+    t.profile.dataBackup,
+    t.profile.faq,
+    t.profile.feedback,
+    t.profile.helpSupport,
+    t.profile.language,
+    t.profile.manageProfile,
+    t.profile.passwordSecurity,
+    t.profile.prayerReminders,
+    t.profile.privacyPolicy,
+    t.profile.themeDisplay,
     t.shalawat.pageTitle,
   ]);
 
@@ -1992,6 +2016,7 @@ export default function App() {
         }}
         backLabel={t.nav.back}
         navLabels={navLabels}
+        brandTagline={t.beranda.heroBadge}
         brandFooterSubtitle={t.nav.offlineFooter}
         topBarActions={topBarActions}
         hideChrome={activeNav === 'bacaan' && readingFullscreen}
@@ -2010,7 +2035,7 @@ export default function App() {
               palette={palette}
               resolvedDark={resolvedDark}
               language={language}
-              userName={authUser?.displayName || null}
+              userName={profileFullName.trim() || authUser?.displayName || null}
               prayerTracker={prayerTracker}
               onNavigateRoute={handleDashboardRoute}
             />

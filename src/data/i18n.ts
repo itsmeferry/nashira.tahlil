@@ -369,6 +369,126 @@ export interface AppStrings {
     availableLabel: string;
     lastCheckedPrefix: string;
   };
+  profile: {
+    title: string;
+    backToProfile: string;
+    groupAccount: string;
+    manageProfile: string;
+    cloudSync: string;
+    cloudSyncActive: string;
+    cloudSyncLocal: string;
+    cloudSyncNeedLoginToast: string;
+    cloudSyncOnToast: string;
+    cloudSyncOffToast: string;
+    groupPreferences: string;
+    prayerReminders: string;
+    homeWidgets: string;
+    homeWidgetsSubtitle: (size: string) => string;
+    themeDisplay: string;
+    themePalettesSubtitle: (label: string, count: number) => string;
+    readingAudio: string;
+    readingAudioSubtitle: string;
+    language: string;
+    languageSubtitle: (name: string) => string;
+    quietMode: string;
+    quietModeSubtitle: string;
+    quietModeActiveSubtitle: (remaining: string) => string;
+    quietModeOnToast: string;
+    quietModeOffToast: string;
+    quietModeCardTitle: string;
+    quietModeCardDesc: string;
+    quietModeUntilOff: string;
+    quietMode1h: string;
+    quietMode2h: string;
+    groupSecurityData: string;
+    passwordSecurity: string;
+    passwordSecuritySubtitle: string;
+    dataBackup: string;
+    dataBackupSubtitle: string;
+    groupSupportInfo: string;
+    faq: string;
+    privacyPolicy: string;
+    helpSupport: string;
+    feedback: string;
+    aboutNashira: string;
+    signOut: string;
+    signIn: string;
+    unsetUsername: string;
+    prayerBadgeActive: string;
+    prayerBadgePaused: string;
+    prayerBadgeQuiet: string;
+    updateAvailableBadge: string;
+    changePhoto: string;
+    saveProfile: string;
+    saving: string;
+    avatarFramesTitle: string;
+    framesUnlocked: (unlocked: number, total: number) => string;
+    frameInUse: string;
+    frameUnlocked: string;
+    basicDetails: string;
+    contactDetails: string;
+    communityLocation: string;
+    fullNameLabel: string;
+    fullNamePlaceholder: string;
+    usernameLabel: string;
+    dobLabel: string;
+    genderLabel: string;
+    male: string;
+    female: string;
+    phoneLabel: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    cityLabel: string;
+    cityPlaceholder: string;
+    majelisLabel: string;
+    majelisPlaceholder: string;
+    roleLabel: string;
+    connectedGoogle: string;
+    connectedFacebook: string;
+    emailBadge: string;
+    verificationProgressTitle: string;
+    verificationProgressDetail: (done: number, total: number) => string;
+    setupAction: string;
+    usernameHintIdle: string;
+    usernameSuggestions: string;
+    shuffle: string;
+    appProtection: string;
+    biometricLock: string;
+    biometricSubtitle: string;
+    appPasscode: string;
+    passcodeActive: string;
+    passcodeUnset: string;
+    savePin: string;
+    disablePin: string;
+    twoStepTitle: string;
+    twoStepSubtitle: string;
+    comingSoon: string;
+    accountDevices: string;
+    changePassword: string;
+    googleLinked: string;
+    facebookLinked: string;
+    offlineNotSignedIn: string;
+    linkedDevices: string;
+    thisDeviceActive: string;
+    oneActive: string;
+    contactChannels: string;
+    developerEmail: string;
+    whatsappSupport: string;
+    whatsappSupportSubtitle: string;
+    quickTroubleshooting: string;
+    feedbackRating: string;
+    feedbackCategory: string;
+    feedbackMessageLabel: string;
+    feedbackPlaceholder: string;
+    sendFeedback: string;
+    feedbackNeedReply: string;
+    packageIdLabel: string;
+    designSystemLabel: string;
+    dataModeLabel: string;
+    repositoryLabel: string;
+    developerContactLabel: string;
+    installedVersionPrefix: string;
+  };
 }
 
 const ID_MENU_ITEMS: Record<string, { label: string; subtitle: string }> = {
@@ -483,21 +603,21 @@ const ID_STRINGS: AppStrings = {
     beranda: 'Beranda',
     ibadah: 'Ibadah',
     komunitas: 'Komunitas',
-    akun: 'Profile',
+    akun: 'Profil',
     jadwal: 'Jadwal',
     bacaan: 'Bacaan',
     petugas: 'Petugas',
-    settings: 'Settings',
+    settings: 'Pengaturan',
     communityFooter: 'NASHIRA · Komunitas',
     offlineFooter: 'Siap Luring · 12 Bahasa',
     back: 'Kembali',
     lightMode: 'Ubah ke mode terang',
     darkMode: 'Ubah ke mode gelap',
     chooseLang: 'Pilih bahasa aplikasi',
-    viewAll12Langs: 'Lihat 12 bahasa di Settings →',
+    viewAll12Langs: 'Lihat 12 bahasa di Profil →',
   },
   beranda: {
-    heroBadge: 'Your Islamic Companion',
+    heroBadge: 'Teman Ibadah Islami Anda',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Teman ibadah harian Anda, tenang dan terarah setiap waktu.',
     heroDesc:
@@ -775,23 +895,23 @@ const ID_STRINGS: AppStrings = {
     inactiveLabel: 'Nonaktif',
   },
   settings: {
-    title: 'Settings',
+    title: 'Pengaturan',
     subtitle: 'Pengaturan sholat, tema, preferensi bacaan & audio, bahasa, cadangan data, dan info aplikasi.',
-    rowPrayerTitle: 'Pengingat & Notifikasi Sholat',
+    rowPrayerTitle: 'Jadwal Sholat & Pengingat',
     rowThemeTitle: 'Tema & Mode Tampilan',
-    rowReadingAudioTitle: 'Preferensi Bacaan & Audio',
+    rowReadingAudioTitle: 'Bacaan & Audio',
     rowReadingAudioSubtitle: 'Ukuran huruf Arab/Latin/Terjemah, suara Qari & auto-scroll',
-    rowLanguageTitle: 'Bahasa Antarmuka',
-    rowBackupTitle: 'Cadangan & Pulihkan Data',
+    rowLanguageTitle: 'Bahasa',
+    rowBackupTitle: 'Data & Cadangan',
     rowBackupSubtitle: 'Ekspor / impor JSON untuk markah, jadwal, petugas & shalawat kustom',
-    rowAboutTitle: 'Tentang Aplikasi NASHIRA',
+    rowAboutTitle: 'Tentang NASHIRA',
     languageScreenTitle: 'Bahasa',
     languageScreenSubtitle:
       'Mengubah seluruh bahasa antarmuka secara real-time. Teks Arab & terjemah Al-Qur’an tetap terjaga.',
     primaryGroupLabel: 'Indonesia & Internasional',
     regionalGroupLabel: 'Bahasa Daerah Nusantara',
     languageActiveNotice: (name, code) =>
-      `Bahasa ${name} (${code}) aktif secara real-time pada seluruh menu, Beranda, Ibadah, Bacaan, Komunitas, dan Settings.`,
+      `Bahasa ${name} (${code}) aktif secara real-time pada seluruh menu, Beranda, Ibadah, Bacaan, Komunitas, dan Profil.`,
     themeScreenTitle: 'Tema & Mode Tampilan',
     themeScreenSubtitle: 'Sembilan palet tema Android 17 Material You dengan mode Terang, Gelap, dan Ikuti Sistem.',
     themeModeHeading: 'Mode Tampilan',
@@ -871,6 +991,127 @@ const ID_STRINGS: AppStrings = {
     availableLabel: 'Pembaruan Tersedia',
     lastCheckedPrefix: 'Terakhir dicek',
   },
+  profile: {
+    title: 'Profil',
+    backToProfile: 'Kembali ke Profil',
+    groupAccount: 'Akun',
+    manageProfile: 'Kelola Profil',
+    cloudSync: 'Sinkronisasi Cloud',
+    cloudSyncActive: 'Sinkronisasi akun aktif',
+    cloudSyncLocal: 'Data tersimpan 100% lokal di perangkat',
+    cloudSyncNeedLoginToast: 'Masuk akun dulu untuk mengaktifkan Sinkronisasi Cloud',
+    cloudSyncOnToast: 'Sinkronisasi Cloud diaktifkan · tersambung ke Firebase',
+    cloudSyncOffToast: 'Sinkronisasi Cloud dimatikan · Mode Lokal aktif',
+    groupPreferences: 'Preferensi',
+    prayerReminders: 'Jadwal Sholat & Pengingat',
+    homeWidgets: 'Layar Utama & Widget',
+    homeWidgetsSubtitle: (size) => `Widget jadwal sholat (${size})`,
+    themeDisplay: 'Tema & Mode Tampilan',
+    themePalettesSubtitle: (label, count) => `${label} · ${count} Palet Material You`,
+    readingAudio: 'Bacaan & Audio',
+    readingAudioSubtitle: 'Huruf Arab, qari & gulir otomatis',
+    language: 'Bahasa',
+    languageSubtitle: (name) => `${name} (Indonesia / English & lainnya)`,
+    quietMode: 'Mode Tenang',
+    quietModeSubtitle: 'Redam notifikasi non-kritis saat majelis',
+    quietModeActiveSubtitle: (remaining) => `${remaining} · Adzan wajib tetap bunyi`,
+    quietModeOnToast: 'Mode Tenang aktif (2 jam)',
+    quietModeOffToast: 'Mode Tenang dimatikan',
+    quietModeCardTitle: 'Mode Tenang / Saat Majelis',
+    quietModeCardDesc:
+      'Redam sementara bunyi, getaran, dan popup non-kritis (wirid, pembaruan APK, acara) saat majelis. Adzan sholat wajib tetap berjalan dan riwayat notifikasi tidak dihapus.',
+    quietModeUntilOff: 'Sampai Dimatikan',
+    quietMode1h: '1 Jam',
+    quietMode2h: '2 Jam',
+    groupSecurityData: 'Keamanan & Data',
+    passwordSecurity: 'Kata Sandi & Keamanan',
+    passwordSecuritySubtitle: 'Kunci Biometrik, PIN, Verifikasi 2 Langkah & Perangkat',
+    dataBackup: 'Data & Cadangan',
+    dataBackupSubtitle: 'Ekspor / impor JSON terenkripsi',
+    groupSupportInfo: 'Dukungan & Info',
+    faq: 'Tanya Jawab (FAQ)',
+    privacyPolicy: 'Kebijakan Privasi',
+    helpSupport: 'Bantuan & Dukungan',
+    feedback: 'Masukan',
+    aboutNashira: 'Tentang NASHIRA',
+    signOut: 'Keluar',
+    signIn: 'Masuk',
+    unsetUsername: 'Belum atur @username',
+    prayerBadgeActive: 'Aktif',
+    prayerBadgePaused: 'Jeda',
+    prayerBadgeQuiet: 'Tenang',
+    updateAvailableBadge: 'Pembaruan',
+    changePhoto: 'Ubah Foto',
+    saveProfile: 'Simpan Profil',
+    saving: 'Menyimpan…',
+    avatarFramesTitle: 'Bingkai Foto Profil',
+    framesUnlocked: (unlocked, total) => `${unlocked}/${total} terbuka`,
+    frameInUse: 'Digunakan',
+    frameUnlocked: 'Terbuka',
+    basicDetails: 'Detail Dasar',
+    contactDetails: 'Detail Kontak',
+    communityLocation: 'Info Jamaah & Lokasi',
+    fullNameLabel: 'Nama Lengkap',
+    fullNamePlaceholder: 'Nama lengkap Anda',
+    usernameLabel: 'Nama Pengguna',
+    dobLabel: 'Tanggal Lahir',
+    genderLabel: 'Jenis Kelamin',
+    male: 'Laki-laki',
+    female: 'Perempuan',
+    phoneLabel: 'Nomor WhatsApp / HP',
+    emailLabel: 'Email Akun',
+    emailPlaceholder: 'Belum terhubung dengan email',
+    cityLabel: 'Kota / Wilayah Sholat',
+    cityPlaceholder: 'Contoh: Kota Malang',
+    majelisLabel: 'Nama Majelis / Mushola',
+    majelisPlaceholder: 'Opsional — mis. Mushola Al-Ikhlas',
+    roleLabel: 'Peran di Majelis',
+    connectedGoogle: 'Terhubung • Google',
+    connectedFacebook: 'Terhubung • Facebook',
+    emailBadge: 'Email',
+    verificationProgressTitle: 'Progress Verifikasi Akun',
+    verificationProgressDetail: (done, total) => `${done} dari ${total} syarat selesai`,
+    setupAction: 'Atur',
+    usernameHintIdle: 'Wajib 4–20 karakter (a-z, 0-9, titik, garis bawah).',
+    usernameSuggestions: 'Saran username:',
+    shuffle: 'Acak ulang',
+    appProtection: 'Perlindungan Aplikasi',
+    biometricLock: 'Kunci Biometrik',
+    biometricSubtitle: 'Sidik jari / Buka Wajah saat membuka aplikasi',
+    appPasscode: 'Kode Sandi Aplikasi (PIN)',
+    passcodeActive: 'Aktif (terpasang)',
+    passcodeUnset: 'Belum diatur',
+    savePin: 'Simpan',
+    disablePin: 'Nonaktifkan PIN',
+    twoStepTitle: 'Verifikasi 2 Langkah',
+    twoStepSubtitle: 'Perlindungan tambahan akun dengan OTP',
+    comingSoon: 'Segera Hadir',
+    accountDevices: 'Akun & Perangkat',
+    changePassword: 'Ubah Kata Sandi',
+    googleLinked: 'Akun Google terhubung',
+    facebookLinked: 'Akun Facebook terhubung',
+    offlineNotSignedIn: 'Mode Luring (belum masuk)',
+    linkedDevices: 'Perangkat Terhubung',
+    thisDeviceActive: 'Perangkat ini · Aktif sekarang',
+    oneActive: '1 Aktif',
+    contactChannels: 'Saluran Kontak',
+    developerEmail: 'Email Pengembang',
+    whatsappSupport: 'WhatsApp Dukungan',
+    whatsappSupportSubtitle: 'Respon cepat kendala majelis & aplikasi',
+    quickTroubleshooting: 'Solusi Cepat',
+    feedbackRating: 'Penilaian Aplikasi',
+    feedbackCategory: 'Kategori',
+    feedbackMessageLabel: 'Pesan Anda',
+    feedbackPlaceholder: 'Tulis saran fitur, koreksi teks Arab/terjemahan, atau kendala yang Anda temui…',
+    sendFeedback: 'Kirim Masukan',
+    feedbackNeedReply: 'Butuh balasan langsung? Kirim email ke',
+    packageIdLabel: 'ID Paket Aplikasi',
+    designSystemLabel: 'Sistem Desain',
+    dataModeLabel: 'Mode Data',
+    repositoryLabel: 'Repositori',
+    developerContactLabel: 'Kontak Pengembang',
+    installedVersionPrefix: 'Versi terpasang',
+  },
 };
 
 type DeepPartial<T> = {
@@ -925,6 +1166,7 @@ function mergeStrings(patch: DeepPartial<AppStrings>): AppStrings {
       ...(patch.notifications as Partial<AppStrings['notifications']>),
     },
     apkUpdate: { ...ID_STRINGS.apkUpdate, ...(patch.apkUpdate as Partial<AppStrings['apkUpdate']>) },
+    profile: { ...ID_STRINGS.profile, ...(patch.profile as Partial<AppStrings['profile']>) },
   };
 }
 
@@ -1352,6 +1594,127 @@ const EN_STRINGS: AppStrings = mergeStrings({
     availableLabel: 'Update Available',
     lastCheckedPrefix: 'Last checked',
   },
+  profile: {
+    title: 'Profile',
+    backToProfile: 'Back to Profile',
+    groupAccount: 'Account',
+    manageProfile: 'Manage Profile',
+    cloudSync: 'Cloud Sync',
+    cloudSyncActive: 'Account sync active',
+    cloudSyncLocal: 'Data stored 100% locally on this device',
+    cloudSyncNeedLoginToast: 'Sign in first to enable Cloud Sync',
+    cloudSyncOnToast: 'Cloud Sync enabled · connected to Firebase',
+    cloudSyncOffToast: 'Cloud Sync disabled · Local Mode active',
+    groupPreferences: 'Preferences',
+    prayerReminders: 'Prayer Time & Reminders',
+    homeWidgets: 'Home Screen & Widgets',
+    homeWidgetsSubtitle: (size) => `Prayer schedule widget (${size})`,
+    themeDisplay: 'Theme & Display Mode',
+    themePalettesSubtitle: (label, count) => `${label} · ${count} Material You Palettes`,
+    readingAudio: 'Reading & Audio',
+    readingAudioSubtitle: 'Arabic fonts, reciter & auto-scroll',
+    language: 'Language',
+    languageSubtitle: (name) => `${name} (Indonesian / English & more)`,
+    quietMode: 'Quiet Mode',
+    quietModeSubtitle: 'Mute non-critical alerts during gatherings',
+    quietModeActiveSubtitle: (remaining) => `${remaining} · Obligatory Adhan stays active`,
+    quietModeOnToast: 'Quiet Mode enabled (2 hours)',
+    quietModeOffToast: 'Quiet Mode disabled',
+    quietModeCardTitle: 'Quiet Mode / Gathering Mode',
+    quietModeCardDesc:
+      'Temporarily mute sounds, vibration, and non-critical popups (wirid, APK updates, events) during gatherings. Obligatory Adhan alerts remain active.',
+    quietModeUntilOff: 'Until Turned Off',
+    quietMode1h: '1 Hour',
+    quietMode2h: '2 Hours',
+    groupSecurityData: 'Security & Data',
+    passwordSecurity: 'Password & Security',
+    passwordSecuritySubtitle: 'Biometric Lock, PIN, 2-Step Verification & Devices',
+    dataBackup: 'Data & Backup',
+    dataBackupSubtitle: 'Export / import encrypted JSON',
+    groupSupportInfo: 'Support & Info',
+    faq: 'FAQ',
+    privacyPolicy: 'Privacy Policy',
+    helpSupport: 'Help & Support',
+    feedback: 'Feedback',
+    aboutNashira: 'About NASHIRA',
+    signOut: 'Sign Out',
+    signIn: 'Sign In',
+    unsetUsername: 'No @username yet',
+    prayerBadgeActive: 'Active',
+    prayerBadgePaused: 'Paused',
+    prayerBadgeQuiet: 'Quiet',
+    updateAvailableBadge: 'Update',
+    changePhoto: 'Change Photo',
+    saveProfile: 'Save Profile',
+    saving: 'Saving…',
+    avatarFramesTitle: 'Profile Avatar Frames',
+    framesUnlocked: (unlocked, total) => `${unlocked}/${total} unlocked`,
+    frameInUse: 'In use',
+    frameUnlocked: 'Unlocked',
+    basicDetails: 'Basic Details',
+    contactDetails: 'Contact Details',
+    communityLocation: 'Community & Location',
+    fullNameLabel: 'Full Name',
+    fullNamePlaceholder: 'Your full name',
+    usernameLabel: 'Username',
+    dobLabel: 'Date of Birth',
+    genderLabel: 'Gender',
+    male: 'Male',
+    female: 'Female',
+    phoneLabel: 'WhatsApp / Phone Number',
+    emailLabel: 'Account Email',
+    emailPlaceholder: 'Not linked to an email yet',
+    cityLabel: 'City / Prayer Region',
+    cityPlaceholder: 'e.g. Malang City',
+    majelisLabel: 'Assembly / Mushola Name',
+    majelisPlaceholder: 'Optional — e.g. Mushola Al-Ikhlas',
+    roleLabel: 'Role in Community',
+    connectedGoogle: 'Connected • Google',
+    connectedFacebook: 'Connected • Facebook',
+    emailBadge: 'Email',
+    verificationProgressTitle: 'Account Verification Progress',
+    verificationProgressDetail: (done, total) => `${done} of ${total} requirements done`,
+    setupAction: 'Set up',
+    usernameHintIdle: '4–20 characters (a-z, 0-9, dot, underscore).',
+    usernameSuggestions: 'Suggested usernames:',
+    shuffle: 'Shuffle',
+    appProtection: 'App Protection',
+    biometricLock: 'Biometric Lock',
+    biometricSubtitle: 'Fingerprint / Face Unlock when opening the app',
+    appPasscode: 'App Passcode (PIN)',
+    passcodeActive: 'Enabled (set)',
+    passcodeUnset: 'Not set yet',
+    savePin: 'Save',
+    disablePin: 'Disable PIN',
+    twoStepTitle: '2-Step Verification',
+    twoStepSubtitle: 'Extra account protection with OTP',
+    comingSoon: 'Coming Soon',
+    accountDevices: 'Account & Devices',
+    changePassword: 'Change Password',
+    googleLinked: 'Google account linked',
+    facebookLinked: 'Facebook account linked',
+    offlineNotSignedIn: 'Offline Mode (not signed in)',
+    linkedDevices: 'Linked Devices',
+    thisDeviceActive: 'This device · Active now',
+    oneActive: '1 Active',
+    contactChannels: 'Contact Channels',
+    developerEmail: 'Developer Email',
+    whatsappSupport: 'Support WhatsApp',
+    whatsappSupportSubtitle: 'Fast help for app & gathering questions',
+    quickTroubleshooting: 'Quick Troubleshooting',
+    feedbackRating: 'App Rating',
+    feedbackCategory: 'Category',
+    feedbackMessageLabel: 'Your Message',
+    feedbackPlaceholder: 'Share feature ideas, Arabic/translation corrections, or issues you ran into…',
+    sendFeedback: 'Send Feedback',
+    feedbackNeedReply: 'Need a direct reply? Email us at',
+    packageIdLabel: 'App Package ID',
+    designSystemLabel: 'Design System',
+    dataModeLabel: 'Data Mode',
+    repositoryLabel: 'Repository',
+    developerContactLabel: 'Developer Contact',
+    installedVersionPrefix: 'Installed version',
+  },
 });
 
 const MS_STRINGS: AppStrings = mergeStrings({
@@ -1359,7 +1722,7 @@ const MS_STRINGS: AppStrings = mergeStrings({
     beranda: 'Utama',
     ibadah: 'Ibadah',
     komunitas: 'Komuniti',
-    akun: 'Profile',
+    akun: 'Profil',
     jadwal: 'Jadual',
     bacaan: 'Bacaan',
     petugas: 'Petugas',

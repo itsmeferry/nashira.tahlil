@@ -238,7 +238,7 @@ export function LainnyaView({
     showGlobalToast(message, { durationMs: 2200 });
   };
 
-  // Sync Firebase Auth account identity & Firestore profile into local Profile/My Profile state
+  // Sync Firebase Auth account identity & Firestore profile into local Profile/Manage Profile state
   useEffect(() => {
     if (!authUser) {
       setCloudSyncEnabled(loadCloudSyncEnabled());
@@ -337,7 +337,7 @@ export function LainnyaView({
 
   const handleToggleCloudSync = (next: boolean) => {
     if (next && !authUser) {
-      triggerToast('Masuk akun dulu untuk mengaktifkan Cloud Sync');
+      triggerToast(t.profile.cloudSyncNeedLoginToast);
       onOpenAuth?.();
       return;
     }
@@ -346,11 +346,7 @@ export function LainnyaView({
     if (authUser && authUser.provider !== 'local') {
       void syncUserProfileToFirestore(authUser.uid, userProfile, next);
     }
-    triggerToast(
-      next
-        ? 'Cloud Sync diaktifkan · tersambung ke Firebase'
-        : 'Cloud Sync dimatikan · Mode Lokal aktif'
-    );
+    triggerToast(next ? t.profile.cloudSyncOnToast : t.profile.cloudSyncOffToast);
   };
 
   const handleSignOut = async () => {
@@ -362,11 +358,12 @@ export function LainnyaView({
 
   const toastEl = null;
 
-  // Sub-page: My Profile
+  // Sub-page: Manage Profile / Kelola Profil
   if (subView === 'my-profile') {
     return (
       <>
         <MyProfileSubView
+          language={language}
           profile={userProfile}
           authUser={authUser}
           securityPrefs={securityPrefs}
@@ -387,6 +384,7 @@ export function LainnyaView({
     return (
       <>
         <SecuritySubView
+          language={language}
           prefs={securityPrefs}
           authUser={authUser}
           onUpdatePrefs={handleUpdateSecurity}
@@ -402,7 +400,7 @@ export function LainnyaView({
   if (subView === 'faq') {
     return (
       <>
-        <FaqSubView onBack={() => onChangeSubView('menu')} />
+        <FaqSubView language={language} onBack={() => onChangeSubView('menu')} />
         {toastEl}
       </>
     );
@@ -412,7 +410,7 @@ export function LainnyaView({
   if (subView === 'privacy') {
     return (
       <>
-        <PrivacyPolicySubView onBack={() => onChangeSubView('menu')} />
+        <PrivacyPolicySubView language={language} onBack={() => onChangeSubView('menu')} />
         {toastEl}
       </>
     );
@@ -422,7 +420,7 @@ export function LainnyaView({
   if (subView === 'help') {
     return (
       <>
-        <HelpSupportSubView onBack={() => onChangeSubView('menu')} onToast={triggerToast} />
+        <HelpSupportSubView language={language} onBack={() => onChangeSubView('menu')} onToast={triggerToast} />
         {toastEl}
       </>
     );
@@ -432,20 +430,20 @@ export function LainnyaView({
   if (subView === 'feedback') {
     return (
       <>
-        <FeedbackSubView onBack={() => onChangeSubView('menu')} onToast={triggerToast} />
+        <FeedbackSubView language={language} onBack={() => onChangeSubView('menu')} onToast={triggerToast} />
         {toastEl}
       </>
     );
   }
 
-  // Sub-page: Prayer Time Notifications & Location (back -> settings)
+  // Sub-page: Prayer Time Notifications & Location (back -> Profile)
   if (subView === 'prayer-notifications') {
     return (
       <div className="max-w-2xl mx-auto pb-8">
         <ProfileSubHeader
-          title={t.settings.rowPrayerTitle}
+          title={t.profile.prayerReminders}
           onBack={() => onChangeSubView('menu')}
-          backLabel="Kembali ke Profile"
+          backLabel={t.profile.backToProfile}
         />
         <div className="space-y-5 pt-1">
           <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -525,7 +523,7 @@ export function LainnyaView({
                 </div>
                 <div className="min-w-0 space-y-0.5">
                   <div className="font-semibold text-sm flex flex-wrap items-center gap-2">
-                    <span>Mode Tenang / Saat Majelis</span>
+                    <span>{t.profile.quietModeCardTitle}</span>
                     {quietMode.enabled && (
                       <span
                         className="px-2 py-0.5 rounded-full text-[10px] font-bold"
@@ -539,13 +537,13 @@ export function LainnyaView({
                     )}
                   </div>
                   <p className="text-xs leading-relaxed opacity-85">
-                    Redam sementara bunyi, getaran, dan popup non-kritis (wirid, pembaruan APK, acara) saat majelis. Adzan sholat wajib tetap berjalan dan riwayat notifikasi tidak dihapus.
+                    {t.profile.quietModeCardDesc}
                   </p>
                 </div>
               </div>
               <Android17Switch
                 checked={quietMode.enabled}
-                ariaLabel="Aktifkan Mode Tenang / Saat Majelis"
+                ariaLabel={t.profile.quietModeCardTitle}
                 onChange={(next) => {
                   if (next) activatePreset('2h');
                   else disableQuietMode();
@@ -556,9 +554,9 @@ export function LainnyaView({
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {(
                 [
-                  { id: 'manual', label: 'Sampai Dimatikan' },
-                  { id: '1h', label: '1 Jam' },
-                  { id: '2h', label: '2 Jam' },
+                  { id: 'manual', label: t.profile.quietModeUntilOff },
+                  { id: '1h', label: t.profile.quietMode1h },
+                  { id: '2h', label: t.profile.quietMode2h },
                 ] as Array<{ id: QuietModePreset; label: string }>
               ).map((opt) => {
                 const selected = quietMode.enabled && quietMode.preset === opt.id;
@@ -663,9 +661,9 @@ export function LainnyaView({
     return (
       <div className="max-w-2xl mx-auto pb-8">
         <ProfileSubHeader
-          title="Language"
+          title={t.profile.language}
           onBack={() => onChangeSubView('menu')}
-          backLabel="Kembali ke Profile"
+          backLabel={t.profile.backToProfile}
         />
         <div className="space-y-6 pt-1">
           <p className="text-sm leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -706,9 +704,9 @@ export function LainnyaView({
     return (
       <div className="max-w-4xl mx-auto pb-8">
         <ProfileSubHeader
-          title="Theme & Display Mode"
+          title={t.profile.themeDisplay}
           onBack={() => onChangeSubView('menu')}
-          backLabel="Kembali ke Profile"
+          backLabel={t.profile.backToProfile}
         />
         <div className="space-y-5 pt-1">
           <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -925,9 +923,9 @@ export function LainnyaView({
     return (
       <div className="max-w-3xl mx-auto pb-8">
         <ProfileSubHeader
-          title="Data & Backup"
+          title={t.profile.dataBackup}
           onBack={() => onChangeSubView('menu')}
-          backLabel="Kembali ke Profile"
+          backLabel={t.profile.backToProfile}
         />
         <div className="space-y-5 pt-1">
           <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -1281,9 +1279,9 @@ export function LainnyaView({
     return (
       <div className="max-w-2xl mx-auto pb-8">
         <ProfileSubHeader
-          title="About NASHIRA"
+          title={t.profile.aboutNashira}
           onBack={() => onChangeSubView('menu')}
-          backLabel="Kembali ke Profile"
+          backLabel={t.profile.backToProfile}
         />
 
         <div className="space-y-4 pt-1">
@@ -1310,7 +1308,7 @@ export function LainnyaView({
                 </span>
               </div>
               <p className="text-xs font-medium" style={{ color: 'var(--nashira-primary)' }}>
-                {OFFICIAL_TAGLINE}
+                {t.beranda.heroBadge}
               </p>
             </div>
             <p className="text-xs leading-relaxed max-w-[340px]" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -1322,21 +1320,21 @@ export function LainnyaView({
           <div className="nashira-group-card">
             <div className="nashira-row-item">
               <span className="flex-1 text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
-                Package ID
+                {t.profile.packageIdLabel}
               </span>
               <span className="text-xs font-semibold font-mono">{NASHIRA_APP_ID}</span>
             </div>
             <div className="nashira-row-divider" style={{ marginLeft: 16 }} />
             <div className="nashira-row-item">
               <span className="flex-1 text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
-                Desain Sistem
+                {t.profile.designSystemLabel}
               </span>
               <span className="text-xs font-semibold">Android 17 Material You</span>
             </div>
             <div className="nashira-row-divider" style={{ marginLeft: 16 }} />
             <div className="nashira-row-item">
               <span className="flex-1 text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
-                Mode Data
+                {t.profile.dataModeLabel}
               </span>
               <span className="text-xs font-semibold">Offline-First + Cloud Sync</span>
             </div>
@@ -1348,7 +1346,7 @@ export function LainnyaView({
               className="nashira-row-item cursor-pointer"
             >
               <span className="flex-1 text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
-                Repositori
+                {t.profile.repositoryLabel}
               </span>
               <span
                 className="text-xs font-semibold inline-flex items-center gap-1"
@@ -1366,7 +1364,7 @@ export function LainnyaView({
               className="nashira-row-item cursor-pointer"
             >
               <span className="flex-1 text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
-                Kontak Pengembang
+                {t.profile.developerContactLabel}
               </span>
               <span
                 className="text-xs font-semibold inline-flex items-center gap-1"
@@ -1399,7 +1397,7 @@ export function LainnyaView({
                 <div className="min-w-0 space-y-0.5">
                   <div className="text-sm font-bold leading-snug">{t.apkUpdate.rowTitle}</div>
                   <div className="text-xs font-medium tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
-                    Versi terpasang: <span style={{ color: 'var(--nashira-text)' }}>v{installedVersion}</span>
+                    {t.profile.installedVersionPrefix}: <span style={{ color: 'var(--nashira-text)' }}>v{installedVersion}</span>
                   </div>
                   <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
                     {t.apkUpdate.lastCheckedPrefix}: {formatCheckedAt(checkResult.checkedAt)}
@@ -1576,21 +1574,19 @@ export function LainnyaView({
         ? '4×1'
         : '4×2';
   const prayerBadge = quietMode.enabled
-    ? 'Tenang'
+    ? t.profile.prayerBadgeQuiet
     : prayerTracker.reminderSettings.masterEnabled
-      ? 'Active'
-      : 'Paused';
+      ? t.profile.prayerBadgeActive
+      : t.profile.prayerBadgePaused;
 
   return (
     <div className="max-w-2xl mx-auto pb-8">
-      <ProfileSubHeader title="Profile" />
+      <ProfileSubHeader title={t.profile.title} />
 
       <div className="space-y-5 pt-1">
-        {/* Hero Profile Card -> opens My Profile */}
-        <button
-          type="button"
-          onClick={() => onChangeSubView('my-profile')}
-          className="nashira-group-card nashira-tap relative overflow-hidden w-full p-4 flex items-center gap-3.5 text-left cursor-pointer"
+        {/* Hero Profile Card — non-clickable display summary (edit via Manage Profile / Kelola Profil) */}
+        <div
+          className="nashira-group-card relative overflow-hidden w-full p-4 flex items-center gap-3.5 text-left cursor-default select-none"
           style={{
             background:
               'linear-gradient(145deg, color-mix(in srgb, var(--nashira-primary-container) 80%, var(--nashira-surface)) 0%, color-mix(in srgb, var(--nashira-primary) 10%, var(--nashira-surface)) 100%)',
@@ -1616,19 +1612,17 @@ export function LainnyaView({
               className="text-xs font-semibold truncate"
               style={{ color: normalizedHandle ? 'var(--nashira-primary)' : 'var(--nashira-text-muted)' }}
             >
-              {normalizedHandle ? `@${normalizedHandle}` : 'Belum atur @username · Ketuk untuk lengkapi'}
+              {normalizedHandle ? `@${normalizedHandle}` : t.profile.unsetUsername}
             </div>
             <div className="text-[11px] font-medium truncate" style={{ color: 'var(--nashira-text-muted)' }}>
               {displayMajelis ? `${displayCity} · ${displayMajelis}` : displayCity}
             </div>
           </div>
-
-          <ChevronRight className="nashira-profile-chevron" />
-        </button>
+        </div>
 
         {/* Group: Account */}
         <section>
-          <h2 className="nashira-section-label">Account</h2>
+          <h2 className="nashira-section-label">{t.profile.groupAccount}</h2>
           <div className="nashira-group-card">
             <button
               type="button"
@@ -1639,7 +1633,7 @@ export function LainnyaView({
                 <UserRound className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">My Profile</span>
+                <span className="block text-[14px] font-medium">{t.profile.manageProfile}</span>
                 {!verification.isVerified && (
                   <span className="flex items-center gap-2 mt-1">
                     <span
@@ -1685,16 +1679,16 @@ export function LainnyaView({
                 <Cloud className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Cloud Sync</span>
+                <span className="block text-[14px] font-medium">{t.profile.cloudSync}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
                   {cloudSyncEnabled && authUser
-                    ? 'Sinkronisasi akun aktif'
-                    : 'Data tersimpan 100% lokal di perangkat'}
+                    ? t.profile.cloudSyncActive
+                    : t.profile.cloudSyncLocal}
                 </span>
               </span>
               <Android17Switch
                 checked={cloudSyncEnabled && Boolean(authUser)}
-                ariaLabel="Cloud Sync"
+                ariaLabel={t.profile.cloudSync}
                 onChange={handleToggleCloudSync}
               />
             </div>
@@ -1703,7 +1697,7 @@ export function LainnyaView({
 
         {/* Group: Preferences */}
         <section>
-          <h2 className="nashira-section-label">Preferences</h2>
+          <h2 className="nashira-section-label">{t.profile.groupPreferences}</h2>
           <div className="nashira-group-card">
             <button
               type="button"
@@ -1718,7 +1712,7 @@ export function LainnyaView({
                 )}
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Prayer Time &amp; Reminders</span>
+                <span className="block text-[14px] font-medium">{t.profile.prayerReminders}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
                   {prayerTracker.regionSelection.region.name} · Kemenag RI
                 </span>
@@ -1750,9 +1744,9 @@ export function LainnyaView({
                 <LayoutGrid className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Home Screen &amp; Widgets</span>
+                <span className="block text-[14px] font-medium">{t.profile.homeWidgets}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Widget jadwal sholat ({widgetSizeLabel})
+                  {t.profile.homeWidgetsSubtitle(widgetSizeLabel)}
                 </span>
               </span>
               <span
@@ -1778,9 +1772,9 @@ export function LainnyaView({
                 <Palette className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Theme &amp; Display Mode</span>
+                <span className="block text-[14px] font-medium">{t.profile.themeDisplay}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {activePaletteMeta.label} · {PALETTE_LIST.length} Material You Palettes
+                  {t.profile.themePalettesSubtitle(activePaletteMeta.label, PALETTE_LIST.length)}
                 </span>
               </span>
               <ChevronRight className="nashira-profile-chevron" />
@@ -1797,9 +1791,9 @@ export function LainnyaView({
                 <BookOpen className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Reading &amp; Audio</span>
+                <span className="block text-[14px] font-medium">{t.profile.readingAudio}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Font Arab, qari, auto-scroll
+                  {t.profile.readingAudioSubtitle}
                 </span>
               </span>
               <ChevronRight className="nashira-profile-chevron" />
@@ -1816,9 +1810,9 @@ export function LainnyaView({
                 <Globe className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Language</span>
+                <span className="block text-[14px] font-medium">{t.profile.language}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {activeLanguageMeta.name} (Indonesia / English &amp; lainnya)
+                  {t.profile.languageSubtitle(activeLanguageMeta.name)}
                 </span>
               </span>
               <span
@@ -1840,23 +1834,23 @@ export function LainnyaView({
                 <BellOff className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Quiet Mode</span>
+                <span className="block text-[14px] font-medium">{t.profile.quietMode}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
                   {quietMode.enabled
-                    ? `${remainingLabel} · Adzan wajib tetap bunyi`
-                    : 'Redam popup non-kritis saat majelis'}
+                    ? t.profile.quietModeActiveSubtitle(remainingLabel)
+                    : t.profile.quietModeSubtitle}
                 </span>
               </span>
               <Android17Switch
                 checked={quietMode.enabled}
-                ariaLabel="Quiet Mode"
+                ariaLabel={t.profile.quietMode}
                 onChange={(next) => {
                   if (next) {
                     activatePreset('2h');
-                    triggerToast('Quiet Mode aktif (2 jam)');
+                    triggerToast(t.profile.quietModeOnToast);
                   } else {
                     disableQuietMode();
-                    triggerToast('Quiet Mode dimatikan');
+                    triggerToast(t.profile.quietModeOffToast);
                   }
                 }}
               />
@@ -1866,7 +1860,7 @@ export function LainnyaView({
 
         {/* Group: Security & Data */}
         <section>
-          <h2 className="nashira-section-label">Security &amp; Data</h2>
+          <h2 className="nashira-section-label">{t.profile.groupSecurityData}</h2>
           <div className="nashira-group-card">
             <button
               type="button"
@@ -1877,9 +1871,9 @@ export function LainnyaView({
                 <Shield className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Password &amp; Security</span>
+                <span className="block text-[14px] font-medium">{t.profile.passwordSecurity}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Biometric Lock, PIN, 2-Step Verification &amp; Devices
+                  {t.profile.passwordSecuritySubtitle}
                 </span>
               </span>
               <ChevronRight className="nashira-profile-chevron" />
@@ -1896,9 +1890,9 @@ export function LainnyaView({
                 <DatabaseBackup className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Data &amp; Backup</span>
+                <span className="block text-[14px] font-medium">{t.profile.dataBackup}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Export / Import JSON terenkripsi
+                  {t.profile.dataBackupSubtitle}
                 </span>
               </span>
               <ChevronRight className="nashira-profile-chevron" />
@@ -1908,7 +1902,7 @@ export function LainnyaView({
 
         {/* Group: Support & Info */}
         <section>
-          <h2 className="nashira-section-label">Support &amp; Info</h2>
+          <h2 className="nashira-section-label">{t.profile.groupSupportInfo}</h2>
           <div className="nashira-group-card">
             <button
               type="button"
@@ -1918,7 +1912,7 @@ export function LainnyaView({
               <span className="nashira-icon-badge">
                 <HelpCircle className="w-[18px] h-[18px]" />
               </span>
-              <span className="flex-1 text-[14px] font-medium">FAQ</span>
+              <span className="flex-1 text-[14px] font-medium">{t.profile.faq}</span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
 
@@ -1932,7 +1926,7 @@ export function LainnyaView({
               <span className="nashira-icon-badge">
                 <ShieldCheck className="w-[18px] h-[18px]" />
               </span>
-              <span className="flex-1 text-[14px] font-medium">Privacy Policy</span>
+              <span className="flex-1 text-[14px] font-medium">{t.profile.privacyPolicy}</span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
 
@@ -1946,7 +1940,7 @@ export function LainnyaView({
               <span className="nashira-icon-badge">
                 <ExternalLink className="w-[18px] h-[18px]" />
               </span>
-              <span className="flex-1 text-[14px] font-medium">Help &amp; Support</span>
+              <span className="flex-1 text-[14px] font-medium">{t.profile.helpSupport}</span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
 
@@ -1960,7 +1954,7 @@ export function LainnyaView({
               <span className="nashira-icon-badge">
                 <MessageSquare className="w-[18px] h-[18px]" />
               </span>
-              <span className="flex-1 text-[14px] font-medium">Feedback</span>
+              <span className="flex-1 text-[14px] font-medium">{t.profile.feedback}</span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
 
@@ -1974,12 +1968,12 @@ export function LainnyaView({
               <span className="nashira-icon-badge">
                 <Info className="w-[18px] h-[18px]" />
               </span>
-              <span className="flex-1 text-[14px] font-medium">About NASHIRA</span>
+              <span className="flex-1 text-[14px] font-medium">{t.profile.aboutNashira}</span>
               <span
                 className={`text-xs font-medium mr-1 tabular-nums ${hasApkUpdate ? 'font-bold' : ''}`}
                 style={{ color: hasApkUpdate ? 'var(--nashira-primary)' : 'var(--nashira-text-muted)' }}
               >
-                {hasApkUpdate ? 'Update' : `v${installedVersion}`}
+                {hasApkUpdate ? t.profile.updateAvailableBadge : `v${installedVersion}`}
               </span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
@@ -2005,7 +1999,7 @@ export function LainnyaView({
                   className="flex-1 text-[14px] font-semibold"
                   style={{ color: 'var(--nashira-danger)' }}
                 >
-                  Sign Out
+                  {t.profile.signOut}
                 </span>
               </button>
             ) : (
@@ -2027,7 +2021,7 @@ export function LainnyaView({
                   className="flex-1 text-[14px] font-semibold"
                   style={{ color: 'var(--nashira-primary)' }}
                 >
-                  Sign In
+                  {t.profile.signIn}
                 </span>
                 <ChevronRight className="nashira-profile-chevron" />
               </button>

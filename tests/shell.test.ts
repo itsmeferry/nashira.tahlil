@@ -377,7 +377,7 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
 
   assert.ok(
     appTsx.includes('onSubTitleChange={setBacaanSubTitle}') &&
-      appTsx.includes('t.settings.themeScreenTitle') &&
+      appTsx.includes('t.profile.themeDisplay') &&
       dzikirDoaTsx.includes('onSubTitleChange'),
     'App shell must promote active sub-menu titles into sticky TopAppBar'
   );

@@ -19,20 +19,20 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.9-rc release metadata, versionCode 100093, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.12-rc');
-  assert.equal(compareAppVersions('1.0.8-rc', 'v1.0.12-rc'), 1);
+  assert.equal(NASHIRA_VERSION, '1.0.13-rc');
+  assert.equal(compareAppVersions('1.0.8-rc', 'v1.0.13-rc'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.0.12-rc');
+  assert.equal(pkg.version, '1.0.13-rc');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
     versionCode: number;
     tagName: string;
   };
-  assert.equal(versionJson.version, '1.0.12-rc');
-  assert.equal(versionJson.versionCode, 100114);
-  assert.equal(versionJson.tagName, 'v1.0.12-rc');
+  assert.equal(versionJson.version, '1.0.13-rc');
+  assert.equal(versionJson.versionCode, 100133);
+  assert.equal(versionJson.tagName, 'v1.0.13-rc');
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('## Sorotan Pembaruan v1.0.9-rc'));
@@ -63,19 +63,21 @@ test('VerifiedSealIcon uses dynamic theme tokens & 6 avatar frames map to existi
 
 test('My Profile locks username once saved without Terkunci pill, places provider pill inside email input, and uses Award heading icon', () => {
   const profileSubViews = readWorkspaceFile('src/features/settings/ProfileSubViews.tsx');
+  const i18nSrc = readWorkspaceFile('src/data/i18n.ts');
   assert.ok(profileSubViews.includes('const isUsernameLocked = Boolean(savedUsername)'));
   assert.equal(profileSubViews.includes('<span>Terkunci</span>'), false);
-  assert.ok(profileSubViews.includes('Connected • Google'));
-  assert.ok(profileSubViews.includes('Connected • Facebook'));
+  assert.ok(profileSubViews.includes('t.profile.connectedGoogle') && i18nSrc.includes("connectedGoogle: 'Connected • Google'"));
+  assert.ok(profileSubViews.includes('t.profile.connectedFacebook') && i18nSrc.includes("connectedFacebook: 'Connected • Facebook'"));
   assert.ok(profileSubViews.includes('<Award '));
-  assert.ok(profileSubViews.includes('Bingkai Foto Profil'));
+  assert.ok(profileSubViews.includes('t.profile.avatarFramesTitle') && i18nSrc.includes("avatarFramesTitle: 'Bingkai Foto Profil'"));
 });
 
 test('2-Step Verification shows Coming soon pill, biometric uses native verification, and legacy twoFactorEnabled stays false', () => {
   const profileSubViews = readWorkspaceFile('src/features/settings/ProfileSubViews.tsx');
-  assert.ok(profileSubViews.includes('2-Step Verification'));
-  assert.ok(profileSubViews.includes('Coming soon'));
-  assert.ok(profileSubViews.includes("onToast('Fitur 2-Step Verification segera hadir')"));
+  const i18nSrc = readWorkspaceFile('src/data/i18n.ts');
+  assert.ok(profileSubViews.includes('t.profile.twoStepTitle') && i18nSrc.includes("twoStepTitle: '2-Step Verification'"));
+  assert.ok(profileSubViews.includes('t.profile.comingSoon') && i18nSrc.includes("comingSoon: 'Coming Soon'"));
+  assert.ok(profileSubViews.includes('onToast(`${t.profile.twoStepTitle} — ${t.profile.comingSoon}`)'));
   assert.equal(profileSubViews.includes('twoFactorEnabled'), false);
   assert.ok(profileSubViews.includes('checkBiometricAvailability'));
   assert.ok(profileSubViews.includes('verifyBiometricIdentity'));
@@ -142,13 +144,16 @@ test('GlobalToast portal, Beranda greeting + pull-to-refresh offset, and Quiet M
   const appSrc = readWorkspaceFile('src/App.tsx');
   assert.ok(appSrc.includes('<GlobalToastHost />'));
   assert.ok(appSrc.includes('<BiometricLockGate '));
-  assert.ok(appSrc.includes('userName={authUser?.displayName || null}'));
+  assert.ok(appSrc.includes('profileFullName.trim() || authUser?.displayName || null'));
 
   const beranda = readWorkspaceFile('src/features/dashboard/BerandaView.tsx');
   assert.ok(beranda.includes('getShortGreetingName'));
-  assert.ok(beranda.includes('top-[calc(max(env(safe-area-inset-top,0px),var(--nashira-safe-top,0px))+44px)]'));
+  assert.ok(beranda.includes('data-pull-refresh="material-circle"'));
 
   const lainnya = readWorkspaceFile('src/features/settings/LainnyaView.tsx');
   assert.equal(lainnya.includes('Aktif (${remainingLabel})'), false);
-  assert.ok(lainnya.includes('${remainingLabel} · Adzan wajib tetap bunyi'));
+  assert.ok(lainnya.includes('t.profile.quietModeActiveSubtitle(remainingLabel)'));
+
+  const i18n = readWorkspaceFile('src/data/i18n.ts');
+  assert.ok(i18n.includes('${remaining} · Adzan wajib tetap bunyi'));
 });

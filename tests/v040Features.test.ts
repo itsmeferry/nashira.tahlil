@@ -73,15 +73,15 @@ function withMockBrowser(fn: () => void) {
 }
 
 test('v1.0.1-rc version bump, CI versionCode 100013, & DECISIONS alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.12-rc');
-  assert.equal(compareAppVersions('0.4.1-beta', '1.0.12-rc'), 1);
+  assert.equal(NASHIRA_VERSION, '1.0.13-rc');
+  assert.equal(compareAppVersions('0.4.1-beta', '1.0.13-rc'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.0.12-rc');
+  assert.equal(pkg.version, '1.0.13-rc');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.0.12-rc'));
-  assert.ok(workflow.includes('100114'));
+  assert.ok(workflow.includes('v1.0.13-rc'));
+  assert.ok(workflow.includes('100133'));
 
   const decisions = readWorkspaceFile('docs/DECISIONS.md');
   assert.ok(decisions.includes('1.0.1-rc'));
@@ -200,8 +200,9 @@ test('Feature 2: Quiet Mode presets, auto-expiry, & selective non-critical suppr
   const lainnyaSrc = readWorkspaceFile('src/features/settings/LainnyaView.tsx');
   const bannerSrc = readWorkspaceFile('src/components/InAppPrayerAlertBanner.tsx');
   const updaterSrc = readWorkspaceFile('src/hooks/useApkUpdater.ts');
+  const i18nSrc = readWorkspaceFile('src/data/i18n.ts');
   assert.ok(notifModalSrc.includes('Mode Tenang'));
-  assert.ok(lainnyaSrc.includes('Mode Tenang'));
+  assert.ok(lainnyaSrc.includes('t.profile.quietMode') && i18nSrc.includes("quietMode: 'Mode Tenang'"));
   assert.ok(bannerSrc.includes('isQuietModeActive'));
   assert.ok(updaterSrc.includes('isQuietModeActive'));
 });

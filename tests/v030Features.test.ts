@@ -112,8 +112,8 @@ function withMockBrowser<T>(fn: (win: Record<string, unknown>) => T): T {
 }
 
 test('v1.0.1-rc version metadata, CI versionCode (100013), & elderMode reading preference', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.12-rc');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.12-rc'), 1);
+  assert.equal(NASHIRA_VERSION, '1.0.13-rc');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.13-rc'), 1);
   assert.equal(DEFAULT_READING_PREFS.elderMode, false);
 
   withMockBrowser(() => {
@@ -124,7 +124,7 @@ test('v1.0.1-rc version metadata, CI versionCode (100013), & elderMode reading p
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     version: string;
   };
-  assert.equal(pkg.version, '1.0.12-rc');
+  assert.equal(pkg.version, '1.0.13-rc');
 
   const bullets = extractReleaseFeatureBullets('', '1.0.1-rc');
   assert.ok(bullets.length >= 2);
@@ -843,5 +843,5 @@ test('v0.3.9-beta Automatic Selametan 1-1000d sync, edit replacement, cascade de
   assert.ok(workflowYml.includes('android.permission.WRITE_CALENDAR'));
   assert.ok(workflowYml.includes('NashiraCalendarBridge'));
   assert.ok(workflowYml.includes('NashiraAndroidCalendar'));
-  assert.ok(workflowYml.includes('100114'));
+  assert.ok(workflowYml.includes('100133'));
 });

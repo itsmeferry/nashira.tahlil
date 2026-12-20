@@ -1,7 +1,7 @@
 {
   "name": "nashira-tahlil",
   "private": true,
-  "version": "1.0.12-rc",
+  "version": "1.0.13-rc",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",

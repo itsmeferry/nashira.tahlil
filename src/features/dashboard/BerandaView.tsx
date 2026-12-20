@@ -1277,20 +1277,22 @@ export function BerandaView({
           aria-live="polite"
           aria-label={isRefreshingPull ? 'Menyegarkan data beranda' : 'Tarik ke bawah untuk menyegarkan'}
           data-pull-refresh="material-circle"
-          className="fixed left-1/2 top-[calc(max(env(safe-area-inset-top,0px),var(--nashira-safe-top,0px))+44px)] z-50 pointer-events-none transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+          className="flex items-center justify-center overflow-hidden pointer-events-none transition-[height,opacity] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
           style={{
-            transform: `translate3d(-50%, ${isRefreshingPull ? 6 : Math.min(14, Math.round(pullOffset * 0.24))}px, 0) scale(${isRefreshingPull ? 1 : 0.74 + pullProgress * 0.26})`,
+            height: isRefreshingPull ? 44 : Math.min(44, Math.max(0, Math.round(pullOffset * 0.72))),
+            marginBottom: -12,
             opacity: isRefreshingPull ? 1 : Math.min(1, pullOffset / 22),
           }}
         >
           <div
-            className="w-9 h-9 rounded-full flex items-center justify-center border"
+            className="w-9 h-9 rounded-full flex items-center justify-center border shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
             style={{
               backgroundColor: 'var(--nashira-primary-container)',
               borderColor: 'color-mix(in srgb, var(--nashira-primary) 42%, transparent)',
               color: 'var(--nashira-primary)',
               boxShadow:
                 '0 4px 14px color-mix(in srgb, var(--nashira-primary) 26%, transparent), var(--nashira-elevation-2)',
+              transform: `scale(${isRefreshingPull ? 1 : 0.74 + pullProgress * 0.26})`,
             }}
           >
             <RefreshCw
@@ -1442,7 +1444,7 @@ export function BerandaView({
                 color: 'var(--nashira-primary)',
               }}
             >
-              {OFFICIAL_TAGLINE}
+              {t.beranda.heroBadge}
             </span>
           </div>
 

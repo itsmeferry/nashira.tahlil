@@ -128,11 +128,30 @@
 
 .nashira-profile-sticky-header {
   z-index: 40;
-  background-color: color-mix(in srgb, var(--nashira-bg) 98%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid color-mix(in srgb, var(--nashira-outline) 36%, transparent);
-  box-shadow: 0 4px 16px -12px rgba(0, 0, 0, 0.16);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nashira-bg) 86%, transparent) 0%,
+    color-mix(in srgb, var(--nashira-bg) 60%, transparent) 62%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    rgba(0, 0, 0, 0.92) 52%,
+    rgba(0, 0, 0, 0.45) 78%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    rgba(0, 0, 0, 0.92) 52%,
+    rgba(0, 0, 0, 0.45) 78%,
+    transparent 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: none;
+  box-shadow: none;
 }
 
 .nashira-row-disabled {

@@ -2,6 +2,18 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.13-rc] — 2026-12-20 (Hero Card Non-Interaktif, Lokalisasi Penuh ID/EN, Sapaan Profil, PTR In-Flow & Header Frosted-Fade)
+
+### Added & Changed
+- **Halaman Profil — Hero Card Non-Klik & Rename `Manage Profile` / `Kelola Profil` (`src/features/settings/LainnyaView.tsx`, `src/features/settings/ProfileSubViews.tsx`, `src/App.tsx`, `src/components/profile/profileData.ts`)**: Mengubah Hero Profile Card menjadi elemen ringkasan statis (`<div>`, `cursor-default`, tanpa `onClick` / efek tekan / chevron `>`) dan mengubah label menu **`My Profile`** menjadi **`Manage Profile`** (`EN`) / **`Kelola Profil`** (`ID`).
+- **Lokalisasi Penuh `ID` vs `EN` (`src/data/i18n.ts`, `src/features/settings/LainnyaView.tsx`, `src/features/settings/ProfileSubViews.tsx`, `src/features/dashboard/BerandaView.tsx`, `src/App.tsx`)**: Menambahkan namespace kamus `profile` lengkap pada `ID_STRINGS` dan `EN_STRINGS`, memperbarui `ID_STRINGS.nav.akun` (`Profil`), `ID_STRINGS.beranda.heroBadge` (`Teman Ibadah Islami Anda`), `brandTagline` sidebar, seluruh sub-halaman (`Kelola Profil`, `Kata Sandi & Keamanan`, `Tanya Jawab (FAQ)`, `Kebijakan Privasi`, `Bantuan & Dukungan`, `Masukan`, `Tentang NASHIRA`), tombol kembali, pill provider email, dan toast.
+
+### Fixed
+- **Sumber Nama Sapaan Beranda (`src/services/profileService.ts`, `src/App.tsx`)**: Memprioritaskan `profile.fullName` (sinkron real-time melalui `nashira-profile-updated`) sebagai sumber nama sapaan `"Assalamu’alaikum, ..."` sebelum fallback ke `authUser.displayName`, sehingga menampilkan nama depan pengguna (mis. `Ferry`) bukan nama akun Google mentah.
+- **Posisi Pull-to-Refresh Beranda (`src/features/dashboard/BerandaView.tsx`)**: Mengganti indikator `fixed` yang menimpa chip lokasi pada kartu jadwal sholat menjadi indikator *in-flow* ringkas tepat di atas sapaan `"Assalamu’alaikum,"` yang mengembang halus saat ditarik/disegarkan.
+- **Sticky Header Frosted-Blur Fading (`src/index.css`, `src/styles/profile-settings.css`, `src/components/shell/HeaderChrome.tsx`)**: Mengembalikan efek gradasi *frosted-blur* memudar transparan tanpa `border-bottom`/`box-shadow` keras di seluruh header dengan `-bottom-3` pada layer scrim sambil mempertahankan `z-index: 40` agar bebas bleed-through avatar/tombol.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.0.13-rc`** (`versionCode = 100133`).
+
 ## [1.0.12-rc] — 2026-12-20 (Header Solid-Opaque, Navigasi Profile 1-Tahap, Normalisasi 6 Bingkai Avatar & Toast/PTR Presisi)
 
 ### Added & Changed
