@@ -71,7 +71,32 @@ export function validateUsername(raw: string): UsernameValidationResult {
   return { normalized, valid: true };
 }
 
-export function isLocallyReservedUsername(normalized: string): boolean {
+export const DEVELOPER_RESERVED_USERNAME = 'itsmefsw' as const;
+export const DEVELOPER_VERIFIED_EMAIL = 'fsurya1992@gmail.com' as const;
+
+export interface UsernameReservationContext {
+  email?: string | null;
+  isVerifiedEmail?: boolean;
+}
+
+export function isVerifiedDeveloperEmail(
+  email?: string | null,
+  isVerifiedEmail?: boolean
+): boolean {
+  if (!email || !isVerifiedEmail) return false;
+  return email.trim().toLowerCase() === DEVELOPER_VERIFIED_EMAIL;
+}
+
+export function isLocallyReservedUsername(
+  normalized: string,
+  context?: UsernameReservationContext
+): boolean {
+  if (
+    normalized === DEVELOPER_RESERVED_USERNAME &&
+    isVerifiedDeveloperEmail(context?.email, context?.isVerifiedEmail)
+  ) {
+    return false;
+  }
   return RESERVED_LOCAL_USERNAMES.has(normalized);
 }
 

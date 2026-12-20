@@ -919,7 +919,9 @@ export interface UsernameAvailabilityResult {
 export async function checkUsernameAvailability(
   rawUsername: string,
   currentUid?: string | null,
-  currentSavedUsername?: string
+  currentSavedUsername?: string,
+  currentUserEmail?: string | null,
+  isVerifiedEmail?: boolean
 ): Promise<UsernameAvailabilityResult> {
   const check = validateUsername(rawUsername);
   if (!check.valid) {
@@ -942,7 +944,12 @@ export async function checkUsernameAvailability(
     };
   }
 
-  if (isLocallyReservedUsername(normalized)) {
+  if (
+    isLocallyReservedUsername(normalized, {
+      email: currentUserEmail,
+      isVerifiedEmail,
+    })
+  ) {
     return {
       status: 'taken',
       normalized,
@@ -1004,7 +1011,9 @@ export async function checkUsernameAvailability(
 export async function claimUsernameInFirestore(
   uid: string,
   nextRawUsername: string,
-  prevRawUsername?: string
+  prevRawUsername?: string,
+  currentUserEmail?: string | null,
+  isVerifiedEmail?: boolean
 ): Promise<{ ok: boolean; message?: string }> {
   const check = validateUsername(nextRawUsername);
   if (!check.valid) return { ok: false, message: check.error };
@@ -1015,6 +1024,14 @@ export async function claimUsernameInFirestore(
   }
 
   const nextName = check.normalized;
+  if (
+    isLocallyReservedUsername(nextName, {
+      email: currentUserEmail ?? auth.currentUser.email,
+      isVerifiedEmail: isVerifiedEmail ?? auth.currentUser.emailVerified,
+    })
+  ) {
+    return { ok: false, message: `@${nextName} sudah dipakai. Silakan pilih username lain.` };
+  }
   const prevName = normalizeUsername(prevRawUsername ?? '');
   try {
     const ref = doc(db, 'usernames', nextName);

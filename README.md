@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.7--rc-0E7C66?style=for-the-badge" alt="Version 1.0.7-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.8--rc-0E7C66?style=for-the-badge" alt="Version 1.0.8-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,10 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.8-rc
+
+- **Reservasi Username Developer `@itsmefsw` (`usernameUtils.ts`, `authService.ts`, `ProfileSubViews.tsx`, `firestore.rules`)**: Username **`@itsmefsw`** tetap ditolak untuk pengguna umum guna mencegah peniruan akun (*impersonation*), namun kini diizinkan khusus bagi akun developer terverifikasi (`fsurya1992@gmail.com`) baik di cek ketersediaan klien maupun aturan keamanan Firestore.
 
 ## Sorotan Pembaruan v1.0.7-rc
 
