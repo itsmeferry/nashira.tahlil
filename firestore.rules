@@ -11,6 +11,21 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidUsername(u) {
+      return u is string && u.size() >= 4 && u.size() <= 20 && u.matches('^[a-z0-9._]{4,20}$');
+    }
+
+    function isValidFrameId(val) {
+      return val is string && val in [
+        'none',
+        'emerald-minimal',
+        'verified-seal',
+        'cahaya-tilawah',
+        'istiqomah-dzikir',
+        'khatam-majelis'
+      ];
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -40,6 +55,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId',
           'fullName',
+          'username',
           'email',
           'dateOfBirth',
           'gender',
@@ -48,6 +64,7 @@ service cloud.firestore {
           'majelisName',
           'role',
           'avatarUrl',
+          'avatarFrameId',
           'cloudSyncEnabled',
           'createdAt',
           'updatedAt'
@@ -56,6 +73,7 @@ service cloud.firestore {
         && data.ownerId == userId
         && data.ownerId == request.auth.uid
         && data.fullName is string && data.fullName.size() <= 120
+        && (!('username' in data) || (data.username is string && (data.username == '' || isValidUsername(data.username))))
         && data.email is string && data.email.size() <= 160
         && (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 20))
         && (!('gender' in data) || isValidGender(data.gender))
@@ -64,6 +82,7 @@ service cloud.firestore {
         && (!('majelisName' in data) || (data.majelisName is string && data.majelisName.size() <= 140))
         && isValidRole(data.role)
         && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 600))
+        && (!('avatarFrameId' in data) || isValidFrameId(data.avatarFrameId))
         && data.cloudSyncEnabled is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -88,6 +107,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'fullName',
+          'username',
           'email',
           'dateOfBirth',
           'gender',
@@ -96,11 +116,32 @@ service cloud.firestore {
           'majelisName',
           'role',
           'avatarUrl',
+          'avatarFrameId',
           'cloudSyncEnabled',
           'updatedAt'
         ]);
 
       allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Unique @username reservation index (single-doc get only; no listing, owner-only claim/release)
+    match /usernames/{username} {
+      allow get: if isValidUsername(username);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidUsername(username)
+        && incoming().keys().hasOnly(['username', 'ownerId', 'createdAt', 'updatedAt'])
+        && incoming().username == username
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && isValidUsername(username)
+        && existing().ownerId == request.auth.uid;
     }
 
     // Lightweight connectivity probe (non-sensitive sentinel, read-only)

@@ -37,7 +37,10 @@ import {
 import { Android17Switch } from '../../components/Android17Controls';
 import { NashiraBrandMark } from '../../components/NashiraBrandMark';
 import {
+  FramedAvatar,
+  VerifiedSealIcon,
   getProfileVerificationStatus,
+  normalizeUsername,
   type NashiraUserProfile,
 } from '../../components/profile';
 import { PWAInstallCard } from '../../components/PWAInstallBanner';
@@ -86,6 +89,10 @@ import {
   savePrayerWidgetPrefs,
   type PrayerWidgetPreferences,
 } from '../../services/prayerWidgetService';
+import {
+  getAvatarFrameStats,
+  type AvatarFrameStats,
+} from '../../services/frameProgressService';
 import {
   getInitials,
   loadCloudSyncEnabled,
@@ -159,7 +166,8 @@ interface LainnyaViewProps {
   onSignedOut?: () => void;
 }
 
-const DEVELOPER_EMAIL = 'fsurya1992@gmail.com';
+const DEVELOPER_HANDLE = 'itsmefsw';
+const DEVELOPER_PORTFOLIO_URL = 'https://itsmefsw-portfolio.ai.studio';
 const REPO_URL = 'https://github.com/itsmeferry/nashira.tahlil';
 const REPO_FULL_NAME = 'itsmeferry/nashira.tahlil';
 
@@ -224,6 +232,7 @@ export function LainnyaView({
   );
   const [cloudSyncEnabled, setCloudSyncEnabled] = useState<boolean>(loadCloudSyncEnabled);
   const [securityPrefs, setSecurityPrefs] = useState<SecurityPreferences>(loadSecurityPreferences);
+  const [frameStats, setFrameStats] = useState<AvatarFrameStats>(getAvatarFrameStats);
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -268,6 +277,7 @@ export function LainnyaView({
           const merged: NashiraUserProfile = {
             ...prev,
             fullName: prev.fullName.trim() || remote.fullName || authUser.displayName,
+            username: normalizeUsername(prev.username ?? '') || normalizeUsername(remote.username ?? ''),
             email: prev.email.trim() || remote.email || authUser.email,
             dateOfBirth: prev.dateOfBirth || remote.dateOfBirth || '',
             gender: prev.gender || remote.gender || '',
@@ -275,6 +285,9 @@ export function LainnyaView({
             city: prev.city.trim() || remote.city || prayerTracker.regionSelection.region.name,
             majelisName: prev.majelisName || remote.majelisName || '',
             avatarUrl: prev.avatarUrl || remote.avatarUrl || authUser.photoURL,
+            avatarFrameId: prev.avatarFrameId && prev.avatarFrameId !== 'none'
+              ? prev.avatarFrameId
+              : remote.avatarFrameId || 'none',
           };
           saveUserProfile(merged);
           return merged;
@@ -285,6 +298,16 @@ export function LainnyaView({
       };
     }
   }, [authUser, prayerTracker.regionSelection.region.name]);
+
+  useEffect(() => {
+    const refreshFrameStats = () => setFrameStats(getAvatarFrameStats());
+    window.addEventListener('nashira-frame-progress-updated', refreshFrameStats);
+    window.addEventListener('nashira-khatam-fasting-updated', refreshFrameStats);
+    return () => {
+      window.removeEventListener('nashira-frame-progress-updated', refreshFrameStats);
+      window.removeEventListener('nashira-khatam-fasting-updated', refreshFrameStats);
+    };
+  }, []);
 
   useEffect(() => {
     const syncHandler = (ev: Event) => {
@@ -300,7 +323,15 @@ export function LainnyaView({
   const activeLanguageMeta = getLanguageOption(language);
   const installedVersion = getEffectiveInstalledVersion();
   const { quietMode, remainingLabel, activatePreset, disableQuietMode } = useQuietMode();
-  const verification = getProfileVerificationStatus(userProfile);
+  const effectiveAvatarUrl = userProfile.avatarUrl || authUser?.photoURL;
+  const verification = getProfileVerificationStatus(
+    { ...userProfile, avatarUrl: effectiveAvatarUrl },
+    {
+      isGoogleLinked: authUser?.provider === 'google',
+      appPasscodeEnabled: Boolean(securityPrefs.appPasscodeEnabled && securityPrefs.appPasscodeHash),
+      avatarUrl: effectiveAvatarUrl,
+    }
+  );
 
   const handleSaveProfile = (next: NashiraUserProfile) => {
     setUserProfile(next);
@@ -364,7 +395,12 @@ export function LainnyaView({
       <>
         <MyProfileSubView
           profile={userProfile}
+          authUser={authUser}
+          securityPrefs={securityPrefs}
+          frameStats={frameStats}
           onSaveProfile={handleSaveProfile}
+          onOpenAuth={() => onOpenAuth?.()}
+          onOpenSecurity={() => onChangeSubView('security')}
           onBack={() => onChangeSubView('menu')}
           onToast={triggerToast}
         />
@@ -1350,12 +1386,21 @@ export function LainnyaView({
               </span>
             </a>
             <div className="nashira-row-divider" style={{ marginLeft: 16 }} />
-            <a href={`mailto:${DEVELOPER_EMAIL}`} className="nashira-row-item cursor-pointer">
+            <a
+              href={DEVELOPER_PORTFOLIO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nashira-row-item cursor-pointer"
+            >
               <span className="flex-1 text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
                 Kontak Pengembang
               </span>
-              <span className="text-xs font-semibold" style={{ color: 'var(--nashira-primary)' }}>
-                {DEVELOPER_EMAIL}
+              <span
+                className="text-xs font-semibold inline-flex items-center gap-1"
+                style={{ color: 'var(--nashira-primary)' }}
+              >
+                <span>{DEVELOPER_HANDLE}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
               </span>
             </a>
           </div>
@@ -1770,15 +1815,12 @@ export function LainnyaView({
     );
   }
 
-  // Root Tab: Profile (Strict non-duplicated layout matching preview/nashira-profile-settings.html)
+  // Root Tab: Profile (Strict non-duplicated layout)
   const displayName =
     userProfile.fullName.trim() ||
     authUser?.displayName ||
     'Jamaah NASHIRA';
-  const displayEmail =
-    userProfile.email.trim() ||
-    authUser?.email ||
-    'Mode Offline · Belum masuk akun';
+  const normalizedHandle = normalizeUsername(userProfile.username ?? '');
   const displayCity = userProfile.city.trim() || prayerTracker.regionSelection.region.name;
   const displayMajelis = userProfile.majelisName?.trim();
   const initials = getInitials(displayName, authUser?.email);
@@ -1789,62 +1831,37 @@ export function LainnyaView({
       <ProfileSubHeader title="Profile" />
 
       <div className="space-y-5 pt-1">
-        {/* Top User Card -> opens My Profile */}
+        {/* Top Hero User Card -> opens My Profile (gradient emerald tonal matching About NASHIRA) */}
         <button
           type="button"
           onClick={() => onChangeSubView('my-profile')}
           className="nashira-group-card nashira-tap w-full p-4 flex items-center gap-3.5 text-left cursor-pointer"
+          style={{
+            background:
+              'linear-gradient(145deg, color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface)), var(--nashira-surface))',
+            borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))',
+          }}
         >
-          {userProfile.avatarUrl || authUser?.photoURL ? (
-            <img
-              src={userProfile.avatarUrl || authUser?.photoURL}
-              alt={displayName}
-              className="w-14 h-14 rounded-full object-cover shrink-0 border"
-              style={{ borderColor: 'color-mix(in srgb, var(--nashira-primary) 35%, transparent)' }}
-            />
-          ) : (
-            <div
-              className="w-14 h-14 rounded-full flex items-center justify-center text-lg font-bold shrink-0 select-none"
-              style={{
-                background:
-                  'linear-gradient(145deg, var(--nashira-primary-container), color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-primary-container)))',
-                color: 'var(--nashira-on-primary-container)',
-                border: '1.5px solid color-mix(in srgb, var(--nashira-primary) 35%, transparent)',
-              }}
-            >
-              {initials}
-            </div>
-          )}
+          <FramedAvatar
+            frameId={userProfile.avatarFrameId ?? 'none'}
+            src={effectiveAvatarUrl}
+            alt={displayName}
+            initials={initials}
+            size={62}
+          />
 
           <div className="flex-1 min-w-0 space-y-0.5">
-            <div className="flex items-center gap-2 min-w-0 flex-wrap">
-              <span className="text-[15.5px] font-bold truncate">{displayName}</span>
-              {verification.isVerified && (
-                <span className="nashira-verified-badge">
-                  <Check className="w-2.5 h-2.5" strokeWidth={3.2} />
-                  <span>Verified</span>
-                </span>
-              )}
-              {authUser && (
-                <span
-                  className="text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 shrink-0"
-                  style={{
-                    backgroundColor: 'var(--nashira-primary-container)',
-                    color: 'var(--nashira-on-primary-container)',
-                  }}
-                >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{ backgroundColor: 'var(--nashira-primary)' }}
-                  />
-                  Online
-                </span>
-              )}
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[16px] font-bold truncate">{displayName}</span>
+              {verification.isVerified && <VerifiedSealIcon size={18} />}
             </div>
-            <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-              {authUser ? displayEmail : 'Mode Offline · Belum masuk akun'}
+            <div
+              className="text-xs font-medium truncate"
+              style={{ color: normalizedHandle ? 'var(--nashira-primary)' : 'var(--nashira-text-muted)' }}
+            >
+              {normalizedHandle ? `@${normalizedHandle}` : 'Belum atur @username · Ketuk untuk lengkapi'}
             </div>
-            <div className="text-[11px] font-medium truncate" style={{ color: 'var(--nashira-primary)' }}>
+            <div className="text-[11px] font-medium truncate" style={{ color: 'var(--nashira-text-muted)' }}>
               {displayMajelis ? `${displayCity} · ${displayMajelis}` : displayCity}
             </div>
           </div>
@@ -1864,20 +1881,35 @@ export function LainnyaView({
               <span className="nashira-icon-badge">
                 <UserRound className="w-[18px] h-[18px]" />
               </span>
-              <span className="flex-1 min-w-0 text-[14px] font-medium">My Profile</span>
-              <span
-                className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
-                style={{
-                  backgroundColor: verification.isVerified
-                    ? 'var(--nashira-primary-container)'
-                    : 'var(--nashira-surface-container)',
-                  color: verification.isVerified
-                    ? 'var(--nashira-on-primary-container)'
-                    : 'var(--nashira-text-muted)',
-                }}
-              >
-                {verification.isVerified ? 'Verified' : `-${verification.missingCount} field`}
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-medium">My Profile</span>
+                {!verification.isVerified && (
+                  <span className="flex items-center gap-2 mt-1">
+                    <span
+                      className="flex-1 max-w-[130px] h-1.5 rounded-full overflow-hidden"
+                      style={{ backgroundColor: 'var(--nashira-surface-container)' }}
+                    >
+                      <span
+                        className="block h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${verification.percent}%`,
+                          background: 'linear-gradient(90deg, #10B981, #34D399)',
+                        }}
+                      />
+                    </span>
+                    <span className="text-[10.5px] font-semibold tabular-nums" style={{ color: 'var(--nashira-primary)' }}>
+                      Verified {verification.percent}%
+                    </span>
+                  </span>
+                )}
               </span>
+              {verification.isVerified ? (
+                <VerifiedSealIcon size={18} />
+              ) : (
+                <span className="text-[11px] font-semibold tabular-nums shrink-0" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {verification.completedCount}/{verification.totalCount}
+                </span>
+              )}
               <ChevronRight className="nashira-profile-chevron" />
             </button>
 

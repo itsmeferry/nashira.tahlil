@@ -19,6 +19,7 @@ import {
   type KhatamPace,
   type TrackablePrayerId,
 } from '../services/dailyIbadahService';
+import { recordDzikirActivityDay } from '../services/frameProgressService';
 
 interface DailyIbadahTrackerCardProps {
   timezone: IndonesiaTimezone;
@@ -81,6 +82,7 @@ export function DailyIbadahTrackerCard({
       ...record,
       [kind]: nextVal,
     });
+    if (nextVal) recordDzikirActivityDay(record.dateKey);
     setRecord(updated);
   };
 

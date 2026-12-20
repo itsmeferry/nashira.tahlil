@@ -12,6 +12,7 @@ import {
   saveTasbihState,
   type TasbihState,
 } from '../../services/onlineContentService';
+import { recordDzikirActivityDay } from '../../services/frameProgressService';
 
 const TASBIH_PHRASES = [
   { id: 'subhanallah', label: 'Subhanallah', arabic: 'سُبْحَانَ اللّٰهِ', meaning: 'Mahasuci Allah' },
@@ -111,6 +112,7 @@ export function TasbihView() {
     }
 
     playGentleClickSound(reachedTarget);
+    recordDzikirActivityDay();
 
     setState((prev) => {
       const prevNext = prev.count + 1;
