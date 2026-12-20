@@ -131,6 +131,9 @@ service cloud.firestore {
 
       allow create: if isSignedIn()
         && isValidUsername(username)
+        && (username != 'itsmefsw'
+          || (request.auth.token.email == 'fsurya1992@gmail.com'
+            && request.auth.token.email_verified == true))
         && incoming().keys().hasOnly(['username', 'ownerId', 'createdAt', 'updatedAt'])
         && incoming().username == username
         && incoming().ownerId == request.auth.uid

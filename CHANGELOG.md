@@ -2,6 +2,12 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.8-rc] — 2026-12-20 (Reservasi Username Developer `@itsmefsw`)
+
+### Fixed & Secured
+- **Pengecualian Reserve `@itsmefsw` untuk Developer (`src/components/profile/usernameUtils.ts`, `src/services/authService.ts`, `src/features/settings/ProfileSubViews.tsx`, `firestore.rules`)**: Menjaga **`@itsmefsw`** tetap terblokir bagi pengguna biasa atau email belum terverifikasi, namun mengizinkannya khusus bagi email developer terverifikasi (`fsurya1992@gmail.com`) baik saat pengecekan *real-time* maupun klaim dokumen `/usernames/itsmefsw` di Firestore.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `release-apk.yml`)**: Naik ke **`v1.0.8-rc`** (`versionCode = 100083`).
+
 ## [1.0.7-rc] — 2026-12-20 (Login Facebook Firebase Auth, Auto-Hide Progress Verified & Badge Teks Verified)
 
 ### Added & Changed

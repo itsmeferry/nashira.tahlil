@@ -195,7 +195,13 @@ export function MyProfileSubView({
     });
 
     const timer = window.setTimeout(() => {
-      void checkUsernameAvailability(clean, authUser?.uid, profile.username).then((res) => {
+      void checkUsernameAvailability(
+        clean,
+        authUser?.uid,
+        profile.username,
+        authUser?.email,
+        authUser?.isVerifiedEmail
+      ).then((res) => {
         if (!cancelled) setUsernameStatus(res);
       });
     }, 420);
@@ -204,7 +210,7 @@ export function MyProfileSubView({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [draft.username, authUser?.uid, profile.username]);
+  }, [draft.username, authUser?.uid, authUser?.email, authUser?.isVerifiedEmail, profile.username]);
 
   const handleRefreshSuggestions = () => {
     const nextSeed = suggestionSeed + 1;
@@ -262,7 +268,13 @@ export function MyProfileSubView({
     setSaving(true);
     try {
       if (cleanUsername && authUser && authUser.provider !== 'local') {
-        const claim = await claimUsernameInFirestore(authUser.uid, cleanUsername, profile.username);
+        const claim = await claimUsernameInFirestore(
+          authUser.uid,
+          cleanUsername,
+          profile.username,
+          authUser.email,
+          authUser.isVerifiedEmail
+        );
         if (!claim.ok) {
           setUsernameStatus({
             status: 'taken',

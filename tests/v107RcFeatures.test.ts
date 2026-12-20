@@ -9,21 +9,21 @@ function readWorkspaceFile(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.0.7-rc release metadata, versionCode 100073, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.7-rc');
-  assert.equal(compareAppVersions('1.0.6-rc', 'v1.0.7-rc'), 1);
+test('v1.0.7-rc historical features & active v1.0.8-rc version metadata, versionCode 100083, README & CHANGELOG alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.0.8-rc');
+  assert.equal(compareAppVersions('1.0.7-rc', 'v1.0.8-rc'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.0.7-rc');
+  assert.equal(pkg.version, '1.0.8-rc');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
     versionCode: number;
     tagName: string;
   };
-  assert.equal(versionJson.version, '1.0.7-rc');
-  assert.equal(versionJson.versionCode, 100073);
-  assert.equal(versionJson.tagName, 'v1.0.7-rc');
+  assert.equal(versionJson.version, '1.0.8-rc');
+  assert.equal(versionJson.versionCode, 100083);
+  assert.equal(versionJson.tagName, 'v1.0.8-rc');
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('## Sorotan Pembaruan v1.0.7-rc'));
@@ -82,4 +82,30 @@ test('Verified UI adjustments: auto-hide progress card at 100% and Verified badg
     lainnya,
     /verification\.isVerified\s*\?\s*\(\s*<span[\s\S]*?<VerifiedSealIcon size=\{18\} \/>[\s\S]*?Verified[\s\S]*?<\/span>/
   );
+});
+
+test('Reserved username @itsmefsw is blocked for regular/unverified users and allowed only for verified developer account', async () => {
+  const { isLocallyReservedUsername } = await import('../src/components/profile/usernameUtils.ts');
+  assert.equal(isLocallyReservedUsername('itsmefsw'), true);
+  assert.equal(
+    isLocallyReservedUsername('itsmefsw', { email: 'user@example.com', isVerifiedEmail: true }),
+    true
+  );
+  assert.equal(
+    isLocallyReservedUsername('itsmefsw', { email: 'fsurya1992@gmail.com', isVerifiedEmail: false }),
+    true
+  );
+  assert.equal(
+    isLocallyReservedUsername('itsmefsw', { email: 'FSURYA1992@GMAIL.COM', isVerifiedEmail: true }),
+    false
+  );
+  assert.equal(
+    isLocallyReservedUsername('admin', { email: 'fsurya1992@gmail.com', isVerifiedEmail: true }),
+    true
+  );
+
+  const rules = readWorkspaceFile('firestore.rules');
+  assert.ok(rules.includes("username != 'itsmefsw'"));
+  assert.ok(rules.includes("request.auth.token.email == 'fsurya1992@gmail.com'"));
+  assert.ok(rules.includes('request.auth.token.email_verified == true'));
 });
