@@ -1,19 +1,21 @@
 import { useEffect } from 'react';
 import {
+  ArrowDownToLine,
   CheckCircle2,
   ExternalLink,
   Loader2,
   RefreshCw,
-  Sparkles,
   X,
 } from 'lucide-react';
 import {
   extractReleaseFeatureBullets,
   formatBytesMb,
+  getApkProgressDisplayState,
   getEffectiveInstalledVersion,
   type ApkCheckResult,
   type ApkDownloadProgress,
 } from '../services/apkUpdateService';
+import { ApkDownloadProgressCard } from './ApkDownloadProgressCard';
 
 interface ApkUpdateModalProps {
   open: boolean;
@@ -62,7 +64,11 @@ export function ApkUpdateModal({
     ? extractReleaseFeatureBullets(release.releaseNotes, release.version)
     : [];
   const isReadyToInstall = downloadProgress.phase === 'ready';
+  const isInstalling = downloadProgress.phase === 'installing';
   const isPreparing = downloadProgress.phase === 'downloading' || downloadProgress.phase === 'idle';
+  const progressDisplay = release
+    ? getApkProgressDisplayState(downloadProgress, release.apkSizeBytes)
+    : null;
 
   return (
     <div
@@ -94,7 +100,7 @@ export function ApkUpdateModal({
                 color: 'var(--nashira-on-primary-container)',
               }}
             >
-              <Sparkles className="w-5 h-5" />
+              <ArrowDownToLine className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <h2 className="text-base font-bold truncate">
@@ -158,17 +164,27 @@ export function ApkUpdateModal({
                 </ul>
               </div>
 
+              {downloadProgress.phase !== 'error' && (
+                <ApkDownloadProgressCard
+                  progress={downloadProgress}
+                  fallbackTotalBytes={release.apkSizeBytes}
+                />
+              )}
+
               {downloadProgress.phase === 'error' && (
                 <div
                   className="rounded-2xl border p-3.5 text-xs space-y-2"
                   style={{
                     backgroundColor: 'var(--nashira-surface-container)',
-                    borderColor: 'var(--nashira-primary)',
+                    borderColor: 'color-mix(in srgb, #dc2626 40%, var(--nashira-outline))',
                   }}
                 >
+                  <p className="font-semibold" style={{ color: 'var(--nashira-text)' }}>
+                    Unduhan belum berhasil
+                  </p>
                   <p style={{ color: 'var(--nashira-text-muted)' }}>
                     {downloadProgress.errorMessage ||
-                      'Pembaruan otomatis terganggu. Unduh langsung melalui browser.'}
+                      'Koneksi terganggu saat mengunduh APK. Silakan coba lagi atau unduh langsung melalui browser.'}
                   </p>
                   <a
                     href={release.apkDownloadUrl}
@@ -195,13 +211,27 @@ export function ApkUpdateModal({
                     }}
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Update Sekarang</span>
+                    <span>Pasang Sekarang</span>
+                  </button>
+                ) : isInstalling ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full min-h-[46px] px-5 rounded-2xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 opacity-90 cursor-wait"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary-container)',
+                      borderColor: 'var(--nashira-primary)',
+                      color: 'var(--nashira-on-primary-container)',
+                    }}
+                  >
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Membuka pemasang…</span>
                   </button>
                 ) : isPreparing ? (
                   <button
                     type="button"
                     disabled
-                    className="w-full min-h-[46px] px-5 rounded-2xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 opacity-80 cursor-wait"
+                    className="w-full min-h-[46px] px-5 rounded-2xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 opacity-85 cursor-wait tabular-nums"
                     style={{
                       backgroundColor: 'var(--nashira-surface-container)',
                       borderColor: 'var(--nashira-outline)',
@@ -209,7 +239,12 @@ export function ApkUpdateModal({
                     }}
                   >
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Menyiapkan Pembaruan…</span>
+                    <span>
+                      {progressDisplay?.statusText || 'Menyiapkan pembaruan…'}
+                      {downloadProgress.phase === 'downloading' && (progressDisplay?.percent ?? 0) > 0
+                        ? ` (${progressDisplay?.percent}%)`
+                        : ''}
+                    </span>
                   </button>
                 ) : (
                   <button
@@ -222,7 +257,7 @@ export function ApkUpdateModal({
                     }}
                   >
                     <RefreshCw className="w-4 h-4" />
-                    <span>Coba Siapkan Lagi</span>
+                    <span>Coba Lagi</span>
                   </button>
                 )}
               </div>

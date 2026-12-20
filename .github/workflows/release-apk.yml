@@ -283,15 +283,21 @@ jobs:
               fp_text = fp_text.replace("</paths>", additions + "</paths>")
               fp_path.write_text(fp_text, encoding="utf-8")
 
-          # 3. Write native NashiraUpdaterBridge.java for in-app APK download + FileProvider install
+          # 3. Write native NashiraUpdaterBridge.java for in-app APK download + live notification progress + FileProvider install
           pkg_dir = Path("android/app/src/main/java/com/nashira/fsw")
           pkg_dir.mkdir(parents=True, exist_ok=True)
 
           bridge_java = r"""package com.nashira.fsw;
 
+          import android.Manifest;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
           import android.content.Context;
           import android.content.Intent;
           import android.content.pm.PackageInfo;
+          import android.content.pm.PackageManager;
+          import android.graphics.Color;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Handler;
@@ -299,6 +305,8 @@ jobs:
           import android.provider.Settings;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebView;
+          import androidx.core.app.NotificationCompat;
+          import androidx.core.content.ContextCompat;
           import androidx.core.content.FileProvider;
           import java.io.BufferedInputStream;
           import java.io.File;
@@ -306,10 +314,14 @@ jobs:
           import java.io.InputStream;
           import java.net.HttpURLConnection;
           import java.net.URL;
+          import java.util.Locale;
           import java.util.concurrent.ExecutorService;
           import java.util.concurrent.Executors;
 
           public class NashiraUpdaterBridge {
+            public static final String UPDATE_CHANNEL_ID = "nashira_apk_updates";
+            private static final int UPDATE_NOTIFICATION_ID = 91042;
+
             private final Context context;
             private final WebView webView;
             private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -319,6 +331,135 @@ jobs:
             public NashiraUpdaterBridge(Context context, WebView webView) {
               this.context = context;
               this.webView = webView;
+              ensureUpdateChannel();
+            }
+
+            private void ensureUpdateChannel() {
+              if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+              try {
+                NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null || nm.getNotificationChannel(UPDATE_CHANNEL_ID) != null) return;
+                NotificationChannel ch = new NotificationChannel(
+                    UPDATE_CHANNEL_ID,
+                    "Pembaruan APK NASHIRA",
+                    NotificationManager.IMPORTANCE_LOW
+                );
+                ch.setDescription("Menampilkan progres unduhan pembaruan APK NASHIRA secara langsung");
+                ch.setShowBadge(false);
+                ch.enableVibration(false);
+                ch.setSound(null, null);
+                nm.createNotificationChannel(ch);
+              } catch (Throwable ignored) {}
+            }
+
+            private boolean canPostNotifications() {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                    == PackageManager.PERMISSION_GRANTED;
+              }
+              return true;
+            }
+
+            private PendingIntent createOpenUpdateIntent() {
+              Intent openApp = new Intent(context, MainActivity.class);
+              openApp.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+              openApp.putExtra("routeTarget", "apk-update");
+              int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+              return PendingIntent.getActivity(context, UPDATE_NOTIFICATION_ID, openApp, flags);
+            }
+
+            private PendingIntent createInstallPendingIntent(File apkFile) {
+              try {
+                if (apkFile != null && apkFile.exists()
+                    && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                        || context.getPackageManager().canRequestPackageInstalls())) {
+                  Uri apkUri = FileProvider.getUriForFile(
+                      context,
+                      context.getPackageName() + ".fileprovider",
+                      apkFile
+                  );
+                  Intent installIntent = new Intent(Intent.ACTION_VIEW);
+                  installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                  installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                  return PendingIntent.getActivity(context, UPDATE_NOTIFICATION_ID + 1, installIntent, flags);
+                }
+              } catch (Throwable ignored) {}
+              return createOpenUpdateIntent();
+            }
+
+            private static String formatMb(long bytes) {
+              if (bytes <= 0L) return "0.0 MB";
+              double mb = bytes / (1024.0 * 1024.0);
+              if (mb >= 0.1) {
+                return String.format(Locale.US, "%.1f MB", mb);
+              }
+              return Math.max(1L, Math.round(bytes / 1024.0)) + " KB";
+            }
+
+            private void postProgressNotification(int percent, long downloaded, long total, boolean indeterminate, String statusTitle, String bodyText) {
+              if (!canPostNotifications()) return;
+              try {
+                ensureUpdateChannel();
+                NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                NotificationCompat.Builder builder = new NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.stat_sys_download)
+                    .setColor(Color.parseColor("#176B55"))
+                    .setContentTitle(statusTitle)
+                    .setContentText(bodyText)
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
+                    .setSilent(true)
+                    .setPriority(NotificationCompat.PRIORITY_LOW)
+                    .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                    .setContentIntent(createOpenUpdateIntent())
+                    .setProgress(100, Math.min(100, Math.max(0, percent)), indeterminate);
+                nm.notify(UPDATE_NOTIFICATION_ID, builder.build());
+              } catch (SecurityException ignored) {
+              } catch (Throwable ignored) {}
+            }
+
+            private void postCompleteNotification(File apkFile, long totalBytes) {
+              if (!canPostNotifications()) return;
+              try {
+                ensureUpdateChannel();
+                NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                String sizeInfo = totalBytes > 0L ? " (" + formatMb(totalBytes) + ")" : "";
+                NotificationCompat.Builder builder = new NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setColor(Color.parseColor("#176B55"))
+                    .setContentTitle("Unduhan NASHIRA APK selesai")
+                    .setContentText("Ketuk untuk memasang pembaruan" + sizeInfo)
+                    .setOngoing(false)
+                    .setAutoCancel(true)
+                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                    .setCategory(NotificationCompat.CATEGORY_STATUS)
+                    .setContentIntent(createInstallPendingIntent(apkFile));
+                nm.notify(UPDATE_NOTIFICATION_ID, builder.build());
+              } catch (SecurityException ignored) {
+              } catch (Throwable ignored) {}
+            }
+
+            private void postErrorNotification(String reason) {
+              if (!canPostNotifications()) return;
+              try {
+                ensureUpdateChannel();
+                NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                NotificationCompat.Builder builder = new NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.stat_notify_error)
+                    .setColor(Color.parseColor("#176B55"))
+                    .setContentTitle("Unduhan APK belum berhasil")
+                    .setContentText(reason != null && !reason.isEmpty() ? reason : "Periksa koneksi lalu coba lagi di aplikasi")
+                    .setOngoing(false)
+                    .setAutoCancel(true)
+                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                    .setContentIntent(createOpenUpdateIntent());
+                nm.notify(UPDATE_NOTIFICATION_ID, builder.build());
+              } catch (SecurityException ignored) {
+              } catch (Throwable ignored) {}
             }
 
             @JavascriptInterface
@@ -407,10 +548,13 @@ jobs:
               executor.execute(() -> {
                 HttpURLConnection conn = null;
                 try {
+                  postProgressNotification(0, 0L, 0L, true, "Menyiapkan pembaruan NASHIRA…", "Menghubungkan ke server rilis");
                   conn = openFollowingRedirects(downloadUrl);
                   int status = conn.getResponseCode();
                   if (status < 200 || status >= 300) {
-                    emitProgress("{\"phase\":\"error\",\"errorMessage\":\"HTTP " + status + " saat mengunduh APK\"}");
+                    String errMsg = "Koneksi server gagal (HTTP " + status + "). Silakan coba lagi.";
+                    postErrorNotification(errMsg);
+                    emitProgress("{\"phase\":\"error\",\"errorMessage\":\"" + escapeJson(errMsg) + "\"}");
                     return;
                   }
 
@@ -425,6 +569,8 @@ jobs:
                   long downloaded = 0L;
                   long startedAt = System.currentTimeMillis();
                   long lastEmitAt = 0L;
+                  long lastNotifAt = 0L;
+                  int lastNotifPct = -1;
 
                   try (InputStream in = new BufferedInputStream(conn.getInputStream());
                        FileOutputStream fos = new FileOutputStream(tempFile)) {
@@ -433,16 +579,33 @@ jobs:
                       fos.write(buf, 0, read);
                       downloaded += read;
                       long now = System.currentTimeMillis();
+                      int pct = totalBytes > 0 ? (int) Math.min(99L, (downloaded * 100L) / totalBytes) : 0;
+
                       if (now - lastEmitAt >= 180) {
                         double elapsedSec = Math.max(0.1, (now - startedAt) / 1000.0);
                         long speedBps = (long) (downloaded / elapsedSec);
-                        int pct = totalBytes > 0 ? (int) Math.min(99L, (downloaded * 100L) / totalBytes) : 50;
                         emitProgress("{\"phase\":\"downloading\",\"percent\":" + pct
                             + ",\"downloadedBytes\":" + downloaded
                             + ",\"totalBytes\":" + (totalBytes > 0 ? totalBytes : downloaded)
                             + ",\"speedBps\":" + speedBps
                             + ",\"filename\":\"" + escapeJson(safeName) + "\"}");
                         lastEmitAt = now;
+                      }
+
+                      if ((pct != lastNotifPct && now - lastNotifAt >= 250) || now - lastNotifAt >= 650) {
+                        String bodyText = totalBytes > 0
+                            ? pct + "% · " + formatMb(downloaded) + " / " + formatMb(totalBytes)
+                            : formatMb(downloaded) + " terunduh…";
+                        postProgressNotification(
+                            pct,
+                            downloaded,
+                            totalBytes,
+                            totalBytes <= 0L,
+                            "Mengunduh pembaruan NASHIRA…",
+                            bodyText
+                        );
+                        lastNotifAt = now;
+                        lastNotifPct = pct;
                       }
                     }
                     fos.flush();
@@ -456,17 +619,24 @@ jobs:
                   }
 
                   lastDownloadedApk = outFile;
+                  long finalTotal = totalBytes > 0 ? totalBytes : downloaded;
+                  postCompleteNotification(outFile, finalTotal);
                   emitProgress("{\"phase\":\"ready\",\"percent\":100"
                       + ",\"downloadedBytes\":" + downloaded
-                      + ",\"totalBytes\":" + (totalBytes > 0 ? totalBytes : downloaded)
+                      + ",\"totalBytes\":" + finalTotal
                       + ",\"speedBps\":0"
                       + ",\"filename\":\"" + escapeJson(safeName) + "\"}");
 
                   if (autoTriggerInstall) {
+                    emitProgress("{\"phase\":\"installing\",\"percent\":100,\"downloadedBytes\":" + downloaded + ",\"totalBytes\":" + finalTotal + ",\"filename\":\"" + escapeJson(safeName) + "\"}");
                     mainHandler.post(() -> triggerInstallIntent(outFile));
                   }
                 } catch (Exception ex) {
-                  emitProgress("{\"phase\":\"error\",\"errorMessage\":\"" + escapeJson(ex.getMessage()) + "\"}");
+                  String friendlyMsg = (ex.getMessage() != null && !ex.getMessage().isEmpty())
+                      ? ex.getMessage()
+                      : "Koneksi terganggu saat mengunduh APK. Silakan coba lagi.";
+                  postErrorNotification(friendlyMsg);
+                  emitProgress("{\"phase\":\"error\",\"errorMessage\":\"" + escapeJson(friendlyMsg) + "\"}");
                 } finally {
                   if (conn != null) conn.disconnect();
                 }
@@ -477,6 +647,7 @@ jobs:
             public void installLastDownloadedApk() {
               final File target = lastDownloadedApk;
               if (target != null && target.exists()) {
+                emitProgress("{\"phase\":\"installing\",\"percent\":100,\"filename\":\"" + escapeJson(target.getName()) + "\"}");
                 mainHandler.post(() -> triggerInstallIntent(target));
               }
             }
@@ -4518,7 +4689,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.9-rc}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.10-rc}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -4550,7 +4721,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v1.0.9-rc"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v1.0.10-rc"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -4568,7 +4739,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 100093
+              version_code = 100103
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -4618,7 +4789,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.9-rc}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.10-rc}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -4634,7 +4805,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v1.0.9-rc").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v1.0.10-rc").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

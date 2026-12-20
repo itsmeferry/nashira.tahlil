@@ -51,13 +51,17 @@ export function useApkUpdater() {
   const downloadedTagRef = useRef<string | null>(null);
   const downloadPhaseRef = useRef<ApkDownloadProgress['phase']>('idle');
   const previousBlobUrlRef = useRef<string | null>(null);
+  const installResetTimerRef = useRef<number | null>(null);
 
   latestCheckResultRef.current = checkResult;
 
-  // Cleanup any created blob URL on unmount
+  // Cleanup any created blob URL or timer on unmount
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      if (installResetTimerRef.current !== null) {
+        window.clearTimeout(installResetTimerRef.current);
+      }
       if (previousBlobUrlRef.current?.startsWith('blob:')) {
         try {
           URL.revokeObjectURL(previousBlobUrlRef.current);
@@ -344,7 +348,26 @@ export function useApkUpdater() {
       downloadProgress.filename || release?.apkName || 'nashira-update.apk';
     if (!targetUrl && !release) return;
 
+    downloadPhaseRef.current = 'installing';
+    setDownloadProgress((prev) => ({
+      ...prev,
+      phase: 'installing',
+      percent: 100,
+    }));
+
     triggerApkInstall(targetUrl, targetName);
+
+    if (installResetTimerRef.current !== null) {
+      window.clearTimeout(installResetTimerRef.current);
+    }
+    installResetTimerRef.current = window.setTimeout(() => {
+      if (downloadPhaseRef.current === 'installing') {
+        downloadPhaseRef.current = 'ready';
+        setDownloadProgress((prev) =>
+          prev.phase === 'installing' ? { ...prev, phase: 'ready' } : prev
+        );
+      }
+    }, 2500);
   }, [beginBackgroundDownload, downloadProgress.downloadedObjectUrl, downloadProgress.filename]);
 
   const retryBackgroundDownload = useCallback(async () => {

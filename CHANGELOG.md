@@ -2,6 +2,14 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.10-rc] — 2026-12-20 (Ikon Pembaruan & About Baru + Live Progress Bar APK In-App & Notification Bar)
+
+### Added & Changed
+- **Penggantian Ikon `Sparkles` (`src/components/ApkUpdateModal.tsx`, `src/features/settings/LainnyaView.tsx`)**: Mengganti ikon `Sparkles` pada header bottom sheet **Pembaruan Tersedia** menjadi **`ArrowDownToLine`** dan ikon `Sparkles` pada judul **Fitur Utama NASHIRA** di halaman **About NASHIRA** menjadi **`Layers`** sehingga tampil tegas, unik, dan bebas duplikasi.
+- **Live Progress Bar Unduhan APK Material 3 Expressive (`src/components/ApkDownloadProgressCard.tsx`, `src/components/ApkUpdateModal.tsx`, `src/features/settings/LainnyaView.tsx`, `src/services/apkUpdateService.ts`, `src/hooks/useApkUpdater.ts`)**: Mengganti spinner statis dengan linear progress bar Material 3 Expressive lengkap dengan persentase real-time (`0%–100%`), ukuran terunduh/total (`MB`), kecepatan transfer, urutan status (*Menyiapkan pembaruan…* → *Mengunduh APK…* → *Membuka pemasang…*), tombol **Pasang Sekarang** (dengan reset otomatis bila dialog batal ditutup), serta penanganan error ramah Bahasa Indonesia + tombol **Coba Lagi**.
+- **Progress Unduhan APK Native di Notification Bar Android (`.github/workflows/release-apk.yml`)**: Mengupgrade `NashiraUpdaterBridge.java` dengan channel khusus **`nashira_apk_updates`** (`IMPORTANCE_LOW`, senyap, `setOnlyAlertOnce(true)`), `NotificationCompat.Builder.setProgress(100, pct, false)`, pengecekan aman izin `POST_NOTIFICATIONS` Android 13+, notifikasi selesai dengan `PendingIntent` ke pemasang APK (`FileProvider`), serta notifikasi error ramah pengguna.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `release-apk.yml`)**: Naik ke **`v1.0.10-rc`** (`versionCode = 100103`).
+
 ## [1.0.9-rc] — 2026-12-20 (Sapaan Beranda, Segel Verified Dinamis, Bingkai Avatar PNG, Kunci Username/Email, Biometric Lock Native, Coming soon 2FA & Global Toast Portal)
 
 ### Added & Changed
