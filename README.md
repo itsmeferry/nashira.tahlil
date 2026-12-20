@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.10--rc-0E7C66?style=for-the-badge" alt="Version 1.0.10-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.11--rc-0E7C66?style=for-the-badge" alt="Version 1.0.11-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,12 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.11-rc
+
+- **Segel `Verified` Dinamis Presisi (`VerifiedSealIcon.tsx`)**: Menyempurnakan siluet SVG murni segel 8-lekuk tumpul membulat (*soft scalloped seal*) dengan centang tebal membulat persis referensi, berpewarnaan dinamis penuh (`--nashira-primary` / `--nashira-on-primary`) di seluruh 4 palet Light & Dark mode, diterapkan konsisten pada Hero Card **Profile**, Hero Card **My Profile**, dan pill **`Verified`** di menu **My Profile**.
+- **Audit & Penggantian Penuh Seluruh Ikon `Sparkles` (`src/`)**: Menghapus 100% sisa ikon `Sparkles` di seluruh halaman aplikasi dan menggantinya dengan ikon `lucide-react` unik sesuai fungsi — termasuk **Wirid Pagi** (`Sunrise`), **Wirid Petang** (`Sunset`), **Mulai Aktivitas Bacaan** (`BookMarked`), **Qasidah Li Khamsatun** (`Feather`), **Doa, Wirid & Maulid** (`ScrollText`), **Surat Pilihan** (`BookmarkCheck`), **Catatan Niat** (`HelpCircle`), **Doa Terkait** (`HandHeart`), **Kalender Hijriah** (`MoonStar`), **Data Contoh Majelis** (`FolderPlus`), **Widget 4×2** (`LayoutDashboard`), **Sky Badge** (`SunMedium`), serta kategori/pengingat **Wirid** (`SunMoon`).
+- **Bingkai Foto Profil V2 (`public/assets/frames/*.png`, `avatarFrames.ts`, `FramedAvatar.tsx`)**: Mengganti seluruh 5 aset PNG transparan `512×512` RGBA ke versi V2 (`emerald-mihrab`, `verified-nashira` berlogo `N`, `cahaya-tilawah`, `istiqomah-dzikir`, `khatam-majelis`) lengkap kalibrasi diameter dan titik tengah vertikal bukaan alfa transparan agar foto bulat selalu presisi di Hero Card maupun grid bingkai.
 
 ## Sorotan Pembaruan v1.0.10-rc
 

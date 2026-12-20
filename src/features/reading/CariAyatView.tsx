@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   ChevronRight,
+  ScrollText,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import {
   loadQuranSurahList,
@@ -332,7 +332,7 @@ export function CariAyatView({
       {secondaryHits.length > 0 && (
         <section className="space-y-2.5">
           <h2 className="text-xs font-bold flex items-center gap-1.5" style={{ color: 'var(--nashira-primary)' }}>
-            <Sparkles className="w-3.5 h-3.5" />
+            <ScrollText className="w-3.5 h-3.5" />
             <span>Doa, Wirid &amp; Maulid</span>
           </h2>
           {secondaryHits.map((hit) => (

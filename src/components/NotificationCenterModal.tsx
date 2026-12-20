@@ -3,8 +3,8 @@ import {
   Archive,
   ArchiveRestore,
   BellOff,
-  Bookmark,
   BookOpen,
+  Bookmark,
   CalendarClock,
   Check,
   CheckCheck,
@@ -13,7 +13,8 @@ import {
   Clock,
   Download,
   SlidersHorizontal,
-  Sparkles,
+  SunMedium,
+  SunMoon,
   Trash2,
   X,
 } from 'lucide-react';
@@ -603,7 +604,7 @@ function SwipeableNotificationCard({
                     }}
                   >
                     <span className="inline-flex items-center gap-1.5 font-semibold">
-                      <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+                      <SunMedium className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
                       <span>{item.skyBadge}</span>
                     </span>
                     {item.nextPrayerChip && (
@@ -833,7 +834,7 @@ export function NotificationCenterModal({
     if (cat === 'prayer') return Clock;
     if (cat === 'event') return CalendarClock;
     if (cat === 'update') return Download;
-    if (cat === 'wirid') return Sparkles;
+    if (cat === 'wirid') return SunMoon;
     return BookOpen;
   };
 

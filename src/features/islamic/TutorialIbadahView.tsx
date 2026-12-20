@@ -6,8 +6,8 @@ import {
   ChevronDown,
   ChevronUp,
   Circle,
+  HandHeart,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import {
   TUTORIAL_ARTICLES,
@@ -277,7 +277,7 @@ export function TutorialIbadahView({
                           color: 'var(--nashira-on-primary-container)',
                         }}
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <HandHeart className="w-3.5 h-3.5" />
                         <span>Lihat Doa Terkait</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>

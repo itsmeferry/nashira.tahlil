@@ -1,15 +1,15 @@
 {
   "appName": "NASHIRA",
-  "version": "1.0.10-rc",
-  "versionCode": 100103,
-  "tagName": "v1.0.10-rc",
+  "version": "1.0.11-rc",
+  "versionCode": 100113,
+  "tagName": "v1.0.11-rc",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.10-rc/nashira-v1.0.10-rc.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.10-rc",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.11-rc/nashira-v1.0.11-rc.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.11-rc",
   "publishedAt": "2026-12-20T00:00:00.000Z",
   "releaseNotes": [
-    "Ikon modal Pembaruan Tersedia diganti menjadi ikon unduhan tegas (ArrowDownToLine) dan ikon judul Fitur Utama NASHIRA di About NASHIRA diganti menjadi Layers agar unik tanpa duplikasi.",
-    "Progress bar unduhan APK live Material 3 Expressive kini tampil langsung di modal Pembaruan dan kartu About NASHIRA lengkap dengan persentase real-time, ukuran terunduh/total (MB), kecepatan, serta status berurutan hingga tombol Pasang Sekarang.",
-    "Notifikasi progress unduhan APK native Android (channel nashira_apk_updates) kini tampil langsung di panel notifikasi HP saat mengunduh bahkan ketika aplikasi diminimize, lengkap dengan penanganan aman izin POST_NOTIFICATIONS Android 13+ dan pemulihan Coba Lagi."
+    "Segel Verified diperbarui ke siluet 8-lekuk tumpul membulat persis referensi dengan centang tebal membulat serta warna dinamis mengikuti token tema aktif di seluruh palet Light & Dark.",
+    "Seluruh ikon Sparkles yang duplikat di seluruh aplikasi telah diganti sesuai fungsi masing-masing (Wirid Pagi: Sunrise, Wirid Petang: Sunset, Mulai Aktivitas Bacaan: BookMarked, serta seluruh fitur bacaan, sholat, kalender, majelis, dan notifikasi).",
+    "Seluruh 5 bingkai foto profil PNG transparan 512x512 diperbarui ke aset V2 terbaru lengkap kalibrasi posisi & diameter foto bulat yang presisi di Hero Card maupun grid bingkai."
   ]
 }

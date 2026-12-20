@@ -2,15 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpDown,
-  Bookmark,
   BookOpen,
+  Bookmark,
+  BookmarkCheck,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
-  MoreVertical,
   Moon,
+  MoreVertical,
   Pause,
   Play,
   RefreshCw,
@@ -19,7 +20,6 @@ import {
   SkipBack,
   SkipForward,
   SlidersHorizontal,
-  Sparkles,
   Square,
   Sun,
   Volume2,
@@ -2246,7 +2246,7 @@ export function QuranView({
       {/* Surat Pilihan Quick Access Strip */}
       <section className="space-y-2">
         <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--nashira-text-muted)' }}>
-          <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+          <BookmarkCheck className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
           <span>Surat Pilihan Harian &amp; Majelis</span>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">

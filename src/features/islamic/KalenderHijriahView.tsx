@@ -5,8 +5,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Moon,
+  MoonStar,
   Plus,
-  Sparkles,
 } from 'lucide-react';
 import type { AppLanguageCode } from '../../data/languages';
 import {
@@ -696,7 +696,7 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
                   }}
                 >
                   <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--nashira-primary)' }}>
-                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <MoonStar className="w-3.5 h-3.5 shrink-0" />
                     <span>{m.title}</span>
                   </div>
                   <p className="text-[11px] leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>

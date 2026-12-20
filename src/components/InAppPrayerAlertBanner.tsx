@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { BellRing, Sparkles, X } from 'lucide-react';
+import {
+  BellRing,
+  SunMoon,
+  X,
+} from 'lucide-react';
 import {
   getPrayerAtmosphere,
   isNonCriticalNotification,
@@ -139,7 +143,7 @@ export function InAppPrayerAlertBanner({
               color: 'var(--nashira-on-primary-container)',
             }}
           >
-            {isWirid ? <Sparkles className="w-4 h-4" /> : <BellRing className="w-4 h-4" />}
+            {isWirid ? <SunMoon className="w-4 h-4" /> : <BellRing className="w-4 h-4" />}
           </div>
 
           <div className="min-w-0 flex-1">

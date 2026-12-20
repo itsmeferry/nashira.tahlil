@@ -5,9 +5,9 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  HelpCircle,
   Info,
   Search,
-  Sparkles,
   Users,
 } from 'lucide-react';
 import {
@@ -518,7 +518,7 @@ export function PanduanSholatView({
           className="nashira-tap w-full flex items-center justify-between gap-3 text-left cursor-pointer"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+            <HelpCircle className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
             <div>
               <div className="text-sm font-bold">Pengertian Kategori Hukum &amp; Catatan Niat</div>
               <div className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
