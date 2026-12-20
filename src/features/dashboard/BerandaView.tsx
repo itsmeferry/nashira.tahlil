@@ -660,8 +660,17 @@ export interface BerandaViewProps {
   palette?: ThemePaletteId;
   resolvedDark: boolean;
   language?: AppLanguageCode;
+  userName?: string | null;
   prayerTracker: ReturnType<typeof usePrayerTracker>;
   onNavigateRoute: (route: PrimaryNavId, contextLabel?: string) => void;
+}
+
+function getShortGreetingName(rawName?: string | null): string {
+  const cleaned = (rawName ?? '').trim().replace(/\s+/g, ' ');
+  if (!cleaned) return '';
+  if (/^jamaah\s+nashira$/i.test(cleaned)) return '';
+  const first = cleaned.split(' ')[0] ?? '';
+  return first.slice(0, 18);
 }
 
 /**
@@ -677,6 +686,7 @@ export function BerandaView({
   palette = 'nashira-green',
   resolvedDark,
   language = 'ID',
+  userName,
   prayerTracker,
   onNavigateRoute,
 }: BerandaViewProps) {
@@ -1268,10 +1278,10 @@ export function BerandaView({
           aria-live="polite"
           aria-label={isRefreshingPull ? 'Menyegarkan data beranda' : 'Tarik ke bawah untuk menyegarkan'}
           data-pull-refresh="material-circle"
-          className="fixed left-1/2 top-[calc(env(safe-area-inset-top)+14px)] z-40 pointer-events-none transition-all duration-150 ease-out"
+          className="fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+58px)] z-50 pointer-events-none transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
           style={{
-            transform: `translate3d(-50%, ${isRefreshingPull ? 26 : Math.round(pullOffset * 0.52)}px, 0) scale(${isRefreshingPull ? 1 : 0.72 + pullProgress * 0.28})`,
-            opacity: isRefreshingPull ? 1 : Math.min(1, pullOffset / 26),
+            transform: `translate3d(-50%, ${isRefreshingPull ? 10 : Math.min(20, Math.round(pullOffset * 0.28))}px, 0) scale(${isRefreshingPull ? 1 : 0.72 + pullProgress * 0.28})`,
+            opacity: isRefreshingPull ? 1 : Math.min(1, pullOffset / 24),
           }}
         >
           <div
@@ -1398,15 +1408,34 @@ export function BerandaView({
         className="flex items-center justify-between gap-3 px-1 pt-0.5 pb-0"
       >
         <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1
-              className="text-[1.45rem] sm:text-[1.9rem] font-extrabold tracking-tight leading-none"
-              style={{ color: 'var(--nashira-text)' }}
-            >
-              {t.beranda.greeting}
-            </h1>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {(() => {
+              const shortName = getShortGreetingName(userName);
+              const baseGreeting = t.beranda.greeting.replace(/,+$/, '');
+              return (
+                <h1
+                  className="text-[1.4rem] sm:text-[1.85rem] font-extrabold tracking-tight leading-tight min-w-0 max-w-full truncate"
+                  style={{ color: 'var(--nashira-text)' }}
+                >
+                  <span>{shortName ? `${baseGreeting}, ` : baseGreeting}</span>
+                  {shortName && (
+                    <span
+                      style={{
+                        backgroundImage:
+                          'linear-gradient(120deg, var(--nashira-primary), color-mix(in srgb, var(--nashira-primary) 68%, var(--nashira-text)))',
+                        WebkitBackgroundClip: 'text',
+                        backgroundClip: 'text',
+                        color: 'transparent',
+                      }}
+                    >
+                      {shortName}
+                    </span>
+                  )}
+                </h1>
+              );
+            })()}
             <span
-              className="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[10px] sm:text-[11px] font-semibold tracking-wide"
+              className="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[10px] sm:text-[11px] font-semibold tracking-wide shrink-0"
               style={{
                 backgroundColor:
                   'color-mix(in srgb, var(--nashira-primary-container) 55%, var(--nashira-surface))',

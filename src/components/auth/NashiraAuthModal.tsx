@@ -11,6 +11,8 @@ import {
   verifySignupOtp,
   type NashiraAuthUser,
 } from '../../services/authService';
+import { markBiometricGracePeriod } from '../../services/biometricService';
+import { showGlobalToast } from '../GlobalToast';
 import { NashiraAuthFlow, type AuthStep } from './NashiraAuthFlow';
 
 export interface NashiraAuthModalProps {
@@ -81,14 +83,18 @@ export function NashiraAuthModal({
 
   useEffect(() => {
     if (!feedback) return;
-    const delay = feedback.isError ? 6500 : 3600;
-    const timer = window.setTimeout(() => setFeedback(null), delay);
-    return () => window.clearTimeout(timer);
+    showGlobalToast(feedback.text, {
+      tone: feedback.isError ? 'error' : 'default',
+      durationMs: feedback.isError ? 4200 : 2400,
+      bottomOffset: 'safe',
+    });
+    setFeedback(null);
   }, [feedback]);
 
   if (!open) return null;
 
   const handleGoogleSignIn = async () => {
+    markBiometricGracePeriod(20_000);
     setLoading(true);
     setFeedback(null);
     const res = await signInWithGoogle();
@@ -106,6 +112,7 @@ export function NashiraAuthModal({
   };
 
   const handleFacebookSignIn = async () => {
+    markBiometricGracePeriod(20_000);
     setLoading(true);
     setFeedback(null);
     const res = await signInWithFacebook();
@@ -226,26 +233,6 @@ export function NashiraAuthModal({
         onContinueOffline={handleOffline}
         onOpenTerms={onOpenTerms}
       />
-
-      {feedback && (
-        <div
-          role={feedback.isError ? 'alert' : 'status'}
-          aria-live="polite"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] max-w-[calc(100vw-32px)] px-4 py-2.5 rounded-2xl border text-xs font-semibold text-center leading-snug nashira-auth-enter"
-          style={{
-            backgroundColor: feedback.isError
-              ? 'var(--nashira-danger-container)'
-              : 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
-            borderColor: feedback.isError
-              ? 'var(--nashira-danger)'
-              : 'color-mix(in srgb, var(--nashira-primary) 55%, var(--nashira-outline))',
-            color: feedback.isError ? 'var(--nashira-danger)' : 'var(--nashira-text)',
-            boxShadow: 'var(--nashira-elevation-3)',
-          }}
-        >
-          {feedback.text}
-        </div>
-      )}
     </div>
   );
 }

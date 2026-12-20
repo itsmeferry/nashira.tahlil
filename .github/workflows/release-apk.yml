@@ -142,6 +142,7 @@ jobs:
                   ("androidx.webkit:webkit", "    implementation 'androidx.webkit:webkit:1.13.0'"),
                   ("com.google.android.gms:play-services-location", "    implementation 'com.google.android.gms:play-services-location:21.3.0'"),
                   ("com.google.android.gms:play-services-auth", "    implementation 'com.google.android.gms:play-services-auth:21.3.0'"),
+                  ("androidx.biometric:biometric", "    implementation 'androidx.biometric:biometric:1.1.0'"),
               ]
               missing_lines = [line for key, line in extra_deps if key not in gtext]
               if missing_lines and "dependencies {" in gtext:
@@ -170,6 +171,8 @@ jobs:
               "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
               "android.permission.READ_CALENDAR",
               "android.permission.WRITE_CALENDAR",
+              "android.permission.USE_BIOMETRIC",
+              "android.permission.USE_FINGERPRINT",
           ]
           perm_lines = "".join(
               f'    <uses-permission android:name="{p}" />\n'
@@ -2302,6 +2305,10 @@ jobs:
                     googleAuthBridge,
                     "NashiraAndroidGoogleAuth"
                 );
+                webView.addJavascriptInterface(
+                    new NashiraBiometricBridge(this, webView),
+                    "NashiraAndroidBiometric"
+                );
 
                 View rootView = getWindow() != null ? getWindow().getDecorView() : webView;
                 ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, insets) -> {
@@ -4371,6 +4378,137 @@ jobs:
           }
           """
           (pkg_dir / "NashiraWidgetBridge.java").write_text(widget_bridge_java, encoding="utf-8")
+
+          # Write native NashiraBiometricBridge.java using official AndroidX BiometricPrompt
+          biometric_bridge_java = r"""package com.nashira.fsw;
+
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import androidx.annotation.NonNull;
+          import androidx.biometric.BiometricManager;
+          import androidx.biometric.BiometricPrompt;
+          import androidx.core.content.ContextCompat;
+          import androidx.fragment.app.FragmentActivity;
+          import java.util.concurrent.Executor;
+
+          public class NashiraBiometricBridge {
+            private final FragmentActivity activity;
+            private final WebView webView;
+            private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+            public NashiraBiometricBridge(FragmentActivity activity, WebView webView) {
+              this.activity = activity;
+              this.webView = webView;
+            }
+
+            private static String escapeJson(String input) {
+              if (input == null) return "";
+              return input.replace("\\", "\\\\").replace("'", "\\'").replace("\"", "\\\"").replace("\n", " ").replace("\r", " ");
+            }
+
+            private void emitResult(String jsonPayload) {
+              final String js = "window.dispatchEvent(new CustomEvent('nashira-native-biometric',{detail:" + jsonPayload + "}));";
+              mainHandler.post(() -> {
+                if (webView != null) {
+                  webView.evaluateJavascript(js, null);
+                }
+              });
+            }
+
+            @JavascriptInterface
+            public String getAvailabilityStatus() {
+              try {
+                BiometricManager manager = BiometricManager.from(activity);
+                int result = manager.canAuthenticate(
+                    BiometricManager.Authenticators.BIOMETRIC_STRONG
+                        | BiometricManager.Authenticators.BIOMETRIC_WEAK
+                );
+                if (result == BiometricManager.BIOMETRIC_SUCCESS) {
+                  return "available";
+                }
+                if (result == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
+                  return "not-enrolled";
+                }
+                if (result == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE
+                    || result == BiometricManager.BIOMETRIC_ERROR_UNSUPPORTED) {
+                  return "no-hardware";
+                }
+                return "unavailable";
+              } catch (Throwable ignored) {
+                return "unavailable";
+              }
+            }
+
+            @JavascriptInterface
+            public boolean isAvailable() {
+              return "available".equals(getAvailabilityStatus());
+            }
+
+            @JavascriptInterface
+            public void verifyIdentity(final String title, final String subtitle, final String cancelLabel) {
+              mainHandler.post(() -> {
+                try {
+                  if (!isAvailable()) {
+                    emitResult("{\"ok\":false,\"cancelled\":false,\"message\":\"Biometrik tidak tersedia atau belum terdaftar di perangkat ini.\"}");
+                    return;
+                  }
+                  Executor executor = ContextCompat.getMainExecutor(activity);
+                  BiometricPrompt prompt = new BiometricPrompt(activity, executor, new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+                      super.onAuthenticationSucceeded(result);
+                      emitResult("{\"ok\":true,\"cancelled\":false,\"message\":\"Verifikasi biometrik berhasil.\"}");
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
+                      super.onAuthenticationError(errorCode, errString);
+                      boolean cancelled = errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                          || errorCode == BiometricPrompt.ERROR_USER_CANCELED
+                          || errorCode == BiometricPrompt.ERROR_CANCELED;
+                      String msg = cancelled ? "Verifikasi biometrik dibatalkan." : String.valueOf(errString);
+                      emitResult("{\"ok\":false,\"cancelled\":" + cancelled + ",\"errorCode\":" + errorCode + ",\"message\":\"" + escapeJson(msg) + "\"}");
+                    }
+
+                    @Override
+                    public void onAuthenticationFailed() {
+                      super.onAuthenticationFailed();
+                    }
+                  });
+
+                  BiometricPrompt.PromptInfo.Builder info = new BiometricPrompt.PromptInfo.Builder()
+                      .setTitle(title != null && !title.isEmpty() ? title : "Verifikasi Identitas")
+                      .setSubtitle(subtitle != null && !subtitle.isEmpty() ? subtitle : "Pindai sidik jari atau wajah untuk melanjutkan")
+                      .setNegativeButtonText(cancelLabel != null && !cancelLabel.isEmpty() ? cancelLabel : "Batal")
+                      .setAllowedAuthenticators(
+                          BiometricManager.Authenticators.BIOMETRIC_STRONG
+                              | BiometricManager.Authenticators.BIOMETRIC_WEAK
+                      );
+
+                  prompt.authenticate(info.build());
+                } catch (Throwable ex) {
+                  emitResult("{\"ok\":false,\"cancelled\":false,\"message\":\"" + escapeJson(ex.getMessage()) + "\"}");
+                }
+              });
+            }
+          }
+          """
+          (pkg_dir / "NashiraBiometricBridge.java").write_text(biometric_bridge_java, encoding="utf-8")
+
+          # Ensure safe R8/ProGuard keep rules for BiometricPrompt & JS bridges
+          proguard_path = Path("android/app/proguard-rules.pro")
+          pg_existing = proguard_path.read_text(encoding="utf-8") if proguard_path.exists() else ""
+          pg_addition = (
+              "\n# NASHIRA Biometric & WebView JS bridge keep rules\n"
+              "-keepattributes JavascriptInterface\n"
+              "-keepclassmembers class com.nashira.fsw.** { @android.webkit.JavascriptInterface <methods>; }\n"
+              "-keep class androidx.biometric.** { *; }\n"
+              "-dontwarn androidx.biometric.**\n"
+          )
+          if "Nashira Biometric" not in pg_existing and "NASHIRA Biometric" not in pg_existing:
+              proguard_path.write_text(pg_existing + pg_addition, encoding="utf-8")
           PYEOF
 
       - name: Configure Persistent Signing & Version Code
@@ -4380,7 +4518,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.8-rc}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.9-rc}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -4412,7 +4550,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v1.0.8-rc"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v1.0.9-rc"
           clean_ver = tag.lstrip("v")
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if m:
@@ -4430,7 +4568,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 100083
+              version_code = 100093
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -4480,7 +4618,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.8-rc}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.9-rc}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -4496,7 +4634,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v1.0.8-rc").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v1.0.9-rc").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

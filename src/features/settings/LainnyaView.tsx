@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { showGlobalToast } from '../../components/GlobalToast';
 import {
   BellOff,
   BellRing,
@@ -234,20 +235,9 @@ export function LainnyaView({
   const [securityPrefs, setSecurityPrefs] = useState<SecurityPreferences>(loadSecurityPreferences);
   const [frameStats, setFrameStats] = useState<AvatarFrameStats>(getAvatarFrameStats);
 
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
-
   const triggerToast = (message: string) => {
-    setToast(message);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2400);
+    showGlobalToast(message, { durationMs: 2200 });
   };
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    };
-  }, []);
 
   // Sync Firebase Auth account identity & Firestore profile into local Profile/My Profile state
   useEffect(() => {
@@ -371,23 +361,7 @@ export function LainnyaView({
     onSignedOut?.();
   };
 
-  const toastEl = toast ? (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed bottom-[98px] lg:bottom-8 left-1/2 -translate-x-1/2 z-[60] max-w-[calc(100vw-32px)] px-4 py-2 rounded-full border text-xs font-semibold text-center whitespace-nowrap nashira-auth-enter"
-      style={{
-        backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 95%, transparent)',
-        borderColor: 'color-mix(in srgb, var(--nashira-primary) 55%, var(--nashira-outline))',
-        color: 'var(--nashira-text)',
-        boxShadow: 'var(--nashira-elevation-2)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-      }}
-    >
-      {toast}
-    </div>
-  ) : null;
+  const toastEl = null;
 
   // Sub-page: My Profile
   if (subView === 'my-profile') {
@@ -1723,7 +1697,7 @@ export function LainnyaView({
                   <span className="block text-[14px] font-medium">Quiet Mode</span>
                   <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
                     {quietMode.enabled
-                      ? `Aktif (${remainingLabel}) · Adzan wajib tetap bunyi`
+                      ? `${remainingLabel} · Adzan wajib tetap bunyi`
                       : 'Redam popup non-kritis saat majelis'}
                   </span>
                 </span>
@@ -1838,8 +1812,10 @@ export function LainnyaView({
           className="nashira-group-card nashira-tap w-full p-4 flex items-center gap-3.5 text-left cursor-pointer"
           style={{
             background:
-              'linear-gradient(145deg, color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface)), var(--nashira-surface))',
-            borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))',
+              'linear-gradient(145deg, color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface)) 0%, color-mix(in srgb, var(--nashira-primary) 10%, var(--nashira-surface)) 100%)',
+            borderColor: 'color-mix(in srgb, var(--nashira-primary) 30%, var(--nashira-outline))',
+            boxShadow:
+              '0 10px 28px -14px color-mix(in srgb, var(--nashira-primary) 34%, transparent), var(--nashira-elevation-1)',
           }}
         >
           <FramedAvatar

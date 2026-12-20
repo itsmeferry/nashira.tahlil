@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ClipboardEvent, FormEvent, KeyboardEvent } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { showGlobalToast } from '../GlobalToast';
 import { NashiraBrandMark } from '../NashiraBrandMark';
 import '../../styles/auth.css';
 
@@ -47,20 +48,9 @@ export function NashiraAuthFlow({
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '']);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
 
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
-
   const triggerToast = (message: string) => {
-    setToast(message);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2200);
+    showGlobalToast(message, { durationMs: 2200, bottomOffset: 'safe' });
   };
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    };
-  }, []);
 
   const handleSignInSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -516,24 +506,6 @@ export function NashiraAuthFlow({
           </section>
         )}
       </div>
-
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full border text-[11px] leading-none font-semibold tracking-wide whitespace-nowrap nashira-auth-enter"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 94%, transparent)',
-            borderColor: 'color-mix(in srgb, var(--nashira-primary) 55%, var(--nashira-outline))',
-            color: 'var(--nashira-text)',
-            boxShadow: 'var(--nashira-elevation-2, 0 8px 24px rgba(0, 0, 0, 0.28))',
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
-          }}
-        >
-          {toast}
-        </div>
-      )}
     </div>
   );
 }

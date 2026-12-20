@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.8--rc-0E7C66?style=for-the-badge" alt="Version 1.0.8-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.9--rc-0E7C66?style=for-the-badge" alt="Version 1.0.9-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,12 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.9-rc
+
+- **Sapaan Nama Pengguna & Pull-to-Refresh Beranda (`BerandaView.tsx`, `App.tsx`)**: Menampilkan nama panggilan singkat pengguna login di samping `"Assalamu’alaikum,"` dengan aksen gradien `--nashira-primary` (otomatis tanpa koma menggantung saat Mode Offline) dan merapikan posisi indikator *pull-to-refresh* tepat di bawah bilah header Beranda.
+- **Segel `Verified` Dinamis, Hero Card Tonal & 6 Bingkai Avatar PNG (`VerifiedSealIcon.tsx`, `avatarFrames.ts`, `FramedAvatar.tsx`, `public/assets/frames/*.png`)**: Memperbarui segel `Verified` menjadi inline SVG 8-lekuk tumpul membulat dengan warna dinamis (`--nashira-primary` / `--nashira-on-primary`) di seluruh palet Light & Dark, memberi latar tonal lembut pada kartu hero **Profile** & **My Profile**, mengintegrasikan 5 PNG transparan `512×512` ke katalog 6 slot bingkai (dengan ikon judul `Frame` proporsional), mengunci **Username** setelah disimpan (menyembunyikan saran & penghitung karakter), dan mengunci **Email Akun** lengkap pill **`Connected • Google`**, **`Connected • Facebook`**, atau **`Email`**.
+- **Biometric Lock Native, `2-Step Verification` `Coming soon`, Global Toast Portal & Perbaikan Quiet Mode (`biometricService.ts`, `BiometricLockGate.tsx`, `GlobalToast.tsx`, `ProfileSubViews.tsx`, `profileService.ts`, `LainnyaView.tsx`, `NashiraAuthFlow.tsx`, `NashiraAuthModal.tsx`, `release-apk.yml`)**: Mengintegrasikan `NashiraBiometricBridge` (`androidx.biometric:biometric:1.1.0`, izin `USE_BIOMETRIC` & `USE_FINGERPRINT`, aturan R8/ProGuard aman) dengan *Lock Gate* otomatis & fallback **App Passcode (PIN)**, mengubah **2-Step Verification** menjadi pill **`Coming soon`** (toast `"Fitur 2-Step Verification segera hadir"` & normalisasi `twoFactorEnabled: false`), menyatukan seluruh toast via *React Portal* di atas *floating pill navbar*, serta memperbaiki duplikasi teks **Quiet Mode** menjadi `"Aktif · Sisa 2 jam · Adzan wajib tetap bunyi"`.
 
 ## Sorotan Pembaruan v1.0.8-rc
 

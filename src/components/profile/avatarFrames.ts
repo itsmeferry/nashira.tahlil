@@ -13,6 +13,7 @@ export interface AvatarFrameDefinition {
   label: string;
   description: string;
   requirementLabel: string;
+  assetSrc?: string;
   alwaysUnlocked?: boolean;
 }
 
@@ -33,35 +34,44 @@ export const AVATAR_FRAME_CATALOG: readonly AvatarFrameDefinition[] = [
   {
     id: 'emerald-minimal',
     label: 'Emerald Minimal',
-    description: 'Cincin tipis gradien hijau khas NASHIRA',
+    description: 'Bingkai mihrab emerald khas NASHIRA',
     requirementLabel: 'Terbuka',
+    assetSrc: '/assets/frames/emerald-mihrab.png',
     alwaysUnlocked: true,
   },
   {
     id: 'verified-seal',
     label: 'Bingkai Verified',
-    description: 'Segel bintang 8 sudut (Rub el Hizb) emerald-mint',
+    description: 'Bingkai eksklusif medali N resmi NASHIRA',
     requirementLabel: 'Progress Verified 100%',
+    assetSrc: '/assets/frames/verified-nashira.png',
   },
   {
     id: 'cahaya-tilawah',
     label: 'Cahaya Tilawah',
     description: 'Aksen lengkungan mihrab bernuansa emas lembut',
     requirementLabel: 'Min. 7 sesi bacaan Qur’an / Yasin / Tahlil',
+    assetSrc: '/assets/frames/cahaya-tilawah.png',
   },
   {
     id: 'istiqomah-dzikir',
     label: 'Istiqomah Dzikir',
     description: 'Cincin geometris Islami perak-emerald',
     requirementLabel: 'Streak dzikir/tasbih 7 hari berturut-turut',
+    assetSrc: '/assets/frames/istiqomah-dzikir.png',
   },
   {
     id: 'khatam-majelis',
     label: 'Khatam & Majelis',
     description: 'Rub el Hizb ganda emerald-emas eksklusif',
     requirementLabel: 'Aktif di 1 Ruang Majelis atau 1 target khatam',
+    assetSrc: '/assets/frames/khatam-majelis.png',
   },
 ] as const;
+
+export function getAvatarFrameAssetSrc(frameId: AvatarFrameId): string | undefined {
+  return AVATAR_FRAME_CATALOG.find((item) => item.id === frameId)?.assetSrc;
+}
 
 export function isValidAvatarFrameId(value: unknown): value is AvatarFrameId {
   return (
