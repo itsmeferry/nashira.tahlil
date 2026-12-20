@@ -159,7 +159,7 @@ export const NASHIRA_FAQ_ITEMS: FaqItem[] = [
     id: 'backup-data',
     question: 'Bagaimana cara mencadangkan data lokal?',
     answer:
-      'Masuk ke Settings → Data & Backup untuk mengekspor file JSON terenkripsi kapan saja, atau aktifkan Cloud Sync di halaman Profile setelah login Google.',
+      'Buka tab Profile → Data & Backup untuk mengekspor file JSON terenkripsi kapan saja, atau aktifkan Cloud Sync di halaman Profile setelah login Google.',
   },
 ];
 

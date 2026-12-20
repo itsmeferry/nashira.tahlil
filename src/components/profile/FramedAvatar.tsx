@@ -1,4 +1,4 @@
-import { getAvatarFrameDefinition, type AvatarFrameId } from './avatarFrames';
+import { UNIFORM_INNER_RATIO, getAvatarFrameDefinition, type AvatarFrameId } from './avatarFrames';
 
 interface FramedAvatarProps {
   frameId?: AvatarFrameId;
@@ -12,8 +12,8 @@ interface FramedAvatarProps {
 /**
  * Render avatar foto profil / inisial dengan 6 slot bingkai Islami V2
  * berbasis aset PNG transparan 512x512 RGBA (`/assets/frames/*.png`).
- * Ukuran dan posisi vertikal foto bulat diselaraskan presisi ke bukaan
- * alfa transparan masing-masing bingkai.
+ * Diameter foto bulat selalu seragam (`UNIFORM_INNER_RATIO`) di seluruh 6 bingkai,
+ * sementara ukuran overlay PNG diskalakan agar bukaan bingkai tepat memeluk foto.
  */
 export function FramedAvatar({
   frameId = 'none',
@@ -26,9 +26,10 @@ export function FramedAvatar({
   const frameDef = getAvatarFrameDefinition(frameId);
   const frameSrc = frameDef?.assetSrc;
   const hasFrame = Boolean(frameSrc);
-  const innerScale = hasFrame ? (frameDef?.innerScale ?? 0.61) : 1;
+  const innerScale = frameDef?.innerScale ?? UNIFORM_INNER_RATIO;
   const centerYPercent = hasFrame ? (frameDef?.innerCenterYPercent ?? 50) : 50;
-  const innerSize = Math.round(size * innerScale);
+  const innerSize = Math.round(size * UNIFORM_INNER_RATIO);
+  const overlaySize = hasFrame ? Math.round(innerSize / innerScale) : size;
   const fontSize = Math.max(10, Math.round(innerSize * 0.36));
 
   return (
@@ -36,15 +37,14 @@ export function FramedAvatar({
       className={`relative inline-flex items-center justify-center shrink-0 select-none ${className}`}
       style={{ width: size, height: size }}
     >
-      {/* Inner Avatar Photo / Initials centered exactly inside transparent V2 aperture */}
+      {/* Inner Avatar Photo / Initials — identical diameter & center across all 6 frames */}
       {src ? (
         <img
           src={src}
           alt={alt}
           referrerPolicy="no-referrer"
-          className="rounded-full object-cover absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
+          className="rounded-full object-cover absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
           style={{
-            top: `${centerYPercent}%`,
             width: innerSize,
             height: innerSize,
             border: hasFrame
@@ -54,9 +54,8 @@ export function FramedAvatar({
         />
       ) : (
         <div
-          className="rounded-full flex items-center justify-center font-bold absolute left-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
+          className="rounded-full flex items-center justify-center font-bold absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
           style={{
-            top: `${centerYPercent}%`,
             width: innerSize,
             height: innerSize,
             fontSize,
@@ -72,14 +71,19 @@ export function FramedAvatar({
         </div>
       )}
 
-      {/* High-resolution V2 PNG Frame Overlay centered cleanly without clipping */}
+      {/* High-resolution V2 PNG Frame Overlay aligned exactly to inner aperture center */}
       {frameSrc && (
         <img
           src={frameSrc}
           alt=""
           aria-hidden="true"
           draggable={false}
-          className="pointer-events-none select-none absolute inset-0 w-full h-full object-contain z-20"
+          className="pointer-events-none select-none absolute left-1/2 top-1/2 max-w-none object-contain z-20"
+          style={{
+            width: overlaySize,
+            height: overlaySize,
+            transform: `translate(-50%, -${centerYPercent}%)`,
+          }}
         />
       )}
     </div>

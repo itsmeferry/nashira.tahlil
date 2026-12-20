@@ -1348,14 +1348,7 @@ export default function App() {
       }
     }
     if (s.activeNav === 'akun' && s.akunSubView !== 'menu') {
-      const settingsChildren: LainnyaSubView[] = [
-        'prayer-notifications',
-        'theme',
-        'language',
-        'backup',
-        'security',
-      ];
-      setAkunSubView(settingsChildren.includes(s.akunSubView) ? 'settings' : 'menu');
+      setAkunSubView('menu');
       return { handled: true };
     }
     if (s.activeNav !== 'beranda') {
@@ -1906,7 +1899,6 @@ export default function App() {
 
     if (activeNav === 'akun' && akunSubView !== 'menu') {
       if (akunSubView === 'my-profile') return 'My Profile';
-      if (akunSubView === 'settings') return 'Settings';
       if (akunSubView === 'security') return 'Password & Security';
       if (akunSubView === 'faq') return 'FAQ';
       if (akunSubView === 'privacy') return 'Privacy Policy';

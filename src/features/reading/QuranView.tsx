@@ -1738,7 +1738,7 @@ export function QuranView({
     const boundary = JUZ_BOUNDARIES_30[activeJuzNumber - 1];
     return (
       <div className="space-y-4 pb-44">
-        <header className="nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2">
+        <header className="nashira-sticky-bar sticky top-0 z-40 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2">
           <HeaderScrimLayer />
           <div className="relative z-10 min-h-[58px] w-full flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
@@ -1881,7 +1881,7 @@ export function QuranView({
   if (activeSurahNumber !== null) {
     return (
       <div className="space-y-4 pb-44">
-        <header className="nashira-sticky-bar sticky top-0 z-30 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2">
+        <header className="nashira-sticky-bar sticky top-0 z-40 -mx-4 md:-mx-8 px-4 md:px-8 pt-[max(env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-2">
           <HeaderScrimLayer />
           <div className="relative z-10 min-h-[58px] w-full flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">

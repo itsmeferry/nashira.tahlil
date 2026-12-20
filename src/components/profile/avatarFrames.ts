@@ -27,6 +27,9 @@ export interface AvatarFrameUnlockState {
   progressPercent: number;
 }
 
+/** Rasio diameter foto bulat seragam untuk seluruh 6 slot bingkai agar ukuran foto identik. */
+export const UNIFORM_INNER_RATIO = 0.61;
+
 export const AVATAR_FRAME_CATALOG: readonly AvatarFrameDefinition[] = [
   {
     id: 'none',
@@ -38,7 +41,7 @@ export const AVATAR_FRAME_CATALOG: readonly AvatarFrameDefinition[] = [
   {
     id: 'emerald-minimal',
     label: 'Emerald Minimal',
-    description: 'Bingkai mihrab emerald khas NASHIRA',
+    description: 'Cincin emerald glossy dual-layer khas NASHIRA',
     requirementLabel: 'Terbuka',
     assetSrc: '/assets/frames/emerald-mihrab.png',
     innerScale: 0.84,

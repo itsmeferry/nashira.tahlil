@@ -4,7 +4,7 @@ export function HeaderScrimLayer() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 -bottom-3 nashira-header-scrim"
+      className="pointer-events-none absolute inset-0 nashira-header-scrim"
     />
   );
 }

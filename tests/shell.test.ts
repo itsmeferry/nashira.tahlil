@@ -242,7 +242,7 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
   assert.ok(!appTsx.includes('NashiraShell'), 'src/App.tsx must not import legacy NashiraShell');
   const globalToastTsx = fs.readFileSync(path.join(ROOT, 'src/components/GlobalToast.tsx'), 'utf8');
   assert.ok(
-    appTsx.includes('GlobalToastHost') && globalToastTsx.includes('min(92vw, 360px)'),
+    appTsx.includes('GlobalToastHost') && globalToastTsx.includes('min(86vw, 310px)'),
     'Exit toast must wrap cleanly on viewports below 320px via GlobalToastHost'
   );
   for (const requiredRouteFeature of [
