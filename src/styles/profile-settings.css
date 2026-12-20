@@ -141,3 +141,32 @@
   opacity: 0.72;
 }
 
+.nashira-profile-hero-card {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface)),
+    var(--nashira-surface)
+  );
+  border-color: color-mix(in srgb, var(--nashira-primary) 28%, var(--nashira-outline));
+}
+
+@keyframes nashiraFrameShimmer {
+  0%, 100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.nashira-frame-shimmer {
+  animation: nashiraFrameShimmer 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nashira-frame-shimmer {
+    animation: none;
+  }
+}
+
+

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.5--rc-0E7C66?style=for-the-badge" alt="Version 1.0.5-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.6--rc-0E7C66?style=for-the-badge" alt="Version 1.0.6-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,13 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.6-rc
+
+- **Redesign Kartu Hero Profile, Badge Verified Islami & `@username` (`LainnyaView.tsx`, `ProfileSubViews.tsx`, `VerifiedSealBadge.tsx`, `usernameService.ts`)**: Kartu atas **Profile** kini memakai gradien emerald tonal Material You (seragam dengan hero **About NASHIRA**), menghapus pill `● Online` serta menyembunyikan email dari kartu utama, mengganti badge dengan segel bintang 8 sudut (*Rub el Hizb*), dan menampilkan **`@username`** lengkap cek ketersediaan *real-time* (Firestore `usernames/{username}` + fallback lokal) serta saran acak islami/NASHIRA.
+- **Syarat Wajib Badge Verified & Progress Bar (`profileData.ts`, `ProfileSubViews.tsx`)**: Status **Verified 100%** kini mensyaratkan 4 kriteria lengkap (**Google Sign-In**, **PIN Aplikasi**, **Foto Profil kustom**, dan **Data Pribadi My Profile + `@username` tersedia**), disertai Progress Bar persentase Material You (`0%–100%`) dan daftar cek ringkas.
+- **6 Bingkai Foto Profil Islami (`FramedAvatar.tsx`, `avatarFrameService.ts`)**: Pemilih 6 bingkai ringan SVG/CSS (*Tanpa Bingkai*, *Emerald Minimal*, *Bingkai Verified*, *Cahaya Tilawah*, *Istiqomah Dzikir*, *Khatam & Majelis*) yang otomatis terbuka sesuai pencapaian ibadah dan tampil langsung di **Profile** & **My Profile**.
+- **Perbaikan Ikon Mata Sandi, Kontak Pengembang & Update APK Bersih (`NashiraAuthFlow.tsx`, `ApkUpdateModal.tsx`, `public/version.json`)**: Sinkronisasi ikon `Eye` / `EyeOff` independen di layar Masuk & Buat Akun, perubahan **Kontak Pengembang** di **About NASHIRA** menjadi **`itsmefsw`** → `https://itsmefsw-portfolio.ai.studio`, serta penghapusan seluruh banner migrasi paket lama di notifikasi update APK (**`com.nashira.fsw`**, `versionCode = 100063`).
 
 ## Sorotan Pembaruan v1.0.5-rc
 

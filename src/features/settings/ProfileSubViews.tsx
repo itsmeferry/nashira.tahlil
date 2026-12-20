@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import {
   Camera,
@@ -9,17 +9,22 @@ import {
   Fingerprint,
   HelpCircle,
   KeyRound,
+  Loader2,
   Lock,
   Mail,
   MessageCircle,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
+  Sparkles,
 } from 'lucide-react';
 import { NASHIRA_APP_ID } from '../../../shared/domain/models';
 import { Android17Switch } from '../../components/Android17Controls';
 import {
+  FramedAvatar,
   NASHIRA_FAQ_ITEMS,
   NASHIRA_PRIVACY_SECTIONS,
+  VerifiedSealBadge,
   getProfileVerificationStatus,
   type GenderOption,
   type MajelisRole,
@@ -27,11 +32,25 @@ import {
 } from '../../components/profile';
 import type { NashiraAuthUser } from '../../services/authService';
 import {
+  AVATAR_FRAMES_CATALOG,
+  collectAvatarFrameMetrics,
+  evaluateAvatarFrameUnlocks,
+  type AvatarFrameId,
+} from '../../services/avatarFrameService';
+import {
   appendFeedbackEntry,
   getInitials,
   type FeedbackEntry,
   type SecurityPreferences,
 } from '../../services/profileService';
+import {
+  checkUsernameAvailability,
+  generateUsernameSuggestions,
+  normalizeUsername,
+  reserveUsernameInFirestore,
+  validateUsername,
+  type UsernameAvailabilityResult,
+} from '../../services/usernameService';
 
 const DEVELOPER_EMAIL = 'fsurya1992@gmail.com';
 const REPO_FULL_NAME = 'itsmeferry/nashira.tahlil';
@@ -84,7 +103,11 @@ export function ProfileSubHeader({
 
 interface MyProfileSubViewProps {
   profile: NashiraUserProfile;
+  authUser: NashiraAuthUser | null;
+  securityPrefs: SecurityPreferences;
   onSaveProfile: (next: NashiraUserProfile) => void;
+  onOpenSecurity?: () => void;
+  onOpenAuth?: () => void;
   onBack: () => void;
   onToast: (message: string) => void;
 }
@@ -98,14 +121,138 @@ const MAJELIS_ROLES: MajelisRole[] = [
 
 export function MyProfileSubView({
   profile,
+  authUser,
+  securityPrefs,
   onSaveProfile,
+  onOpenSecurity,
+  onOpenAuth,
   onBack,
   onToast,
 }: MyProfileSubViewProps) {
   const [draft, setDraft] = useState<NashiraUserProfile>(profile);
+  const [suggestionSeed, setSuggestionSeed] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [metricsTick, setMetricsTick] = useState(0);
+  const [availability, setAvailability] = useState<UsernameAvailabilityResult>(() => {
+    const initialNorm = normalizeUsername(profile.username ?? '');
+    if (!initialNorm) {
+      return { status: 'idle', normalized: '', message: '' };
+    }
+    const check = validateUsername(initialNorm);
+    if (!check.valid) {
+      return { status: 'invalid', normalized: initialNorm, message: check.error };
+    }
+    return {
+      status: 'owned',
+      normalized: check.normalized,
+      message: `@${check.normalized} adalah username Anda saat ini.`,
+    };
+  });
+
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
-  const status = getProfileVerificationStatus(draft);
-  const initials = getInitials(draft.fullName, draft.email);
+  const currentUid = authUser?.uid || 'local-device-user';
+  const normalizedDraftUsername = normalizeUsername(draft.username ?? '');
+
+  // Refresh frame unlock progress when reading/dzikir/khatam events happen
+  useEffect(() => {
+    const refresh = () => setMetricsTick((t) => t + 1);
+    window.addEventListener('nashira-frame-progress-updated', refresh);
+    window.addEventListener('nashira-khatam-fasting-updated', refresh);
+    return () => {
+      window.removeEventListener('nashira-frame-progress-updated', refresh);
+      window.removeEventListener('nashira-khatam-fasting-updated', refresh);
+    };
+  }, []);
+
+  // Debounced real-time availability check against Firestore /usernames/{username}
+  useEffect(() => {
+    if (!normalizedDraftUsername) {
+      setAvailability({ status: 'idle', normalized: '', message: '' });
+      return;
+    }
+
+    const validation = validateUsername(normalizedDraftUsername);
+    if (!validation.valid) {
+      setAvailability({
+        status: 'invalid',
+        normalized: normalizedDraftUsername,
+        message: validation.error,
+      });
+      return;
+    }
+
+    const savedNorm = normalizeUsername(profile.username ?? '');
+    if (savedNorm && validation.normalized === savedNorm) {
+      setAvailability({
+        status: 'owned',
+        normalized: validation.normalized,
+        message: `@${validation.normalized} adalah username Anda saat ini.`,
+      });
+      return;
+    }
+
+    let cancelled = false;
+    setAvailability({
+      status: 'checking',
+      normalized: validation.normalized,
+      message: 'Memeriksa ketersediaan username…',
+    });
+
+    const timer = window.setTimeout(() => {
+      void checkUsernameAvailability(validation.normalized, currentUid).then((res) => {
+        if (!cancelled) setAvailability(res);
+      });
+    }, 360);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [normalizedDraftUsername, currentUid, profile.username]);
+
+  const usernameAvailableForCheck =
+    availability.status !== 'taken' &&
+    availability.status !== 'invalid' &&
+    availability.status !== 'checking';
+
+  const status = getProfileVerificationStatus(
+    { ...draft, username: normalizedDraftUsername },
+    {
+      googleConnected: authUser?.provider === 'google',
+      pinEnabled: Boolean(securityPrefs.appPasscodeEnabled && securityPrefs.appPasscodeHash),
+      authPhotoUrl: authUser?.photoURL,
+      usernameAvailable: usernameAvailableForCheck,
+    }
+  );
+
+  const frameMetrics = useMemo(
+    () => collectAvatarFrameMetrics(status.isVerified, draft.majelisName),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [status.isVerified, draft.majelisName, metricsTick]
+  );
+
+  const frameUnlocks = useMemo(
+    () => evaluateAvatarFrameUnlocks(frameMetrics),
+    [frameMetrics]
+  );
+
+  const selectedFrameId: AvatarFrameId =
+    draft.avatarFrameId && frameUnlocks[draft.avatarFrameId]?.unlocked
+      ? draft.avatarFrameId
+      : 'none';
+
+  const suggestions = useMemo(
+    () =>
+      generateUsernameSuggestions(
+        draft.fullName.trim() || authUser?.displayName || 'jamaah',
+        suggestionSeed,
+        4
+      ),
+    [draft.fullName, authUser?.displayName, suggestionSeed]
+  );
+
+  const initials = getInitials(draft.fullName, draft.email || authUser?.email);
+  const previewAvatarSrc = draft.avatarUrl || authUser?.photoURL;
 
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -125,23 +272,84 @@ export function MyProfileSubView({
     e.target.value = '';
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleUsernameInput = (raw: string) => {
+    const cleaned = normalizeUsername(raw);
+    setDraft((prev) => ({ ...prev, username: cleaned }));
+  };
+
+  const handleSelectFrame = (frameId: AvatarFrameId) => {
+    const state = frameUnlocks[frameId];
+    if (!state?.unlocked) {
+      const def = AVATAR_FRAMES_CATALOG.find((item) => item.id === frameId);
+      onToast(def ? `Terkunci · ${def.unlockRequirement}` : 'Bingkai masih terkunci');
+      return;
+    }
+    setDraft((prev) => ({ ...prev, avatarFrameId: frameId }));
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const cleaned: NashiraUserProfile = {
-      ...draft,
-      fullName: draft.fullName.trim(),
-      phone: draft.phone.trim(),
-      email: draft.email.trim(),
-      city: draft.city.trim(),
-      majelisName: draft.majelisName?.trim() ?? '',
-    };
-    onSaveProfile(cleaned);
-    const nextStatus = getProfileVerificationStatus(cleaned);
-    onToast(
-      nextStatus.isVerified
-        ? 'Profil disimpan · Status Verified aktif'
-        : `Profil disimpan · Lengkapi ${nextStatus.missingCount} kolom wajib`
-    );
+    const cleanedHandle = normalizeUsername(draft.username ?? '');
+
+    if (cleanedHandle) {
+      const val = validateUsername(cleanedHandle);
+      if (!val.valid) {
+        setAvailability({ status: 'invalid', normalized: cleanedHandle, message: val.error });
+        onToast(val.error);
+        return;
+      }
+      if (availability.status === 'taken') {
+        onToast(`@${cleanedHandle} sudah dipakai. Silakan ganti username.`);
+        return;
+      }
+    }
+
+    setSaving(true);
+    try {
+      let finalUsername = cleanedHandle;
+      if (cleanedHandle && cleanedHandle !== normalizeUsername(profile.username ?? '')) {
+        const res = await reserveUsernameInFirestore(
+          cleanedHandle,
+          currentUid,
+          profile.username
+        );
+        if (!res.ok) {
+          setAvailability({
+            status: 'taken',
+            normalized: cleanedHandle,
+            message: res.error || `@${cleanedHandle} sudah digunakan.`,
+          });
+          onToast(res.error || 'Username sudah digunakan.');
+          return;
+        }
+        finalUsername = res.normalized;
+      }
+
+      const cleaned: NashiraUserProfile = {
+        ...draft,
+        fullName: draft.fullName.trim(),
+        username: finalUsername,
+        phone: draft.phone.trim(),
+        email: draft.email.trim(),
+        city: draft.city.trim(),
+        majelisName: draft.majelisName?.trim() ?? '',
+        avatarFrameId: selectedFrameId,
+      };
+      onSaveProfile(cleaned);
+      const nextStatus = getProfileVerificationStatus(cleaned, {
+        googleConnected: authUser?.provider === 'google',
+        pinEnabled: Boolean(securityPrefs.appPasscodeEnabled && securityPrefs.appPasscodeHash),
+        authPhotoUrl: authUser?.photoURL,
+        usernameAvailable: true,
+      });
+      onToast(
+        nextStatus.isVerified
+          ? 'Profil disimpan · Verified 100% aktif!'
+          : `Profil disimpan · Progress Verified ${nextStatus.percentage}%`
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -149,31 +357,16 @@ export function MyProfileSubView({
       <ProfileSubHeader title="My Profile" onBack={onBack} backLabel="Kembali ke Profile" />
 
       <div className="space-y-5 pt-2">
-        {/* Avatar + Live Verified Status Pill */}
+        {/* Live Framed Avatar Preview + Name/Handle Summary */}
         <div className="flex flex-col items-center text-center space-y-2.5">
-          <div className="relative">
-            {draft.avatarUrl ? (
-              <img
-                src={draft.avatarUrl}
-                alt={draft.fullName || 'Foto Profil'}
-                className="w-20 h-20 rounded-full object-cover border-2"
-                style={{
-                  borderColor: 'color-mix(in srgb, var(--nashira-primary) 40%, transparent)',
-                }}
-              />
-            ) : (
-              <div
-                className="w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold select-none"
-                style={{
-                  background:
-                    'linear-gradient(145deg, var(--nashira-primary-container), color-mix(in srgb, var(--nashira-primary) 28%, var(--nashira-primary-container)))',
-                  color: 'var(--nashira-on-primary-container)',
-                  border: '2px solid color-mix(in srgb, var(--nashira-primary) 35%, transparent)',
-                }}
-              >
-                {initials}
-              </div>
-            )}
+          <div className="relative inline-flex items-center justify-center">
+            <FramedAvatar
+              src={previewAvatarSrc}
+              alt={draft.fullName || 'Foto Profil'}
+              initials={initials}
+              frameId={selectedFrameId}
+              size={78}
+            />
 
             <input
               ref={avatarInputRef}
@@ -186,40 +379,261 @@ export function MyProfileSubView({
               type="button"
               onClick={() => avatarInputRef.current?.click()}
               aria-label="Ubah foto profil"
-              className="nashira-tap absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full inline-flex items-center justify-center cursor-pointer border-2"
+              className="nashira-tap absolute bottom-0 right-0 z-[3] w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer border-2"
               style={{
                 backgroundColor: 'var(--nashira-primary)',
                 color: 'var(--nashira-on-primary)',
                 borderColor: 'var(--nashira-bg)',
               }}
             >
-              <Camera className="w-3.5 h-3.5" />
+              <Camera className="w-4 h-4" />
             </button>
           </div>
 
-          <div
-            className="text-[11.5px] font-semibold px-3 py-1 rounded-full inline-flex items-center gap-1.5"
-            style={{
-              backgroundColor: status.isVerified
-                ? 'var(--nashira-primary-container)'
-                : 'var(--nashira-surface-container)',
-              color: status.isVerified
-                ? 'var(--nashira-on-primary-container)'
-                : 'var(--nashira-text-muted)',
-              border: '1px solid color-mix(in srgb, var(--nashira-outline) 55%, transparent)',
-            }}
-          >
-            {status.isVerified && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
-            <span>
-              {status.isVerified
-                ? 'Identitas Lengkap · Akun Verified'
-                : `Lengkapi ${status.missingCount} kolom wajib untuk badge Verified`}
-            </span>
+          <div className="space-y-0.5">
+            <div className="inline-flex items-center justify-center gap-1.5">
+              <span className="text-[16px] font-bold">
+                {draft.fullName.trim() || authUser?.displayName || 'Jamaah NASHIRA'}
+              </span>
+              {status.isVerified && <VerifiedSealBadge size={18} />}
+            </div>
+            <div className="text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
+              {normalizedDraftUsername ? `@${normalizedDraftUsername}` : '@username-belum-diatur'}
+            </div>
           </div>
         </div>
 
+        {/* Material You Verified Progress Bar (0%–100%) + 4-Criteria Checklist */}
+        <section className="nashira-group-card p-4 space-y-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              {status.isVerified ? (
+                <VerifiedSealBadge size={20} />
+              ) : (
+                <ShieldCheck
+                  className="w-5 h-5 shrink-0"
+                  style={{ color: 'var(--nashira-primary)' }}
+                />
+              )}
+              <div className="min-w-0">
+                <h2 className="text-[13.5px] font-bold leading-tight">
+                  {status.isVerified ? 'Akun Verified 100%' : 'Progress Badge Verified'}
+                </h2>
+                <p className="text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {status.isVerified
+                    ? 'Seluruh syarat terpenuhi · Bingkai Verified terbuka'
+                    : `${status.completedCount} dari ${status.totalCount} syarat wajib selesai`}
+                </p>
+              </div>
+            </div>
+            <span
+              className="text-sm font-extrabold tabular-nums px-2.5 py-1 rounded-full shrink-0"
+              style={{
+                backgroundColor: status.isVerified
+                  ? 'var(--nashira-primary)'
+                  : 'var(--nashira-primary-container)',
+                color: status.isVerified
+                  ? 'var(--nashira-on-primary)'
+                  : 'var(--nashira-on-primary-container)',
+              }}
+            >
+              {status.percentage}%
+            </span>
+          </div>
+
+          {/* Rounded Pill Progress Track (Android 17 Material You) */}
+          <div
+            role="progressbar"
+            aria-valuenow={status.percentage}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Persentase kelengkapan badge Verified"
+            className="w-full h-3 rounded-full overflow-hidden"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container)',
+              border: '1px solid color-mix(in srgb, var(--nashira-outline) 42%, transparent)',
+            }}
+          >
+            <div
+              className="h-full rounded-full transition-all duration-300 ease-out"
+              style={{
+                width: `${status.percentage}%`,
+                background:
+                  'linear-gradient(90deg, var(--nashira-primary), color-mix(in srgb, #34D399 62%, var(--nashira-primary)))',
+              }}
+            />
+          </div>
+
+          {/* Compact 4-item checklist */}
+          <ul className="space-y-2 pt-0.5">
+            {status.criteria.map((item) => {
+              const actionHandler =
+                !item.completed && item.id === 'google'
+                  ? onOpenAuth
+                  : !item.completed && item.id === 'pin'
+                    ? onOpenSecurity
+                    : !item.completed && item.id === 'photo'
+                      ? () => avatarInputRef.current?.click()
+                      : undefined;
+
+              return (
+                <li
+                  key={item.id}
+                  className="flex items-center gap-2.5 text-xs"
+                >
+                  <span
+                    className="w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor: item.completed
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-surface-container)',
+                      color: item.completed
+                        ? 'var(--nashira-on-primary)'
+                        : 'var(--nashira-text-muted)',
+                      border: item.completed
+                        ? 'none'
+                        : '1px solid color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
+                    }}
+                  >
+                    {item.completed ? (
+                      <Check className="w-3 h-3" strokeWidth={3.2} />
+                    ) : (
+                      <span className="w-1.5 h-1.5 rounded-full bg-current opacity-55" />
+                    )}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <span
+                      className={`font-semibold block leading-tight ${
+                        item.completed ? '' : 'opacity-90'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                    <span
+                      className="text-[10.5px] block truncate"
+                      style={{ color: 'var(--nashira-text-muted)' }}
+                    >
+                      {item.detail}
+                    </span>
+                  </div>
+                  {actionHandler && (
+                    <button
+                      type="button"
+                      onClick={actionHandler}
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 cursor-pointer nashira-tap"
+                      style={{
+                        backgroundColor: 'var(--nashira-surface-container)',
+                        color: 'var(--nashira-primary)',
+                        border: '1px solid color-mix(in srgb, var(--nashira-primary) 35%, transparent)',
+                      }}
+                    >
+                      Atur
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-          {/* Detail Dasar */}
+          {/* Bingkai Foto Profil Islami (6 Frames) */}
+          <section className="nashira-group-card p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+                <h2
+                  className="text-xs font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--nashira-primary)' }}
+                >
+                  Bingkai Foto Profil
+                </h2>
+              </div>
+              <span className="text-[11px] font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
+                {Object.values(frameUnlocks).filter((u) => u.unlocked).length}/{AVATAR_FRAMES_CATALOG.length} terbuka
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {AVATAR_FRAMES_CATALOG.map((frame) => {
+                const unlock = frameUnlocks[frame.id];
+                const isSelected = selectedFrameId === frame.id;
+                const isLocked = !unlock.unlocked;
+
+                return (
+                  <button
+                    key={frame.id}
+                    type="button"
+                    onClick={() => handleSelectFrame(frame.id)}
+                    aria-pressed={isSelected}
+                    className={`nashira-tap relative rounded-2xl p-3 border text-center flex flex-col items-center gap-2 transition-colors cursor-pointer ${
+                      isLocked ? 'opacity-75' : ''
+                    }`}
+                    style={{
+                      backgroundColor: isSelected
+                        ? 'color-mix(in srgb, var(--nashira-primary-container) 55%, var(--nashira-surface))'
+                        : 'var(--nashira-surface-container)',
+                      borderColor: isSelected
+                        ? 'var(--nashira-primary)'
+                        : 'color-mix(in srgb, var(--nashira-outline) 50%, transparent)',
+                    }}
+                  >
+                    {isLocked && (
+                      <span
+                        className="absolute top-2 right-2 w-5 h-5 rounded-full inline-flex items-center justify-center"
+                        style={{
+                          backgroundColor: 'var(--nashira-surface)',
+                          color: 'var(--nashira-text-muted)',
+                          border: '1px solid color-mix(in srgb, var(--nashira-outline) 65%, transparent)',
+                        }}
+                        aria-label="Bingkai terkunci"
+                      >
+                        <Lock className="w-2.5 h-2.5" />
+                      </span>
+                    )}
+                    {isSelected && !isLocked && (
+                      <span
+                        className="absolute top-2 right-2 w-5 h-5 rounded-full inline-flex items-center justify-center"
+                        style={{
+                          backgroundColor: 'var(--nashira-primary)',
+                          color: 'var(--nashira-on-primary)',
+                        }}
+                        aria-label="Bingkai aktif"
+                      >
+                        <Check className="w-3 h-3" strokeWidth={3} />
+                      </span>
+                    )}
+
+                    <div className="h-[58px] flex items-center justify-center">
+                      <FramedAvatar
+                        src={previewAvatarSrc}
+                        alt={frame.name}
+                        initials={initials}
+                        frameId={frame.id}
+                        size={40}
+                      />
+                    </div>
+
+                    <div className="space-y-0.5 w-full min-w-0">
+                      <div className="text-[11.5px] font-bold leading-tight truncate">
+                        {frame.name}
+                      </div>
+                      <div
+                        className="text-[10px] leading-snug line-clamp-2"
+                        style={{
+                          color: isLocked ? 'var(--nashira-text-muted)' : 'var(--nashira-primary)',
+                        }}
+                      >
+                        {isLocked ? frame.unlockRequirement : unlock.progressLabel}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Detail Dasar + @username */}
           <section className="nashira-group-card p-4 space-y-3.5">
             <h2
               className="text-xs font-bold uppercase tracking-wider"
@@ -240,6 +654,116 @@ export function MyProfileSubView({
                 placeholder="Nama lengkap Anda"
                 className="nashira-profile-input w-full h-[46px] px-4 text-sm"
               />
+            </div>
+
+            {/* Username Input + Real-time Availability + Random Suggestion Chips */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 pl-1">
+                <label htmlFor="mp-username" className="block text-xs font-semibold">
+                  Username <span style={{ color: 'var(--nashira-primary)' }}>*</span>
+                </label>
+                <span className="text-[10.5px] tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {normalizedDraftUsername.length}/20
+                </span>
+              </div>
+
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold pointer-events-none"
+                  style={{ color: 'var(--nashira-primary)' }}
+                >
+                  @
+                </span>
+                <input
+                  id="mp-username"
+                  type="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={21}
+                  value={normalizedDraftUsername}
+                  onChange={(e) => handleUsernameInput(e.target.value)}
+                  placeholder="ferrysurya"
+                  aria-invalid={availability.status === 'taken' || availability.status === 'invalid'}
+                  className="nashira-profile-input w-full h-[46px] pl-8 pr-10 text-sm font-medium"
+                  style={{
+                    borderColor:
+                      availability.status === 'taken' || availability.status === 'invalid'
+                        ? 'var(--nashira-danger)'
+                        : availability.status === 'available' || availability.status === 'owned'
+                          ? 'var(--nashira-primary)'
+                          : undefined,
+                  }}
+                />
+                {availability.status === 'checking' && (
+                  <Loader2
+                    className="w-4 h-4 animate-spin absolute right-3.5 top-1/2 -translate-y-1/2"
+                    style={{ color: 'var(--nashira-text-muted)' }}
+                  />
+                )}
+                {(availability.status === 'available' ||
+                  availability.status === 'owned' ||
+                  availability.status === 'offline-available') && (
+                  <Check
+                    className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2"
+                    style={{ color: 'var(--nashira-primary)' }}
+                    strokeWidth={3}
+                  />
+                )}
+              </div>
+
+              {availability.message && (
+                <p
+                  role={availability.status === 'taken' || availability.status === 'invalid' ? 'alert' : 'status'}
+                  className="text-[11px] font-medium pl-1 leading-snug"
+                  style={{
+                    color:
+                      availability.status === 'taken' || availability.status === 'invalid'
+                        ? 'var(--nashira-danger)'
+                        : availability.status === 'checking'
+                          ? 'var(--nashira-text-muted)'
+                          : 'var(--nashira-primary)',
+                  }}
+                >
+                  {availability.message}
+                </p>
+              )}
+
+              {/* Saran Username Acak */}
+              <div className="space-y-1.5 pt-0.5">
+                <div className="flex items-center justify-between gap-2 pl-1">
+                  <span className="text-[10.5px] font-semibold" style={{ color: 'var(--nashira-text-muted)' }}>
+                    Saran username
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSuggestionSeed((s) => s + 1)}
+                    className="inline-flex items-center gap-1 text-[10.5px] font-bold cursor-pointer nashira-tap"
+                    style={{ color: 'var(--nashira-primary)' }}
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>Acak ulang</span>
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {suggestions.map((sug) => {
+                    const active = normalizedDraftUsername === sug;
+                    return (
+                      <button
+                        key={sug}
+                        type="button"
+                        onClick={() => setDraft((prev) => ({ ...prev, username: sug }))}
+                        className={`nashira-chip-option nashira-tap px-2.5 py-1 text-[11px] cursor-pointer ${
+                          active ? 'nashira-chip-option--active' : ''
+                        }`}
+                      >
+                        @{sug}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -305,7 +829,7 @@ export function MyProfileSubView({
 
             <div className="space-y-1.5">
               <label htmlFor="mp-email" className="block text-xs font-semibold pl-1">
-                Email Akun <span style={{ color: 'var(--nashira-primary)' }}>*</span>
+                Email Akun
               </label>
               <input
                 id="mp-email"
@@ -378,14 +902,16 @@ export function MyProfileSubView({
 
           <button
             type="submit"
-            className="nashira-tap w-full min-h-[50px] rounded-full text-sm font-semibold cursor-pointer"
+            disabled={saving || availability.status === 'taken'}
+            className="nashira-tap w-full min-h-[50px] rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
             style={{
               backgroundColor: 'var(--nashira-primary)',
               color: 'var(--nashira-on-primary)',
               boxShadow: '0 8px 20px color-mix(in srgb, var(--nashira-primary) 26%, transparent)',
             }}
           >
-            Simpan Profil
+            {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>{saving ? 'Menyimpan Profil…' : 'Simpan Profil'}</span>
           </button>
         </form>
       </div>

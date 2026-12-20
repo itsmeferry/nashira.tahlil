@@ -8,4 +8,11 @@ export type {
   GenderOption,
   MajelisRole,
   NashiraUserProfile,
+  ProfileVerificationStatus,
+  VerificationContext,
+  VerificationCriterion,
 } from './profileData';
+export { VerifiedSealBadge } from './VerifiedSealBadge';
+export type { VerifiedSealBadgeProps } from './VerifiedSealBadge';
+export { FramedAvatar } from './FramedAvatar';
+export type { FramedAvatarProps } from './FramedAvatar';

@@ -35,6 +35,37 @@ service cloud.firestore {
       return val is string && val in ['Jamaah', 'Pengurus / Admin', 'Imam / Qari', 'Pembawa Acara'];
     }
 
+    function isValidUsername(val) {
+      return val is string
+        && val.size() >= 4
+        && val.size() <= 20
+        && val.matches('^[a-z0-9._]+$');
+    }
+
+    function isValidOptionalUsername(val) {
+      return val is string && (val == '' || isValidUsername(val));
+    }
+
+    function isValidAvatarFrameId(val) {
+      return val is string && val in [
+        'none',
+        'emerald-minimal',
+        'verified-seal',
+        'cahaya-tilawah',
+        'istiqomah-dzikir',
+        'khatam-majelis'
+      ];
+    }
+
+    function isValidUsernameDoc(data) {
+      return data.keys().hasAll(['ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['ownerId', 'fullName', 'email', 'role', 'cloudSyncEnabled', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
@@ -48,6 +79,8 @@ service cloud.firestore {
           'majelisName',
           'role',
           'avatarUrl',
+          'username',
+          'avatarFrameId',
           'cloudSyncEnabled',
           'createdAt',
           'updatedAt'
@@ -64,6 +97,8 @@ service cloud.firestore {
         && (!('majelisName' in data) || (data.majelisName is string && data.majelisName.size() <= 140))
         && isValidRole(data.role)
         && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 600))
+        && (!('username' in data) || isValidOptionalUsername(data.username))
+        && (!('avatarFrameId' in data) || isValidAvatarFrameId(data.avatarFrameId))
         && data.cloudSyncEnabled is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -96,11 +131,39 @@ service cloud.firestore {
           'majelisName',
           'role',
           'avatarUrl',
+          'username',
+          'avatarFrameId',
           'cloudSyncEnabled',
           'updatedAt'
         ]);
 
       allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Zero-PII username reservation registry (availability check only; no list/enumeration)
+    match /usernames/{username} {
+      allow get: if isSignedIn() && isValidUsername(username);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidUsername(username)
+        && isValidUsernameDoc(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidUsername(username)
+        && isValidUsernameDoc(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']);
+
+      allow delete: if isSignedIn()
+        && isValidUsername(username)
+        && existing().ownerId == request.auth.uid;
     }
 
     // Lightweight connectivity probe (non-sensitive sentinel, read-only)

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { recordReadingSession } from '../../services/avatarFrameService';
 import {
   ArrowLeft,
   ArrowUpDown,
@@ -763,6 +764,9 @@ export function QuranView({
       updatedAt: new Date().toISOString(),
     };
     saveQuranLastRead(nextPos);
+    if (!lastRead || lastRead.surahNumber !== surahMeta.nomor || lastRead.ayahNumber !== ayahNum) {
+      recordReadingSession(1);
+    }
     setLastRead(nextPos);
     setCopiedNote(`Ditandai terakhir dibaca: QS. ${surahMeta.namaLatin} ayat ${ayahNum}`);
     window.setTimeout(() => setCopiedNote(null), 2200);

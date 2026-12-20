@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { recordReadingSession } from '../../services/avatarFrameService';
 import {
   ArrowDown,
   ArrowUp,
@@ -233,7 +234,13 @@ export function TahlilView({
     readingTemplateId,
   ]);
 
+  const sessionRecordedRef = useRef(false);
+
   const updateProgress = (progressKey: string, idx: number) => {
+    if (!sessionRecordedRef.current && idx > 0) {
+      sessionRecordedRef.current = true;
+      recordReadingSession(1);
+    }
     setProgressByKey((prev) => {
       const next = { ...prev, [progressKey]: idx };
       if (typeof window !== 'undefined') {

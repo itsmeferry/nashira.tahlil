@@ -702,6 +702,26 @@ export async function syncUserProfileToFirestore(
   try {
     const ref = doc(db, 'users', uid);
     const existingSnap = await getDoc(ref);
+    const rawHandle = (profile.username ?? '')
+      .trim()
+      .replace(/^@+/, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9._]/g, '')
+      .slice(0, 20);
+    const safeUsername = /^[a-z0-9._]{4,20}$/.test(rawHandle) ? rawHandle : '';
+    const allowedFrames = [
+      'none',
+      'emerald-minimal',
+      'verified-seal',
+      'cahaya-tilawah',
+      'istiqomah-dzikir',
+      'khatam-majelis',
+    ] as const;
+    const safeFrameId = allowedFrames.includes(
+      (profile.avatarFrameId ?? 'none') as (typeof allowedFrames)[number]
+    )
+      ? (profile.avatarFrameId ?? 'none')
+      : 'none';
     const basePayload = {
       ownerId: uid,
       fullName: profile.fullName.trim().slice(0, 120),
@@ -713,6 +733,8 @@ export async function syncUserProfileToFirestore(
       majelisName: (profile.majelisName ?? '').trim().slice(0, 140),
       role: profile.role,
       avatarUrl: safeAvatarUrl,
+      username: safeUsername,
+      avatarFrameId: safeFrameId,
       cloudSyncEnabled,
       updatedAt: serverTimestamp(),
     };
@@ -746,8 +768,17 @@ export async function fetchUserProfileFromFirestore(
     const snap = await getDoc(doc(db, 'users', uid));
     if (!snap.exists()) return null;
     const data = snap.data() as Record<string, unknown>;
+    const allowedFrames = [
+      'none',
+      'emerald-minimal',
+      'verified-seal',
+      'cahaya-tilawah',
+      'istiqomah-dzikir',
+      'khatam-majelis',
+    ];
     return {
       fullName: typeof data.fullName === 'string' ? data.fullName : undefined,
+      username: typeof data.username === 'string' && data.username ? data.username : undefined,
       email: typeof data.email === 'string' ? data.email : undefined,
       dateOfBirth: typeof data.dateOfBirth === 'string' ? data.dateOfBirth : undefined,
       gender:
@@ -758,6 +789,10 @@ export async function fetchUserProfileFromFirestore(
       city: typeof data.city === 'string' ? data.city : undefined,
       majelisName: typeof data.majelisName === 'string' ? data.majelisName : undefined,
       avatarUrl: typeof data.avatarUrl === 'string' && data.avatarUrl ? data.avatarUrl : undefined,
+      avatarFrameId:
+        typeof data.avatarFrameId === 'string' && allowedFrames.includes(data.avatarFrameId)
+          ? (data.avatarFrameId as NashiraUserProfile['avatarFrameId'])
+          : undefined,
     };
   } catch (error) {
     try {

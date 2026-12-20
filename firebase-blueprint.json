@@ -56,6 +56,17 @@
           "description": "Optional HTTPS avatar URL (never large base64 blobs).",
           "maxLength": 600
         },
+        "username": {
+          "type": "string",
+          "description": "Optional normalized unique handle without @ prefix (4-20 chars: a-z, 0-9, dot, underscore).",
+          "maxLength": 20,
+          "pattern": "^$|^[a-z0-9._]{4,20}$"
+        },
+        "avatarFrameId": {
+          "type": "string",
+          "description": "Selected Islamic avatar frame ID.",
+          "enum": ["none", "emerald-minimal", "verified-seal", "cahaya-tilawah", "istiqomah-dzikir", "khatam-majelis"]
+        },
         "cloudSyncEnabled": {
           "type": "boolean"
         },
@@ -69,12 +80,39 @@
         }
       },
       "required": ["ownerId", "fullName", "email", "role", "cloudSyncEnabled", "createdAt", "updatedAt"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Zero-PII username reservation document for real-time handle uniqueness checks.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who claimed this username.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Owner-only private profile document synchronized when Cloud Sync is enabled."
+    },
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Zero-PII username reservation registry for debounced availability checks (get only, no list)."
     }
   }
 }

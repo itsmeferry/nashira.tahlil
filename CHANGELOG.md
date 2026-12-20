@@ -2,6 +2,20 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.6-rc] — 2026-12-20 (Hero Profile Emerald, Badge Rub el Hizb, @username, Bingkai Foto Islami & Perbaikan UI)
+
+### Added & Improved
+- **Redesign Kartu Hero Profile & Badge Verified Islami (`src/features/settings/LainnyaView.tsx`, `src/components/profile/VerifiedSealBadge.tsx`, `src/styles/profile-settings.css`)**: Menghapus pill `● Online`, membedakan latar kartu hero **Profile** dengan gradien tonal emerald `primary-container` seperti **About NASHIRA**, mengganti badge menjadi segel bintang 8 sudut (*Rub el Hizb*) emerald-mint dengan centang putih, serta menyembunyikan email dari kartu utama dan menggantinya dengan **`@username`**.
+- **Fitur `@username` Real-Time & Saran Acak (`src/services/usernameService.ts`, `src/features/settings/ProfileSubViews.tsx`, `firestore.rules`, `firebase-blueprint.json`)**: Menambahkan input **Username** dengan normalisasi otomatis (`a-z`, `0-9`, `.`, `_`, panjang 4–20 karakter), cek ketersediaan *debounced* ke koleksi Firestore `usernames/{username}` (tanpa PII, `allow list: if false`) lengkap fallback lokal luring, serta chip saran username islami/NASHIRA yang bisa diketuk dan diacak ulang.
+- **Syarat Wajib Verified 100% + Progress Bar Material You (`src/components/profile/profileData.ts`, `src/features/settings/ProfileSubViews.tsx`, `src/features/settings/LainnyaView.tsx`)**: Status **Verified** hanya aktif 100% jika seluruh 4 syarat terpenuhi (**terhubung Google**, **PIN Aplikasi aktif**, **foto profil kustom**, dan **data pribadi My Profile lengkap termasuk `@username` valid & tersedia**), lengkap Progress Bar persentase `0%–100%` dan ringkasan di baris **My Profile**.
+- **Katalog 6 Bingkai Foto Profil Islami (`src/components/profile/FramedAvatar.tsx`, `src/services/avatarFrameService.ts`, `src/features/worship/TasbihView.tsx`, `src/features/reading/QuranView.tsx`, `src/features/reading/TahlilView.tsx`, `src/features/reading/DzikirDoaView.tsx`)**: Menambahkan pemilih 6 bingkai ringan SVG/CSS (*Tanpa Bingkai*, *Emerald Minimal*, *Bingkai Verified*, *Cahaya Tilawah*, *Istiqomah Dzikir*, *Khatam & Majelis*) dengan status terkunci/terbuka otomatis sesuai progres ibadah.
+- **About NASHIRA — Kontak Pengembang (`src/features/settings/LainnyaView.tsx`)**: Mengubah baris **Kontak Pengembang** menjadi **`itsmefsw`** dengan hyperlink `https://itsmefsw-portfolio.ai.studio` dan ikon *external link*.
+
+### Fixed & Cleaned Up
+- **Perbaikan Ikon Mata Kata Sandi (`src/components/auth/NashiraAuthFlow.tsx`)**: Menyinkronkan ikon `Eye` (tersembunyi) dan `EyeOff` (terlihat) dengan state independen pada layar **Masuk** dan **Buat Akun**.
+- **Perapihan Notifikasi Update APK (`src/components/ApkUpdateModal.tsx`, `public/version.json`)**: Menghapus seluruh banner peringatan migrasi paket lama (`id.nashira.tahlil.fsw` → `com.nashira.fsw`) dan `requiresFreshInstall` karena aplikasi kini berjalan penuh di `com.nashira.fsw`.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `release-apk.yml`)**: Naik ke **`v1.0.6-rc`** (`versionCode = 100063`).
+
 ## [1.0.5-rc] — 2026-12-19 (Native Android Google Sign-In & Fingerprints SHA-1/SHA-256 Otomatis)
 
 ### Fixed & Added

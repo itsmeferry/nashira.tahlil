@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { BookmarkItem, ContentCategory, ReadingPreferences } from '../../../shared/domain/models';
 import { Android17ProgressBar } from '../../components/Android17Controls';
+import { recordDzikirActivity } from '../../services/avatarFrameService';
 import { HorizontalScrollMenu } from '../../components/HorizontalScrollMenu';
 import { DZIKIR_ENTRIES, type DzikirGroupId } from '../../data/dzikirData';
 import {
@@ -190,7 +191,11 @@ export function DzikirDoaView({
 
   const toggleCompletedDoa = (id: string) => {
     setCompletedMap((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
+      const nextCompleted = !prev[id];
+      if (nextCompleted) {
+        recordDzikirActivity();
+      }
+      const next = { ...prev, [id]: nextCompleted };
       if (typeof window !== 'undefined') {
         try {
           window.localStorage.setItem(DOA_COMPLETED_KEY, JSON.stringify(next));

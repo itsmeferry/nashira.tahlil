@@ -3,6 +3,8 @@ import type {
   MajelisRole,
   NashiraUserProfile,
 } from '../components/profile';
+import { isValidAvatarFrameId, type AvatarFrameId } from './avatarFrameService';
+import { normalizeUsername } from './usernameService';
 
 export const USER_PROFILE_STORAGE_KEY = 'nashira_user_profile_v1';
 export const CLOUD_SYNC_STORAGE_KEY = 'nashira_cloud_sync_enabled_v1';
@@ -34,6 +36,7 @@ const VALID_ROLES: MajelisRole[] = [
 export function createDefaultUserProfile(defaultCity = ''): NashiraUserProfile {
   return {
     fullName: '',
+    username: '',
     dateOfBirth: '',
     gender: '',
     phone: '',
@@ -42,6 +45,7 @@ export function createDefaultUserProfile(defaultCity = ''): NashiraUserProfile {
     majelisName: '',
     role: 'Jamaah',
     avatarUrl: undefined,
+    avatarFrameId: 'none',
   };
 }
 
@@ -55,8 +59,12 @@ export function loadUserProfile(defaultCity = ''): NashiraUserProfile {
       parsed.gender === 'Laki-laki' || parsed.gender === 'Perempuan' ? parsed.gender : '';
     const role: MajelisRole =
       parsed.role && VALID_ROLES.includes(parsed.role) ? parsed.role : 'Jamaah';
+    const avatarFrameId: AvatarFrameId = isValidAvatarFrameId(parsed.avatarFrameId)
+      ? parsed.avatarFrameId
+      : 'none';
     return {
       fullName: typeof parsed.fullName === 'string' ? parsed.fullName : '',
+      username: typeof parsed.username === 'string' ? normalizeUsername(parsed.username) : '',
       dateOfBirth: typeof parsed.dateOfBirth === 'string' ? parsed.dateOfBirth : '',
       gender,
       phone: typeof parsed.phone === 'string' ? parsed.phone : '',
@@ -65,6 +73,7 @@ export function loadUserProfile(defaultCity = ''): NashiraUserProfile {
       majelisName: typeof parsed.majelisName === 'string' ? parsed.majelisName : '',
       role,
       avatarUrl: typeof parsed.avatarUrl === 'string' && parsed.avatarUrl ? parsed.avatarUrl : undefined,
+      avatarFrameId,
     };
   } catch {
     return createDefaultUserProfile(defaultCity);
