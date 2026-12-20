@@ -48,7 +48,7 @@ export interface ProfileVerificationResult {
  * 1. Terhubung ke akun Google (Firebase Google Sign-In aktif)
  * 2. PIN Aplikasi sudah diatur (App Passcode / PIN aktif)
  * 3. Foto profil sudah terpasang (bukan avatar inisial default)
- * 4. Data pribadi My Profile lengkap (Nama, @username valid & tersedia,
+ * 4. Data pribadi Kelola Profil lengkap (Nama, @username valid & tersedia,
  *    Tanggal Lahir, Jenis Kelamin, Nomor HP/WhatsApp, Kota / Wilayah Sholat)
  */
 export function getProfileVerificationStatus(
@@ -141,7 +141,7 @@ export const NASHIRA_FAQ_ITEMS: FaqItem[] = [
     id: 'verified-badge',
     question: 'Bagaimana cara mendapat badge Verified?',
     answer:
-      'Badge Verified (segel bintang 8 sudut emerald) terbuka otomatis saat progress mencapai 100%: terhubung ke akun Google, mengaktifkan PIN Aplikasi di Password & Security, memasang foto profil, serta melengkapi data pribadi My Profile termasuk @username unik yang tersedia.',
+      'Badge Verified (segel bintang 8 sudut emerald) terbuka otomatis saat progress mencapai 100%: terhubung ke akun Google, mengaktifkan PIN Aplikasi di Kata Sandi & Keamanan, memasang foto profil, serta melengkapi data pribadi Kelola Profil termasuk @username unik yang tersedia.',
   },
   {
     id: 'prayer-source',
@@ -153,13 +153,13 @@ export const NASHIRA_FAQ_ITEMS: FaqItem[] = [
     id: 'adhan-sound',
     question: 'Kenapa suara adzan kadang tidak bunyi?',
     answer:
-      'Pastikan izin notifikasi aktif, mode senyap/Quiet Mode tidak sedang menyala, dan matikan penghemat baterai agresif (Battery Optimization) untuk NASHIRA di Pengaturan Android.',
+      'Pastikan izin notifikasi aktif, mode senyap/Mode Tenang tidak sedang menyala, dan matikan penghemat baterai agresif (Battery Optimization) untuk NASHIRA di Pengaturan Android.',
   },
   {
     id: 'backup-data',
     question: 'Bagaimana cara mencadangkan data lokal?',
     answer:
-      'Buka tab Profile → Data & Backup untuk mengekspor file JSON terenkripsi kapan saja, atau aktifkan Cloud Sync di halaman Profile setelah login Google.',
+      'Buka tab Profil → Data & Cadangan untuk mengekspor file JSON terenkripsi kapan saja, atau aktifkan Sinkronisasi Cloud di halaman Profil setelah login Google.',
   },
 ];
 

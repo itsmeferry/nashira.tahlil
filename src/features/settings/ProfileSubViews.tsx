@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { NASHIRA_APP_ID } from '../../../shared/domain/models';
 import { Android17Switch } from '../../components/Android17Controls';
+import { useAppStrings } from '../../data/i18n';
+import type { AppLanguageCode } from '../../data/languages';
 import {
   AVATAR_FRAME_CATALOG,
   FramedAvatar,
@@ -105,6 +107,7 @@ export function ProfileSubHeader({
 }
 
 interface MyProfileSubViewProps {
+  language?: AppLanguageCode;
   profile: NashiraUserProfile;
   authUser: NashiraAuthUser | null;
   securityPrefs: SecurityPreferences;
@@ -124,6 +127,7 @@ const MAJELIS_ROLES: MajelisRole[] = [
 ];
 
 export function MyProfileSubView({
+  language = 'ID',
   profile,
   authUser,
   securityPrefs,
@@ -134,6 +138,7 @@ export function MyProfileSubView({
   onBack,
   onToast,
 }: MyProfileSubViewProps) {
+  const t = useAppStrings(language);
   const [draft, setDraft] = useState<NashiraUserProfile>(profile);
   const [saving, setSaving] = useState(false);
   const [suggestionSeed, setSuggestionSeed] = useState(0);
@@ -342,7 +347,7 @@ export function MyProfileSubView({
 
   return (
     <div className="max-w-2xl mx-auto pb-8">
-      <ProfileSubHeader title="My Profile" onBack={onBack} backLabel="Kembali ke Profile" />
+      <ProfileSubHeader title={t.profile.manageProfile} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-5 pt-2">
         {/* Hero Avatar + Frame + Segel Verified */}
@@ -415,7 +420,7 @@ export function MyProfileSubView({
               }}
             >
               <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Ubah Foto</span>
+              <span>{t.profile.changePhoto}</span>
             </button>
           </div>
 
@@ -427,7 +432,7 @@ export function MyProfileSubView({
               {verification.isVerified && <VerifiedSealIcon size={19} />}
             </div>
             <p className="text-xs font-semibold" style={{ color: 'var(--nashira-primary)' }}>
-              {usernameNormalized ? `@${usernameNormalized}` : 'Belum mengatur @username'}
+              {usernameNormalized ? `@${usernameNormalized}` : t.profile.unsetUsername}
             </p>
             <div className="pt-0.5 flex justify-center">
               <span
@@ -452,10 +457,10 @@ export function MyProfileSubView({
                 <ShieldCheck className="w-[18px] h-[18px] shrink-0" style={{ color: 'var(--nashira-primary)' }} />
                 <div className="min-w-0">
                   <h2 className="text-[13.5px] font-bold leading-tight">
-                    Progress Verifikasi Akun
+                    {t.profile.verificationProgressTitle}
                   </h2>
                   <p className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                    {verification.completedCount} dari {verification.totalCount} syarat selesai
+                    {t.profile.verificationProgressDetail(verification.completedCount, verification.totalCount)}
                   </p>
                 </div>
               </div>
@@ -544,7 +549,7 @@ export function MyProfileSubView({
                         className="shrink-0 text-[11px] font-semibold underline underline-offset-2 cursor-pointer pt-0.5"
                         style={{ color: 'var(--nashira-primary)' }}
                       >
-                        Atur
+                        {t.profile.setupAction}
                       </button>
                     )}
                   </li>
@@ -559,13 +564,15 @@ export function MyProfileSubView({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Award className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--nashira-primary)' }} aria-hidden="true" />
-              <h2 className="text-[13.5px] font-bold leading-none">Bingkai Foto Profil</h2>
+              <h2 className="text-[13.5px] font-bold leading-none">{t.profile.avatarFramesTitle}</h2>
             </div>
             <span className="text-[11px] font-medium tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
-              {AVATAR_FRAME_CATALOG.filter((f) =>
-                evaluateAvatarFrameUnlock(f.id, { verifiedPercent: verification.percent, stats: frameStats }).unlocked
-              ).length}
-              /{AVATAR_FRAME_CATALOG.length} terbuka
+              {t.profile.framesUnlocked(
+                AVATAR_FRAME_CATALOG.filter((f) =>
+                  evaluateAvatarFrameUnlock(f.id, { verifiedPercent: verification.percent, stats: frameStats }).unlocked
+                ).length,
+                AVATAR_FRAME_CATALOG.length
+              )}
             </span>
           </div>
 
@@ -642,8 +649,8 @@ export function MyProfileSubView({
                     >
                       {unlock.unlocked
                         ? selected
-                          ? 'Digunakan'
-                          : 'Terbuka'
+                          ? t.profile.frameInUse
+                          : t.profile.frameUnlocked
                         : `${frame.requirementLabel} (${unlock.progressLabel})`}
                     </div>
                   </div>
@@ -657,19 +664,19 @@ export function MyProfileSubView({
           {/* Detail Dasar */}
           <section className="nashira-group-card p-4 space-y-3.5">
             <h2 className="text-xs font-bold tracking-wide" style={{ color: 'var(--nashira-primary)' }}>
-              Detail Dasar
+              {t.profile.basicDetails}
             </h2>
 
             <div className="space-y-1.5">
               <label htmlFor="mp-name" className="block text-xs font-semibold pl-1">
-                Nama Lengkap <span style={{ color: 'var(--nashira-primary)' }}>*</span>
+                {t.profile.fullNameLabel} <span style={{ color: 'var(--nashira-primary)' }}>*</span>
               </label>
               <input
                 id="mp-name"
                 type="text"
                 value={draft.fullName}
                 onChange={(e) => setDraft((prev) => ({ ...prev, fullName: e.target.value }))}
-                placeholder="Nama lengkap Anda"
+                placeholder={t.profile.fullNamePlaceholder}
                 className="nashira-profile-input w-full h-[46px] px-4 text-sm"
               />
             </div>
@@ -678,7 +685,7 @@ export function MyProfileSubView({
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2 pl-1">
                 <label htmlFor="mp-username" className="block text-xs font-semibold">
-                  Username <span style={{ color: 'var(--nashira-primary)' }}>*</span>
+                  {t.profile.usernameLabel} <span style={{ color: 'var(--nashira-primary)' }}>*</span>
                 </label>
                 {!isUsernameLocked && (
                   <span className="text-[11px] tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -764,7 +771,7 @@ export function MyProfileSubView({
                 <div className="space-y-1.5 pt-0.5">
                   <div className="flex items-center justify-between gap-2 pl-1">
                     <span className="text-[11px] font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
-                      Saran username:
+                      {t.profile.usernameSuggestions}
                     </span>
                     <button
                       type="button"
@@ -773,7 +780,7 @@ export function MyProfileSubView({
                       style={{ color: 'var(--nashira-primary)' }}
                     >
                       <RefreshCw className="w-3 h-3" />
-                      <span>Acak ulang</span>
+                      <span>{t.profile.shuffle}</span>
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -799,7 +806,7 @@ export function MyProfileSubView({
 
             <div className="space-y-1.5">
               <label htmlFor="mp-dob" className="block text-xs font-semibold pl-1">
-                Tanggal Lahir <span style={{ color: 'var(--nashira-primary)' }}>*</span>
+                {t.profile.dobLabel} <span style={{ color: 'var(--nashira-primary)' }}>*</span>
               </label>
               <input
                 id="mp-dob"
@@ -812,7 +819,7 @@ export function MyProfileSubView({
 
             <div className="space-y-1.5">
               <span className="block text-xs font-semibold pl-1">
-                Jenis Kelamin <span style={{ color: 'var(--nashira-primary)' }}>*</span>
+                {t.profile.genderLabel} <span style={{ color: 'var(--nashira-primary)' }}>*</span>
               </span>
               <div className="grid grid-cols-2 gap-2.5">
                 {(['Laki-laki', 'Perempuan'] as GenderOption[]).map((option) => {
@@ -827,7 +834,7 @@ export function MyProfileSubView({
                         active ? 'nashira-chip-option--active' : ''
                       }`}
                     >
-                      {option}
+                      {option === 'Laki-laki' ? t.profile.male : t.profile.female}
                     </button>
                   );
                 })}
@@ -838,12 +845,12 @@ export function MyProfileSubView({
           {/* Detail Kontak */}
           <section className="nashira-group-card p-4 space-y-3.5">
             <h2 className="text-xs font-bold tracking-wide" style={{ color: 'var(--nashira-primary)' }}>
-              Detail Kontak
+              {t.profile.contactDetails}
             </h2>
 
             <div className="space-y-1.5">
               <label htmlFor="mp-phone" className="block text-xs font-semibold pl-1">
-                Nomor WhatsApp / HP <span style={{ color: 'var(--nashira-primary)' }}>*</span>
+                {t.profile.phoneLabel} <span style={{ color: 'var(--nashira-primary)' }}>*</span>
               </label>
               <input
                 id="mp-phone"
@@ -857,7 +864,7 @@ export function MyProfileSubView({
 
             <div className="space-y-1.5">
               <label htmlFor="mp-email" className="block text-xs font-semibold pl-1">
-                Email Akun
+                {t.profile.emailLabel}
               </label>
               <div
                 className="nashira-profile-input flex items-center gap-2 w-full h-[46px] pl-4 pr-2"
@@ -874,7 +881,7 @@ export function MyProfileSubView({
                   readOnly
                   disabled
                   value={draft.email || authUser?.email || ''}
-                  placeholder="Belum terhubung dengan email"
+                  placeholder={t.profile.emailPlaceholder}
                   className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm font-medium cursor-default select-all truncate"
                   style={{
                     color: 'color-mix(in srgb, var(--nashira-primary) 72%, var(--nashira-text-muted))',
@@ -898,7 +905,7 @@ export function MyProfileSubView({
                           <path fill="#FBBC05" d="M6.35 13.82A5.97 5.97 0 0 1 6.03 12c0-.63.11-1.24.32-1.82V7.56H2.97A10 10 0 0 0 2 12c0 1.61.39 3.14 1.07 4.44l3.28-2.62Z" />
                           <path fill="#34A853" d="M12 6.01c1.48 0 2.81.51 3.86 1.51l2.89-2.89C17.01 3 14.72 2 12 2A10 10 0 0 0 2.97 7.56l3.38 2.62C7.14 7.79 9.37 6.01 12 6.01Z" />
                         </svg>
-                        <span>Connected • Google</span>
+                        <span>{t.profile.connectedGoogle}</span>
                       </>
                     )}
                     {authUser.provider === 'facebook' && (
@@ -906,13 +913,13 @@ export function MyProfileSubView({
                         <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="#1877F2" aria-hidden="true">
                           <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.23.2 2.23.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12Z" />
                         </svg>
-                        <span>Connected • Facebook</span>
+                        <span>{t.profile.connectedFacebook}</span>
                       </>
                     )}
                     {authUser.provider === 'email' && (
                       <>
                         <Mail className="w-3 h-3 shrink-0" aria-hidden="true" />
-                        <span>Email</span>
+                        <span>{t.profile.emailBadge}</span>
                       </>
                     )}
                   </span>
@@ -924,40 +931,40 @@ export function MyProfileSubView({
           {/* Info Jamaah & Lokasi */}
           <section className="nashira-group-card p-4 space-y-3.5">
             <h2 className="text-xs font-bold tracking-wide" style={{ color: 'var(--nashira-primary)' }}>
-              Info Jamaah &amp; Lokasi
+              {t.profile.communityLocation}
             </h2>
 
             <div className="space-y-1.5">
               <label htmlFor="mp-city" className="block text-xs font-semibold pl-1">
-                Kota / Wilayah Sholat <span style={{ color: 'var(--nashira-primary)' }}>*</span>
+                {t.profile.cityLabel} <span style={{ color: 'var(--nashira-primary)' }}>*</span>
               </label>
               <input
                 id="mp-city"
                 type="text"
                 value={draft.city}
                 onChange={(e) => setDraft((prev) => ({ ...prev, city: e.target.value }))}
-                placeholder="Contoh: Kota Malang"
+                placeholder={t.profile.cityPlaceholder}
                 className="nashira-profile-input w-full h-[46px] px-4 text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="mp-majelis" className="block text-xs font-semibold pl-1">
-                Nama Majelis / Mushola
+                {t.profile.majelisLabel}
               </label>
               <input
                 id="mp-majelis"
                 type="text"
                 value={draft.majelisName ?? ''}
                 onChange={(e) => setDraft((prev) => ({ ...prev, majelisName: e.target.value }))}
-                placeholder="Opsional — mis. Mushola Al-Ikhlas"
+                placeholder={t.profile.majelisPlaceholder}
                 className="nashira-profile-input w-full h-[46px] px-4 text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="mp-role" className="block text-xs font-semibold pl-1">
-                Peran di Majelis
+                {t.profile.roleLabel}
               </label>
               <select
                 id="mp-role"
@@ -986,7 +993,7 @@ export function MyProfileSubView({
               boxShadow: '0 8px 20px color-mix(in srgb, var(--nashira-primary) 26%, transparent)',
             }}
           >
-            {saving ? 'Menyimpan…' : 'Simpan Profil'}
+            {saving ? t.profile.saving : t.profile.saveProfile}
           </button>
         </form>
       </div>
@@ -995,6 +1002,7 @@ export function MyProfileSubView({
 }
 
 interface SecuritySubViewProps {
+  language?: AppLanguageCode;
   prefs: SecurityPreferences;
   authUser: NashiraAuthUser | null;
   onUpdatePrefs: (next: SecurityPreferences) => void;
@@ -1003,12 +1011,14 @@ interface SecuritySubViewProps {
 }
 
 export function SecuritySubView({
+  language = 'ID',
   prefs,
   authUser,
   onUpdatePrefs,
   onBack,
   onToast,
 }: SecuritySubViewProps) {
+  const t = useAppStrings(language);
   const [pinDraft, setPinDraft] = useState('');
   const [pinEditorOpen, setPinEditorOpen] = useState(false);
   const [biometricBusy, setBiometricBusy] = useState(false);
@@ -1063,25 +1073,25 @@ export function SecuritySubView({
 
   return (
     <div className="max-w-2xl mx-auto pb-8">
-      <ProfileSubHeader title="Password & Security" onBack={onBack} backLabel="Kembali ke Profile" />
+      <ProfileSubHeader title={t.profile.passwordSecurity} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-5 pt-1">
         <section>
-          <h2 className="nashira-section-label">App Protection</h2>
+          <h2 className="nashira-section-label">{t.profile.appProtection}</h2>
           <div className="nashira-group-card">
             <div className="nashira-row-item">
               <span className="nashira-icon-badge">
                 <Fingerprint className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Biometric Lock</span>
+                <span className="block text-[14px] font-medium">{t.profile.biometricLock}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Sidik jari / Face Unlock saat membuka aplikasi
+                  {t.profile.biometricSubtitle}
                 </span>
               </span>
               <Android17Switch
                 checked={prefs.biometricLock}
-                ariaLabel="Biometric Lock"
+                ariaLabel={t.profile.biometricLock}
                 onChange={(next) => {
                   void handleToggleBiometric(next);
                 }}
@@ -1099,9 +1109,9 @@ export function SecuritySubView({
                 <KeyRound className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">App Passcode (PIN)</span>
+                <span className="block text-[14px] font-medium">{t.profile.appPasscode}</span>
                 <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {prefs.appPasscodeEnabled ? 'Aktif (terpasang)' : 'Belum diatur'}
+                  {prefs.appPasscodeEnabled ? t.profile.passcodeActive : t.profile.passcodeUnset}
                 </span>
               </span>
               <ChevronRight className="nashira-profile-chevron" />
@@ -1134,7 +1144,7 @@ export function SecuritySubView({
                       color: 'var(--nashira-on-primary)',
                     }}
                   >
-                    Simpan
+                    {t.profile.savePin}
                   </button>
                 </div>
                 {prefs.appPasscodeEnabled && (
@@ -1148,7 +1158,7 @@ export function SecuritySubView({
                     className="text-xs font-semibold cursor-pointer"
                     style={{ color: 'var(--nashira-danger)' }}
                   >
-                    Nonaktifkan PIN
+                    {t.profile.disablePin}
                   </button>
                 )}
               </div>
@@ -1158,17 +1168,17 @@ export function SecuritySubView({
 
             <button
               type="button"
-              onClick={() => onToast('Fitur 2-Step Verification segera hadir')}
+              onClick={() => onToast(`${t.profile.twoStepTitle} — ${t.profile.comingSoon}`)}
               className="nashira-row-item cursor-pointer"
-              aria-label="2-Step Verification, segera hadir"
+              aria-label={`${t.profile.twoStepTitle}, ${t.profile.comingSoon}`}
             >
               <span className="nashira-icon-badge">
                 <ShieldCheck className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">2-Step Verification</span>
+                <span className="block text-[14px] font-medium">{t.profile.twoStepTitle}</span>
                 <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Perlindungan tambahan akun dengan OTP
+                  {t.profile.twoStepSubtitle}
                 </span>
               </span>
               <span
@@ -1180,14 +1190,14 @@ export function SecuritySubView({
                   borderColor: 'color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
                 }}
               >
-                Coming soon
+                {t.profile.comingSoon}
               </span>
             </button>
           </div>
         </section>
 
         <section>
-          <h2 className="nashira-section-label">Account &amp; Devices</h2>
+          <h2 className="nashira-section-label">{t.profile.accountDevices}</h2>
           <div className="nashira-group-card">
             <button
               type="button"
@@ -1208,15 +1218,15 @@ export function SecuritySubView({
                 <Lock className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Change Password</span>
+                <span className="block text-[14px] font-medium">{t.profile.changePassword}</span>
                 <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
                   {authUser?.provider === 'google'
-                    ? 'Akun Google terhubung'
+                    ? t.profile.googleLinked
                     : authUser?.provider === 'facebook'
-                      ? 'Akun Facebook terhubung'
+                      ? t.profile.facebookLinked
                       : authUser
                         ? authUser.email
-                        : 'Mode Offline (belum login)'}
+                        : t.profile.offlineNotSignedIn}
                 </span>
               </span>
               <ChevronRight className="nashira-profile-chevron" />
@@ -1229,9 +1239,9 @@ export function SecuritySubView({
                 <Smartphone className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Linked Devices</span>
+                <span className="block text-[14px] font-medium">{t.profile.linkedDevices}</span>
                 <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Perangkat ini · Aktif sekarang
+                  {t.profile.thisDeviceActive}
                 </span>
               </span>
               <span
@@ -1241,7 +1251,7 @@ export function SecuritySubView({
                   color: 'var(--nashira-on-primary-container)',
                 }}
               >
-                1 Active
+                {t.profile.oneActive}
               </span>
             </div>
           </div>
@@ -1251,12 +1261,13 @@ export function SecuritySubView({
   );
 }
 
-export function FaqSubView({ onBack }: { onBack: () => void }) {
+export function FaqSubView({ language = 'ID', onBack }: { language?: AppLanguageCode; onBack: () => void }) {
+  const t = useAppStrings(language);
   const [openId, setOpenId] = useState<string | null>(NASHIRA_FAQ_ITEMS[0]?.id ?? null);
 
   return (
     <div className="max-w-2xl mx-auto pb-8">
-      <ProfileSubHeader title="FAQ" onBack={onBack} backLabel="Kembali ke Profile" />
+      <ProfileSubHeader title={t.profile.faq} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-3 pt-1">
         {NASHIRA_FAQ_ITEMS.map((item) => {
@@ -1305,10 +1316,11 @@ export function FaqSubView({ onBack }: { onBack: () => void }) {
   );
 }
 
-export function PrivacyPolicySubView({ onBack }: { onBack: () => void }) {
+export function PrivacyPolicySubView({ language = 'ID', onBack }: { language?: AppLanguageCode; onBack: () => void }) {
+  const t = useAppStrings(language);
   return (
     <div className="max-w-2xl mx-auto pb-8">
-      <ProfileSubHeader title="Privacy Policy" onBack={onBack} backLabel="Kembali ke Profile" />
+      <ProfileSubHeader title={t.profile.privacyPolicy} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-3.5 pt-1">
         <div className="nashira-group-card p-5 space-y-4">
@@ -1347,19 +1359,22 @@ export function PrivacyPolicySubView({ onBack }: { onBack: () => void }) {
 }
 
 export function HelpSupportSubView({
+  language = 'ID',
   onBack,
   onToast,
 }: {
+  language?: AppLanguageCode;
   onBack: () => void;
   onToast: (message: string) => void;
 }) {
+  const t = useAppStrings(language);
   return (
     <div className="max-w-2xl mx-auto pb-8">
-      <ProfileSubHeader title="Help & Support" onBack={onBack} backLabel="Kembali ke Profile" />
+      <ProfileSubHeader title={t.profile.helpSupport} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-5 pt-1">
         <section>
-          <h2 className="nashira-section-label">Contact Channels</h2>
+          <h2 className="nashira-section-label">{t.profile.contactChannels}</h2>
           <div className="nashira-group-card">
             <a
               href={`mailto:${DEVELOPER_EMAIL}?subject=Dukungan%20NASHIRA%20(${NASHIRA_APP_ID})`}
@@ -1369,7 +1384,7 @@ export function HelpSupportSubView({
                 <Mail className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">Email Pengembang</span>
+                <span className="block text-[14px] font-medium">{t.profile.developerEmail}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
                   {DEVELOPER_EMAIL}
                 </span>
@@ -1388,9 +1403,9 @@ export function HelpSupportSubView({
                 <MessageCircle className="w-[18px] h-[18px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block text-[14px] font-medium">WhatsApp Dukungan</span>
+                <span className="block text-[14px] font-medium">{t.profile.whatsappSupport}</span>
                 <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Respon cepat kendala majelis &amp; aplikasi
+                  {t.profile.whatsappSupportSubtitle}
                 </span>
               </span>
               <ChevronRight className="nashira-profile-chevron" />
@@ -1419,7 +1434,7 @@ export function HelpSupportSubView({
         </section>
 
         <section>
-          <h2 className="nashira-section-label">Quick Troubleshooting</h2>
+          <h2 className="nashira-section-label">{t.profile.quickTroubleshooting}</h2>
           <div className="nashira-group-card p-4 space-y-3 text-xs leading-relaxed">
             <div>
               <div className="font-bold mb-0.5">Adzan tidak berbunyi</div>
@@ -1456,12 +1471,15 @@ const FEEDBACK_CATEGORIES: FeedbackEntry['category'][] = [
 ];
 
 export function FeedbackSubView({
+  language = 'ID',
   onBack,
   onToast,
 }: {
+  language?: AppLanguageCode;
   onBack: () => void;
   onToast: (message: string) => void;
 }) {
+  const t = useAppStrings(language);
   const [rating, setRating] = useState(5);
   const [category, setCategory] = useState<FeedbackEntry['category']>('Saran Fitur');
   const [message, setMessage] = useState('');
@@ -1480,12 +1498,12 @@ export function FeedbackSubView({
 
   return (
     <div className="max-w-2xl mx-auto pb-8">
-      <ProfileSubHeader title="Feedback" onBack={onBack} backLabel="Kembali ke Profile" />
+      <ProfileSubHeader title={t.profile.feedback} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="pt-1">
         <form onSubmit={handleSubmit} className="nashira-group-card p-5 space-y-4">
           <div className="space-y-2">
-            <span className="block text-xs font-bold">Penilaian Aplikasi</span>
+            <span className="block text-xs font-bold">{t.profile.feedbackRating}</span>
             <div className="flex items-center gap-2">
               {[1, 2, 3, 4, 5].map((value) => {
                 const active = value <= rating;
@@ -1493,7 +1511,7 @@ export function FeedbackSubView({
                   <button
                     key={value}
                     type="button"
-                    aria-label={`Nilai ${value} dari 5`}
+                    aria-label={`${t.profile.feedbackRating} ${value}/5`}
                     aria-pressed={value === rating}
                     onClick={() => setRating(value)}
                     className={`nashira-chip-option nashira-tap flex-1 h-10 text-xs font-bold cursor-pointer ${
@@ -1508,7 +1526,7 @@ export function FeedbackSubView({
           </div>
 
           <div className="space-y-2">
-            <span className="block text-xs font-bold">Kategori</span>
+            <span className="block text-xs font-bold">{t.profile.feedbackCategory}</span>
             <div className="flex flex-wrap gap-2">
               {FEEDBACK_CATEGORIES.map((cat) => {
                 const active = category === cat;
@@ -1531,14 +1549,14 @@ export function FeedbackSubView({
 
           <div className="space-y-1.5">
             <label htmlFor="nashira-feedback-msg" className="block text-xs font-bold">
-              Pesan Kamu
+              {t.profile.feedbackMessageLabel}
             </label>
             <textarea
               id="nashira-feedback-msg"
               rows={4}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Tulis saran fitur, koreksi teks Arab/terjemahan, atau kendala yang kamu temui..."
+              placeholder={t.profile.feedbackPlaceholder}
               className="nashira-profile-input w-full p-3.5 text-sm resize-none"
             />
           </div>
@@ -1551,11 +1569,11 @@ export function FeedbackSubView({
               color: 'var(--nashira-on-primary)',
             }}
           >
-            Kirim Masukan
+            {t.profile.sendFeedback}
           </button>
 
           <p className="text-[11px] text-center" style={{ color: 'var(--nashira-text-muted)' }}>
-            Butuh balasan langsung? Kirim email ke{' '}
+            {t.profile.feedbackNeedReply}{' '}
             <a
               href={`mailto:${DEVELOPER_EMAIL}`}
               className="font-semibold hover:underline"

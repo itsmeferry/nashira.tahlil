@@ -77,10 +77,13 @@ export function loadUserProfile(defaultCity = ''): NashiraUserProfile {
   }
 }
 
+export const USER_PROFILE_UPDATED_EVENT = 'nashira-profile-updated';
+
 export function saveUserProfile(profile: NashiraUserProfile): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    window.dispatchEvent(new CustomEvent(USER_PROFILE_UPDATED_EVENT, { detail: profile }));
   } catch {
     // Ignore storage quota errors
   }

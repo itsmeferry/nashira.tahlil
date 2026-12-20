@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.12--rc-0E7C66?style=for-the-badge" alt="Version 1.0.12-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.13--rc-0E7C66?style=for-the-badge" alt="Version 1.0.13-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,13 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.13-rc
+
+- **Hero Card Non-Interaktif & `Manage Profile` / `Kelola Profil` (`LainnyaView.tsx`, `ProfileSubViews.tsx`, `App.tsx`, `profileData.ts`)**: Menonaktifkan klik, efek *hover/press*, dan ikon *chevron* pada kartu Hero **Profil**, serta mengubah label menu **`My Profile`** menjadi **`Manage Profile`** (`EN`) / **`Kelola Profil`** (`ID`).
+- **Audit Lokalisasi Penuh `ID` & `EN` (`i18n.ts`, `LainnyaView.tsx`, `ProfileSubViews.tsx`, `BerandaView.tsx`, `App.tsx`)**: Menghubungkan seluruh menu, sub-halaman, tombol kembali, lencana, *toast*, dan *tagline* UI ke kamus bahasa aktif (`t.profile.*` & `t.beranda.heroBadge`) sehingga mode **ID** tampil 100% dalam Bahasa Indonesia natural dan mode **EN** konsisten dalam Bahasa Inggris.
+- **Prioritas Nama Sapaan & Pull-to-Refresh In-Flow (`profileService.ts`, `App.tsx`, `BerandaView.tsx`)**: Memprioritaskan nama depan dari **`profile.fullName`** (sinkron instan melalui event `nashira-profile-updated`) untuk sapaan **`Assalamu’alaikum, ...`**, serta memindahkan indikator *pull-to-refresh* ke aliran halaman di atas sapaan agar tidak pernah menutupi chip lokasi atau kartu jadwal sholat.
+- **Sticky Header Frosted-Blur Fading (`index.css`, `profile-settings.css`, `HeaderChrome.tsx`)**: Mengembalikan efek *frosted-blur* gradasi memudar transparan tanpa garis potong keras di seluruh sticky header sambil tetap mempertahankan `z-index: 40` agar foto profil dan tombol kamera tidak pernah menumpuk di atas judul header.
 
 ## Sorotan Pembaruan v1.0.12-rc
 

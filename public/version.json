@@ -1,16 +1,16 @@
 {
   "appName": "NASHIRA",
-  "version": "1.0.12-rc",
-  "versionCode": 100114,
-  "tagName": "v1.0.12-rc",
+  "version": "1.0.13-rc",
+  "versionCode": 100133,
+  "tagName": "v1.0.13-rc",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.12-rc/nashira-v1.0.12-rc.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.12-rc",
-  "publishedAt": "2026-12-20T07:30:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.13-rc/nashira-v1.0.13-rc.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.13-rc",
+  "publishedAt": "2026-12-20T08:00:00.000Z",
   "releaseNotes": [
-    "Perbaikan menyeluruh sticky header solid-opaque (z-40, blur 18px & border halus) di seluruh halaman agar teks/avatar tidak lagi bertumpuk saat di-scroll.",
-    "Navigasi Settings digabung langsung ke halaman Profile dalam 4 grup rapi (Account, Preferences, Security & Data, Support & Info) tanpa duplikasi menu.",
-    "Perapihan My Profile: Hero Card berpola geometris islami + tombol Ubah Foto di luar medali, field Email Akun dengan pill Connected di dalam input tanpa ikon gembok, field Username terkunci bersih beraksen tema, dan diameter foto 6 bingkai avatar kini 100% seragam.",
-    "Popup toast dibuat lebih ringkas, solid-opaque mengikuti tema aktif, serta indikator pull-to-refresh Beranda lebih kecil dan rapi tepat di bawah header."
+    "Halaman Profil: Hero Card kini bersifat non-interaktif (tanpa efek klik maupun ikon chevron) dan label menu My Profile diubah menjadi Manage Profile (EN) / Kelola Profil (ID).",
+    "Lokalisasi penuh ID & EN di seluruh menu Profil, Beranda, sidebar, dan sub-halaman sehingga mode Bahasa Indonesia tampil 100% natural tanpa label Inggris tersisa.",
+    "Sapaan Beranda kini memprioritaskan nama depan dari Kelola Profil (profile.fullName) dengan sinkronisasi instan setelah disimpan, serta indikator pull-to-refresh berpindah ke aliran halaman di atas sapaan agar tidak pernah menutupi chip lokasi atau kartu jadwal sholat.",
+    "Sticky header di seluruh halaman kembali menggunakan efek frosted-blur fading transparan yang lembut tanpa garis potong keras sambil tetap mempertahankan z-index: 40 agar tidak tertumpuk konten scroll."
   ]
 }
