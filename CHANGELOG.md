@@ -2,6 +2,20 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.14-rc] — 2026-12-20 (Upgrade Total Engine Sensor & UI Kompas Kiblat Digital)
+
+### Added & Changed
+- **Engine Sensor Kompas Kiblat Stabil & Akurat (`src/services/qiblaCompassEngine.ts`, `src/features/worship/QiblaCompassView.tsx`, `.github/workflows/release-apk.yml`)**:
+  - Menambahkan bridge native Android **`NashiraCompassBridge.java`** (`NashiraAndroidCompass`) berbasis `Sensor.TYPE_ROTATION_VECTOR` (dengan fallback `TYPE_GEOMAGNETIC_ROTATION_VECTOR`, remapping rotasi layar, pembacaan `pitchDeg`/`rollDeg`, tingkat `accuracy`, dan pemulihan otomatis saat `visibilitychange`).
+  - Memprioritaskan stream native & `deviceorientationabsolute` secara eksklusif; event `deviceorientation` biasa diblokir agar tidak pernah menimpa heading akurat, dan hanya dipakai bila `ev.absolute === true`, `webkitCompassHeading` tersedia (iOS), atau tidak ada sinyal absolut setelah `1500ms`. Jika tidak ada respons sensor setelah `3200ms`, aplikasi otomatis beralih rapi ke **Mode Manual**.
+- **Smoothing EMA + Rotasi Kontinu Unwrapped (`src/services/qiblaCompassEngine.ts`, `src/features/worship/QiblaCompassView.tsx`)**: Menggunakan `requestAnimationFrame` dengan filter *low-pass* eksponensial (`alpha = 0.14`) serta perhitungan sudut terpendek aman modulo (`shortestArcDeltaDeg`) agar lintasan `359° ↔ 0°` berputar halus `2°` tanpa loncat balik `358°`.
+- **Deteksi Kemiringan, Penguncian Kiblat & Arah Mata Angin Tegak (`src/features/worship/QiblaCompassView.tsx`)**:
+  - Menampilkan banner peringatan *"Pegang ponsel mendatar untuk akurasi maksimal"* saat `|beta| > 35°` atau `|gamma| > 35°`.
+  - Mengubah aksen ring luar & jarum Ka’bah menjadi hijau/primer dengan status **`Tepat ke Arah Kiblat`** dan getaran halus satu kali (`navigator.vibrate?.(40)`) saat `|deltaToQibla| <= 4°`.
+  - Merender label mata angin *counter-rotated* tegak **`U` / `UTARA`** (merah tegas `#DC2626`), **`T` / `TIMUR`**, **`S` / `SELATAN`**, dan **`B` / `BARAT`**, penunjuk arah atas yang tegas, serta mempertahankan kartu `Arah Kiblat`, `Hadap Saat Ini`, dan `Jarak Ka’bah`.
+- **Google Qibla Finder & Kalibrasi `∞` (`src/features/worship/QiblaCompassView.tsx`)**: Menambahkan tombol Material 3 Expressive **`Gunakan Google Qibla Finder`** (`https://qiblafinder.withgoogle.com/`) dan kartu panduan kalibrasi angka 8 (`∞`) yang otomatis disorot saat akurasi sensor rendah.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.0.14-rc`** (`versionCode = 100143`).
+
 ## [1.0.13-rc] — 2026-12-20 (Hero Card Non-Interaktif, Lokalisasi Penuh ID/EN, Sapaan Profil, PTR In-Flow & Header Frosted-Fade)
 
 ### Added & Changed
