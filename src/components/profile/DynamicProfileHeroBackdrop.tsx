@@ -2,6 +2,8 @@ import type { AvatarFrameId } from './avatarFrames';
 
 interface DynamicProfileHeroBackdropProps {
   frameId: AvatarFrameId;
+  /** Use the official repeating brand motif only on the compact Profile hero card. */
+  variant?: 'frame' | 'brand-pattern';
 }
 
 /**
@@ -54,7 +56,73 @@ function slotPositionStyle(slot: StaggeredSlot, baseSize: number) {
  * Every frame uses its own established color identity blended with the active NASHIRA theme token
  * so Light Mode, Dark Mode, and all 9 palettes remain harmonious and legible.
  */
-export function DynamicProfileHeroBackdrop({ frameId }: DynamicProfileHeroBackdropProps) {
+export function DynamicProfileHeroBackdrop({
+  frameId,
+  variant = 'frame',
+}: DynamicProfileHeroBackdropProps) {
+  if (variant === 'brand-pattern') {
+    const marks = [
+      { left: '-4%', top: '-34%', size: 112, opacity: 0.19 },
+      { left: '22%', top: '40%', size: 92, opacity: 0.14 },
+      { left: '48%', top: '-38%', size: 112, opacity: 0.18 },
+      { left: '75%', top: '38%', size: 96, opacity: 0.15 },
+      { right: '-5%', top: '-35%', size: 112, opacity: 0.18 },
+    ];
+    return (
+      <div
+        aria-hidden="true"
+        data-profile-hero-motif="nashira-brand-pattern"
+        className="pointer-events-none select-none absolute inset-0 overflow-hidden"
+      >
+        {marks.map((mark, index) => (
+          <div
+            key={index}
+            className="absolute"
+            style={{
+              left: mark.left,
+              right: mark.right,
+              top: mark.top,
+              width: mark.size,
+              height: mark.size,
+              opacity: mark.opacity,
+              background: 'linear-gradient(145deg, #079B67 4%, #12B879 52%, #65D84F 100%)',
+              WebkitMaskImage: 'url(/nashira-icon-transparent.png)',
+              maskImage: 'url(/nashira-icon-transparent.png)',
+              WebkitMaskSize: 'contain',
+              maskSize: 'contain',
+              WebkitMaskRepeat: 'no-repeat',
+              maskRepeat: 'no-repeat',
+              WebkitMaskPosition: 'center',
+              maskPosition: 'center',
+            }}
+          />
+        ))}
+        {[
+          { left: '14%', top: '13%' },
+          { left: '17%', top: '28%' },
+          { left: '12%', top: '43%' },
+          { left: '66%', top: '9%' },
+          { left: '69%', top: '24%' },
+          { left: '64%', top: '39%' },
+          { right: '8%', top: '54%' },
+          { right: '5%', top: '69%' },
+        ].map((pixel, index) => (
+          <span
+            key={index}
+            className="absolute rounded-[1px]"
+            style={{
+              ...pixel,
+              width: index % 3 === 0 ? 7 : 5,
+              height: index % 3 === 0 ? 7 : 5,
+              opacity: 0.24,
+              backgroundColor: 'var(--nashira-primary)',
+            }}
+          />
+        ))}
+      </div>
+    );
+  }
+
   if (frameId === 'none') {
     return null;
   }
