@@ -77,8 +77,17 @@ export function NashiraAuthModal({
         onClose();
       }
     };
+    const onBack = (e: Event) => {
+      if (e.defaultPrevented) return;
+      e.preventDefault();
+      onClose();
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('nashira-handle-back', onBack);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('nashira-handle-back', onBack);
+    };
   }, [open, isGate, showCloseButton, onClose]);
 
   useEffect(() => {

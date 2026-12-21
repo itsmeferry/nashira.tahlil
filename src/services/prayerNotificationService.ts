@@ -1152,6 +1152,7 @@ export interface ScheduledReminderSyncItem {
   triggerAtMs: number;
   sound: boolean;
   vibrate: boolean;
+  nativeId?: number;
 }
 
 function getZoneTimestampMs(
@@ -1338,39 +1339,48 @@ export function buildUpcomingReminderItems(
     });
   }
 
-  // Daily Islamic Insight notification at 06:30 local region time (suppressed in Quiet Mode)
+  // Daily Islamic Insight notifications at 07:00 local region time for the next 7 days
+  // (full quote text for each day, suppressed in Quiet Mode, works offline even when app is closed)
   if ((settings.dailyInsightEnabled ?? true) && !isQuietModeActive()) {
     const insightBase = getZoneTimestampMs(
       parts.year,
       parts.month,
       parts.day,
-      6,
-      30,
+      7,
+      0,
       regionSelection.region.timezone
     );
-    const insightTriggerMs =
+    const firstTriggerMs =
       insightBase <= nowDate.getTime() + 1500
         ? insightBase + 24 * 60 * 60 * 1000
         : insightBase;
-    const targetInsightDate = new Date(insightTriggerMs);
-    const insight = resolveDailyInsight(targetInsightDate);
-    const snippet =
-      insight.entry.textId.length > 120
-        ? `${insight.entry.textId.slice(0, 117).trim()}...`
-        : insight.entry.textId;
 
-    items.push({
-      id: `${dateStamp}:daily-insight`,
-      prayerKey: 'daily-insight',
-      kind: 'insight',
-      routeTarget: 'daily-insight',
-      title: `Insight Islami Harian · ${insight.specialBadgeId}`,
-      body: `"${snippet}" (${insight.entry.source})`,
-      image: '/notif-scenes/wirid-pagi.png',
-      triggerAtMs: insightTriggerMs,
-      sound: settings.soundEnabled,
-      vibrate: settings.vibrateEnabled,
-    });
+    for (let dayOffset = 0; dayOffset < 7; dayOffset += 1) {
+      const insightTriggerMs = firstTriggerMs + dayOffset * 24 * 60 * 60 * 1000;
+      const targetInsightDate = new Date(insightTriggerMs);
+      const targetParts = getZoneCalendarParts(
+        targetInsightDate,
+        regionSelection.region.timezone
+      );
+      const insightStamp = `${targetParts.year}-${String(targetParts.month).padStart(2, '0')}-${String(targetParts.day).padStart(2, '0')}`;
+      const insight = resolveDailyInsight(targetInsightDate);
+      const fullQuote = insight.entry.textId.trim();
+      const nativeId = dayOffset === 0 ? 1010 : 1020 + dayOffset;
+
+      items.push({
+        id: `${insightStamp}:daily-insight`,
+        prayerKey: 'daily-insight',
+        kind: 'insight',
+        routeTarget: 'daily-insight',
+        title: `Insight Harian NASHIRA · ${insight.specialBadgeId}`,
+        body: `"${fullQuote}" — ${insight.entry.source}`,
+        image: '/notif-scenes/wirid-pagi.png',
+        triggerAtMs: insightTriggerMs,
+        sound: settings.soundEnabled,
+        vibrate: settings.vibrateEnabled,
+        nativeId,
+      });
+    }
   }
 
   for (const sunnah of schedule.sunnahSlots) {
@@ -1415,6 +1425,9 @@ const NATIVE_PRAYER_NOTIFICATION_IDS: Record<
 };
 
 function getNativeSyncId(item: ScheduledReminderSyncItem): number {
+  if (typeof item.nativeId === 'number' && item.nativeId > 0) {
+    return item.nativeId;
+  }
   const base = NATIVE_PRAYER_NOTIFICATION_IDS[item.prayerKey] ?? 1099;
   return item.kind === 'pre-prayer' ? base + 10 : base;
 }
@@ -1473,6 +1486,12 @@ export async function syncRemindersToNativeAndroid(
           1013,
           1014,
           1015,
+          1021,
+          1022,
+          1023,
+          1024,
+          1025,
+          1026,
         ].map((id) => ({ id })),
       });
     }

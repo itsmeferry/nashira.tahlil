@@ -27,18 +27,18 @@ Berbeda dengan `versionName` yang dibaca manusia, `versionCode` adalah bilangan 
 4. **Pemetaan Otomatis CI/CD NASHIRA**:
    - Formula: `versionCode = major * 100000 + minor * 1000 + patch * 10 + stageOffset`
    - Nilai `stageOffset`: `alpha = 1`, `beta = 2`, `rc = 3`, `stable = 5`.
-   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, dan **`1.1.2`** = **`101025`**.
+   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, **`1.1.2`** = `101025`, dan **`1.1.3`** = **`101035`**.
 
 ## 3. Aturan Pasca-Rilis (`1.1.1` ke atas)
 
-Setelah aplikasi berada pada rilis stabil resmi **`1.1.2`** (`versionCode = 101025`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
+Setelah aplikasi berada pada rilis stabil resmi **`1.1.3`** (`versionCode = 101035`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
 
-- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.1.2`, `1.1.3`, dst. (tanpa fitur besar baru).
+- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.1.3`, `1.1.4`, dst. (tanpa fitur besar baru).
 - **Penambahan Fitur Baru (`+0.1.0`):** `1.2.0`, `1.3.0`, `1.4.0`, dst.
 - **Rombak Besar / Generasi v2 (`+1.0.0`):** siklus besar menuju **`2.0.0` / `2.1.0`**.
 - **Suffix `-rc` (Release Candidate):** hanya digunakan saat fitur sudah dibekukan (*feature freeze*) untuk pengujian akhir sebelum rilis stabil berikutnya (mis. `1.2.0-rc` → `1.2.0`).
 
-> **Catatan `versionCode` rilis `v1.1.2`:** APK resmi `nashira-v1.1.2.apk` menggunakan **`versionCode = 101025`** (`1 * 100000 + 1 * 1000 + 2 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 101025`.
+> **Catatan `versionCode` rilis `v1.1.3`:** APK resmi `nashira-v1.1.3.apk` menggunakan **`versionCode = 101035`** (`1 * 100000 + 1 * 1000 + 3 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 101035`.
 
 ## 4. Konvensi Tag Git & Changelog
 
@@ -47,7 +47,7 @@ Gunakan prefix `v` pada Git tag agar konsisten di seluruh repositori dan alur ri
 - Alpha: `git tag v0.0.1-alpha`
 - Beta: `git tag v0.1.0-beta` (patch bugfix beta: `git tag v0.2.1-beta`)
 - RC: `git tag v1.0.1-rc`
-- Stable: `git tag v1.1.0` / `git tag v1.1.1` / `git tag v1.1.2`
+- Stable: `git tag v1.1.0` / `git tag v1.1.1` / `git tag v1.1.2` / `git tag v1.1.3`
 
 Sebelum melakukan bump versi dan membuat tag baru, catat perubahan lengkap di `CHANGELOG.md` dan perbarui badge/ringkasan di `README.md`.
 
@@ -59,6 +59,7 @@ Sebelum melakukan bump versi dan membuat tag baru, catat perubahan lengkap di `C
 - **`1.0.1-rc` – `1.0.17-rc` *(Siklus Release Candidate `versionCode = 100013`–`100173`)***: Backup AES-GCM 256-bit, migrasi `com.nashira.fsw`, Firebase Auth (**Google** native & **Facebook**), `@username` & reservasi `@itsmefsw`, Bingkai Avatar V2, segel `Verified`, Biometric Lock + PIN, penggabungan **Settings → Profil**, audit lokalisasi 12 bahasa, Kompas Kiblat native sensor, **`Ruang Doa` & `Ruang Majelis`**, **Kalender Hijriah & Jawa 3 Lapisan**, **`Juz Amma` + `CleanSelectDropdown`**, 32 doa seed + reaksi emoji, serta 105 kutipan **`Insight Islami Harian`**.
 - **`1.1.0` *(Rilis Stabil `versionCode = 101005`)***: Studio Bagikan Insight Islami Harian (ekspor PNG `9:16`, `4:5`, `1:1`), **19 Stiker Santri 3D Clay** luring, siluet masjid Beranda bertema dinamis, dan latar Hero Profil dinamis.
 - **`1.1.1` *(Rilis Stabil `versionCode = 101015`)***: **10 Emoticon Reaksi Khusus NASHIRA 3D Glossy Clay** (`webp_96` & `webp_256`), floating reaction bar tekan-tahan ala Facebook dengan tombol `+`, chip counter ala Telegram, serta pemilih 2 tab (**Stiker** & **Emoticon**) ala WhatsApp pada **Balasan & Doa**.
-- **`1.1.2` *(Rilis Stabil Aktif `versionCode = 101025`)***: Pengelompokan komentar & stiker 5 menit di **Balasan & Doa**, animasi pegas picker reaksi ala Telegram, konsistensi avatar `1:1` + maksimal 3 chip reaksi di kartu doa (`+N` overflow), toast/snackbar ringkas dengan aksi **Urungkan**, serta latar hero profil organik sesuai tiap bingkai.
+- **`1.1.2` *(Rilis Stabil `versionCode = 101025`)***: Pengelompokan komentar & stiker 5 menit di **Balasan & Doa**, animasi pegas picker reaksi ala Telegram, konsistensi avatar `1:1` + maksimal 3 chip reaksi di kartu doa (`+N` overflow), toast/snackbar ringkas dengan aksi **Urungkan**, serta latar hero profil organik sesuai tiap bingkai.
+- **`1.1.3` *(Rilis Stabil Aktif `versionCode = 101035`)***: Fix tombol Back berurutan di semua overlay/modal, toast lebih ringkas & pendek, simpan PNG Studio Insight langsung ke Galeri Android (`MediaStore`), redesign picker reaksi Android 17 tanpa tombol `X` (terkunci maks. 3 ikon langsung), tombol ganti foto profil ikon bulat di sudut kanan atas frame + latar watermark *staggered* presisi untuk semua bingkai aktif, serta push notifikasi **Insight Harian** pukul **`07:00`** dengan kutipan lengkap hari tersebut (7 hari offline).
 
 > Rincian perubahan lengkap per versi tercatat di [CHANGELOG.md](../CHANGELOG.md).

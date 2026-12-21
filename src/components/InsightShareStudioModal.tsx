@@ -480,6 +480,7 @@ export function InsightShareStudioModal({
       if (ev.key === 'Escape') onClose();
     };
     const onBack = (ev: Event) => {
+      if (ev.defaultPrevented) return;
       ev.preventDefault();
       onClose();
     };
@@ -549,6 +550,41 @@ export function InsightShareStudioModal({
         canvas.toBlob((b) => resolve(b), 'image/png')
       );
 
+      const mediaBridge = (
+        typeof window !== 'undefined'
+          ? (
+              window as unknown as {
+                NashiraAndroidMedia?: {
+                  saveImageToGallery?: (base64Data: string, filename: string, mimeType: string) => string;
+                };
+              }
+            ).NashiraAndroidMedia
+          : undefined
+      );
+
+      // Inside Android APK: save directly into Pictures/NASHIRA via MediaStore so it appears immediately in Gallery
+      if (mediaBridge?.saveImageToGallery && (platform === 'ig-feed' || platform === 'fb-x')) {
+        const rawDataUrl = canvas.toDataURL('image/png');
+        const base64Payload = rawDataUrl.includes(',') ? rawDataUrl.split(',')[1] : rawDataUrl;
+        const resultRaw = mediaBridge.saveImageToGallery(base64Payload, filename, 'image/png');
+        try {
+          const parsed = JSON.parse(resultRaw || '{}') as { ok?: boolean; pendingPermission?: boolean };
+          if (parsed.ok) {
+            showGlobalToast(isEn ? 'Saved to Gallery' : 'Tersimpan ke Galeri', { tone: 'success' });
+            return;
+          }
+          if (parsed.pendingPermission) {
+            showGlobalToast(isEn ? 'Allow Gallery access' : 'Izinkan akses Galeri', { tone: 'warning' });
+            return;
+          }
+        } catch {
+          if (resultRaw === 'ok') {
+            showGlobalToast(isEn ? 'Saved to Gallery' : 'Tersimpan ke Galeri', { tone: 'success' });
+            return;
+          }
+        }
+      }
+
       if (blob && typeof File !== 'undefined' && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         const pngFile = new File([blob], filename, { type: 'image/png' });
         const canShareFiles =
@@ -567,7 +603,27 @@ export function InsightShareStudioModal({
         }
       }
 
-      // Fallback: download PNG locally
+      // Secondary Android APK fallback: save to Gallery for all buttons when navigator.share isn't available
+      if (mediaBridge?.saveImageToGallery) {
+        const rawDataUrl = canvas.toDataURL('image/png');
+        const base64Payload = rawDataUrl.includes(',') ? rawDataUrl.split(',')[1] : rawDataUrl;
+        const resultRaw = mediaBridge.saveImageToGallery(base64Payload, filename, 'image/png');
+        try {
+          const parsed = JSON.parse(resultRaw || '{}') as { ok?: boolean; pendingPermission?: boolean };
+          if (parsed.ok) {
+            showGlobalToast(isEn ? 'Saved to Gallery' : 'Tersimpan ke Galeri', { tone: 'success' });
+            return;
+          }
+          if (parsed.pendingPermission) {
+            showGlobalToast(isEn ? 'Allow Gallery access' : 'Izinkan akses Galeri', { tone: 'warning' });
+            return;
+          }
+        } catch {
+          // Fall through to browser download
+        }
+      }
+
+      // Fallback: download PNG locally (Web PWA / Desktop)
       const dataUrl = blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/png');
       const link = document.createElement('a');
       link.download = filename;
@@ -580,12 +636,13 @@ export function InsightShareStudioModal({
       }
       showGlobalToast(
         isEn
-          ? `PNG (${SHARE_RATIOS[targetRatio].short}) saved!`
-          : `Gambar PNG (${SHARE_RATIOS[targetRatio].short}) berhasil disimpan!`
+          ? `PNG (${SHARE_RATIOS[targetRatio].short}) saved`
+          : 'PNG tersimpan',
+        { tone: 'success' }
       );
     } catch {
       showGlobalToast(
-        isEn ? 'Failed to export image.' : 'Gagal membuat gambar PNG.',
+        isEn ? 'Save failed' : 'Gagal simpan PNG',
         { tone: 'error' }
       );
     } finally {
@@ -606,9 +663,9 @@ export function InsightShareStudioModal({
         document.execCommand('copy');
         ta.remove();
       }
-      showGlobalToast(isEn ? 'Insight text copied!' : 'Teks insight berhasil disalin!');
+      showGlobalToast(isEn ? 'Text copied' : 'Teks disalin', { tone: 'success' });
     } catch {
-      showGlobalToast(isEn ? 'Could not copy text.' : 'Gagal menyalin teks.', { tone: 'error' });
+      showGlobalToast(isEn ? 'Copy failed' : 'Gagal menyalin', { tone: 'error' });
     }
   };
 

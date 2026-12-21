@@ -1,16 +1,16 @@
 {
   "appName": "NASHIRA",
-  "version": "1.1.2",
-  "versionCode": 101025,
-  "tagName": "v1.1.2",
+  "version": "1.1.3",
+  "versionCode": 101035,
+  "tagName": "v1.1.3",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.1.2/nashira-v1.1.2.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.1.2",
-  "publishedAt": "2026-12-21T15:50:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.1.3/nashira-v1.1.3.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.1.3",
+  "publishedAt": "2026-12-21T16:55:00.000Z",
   "releaseNotes": [
-    "Pengelompokan Komentar & Stiker di Balasan & Doa: Pesan berurutan dari pengirim yang sama dalam jeda 5 menit dikelompokkan rapi dengan pemisah hari, avatar & nama cukup di pesan pertama, sudut bubble ekspresif, serta posisi stiker/emoticon sejajar.",
-    "Pemilih Reaksi & Picker Lebih Halus ala Telegram: Animasi buka/tutup pegas (spring) yang ringkas, tutup otomatis saat ketuk luar/Escape, serta animasi bertahap pada picker 2 tab Stiker & Emoticon.",
-    "Konsistensi Avatar 1:1 & Maksimal 3 Reaksi di Postingan: Wadah avatar seragam persegi dengan fallback inisial saat gambar gagal dimuat, serta maksimal 3 chip reaksi (ikon 3D + label + jumlah) langsung di kartu doa dengan tombol +N untuk reaksi lainnya.",
-    "Toast Ringkas, Snackbar Aksi & Latar Hero Profil Organik: Notifikasi kompak bertema Material 3 dengan aksi Urungkan saat menyembunyikan doa seed, serta pola watermark latar hero profil organik yang berbeda sesuai warna & identitas tiap bingkai."
+    "Perbaikan Navigasi Back di Seluruh Overlay: Tombol Back kini menutup Balasan & Doa, pemilih reaksi/stiker, composer, dialog reset Tasbih, serta modal lainnya terlebih dahulu sebelum kembali ke layar di belakangnya.",
+    "Notifikasi Insight Harian Pukul 07:00: Insight Islami Harian kini dikirim ke notifikasi HP setiap pagi pukul 07:00 dengan kutipan lengkap hari tersebut (terjadwal hingga 7 hari ke depan secara offline, patuh Mode Tenang, dan langsung membuka kartu Insight).",
+    "Simpan Gambar Insight ke Galeri Android: Integrasi native MediaStore Android (Pictures/NASHIRA) lengkap dengan izin penyimpanan untuk Android lawas agar hasil unduhan Studio Bagikan Insight langsung muncul di Galeri.",
+    "Toast Lebih Ringkas, Picker Reaksi Android 17 & Hero Profil Presisi: Ukuran dan teks toast dibuat lebih ringkas, pemilih reaksi tampil bersih tanpa tombol X serta terkunci maks. 3 ikon langsung di postingan, tombol ganti foto profil berupa ikon bulat di sudut kanan atas frame, dan latar watermark seluruh bingkai memakai pola staggered presisi."
   ]
 }

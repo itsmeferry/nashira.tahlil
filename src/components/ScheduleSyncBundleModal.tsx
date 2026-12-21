@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, Copy, Download, FileUp, Lock, Share2, ShieldCheck, X } from 'lucide-react';
 import type {
@@ -58,6 +58,21 @@ export function ScheduleSyncBundleModal({
   const [unlocking, setUnlocking] = useState(false);
   const [pendingBundle, setPendingBundle] = useState<ScheduleShareBundle | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return;
+    const onBack = (ev: Event) => {
+      if (ev.defaultPrevented) return;
+      ev.preventDefault();
+      setStatusMsg(null);
+      setPendingEnvelope(null);
+      setPendingBundle(null);
+      setImportPass('');
+      onClose();
+    };
+    window.addEventListener('nashira-handle-back', onBack);
+    return () => window.removeEventListener('nashira-handle-back', onBack);
+  }, [open, onClose]);
 
   if (!open) return null;
 

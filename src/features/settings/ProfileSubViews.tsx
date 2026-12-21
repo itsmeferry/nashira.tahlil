@@ -248,7 +248,7 @@ export function MyProfileSubView({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 1_500_000) {
-      onToast('Ukuran foto maksimal 1,5 MB.');
+      onToast('Maks. 1,5 MB');
       e.target.value = '';
       return;
     }
@@ -268,7 +268,7 @@ export function MyProfileSubView({
       stats: frameStats,
     });
     if (!unlock.unlocked) {
-      onToast('Bingkai masih terkunci — selesaikan syaratnya dulu.');
+      onToast('Bingkai terkunci');
       return;
     }
     setDraft((prev) => ({ ...prev, avatarFrameId: frameId }));
@@ -282,11 +282,11 @@ export function MyProfileSubView({
     if (!isUsernameLocked && cleanUsername) {
       const check = validateUsername(cleanUsername);
       if (!check.valid) {
-        onToast(check.error || 'Format @username belum valid.');
+        onToast(check.error || 'Username tidak valid');
         return;
       }
       if (usernameStatus.status === 'taken') {
-        onToast(`@${cleanUsername} sudah dipakai. Pilih username lain.`);
+        onToast('Username sudah dipakai');
         return;
       }
     }
@@ -308,7 +308,7 @@ export function MyProfileSubView({
             source: 'firestore',
             message: claim.message || `@${cleanUsername} sudah dipakai.`,
           });
-          onToast(claim.message || 'Username sudah dipakai.');
+          onToast(claim.message || 'Username sudah dipakai');
           return;
         }
       }
@@ -337,8 +337,8 @@ export function MyProfileSubView({
       );
       onToast(
         nextStatus.isVerified
-          ? 'Profil disimpan · Segel Verified aktif 100%!'
-          : `Profil disimpan · Progress Verified ${nextStatus.percent}%`
+          ? 'Profil disimpan · Verified'
+          : `Profil disimpan · ${nextStatus.percent}%`
       );
     } finally {
       setSaving(false);
@@ -375,7 +375,7 @@ export function MyProfileSubView({
           {/* Dynamic motif backdrop synced to active avatar frame */}
           <DynamicProfileHeroBackdrop frameId={selectedFrameId} />
 
-          <div className="relative z-10 flex flex-col items-center gap-2">
+          <div className="relative z-10 inline-flex items-center justify-center">
             <FramedAvatar
               frameId={selectedFrameId}
               src={effectiveAvatar}
@@ -393,21 +393,22 @@ export function MyProfileSubView({
             />
             <button
               type="button"
+              data-profile-photo-icon-btn="true"
               onClick={() => {
                 markBiometricGracePeriod(15_000);
                 avatarInputRef.current?.click();
               }}
-              aria-label="Ubah foto profil"
-              className="nashira-tap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold cursor-pointer border transition-colors"
+              aria-label={t.profile.changePhoto}
+              title={t.profile.changePhoto}
+              className="nashira-tap absolute -top-0.5 -right-0.5 w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer transition-transform active:scale-90"
               style={{
-                backgroundColor: 'var(--nashira-surface)',
-                color: 'var(--nashira-primary)',
-                borderColor: 'color-mix(in srgb, var(--nashira-primary) 34%, var(--nashira-outline))',
-                boxShadow: 'var(--nashira-elevation-1)',
+                backgroundColor: 'var(--nashira-primary)',
+                color: 'var(--nashira-on-primary)',
+                border: '2.5px solid var(--nashira-surface)',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.22), var(--nashira-elevation-1)',
               }}
             >
-              <Camera className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t.profile.changePhoto}</span>
+              <Camera className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
             </button>
           </div>
 
@@ -1027,11 +1028,11 @@ export function SecuritySubView({
       });
       if (!verify.ok) {
         onUpdatePrefs({ ...prefs, biometricLock: false });
-        onToast(verify.message || 'Aktivasi Biometric Lock dibatalkan.');
+        onToast(verify.message || 'Biometrik dibatalkan');
         return;
       }
       onUpdatePrefs({ ...prefs, biometricLock: true });
-      onToast('Biometric Lock aktif');
+      onToast('Biometrik aktif');
     } finally {
       setBiometricBusy(false);
     }
@@ -1040,7 +1041,7 @@ export function SecuritySubView({
   const handleSavePin = () => {
     const digits = pinDraft.replace(/\D/g, '');
     if (digits.length < 4 || digits.length > 6) {
-      onToast('Masukkan PIN 4–6 digit angka.');
+      onToast('PIN 4–6 digit angka');
       return;
     }
     onUpdatePrefs({
@@ -1050,7 +1051,7 @@ export function SecuritySubView({
     });
     setPinDraft('');
     setPinEditorOpen(false);
-    onToast('App Passcode (PIN) disimpan');
+    onToast('PIN disimpan');
   };
 
   return (
@@ -1135,7 +1136,7 @@ export function SecuritySubView({
                     onClick={() => {
                       onUpdatePrefs({ ...prefs, appPasscodeEnabled: false, appPasscodeHash: '' });
                       setPinEditorOpen(false);
-                      onToast('App Passcode dinonaktifkan');
+                      onToast('PIN nonaktif');
                     }}
                     className="text-xs font-semibold cursor-pointer"
                     style={{ color: 'var(--nashira-danger)' }}
@@ -1378,7 +1379,7 @@ export function HelpSupportSubView({
 
             <button
               type="button"
-              onClick={() => onToast('Siapkan nomor WhatsApp dukungan di Pengaturan rilis')}
+              onClick={() => onToast('WA belum diatur')}
               className="nashira-row-item cursor-pointer"
             >
               <span className="nashira-icon-badge">
@@ -1470,12 +1471,12 @@ export function FeedbackSubView({
     e.preventDefault();
     const cleaned = message.trim();
     if (!cleaned) {
-      onToast('Tulis pesan masukan terlebih dahulu');
+      onToast('Tulis pesan dulu');
       return;
     }
     appendFeedbackEntry({ rating, category, message: cleaned });
     setMessage('');
-    onToast('Terima kasih! Masukan berhasil disimpan');
+    onToast('Masukan terkirim');
   };
 
   return (

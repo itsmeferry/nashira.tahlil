@@ -2,6 +2,25 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.1.3] — 2026-12-21 (Fix Back Overlay, Toast Ringkas, Simpan Galeri Native, Picker Android 17, Hero Profil Presisi & Push Insight 07:00)
+
+### Fixed & Changed
+- **Perbaikan Navigasi Tombol Back di Seluruh Overlay (`PrayerRoomView.tsx`, `TasbihView.tsx`, `ScheduleSyncBundleModal.tsx`, `NashiraAuthModal.tsx`, `InsightShareStudioModal.tsx`)**:
+  - Menambahkan handler `nashira-handle-back` berurutan LIFO agar tombol Back menutup **Balasan & Doa**, pemilih reaksi/stiker, composer, dialog lapor, menu opsi, konfirmasi reset Tasbih, serta modal lainnya terlebih dahulu tanpa menutup layar di belakangnya.
+- **Toast Lebih Ringkas & Padat (`src/components/GlobalToast.tsx`, `ProfileSubViews.tsx`, `PrayerRoomView.tsx`, `InsightShareStudioModal.tsx`)**:
+  - Memperkecil ukuran pill toast (`maxWidth: min(78vw, 240px)`, padding kompak, `text-[11.5px]`) serta memadatkan seluruh teks pesan (mis. `"Bingkai terkunci"`, `"Tersimpan ke Galeri"`, `"Maks. 1,5 MB"`).
+- **Simpan PNG Insight ke Galeri Android (`NashiraMediaBridge.java` di `.github/workflows/release-apk.yml`, `InsightShareStudioModal.tsx`)**:
+  - Menambahkan *native bridge* `NashiraAndroidMedia.saveImageToGallery` berbasis `MediaStore.Images.Media` (`Pictures/NASHIRA` + `IS_PENDING`) untuk Android 10+, serta fallback `MediaScannerConnection` + izin `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion="28"`) untuk Android lawas.
+- **Redesign Picker Reaksi Android 17 & Kunci Maks. 3 Ikon (`src/features/community/PrayerRoomView.tsx`)**:
+  - Merapikan ukuran floating reaction bar & panel grid 5 kolom bernuansa Android 17 Material You, **menghapus tombol `"X"`** saat diperluas, dan tetap mengunci maksimal **3 emoticon reaksi** tampil langsung pada kartu doa.
+- **Hero Profil: Tombol Ganti Foto Ikon Bulat & Latar Staggered Presisi (`ProfileSubViews.tsx`, `DynamicProfileHeroBackdrop.tsx`)**:
+  - Memindahkan tombol ganti foto profil ke pojok kanan atas frame avatar dalam bentuk tombol ikon kamera bulat bersih tanpa teks.
+  - Menerapkan tata letak watermark *staggered brick* 3 baris yang presisi dan rapi pada seluruh 5 bingkai aktif dengan tetap mempertahankan ikon & identitas warna tiap bingkai.
+- **Notifikasi Push `Insight Harian NASHIRA` Pukul `07:00` (`src/services/prayerNotificationService.ts`, `src/components/PrayerReminderPanel.tsx`, `.github/workflows/release-apk.yml`)**:
+  - Memindahkan jadwal notifikasi harian dari `06:30` ke **`07:00`** waktu wilayah lokal dengan **kutipan lengkap hari tersebut** (tanpa dipotong 120 karakter, tampil penuh melalui Android `BigTextStyle`).
+  - Menjadwalkan otomatis **7 hari ke depan secara offline** (`ID 1010` dan `1021–1026`), memperbaiki pembersihan `knownIds` serta *deep-link* `daily-insight` pada `NashiraNotificationBridge.java`, dan tetap patuh **Mode Tenang**.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.1.3`** (`versionCode = 101035`).
+
 ## [1.1.2] — 2026-12-21 (Penyempurnaan Komunitas, Reaksi, Avatar, Toast/Snackbar & Latar Hero Profil Organik)
 
 ### Added & Changed

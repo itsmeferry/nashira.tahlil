@@ -113,7 +113,7 @@ test('GlobalToast supports compact icon + interactive snackbar action, FramedAva
   const toastSrc = readText('src/components/GlobalToast.tsx');
   assert.ok(toastSrc.includes('data-toast-kind='));
   assert.ok(toastSrc.includes('data-toast-action-btn="true"'));
-  assert.ok(toastSrc.includes("min(86vw, 310px)"));
+  assert.ok(toastSrc.includes("min(78vw, 240px)"));
   assert.ok(toastSrc.includes('calc(74px + env(safe-area-inset-bottom))'));
   assert.equal(toastSrc.includes('backdropFilter'), false);
 
@@ -130,7 +130,7 @@ test('GlobalToast supports compact icon + interactive snackbar action, FramedAva
   assert.ok(backdropSrc.includes('#6E8F8A')); // silver-emerald istiqomah-dzikir
   assert.ok(backdropSrc.includes('#B88E3A')); // brass rub-el-hizb khatam-majelis
   assert.ok(backdropSrc.includes('#10B981')); // emerald-minimal dual tone
-  assert.ok(backdropSrc.includes('VERIFIED_LOGO_SLOTS'));
+  assert.ok(backdropSrc.includes('STAGGERED_BRICK_SLOTS'));
 
   const cssSrc = readText('src/index.css');
   assert.ok(cssSrc.includes('@keyframes nashiraReactionBarEnter'));

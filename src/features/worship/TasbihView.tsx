@@ -55,6 +55,17 @@ export function TasbihView() {
     saveTasbihState(state);
   }, [state]);
 
+  useEffect(() => {
+    if (!confirmResetOpen || typeof window === 'undefined') return;
+    const onBack = (ev: Event) => {
+      if (ev.defaultPrevented) return;
+      ev.preventDefault();
+      setConfirmResetOpen(false);
+    };
+    window.addEventListener('nashira-handle-back', onBack);
+    return () => window.removeEventListener('nashira-handle-back', onBack);
+  }, [confirmResetOpen]);
+
   const playGentleClickSound = (isComplete: boolean) => {
     if (!state.soundEnabled || typeof window === 'undefined') return;
     try {

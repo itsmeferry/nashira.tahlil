@@ -281,6 +281,66 @@ export function PrayerRoomView({
     };
   }, [dismissReactionPicker, openMenuId, reactionPickerAnchor, reactionPickerClosing]);
 
+  // Intercept Android hardware / gesture back in LIFO visual order so modals & Balasan & Doa close before navigating behind them
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hasOpenOverlay = Boolean(
+      reactionPickerAnchor ||
+        openMenuId ||
+        reportTarget ||
+        stickerPickerOpen ||
+        activeCommentPrayer ||
+        composerOpen
+    );
+    if (!hasOpenOverlay) return;
+
+    const onHandleBack = (ev: Event) => {
+      if (ev.defaultPrevented) return;
+      if (reactionPickerAnchor) {
+        ev.preventDefault();
+        dismissReactionPicker();
+        return;
+      }
+      if (openMenuId) {
+        ev.preventDefault();
+        setOpenMenuId(null);
+        return;
+      }
+      if (reportTarget) {
+        ev.preventDefault();
+        setReportTarget(null);
+        return;
+      }
+      if (stickerPickerOpen) {
+        ev.preventDefault();
+        setStickerPickerOpen(false);
+        return;
+      }
+      if (activeCommentPrayer) {
+        ev.preventDefault();
+        setStickerPickerOpen(false);
+        setActiveCommentPrayer(null);
+        return;
+      }
+      if (composerOpen && !composerSubmitting) {
+        ev.preventDefault();
+        setComposerOpen(false);
+      }
+    };
+
+    window.addEventListener('nashira-handle-back', onHandleBack);
+    return () => window.removeEventListener('nashira-handle-back', onHandleBack);
+  }, [
+    reactionPickerAnchor,
+    openMenuId,
+    reportTarget,
+    stickerPickerOpen,
+    activeCommentPrayer,
+    composerOpen,
+    composerSubmitting,
+    dismissReactionPicker,
+  ]);
+
   // Clear pending timers on unmount
   useEffect(() => {
     return () => {
@@ -804,12 +864,12 @@ export function PrayerRoomView({
       pickerCloseTimerRef.current = null;
     }
     const rect = el.getBoundingClientRect();
-    const barWidth = startExpanded ? Math.min(312, window.innerWidth - 24) : 204;
+    const barWidth = startExpanded ? Math.min(238, window.innerWidth - 24) : 178;
     const clampedLeft = Math.max(
       12,
       Math.min(window.innerWidth - barWidth - 12, rect.left)
     );
-    const barHeight = startExpanded ? 116 : 56;
+    const barHeight = startExpanded ? 98 : 50;
     const preferredTop = rect.top - barHeight - 8;
     const clampedTop = preferredTop < 16 ? Math.min(window.innerHeight - barHeight - 16, rect.bottom + 8) : preferredTop;
     setReactionPickerClosing(false);
@@ -827,7 +887,7 @@ export function PrayerRoomView({
     if (!reportTarget) return;
     if (isSeedPrayerId(reportTarget.id)) {
       setReportTarget(null);
-      showGlobalToast(isEn ? 'Sample prayer cannot be reported.' : 'Contoh doa bawaan tidak dapat dilaporkan.');
+      showGlobalToast(isEn ? 'Cannot report sample' : 'Tidak bisa dilaporkan');
       return;
     }
     if (!currentUser) {
@@ -1173,7 +1233,7 @@ export function PrayerRoomView({
                               setOpenMenuId(null);
                               if (!currentUser) {
                                 showGlobalToast(
-                                  isEn ? 'Sign in to report' : 'Masuk akun untuk melaporkan'
+                                  isEn ? 'Sign in to report' : 'Masuk dulu untuk lapor'
                                 );
                                 onRequireSignIn();
                                 return;
@@ -2276,7 +2336,7 @@ export function PrayerRoomView({
           document.body
         )}
 
-      {/* Portal Floating Telegram-Inspired Spring Reaction Bar (3 core 36x36 glossy clay + expand 7 community with counts) */}
+      {/* Portal Floating Android 17 Material You Reaction Picker (compact 3-icon pill or 5x2 clean tray, NO X close button) */}
       {reactionPickerAnchor &&
         typeof document !== 'undefined' &&
         createPortal(
@@ -2296,16 +2356,21 @@ export function PrayerRoomView({
               onClick={(e) => e.stopPropagation()}
               className={`${
                 reactionPickerClosing ? 'nashira-reaction-bar-exit' : 'nashira-reaction-bar-enter'
-              } fixed z-[70] flex items-center gap-0.5 px-1.5 py-1 border shadow-xl max-w-[calc(100vw-24px)] backdrop-blur-md ${
-                reactionBarExpanded ? 'rounded-3xl flex-wrap justify-center max-w-[312px]' : 'rounded-full'
+              } fixed z-[70] border backdrop-blur-xl ${
+                reactionBarExpanded
+                  ? 'grid grid-cols-5 gap-1 p-2 rounded-[22px]'
+                  : 'flex items-center gap-0.5 px-1.5 py-1 rounded-full'
               }`}
               style={{
                 top: reactionPickerAnchor.top,
                 left: reactionBarExpanded
-                  ? Math.max(12, Math.min(window.innerWidth - 324, reactionPickerAnchor.left))
+                  ? Math.max(12, Math.min(window.innerWidth - 246, reactionPickerAnchor.left))
                   : reactionPickerAnchor.left,
-                backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 95%, transparent)',
-                borderColor: 'color-mix(in srgb, var(--nashira-primary) 30%, var(--nashira-outline))',
+                backgroundColor:
+                  'color-mix(in srgb, var(--nashira-surface-container-low) 94%, var(--nashira-surface))',
+                borderColor: 'color-mix(in srgb, var(--nashira-outline) 78%, transparent)',
+                boxShadow:
+                  '0 10px 28px -8px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.12), var(--nashira-elevation-3)',
               }}
             >
               {(reactionBarExpanded
@@ -2333,15 +2398,15 @@ export function PrayerRoomView({
                       void handleToggleAmen(target, rx.id);
                     }}
                     className={`${
-                      reactionBarExpanded ? 'nashira-reaction-item-pop' : ''
-                    } nashira-tap relative w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 hover:scale-125 active:scale-90`}
+                      reactionBarExpanded ? 'nashira-reaction-item-pop w-10 h-10 rounded-2xl' : 'w-10 h-10 rounded-full'
+                    } nashira-tap relative flex items-center justify-center cursor-pointer transition-transform duration-150 hover:scale-115 active:scale-90`}
                     style={{
-                      animationDelay: reactionBarExpanded ? `${Math.min(idx, 9) * 18}ms` : undefined,
+                      animationDelay: reactionBarExpanded ? `${Math.min(idx, 9) * 16}ms` : undefined,
                       backgroundColor: selected
                         ? 'var(--nashira-primary-container)'
                         : 'transparent',
                       boxShadow: selected
-                        ? '0 0 0 1.5px var(--nashira-primary)'
+                        ? 'inset 0 0 0 1.5px var(--nashira-primary)'
                         : undefined,
                     }}
                   >
@@ -2349,15 +2414,19 @@ export function PrayerRoomView({
                       src={rx.webp256}
                       alt={ext.prayerRoom.reactionLabels[rx.id]}
                       loading={rx.isCore ? 'eager' : 'lazy'}
-                      className="w-9 h-9 object-contain select-none pointer-events-none"
+                      className={
+                        reactionBarExpanded
+                          ? 'w-7 h-7 object-contain select-none pointer-events-none'
+                          : 'w-9 h-9 object-contain select-none pointer-events-none'
+                      }
                     />
                     {reactionBarExpanded && rxCount > 0 && (
                       <span
-                        className="absolute -bottom-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold tabular-nums leading-4 text-center"
+                        className="absolute -bottom-0.5 right-0 min-w-[14px] h-[14px] px-0.5 rounded-full text-[8.5px] font-bold tabular-nums leading-[14px] text-center"
                         style={{
                           backgroundColor: selected
                             ? 'var(--nashira-primary)'
-                            : 'var(--nashira-surface-container)',
+                            : 'var(--nashira-surface-container-highest, var(--nashira-surface-container))',
                           color: selected
                             ? 'var(--nashira-on-primary)'
                             : 'var(--nashira-text)',
@@ -2369,36 +2438,22 @@ export function PrayerRoomView({
                   </button>
                 );
               })}
-              <button
-                type="button"
-                data-reaction-expand-btn="true"
-                aria-label={
-                  reactionBarExpanded
-                    ? isEn
-                      ? 'Show fewer reactions'
-                      : 'Ringkas reaksi'
-                    : isEn
-                      ? 'More reactions'
-                      : 'Reaksi lainnya'
-                }
-                aria-expanded={reactionBarExpanded}
-                onClick={() => setReactionBarExpanded((prev) => !prev)}
-                className="nashira-tap w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 hover:scale-110 active:scale-95 shrink-0"
-                style={{
-                  backgroundColor: reactionBarExpanded
-                    ? 'var(--nashira-primary)'
-                    : 'var(--nashira-surface-container)',
-                  color: reactionBarExpanded
-                    ? 'var(--nashira-on-primary)'
-                    : 'var(--nashira-text-muted)',
-                }}
-              >
-                <Plus
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    reactionBarExpanded ? 'rotate-45' : ''
-                  }`}
-                />
-              </button>
+              {!reactionBarExpanded && (
+                <button
+                  type="button"
+                  data-reaction-expand-btn="true"
+                  aria-label={isEn ? 'More reactions' : 'Reaksi lainnya'}
+                  aria-expanded={false}
+                  onClick={() => setReactionBarExpanded(true)}
+                  className="nashira-tap w-8 h-8 ml-0.5 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 hover:scale-110 active:scale-95 shrink-0"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface-container)',
+                    color: 'var(--nashira-text-muted)',
+                  }}
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </>,
           document.body
