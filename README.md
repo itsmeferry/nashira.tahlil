@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.13--rc-0E7C66?style=for-the-badge" alt="Version 1.0.13-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.14--rc-0E7C66?style=for-the-badge" alt="Version 1.0.14-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,13 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.14-rc
+
+- **Engine Sensor Kompas Kiblat Stabil & Akurat (`qiblaCompassEngine.ts`, `QiblaCompassView.tsx`, `release-apk.yml`)**: Menambahkan bridge native Android **`NashiraCompassBridge`** (`Sensor.TYPE_ROTATION_VECTOR` dengan fallback `TYPE_GEOMAGNETIC_ROTATION_VECTOR` & remapping rotasi layar) dan memprioritaskan `deviceorientationabsolute` secara eksklusif agar event `deviceorientation` biasa tidak pernah menimpa heading akurat. Fallback aktif hanya bila `ev.absolute === true`, `webkitCompassHeading` tersedia (iOS), atau tidak ada event absolut setelah `1,5` detik, dan otomatis berpindah ke **Mode Manual** bila perangkat tanpa sensor setelah `3,2` detik.
+- **Smooth Low-Pass Filter & Sudut Terpendek Unwrapped (`qiblaCompassEngine.ts`, `QiblaCompassView.tsx`)**: Menggerakkan piringan kompas di atas `requestAnimationFrame` dengan smoothing eksponensial (EMA, `alpha = 0.14`) dan rotasi kontinu *unwrapped* (`shortestArcDeltaDeg`) sehingga melewati batas `359° ↔ 0°` berputar halus `2°` tanpa loncatan balik `358°`.
+- **Peringatan Kemiringan, Penguncian Arah Kiblat & Label Mata Angin Tegak (`QiblaCompassView.tsx`)**: Menampilkan banner peringatan saat ponsel miring (`|beta| > 35°` atau `|gamma| > 35°`), status hijau **`Tepat ke Arah Kiblat`** lengkap getaran singkat satu kali (`40ms`) saat selisih `<= 4°`, serta label mata angin *counter-rotated* tegak **`U` / `UTARA`** (merah `#DC2626`), **`T` / `TIMUR`**, **`S` / `SELATAN`**, dan **`B` / `BARAT`**.
+- **Google Qibla Finder & Panduan Kalibrasi `∞` (`QiblaCompassView.tsx`)**: Menambahkan tombol Material 3 Expressive **`Gunakan Google Qibla Finder`** menuju `https://qiblafinder.withgoogle.com/` serta kartu panduan kalibrasi angka 8 (`∞`) yang disorot otomatis saat akurasi sensor rendah.
 
 ## Sorotan Pembaruan v1.0.13-rc
 

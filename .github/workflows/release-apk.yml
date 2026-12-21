@@ -2329,6 +2329,7 @@ jobs:
             private float lastSafeBottomDp = 0f;
             private ActivityResultLauncher<Intent> googleSignInLauncher;
             private NashiraGoogleAuthBridge googleAuthBridge;
+            private NashiraCompassBridge compassBridge;
 
             public void launchGoogleSignInIntent(Intent intent) {
               if (googleSignInLauncher != null && intent != null) {
@@ -2480,6 +2481,11 @@ jobs:
                     new NashiraBiometricBridge(this, webView),
                     "NashiraAndroidBiometric"
                 );
+                compassBridge = new NashiraCompassBridge(this, webView);
+                webView.addJavascriptInterface(
+                    compassBridge,
+                    "NashiraAndroidCompass"
+                );
 
                 View rootView = getWindow() != null ? getWindow().getDecorView() : webView;
                 ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, insets) -> {
@@ -2535,6 +2541,22 @@ jobs:
               super.onNewIntent(intent);
               setIntent(intent);
               dispatchNotificationRoute(intent);
+            }
+
+            @Override
+            public void onPause() {
+              if (compassBridge != null) {
+                compassBridge.pauseFromLifecycle();
+              }
+              super.onPause();
+            }
+
+            @Override
+            public void onDestroy() {
+              if (compassBridge != null) {
+                compassBridge.pauseFromLifecycle();
+              }
+              super.onDestroy();
             }
           }
           """
@@ -4668,6 +4690,137 @@ jobs:
           """
           (pkg_dir / "NashiraBiometricBridge.java").write_text(biometric_bridge_java, encoding="utf-8")
 
+          # Write native NashiraCompassBridge.java using Android Rotation Vector sensor (fused gyro+accel+mag)
+          compass_bridge_java = r"""package com.nashira.fsw;
+
+          import android.app.Activity;
+          import android.content.Context;
+          import android.hardware.Sensor;
+          import android.hardware.SensorEvent;
+          import android.hardware.SensorEventListener;
+          import android.hardware.SensorManager;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.view.Surface;
+          import android.view.WindowManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import java.util.Locale;
+
+          public class NashiraCompassBridge implements SensorEventListener {
+            private final Activity activity;
+            private final WebView webView;
+            private final SensorManager sensorManager;
+            private final Sensor rotationSensor;
+            private final Handler mainHandler = new Handler(Looper.getMainLooper());
+            private final float[] rotationMatrix = new float[9];
+            private final float[] remappedMatrix = new float[9];
+            private final float[] orientation = new float[3];
+            private volatile boolean listening = false;
+            private volatile int lastAccuracy = SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM;
+            private volatile long lastEmitAt = 0L;
+
+            public NashiraCompassBridge(Activity activity, WebView webView) {
+              this.activity = activity;
+              this.webView = webView;
+              this.sensorManager = (SensorManager) activity.getSystemService(Context.SENSOR_SERVICE);
+              Sensor primary = sensorManager != null
+                  ? sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+                  : null;
+              if (primary == null && sensorManager != null) {
+                primary = sensorManager.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR);
+              }
+              this.rotationSensor = primary;
+            }
+
+            @JavascriptInterface
+            public boolean isAvailable() {
+              return sensorManager != null && rotationSensor != null;
+            }
+
+            @JavascriptInterface
+            public void start() {
+              mainHandler.post(() -> {
+                if (!isAvailable() || listening) return;
+                try {
+                  sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_UI);
+                  listening = true;
+                } catch (Throwable ignored) {
+                  listening = false;
+                }
+              });
+            }
+
+            @JavascriptInterface
+            public void stop() {
+              mainHandler.post(this::pauseFromLifecycle);
+            }
+
+            public void pauseFromLifecycle() {
+              if (!listening || sensorManager == null) return;
+              try {
+                sensorManager.unregisterListener(this);
+              } catch (Throwable ignored) {}
+              listening = false;
+            }
+
+            @Override
+            public void onAccuracyChanged(Sensor sensor, int accuracy) {
+              lastAccuracy = accuracy;
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public void onSensorChanged(SensorEvent event) {
+              if (event == null || event.values == null || event.values.length < 3) return;
+              long now = System.currentTimeMillis();
+              if (now - lastEmitAt < 40L) return;
+              lastEmitAt = now;
+
+              try {
+                SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values);
+                int rotation = Surface.ROTATION_0;
+                WindowManager wm = (WindowManager) activity.getSystemService(Context.WINDOW_SERVICE);
+                if (wm != null && wm.getDefaultDisplay() != null) {
+                  rotation = wm.getDefaultDisplay().getRotation();
+                }
+
+                float[] activeMatrix = rotationMatrix;
+                if (rotation == Surface.ROTATION_90) {
+                  SensorManager.remapCoordinateSystem(rotationMatrix, SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X, remappedMatrix);
+                  activeMatrix = remappedMatrix;
+                } else if (rotation == Surface.ROTATION_180) {
+                  SensorManager.remapCoordinateSystem(rotationMatrix, SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y, remappedMatrix);
+                  activeMatrix = remappedMatrix;
+                } else if (rotation == Surface.ROTATION_270) {
+                  SensorManager.remapCoordinateSystem(rotationMatrix, SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X, remappedMatrix);
+                  activeMatrix = remappedMatrix;
+                }
+
+                SensorManager.getOrientation(activeMatrix, orientation);
+                double azimuth = (Math.toDegrees(orientation[0]) + 360.0) % 360.0;
+                double pitchDeg = Math.toDegrees(orientation[1]);
+                double rollDeg = Math.toDegrees(orientation[2]);
+
+                final String js = String.format(
+                    Locale.US,
+                    "window.dispatchEvent(new CustomEvent('nashira-native-compass',{detail:{azimuth:%.2f,pitchDeg:%.2f,rollDeg:%.2f,accuracy:%d,source:'native-rotation-vector'}}));",
+                    azimuth,
+                    pitchDeg,
+                    rollDeg,
+                    lastAccuracy
+                );
+                mainHandler.post(() -> {
+                  if (webView != null && listening) {
+                    webView.evaluateJavascript(js, null);
+                  }
+                });
+              } catch (Throwable ignored) {}
+            }
+          }
+          """
+          (pkg_dir / "NashiraCompassBridge.java").write_text(compass_bridge_java, encoding="utf-8")
+
           # Ensure safe R8/ProGuard keep rules for BiometricPrompt & JS bridges
           proguard_path = Path("android/app/proguard-rules.pro")
           pg_existing = proguard_path.read_text(encoding="utf-8") if proguard_path.exists() else ""
@@ -4689,7 +4842,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.13-rc}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.14-rc}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -4721,10 +4874,10 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v1.0.13-rc"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v1.0.14-rc"
           clean_ver = tag.lstrip("v")
           version_code_overrides = {
-              "1.0.13-rc": 100133,
+              "1.0.14-rc": 100143,
           }
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$", clean_ver)
           if clean_ver in version_code_overrides:
@@ -4744,7 +4897,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 100133
+              version_code = 100143
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -4794,7 +4947,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.13-rc}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.0.14-rc}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -4810,7 +4963,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v1.0.13-rc").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v1.0.14-rc").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""
