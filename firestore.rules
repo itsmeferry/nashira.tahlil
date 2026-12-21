@@ -26,6 +26,18 @@ service cloud.firestore {
       ];
     }
 
+    function isValidPrayerCategory(val) {
+      return val is string && val in ['al-fatihah', 'kesembuhan', 'keselamatan', 'hajat', 'lainnya'];
+    }
+
+    function isValidPrayerStatus(val) {
+      return val is string && val in ['active', 'removed'];
+    }
+
+    function isValidReportReason(val) {
+      return val is string && val in ['spam', 'promosi', 'tidak-pantas', 'lainnya'];
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -48,6 +60,19 @@ service cloud.firestore {
 
     function isValidRole(val) {
       return val is string && val in ['Jamaah', 'Pengurus / Admin', 'Imam / Qari', 'Pembawa Acara'];
+    }
+
+    function currentUtcDayKey() {
+      return string(request.time.year())
+        + (request.time.month() < 10 ? '0' : '') + string(request.time.month())
+        + (request.time.day() < 10 ? '0' : '') + string(request.time.day());
+    }
+
+    function hasNoSpamOrContactInfo(text) {
+      return !text.lower().matches('.*(https?://|www\\.|bit\\.ly|wa\\.me|t\\.me|[a-z0-9-]+\\.(com|net|org|id|co\\.id|xyz|shop|store|site|info|link|biz|app|studio)(/|\\s|$)).*')
+        && !text.matches('.*(\\+62|628|08)[0-9\\s\\-().]{6,}.*')
+        && !text.matches('.*[0-9][0-9\\s\\-().]{7,}[0-9].*')
+        && !text.lower().matches('.*\\b(promo|diskon|jual|beli|rekening|transfer|pinjol|slot|gacor|judi|open\\s*po|order\\s*wa|hubungi\\s*wa|ready\\s*stock|murah\\s*banget|cashback|bonus\\s*daftar|whatsapp)\\b.*');
     }
 
     function isValidUserProfile(data, userId) {
@@ -85,6 +110,100 @@ service cloud.firestore {
         && (!('avatarFrameId' in data) || isValidFrameId(data.avatarFrameId))
         && data.cloudSyncEnabled is bool
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrayerRequest(data) {
+      return data.keys().hasAll([
+          'authorId',
+          'authorName',
+          'isVerified',
+          'isAnonymous',
+          'category',
+          'content',
+          'amenCount',
+          'commentCount',
+          'status',
+          'dayKey',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId',
+          'authorName',
+          'authorUsername',
+          'authorPhotoUrl',
+          'authorFrameId',
+          'isVerified',
+          'isAnonymous',
+          'locationLabel',
+          'category',
+          'content',
+          'amenCount',
+          'commentCount',
+          'status',
+          'dayKey',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && (!('authorUsername' in data) || (data.authorUsername is string && data.authorUsername.size() <= 24))
+        && (!('authorPhotoUrl' in data) || (data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 600))
+        && (!('authorFrameId' in data) || isValidFrameId(data.authorFrameId))
+        && data.isVerified is bool
+        && data.isAnonymous is bool
+        && (!('locationLabel' in data) || (data.locationLabel is string && data.locationLabel.size() <= 80))
+        && isValidPrayerCategory(data.category)
+        && data.content is string && data.content.size() >= 8 && data.content.size() <= 350
+        && hasNoSpamOrContactInfo(data.content)
+        && data.amenCount is int && data.amenCount >= 0
+        && data.commentCount is int && data.commentCount >= 0
+        && isValidPrayerStatus(data.status)
+        && data.dayKey is string && data.dayKey.matches('^[0-9]{8}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrayerComment(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'isVerified', 'content', 'createdAt'])
+        && data.keys().hasOnly([
+          'authorId',
+          'authorName',
+          'authorPhotoUrl',
+          'authorFrameId',
+          'isVerified',
+          'content',
+          'createdAt'
+        ])
+        && data.authorId is string && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && (!('authorPhotoUrl' in data) || (data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 600))
+        && (!('authorFrameId' in data) || isValidFrameId(data.authorFrameId))
+        && data.isVerified is bool
+        && data.content is string && data.content.size() >= 2 && data.content.size() <= 240
+        && hasNoSpamOrContactInfo(data.content)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPrayerReport(data) {
+      return data.keys().hasAll(['prayerId', 'reporterId', 'reason', 'createdAt'])
+        && data.keys().hasOnly(['prayerId', 'reporterId', 'reason', 'note', 'createdAt'])
+        && data.prayerId is string && isValidId(data.prayerId)
+        && data.reporterId is string && data.reporterId == request.auth.uid
+        && isValidReportReason(data.reason)
+        && (!('note' in data) || (data.note is string && data.note.size() <= 250))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDailyQuota(data, quotaId) {
+      return data.keys().hasAll(['userId', 'dayKey', 'count', 'lastPrayerId', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'dayKey', 'count', 'lastPrayerId', 'updatedAt'])
+        && data.userId == request.auth.uid
+        && data.dayKey == currentUtcDayKey()
+        && quotaId == request.auth.uid + '_' + data.dayKey
+        && data.count is int && data.count >= 1 && data.count <= 3
+        && data.lastPrayerId is string && isValidId(data.lastPrayerId)
         && data.updatedAt is timestamp;
     }
 
@@ -145,6 +264,159 @@ service cloud.firestore {
       allow delete: if isSignedIn()
         && isValidUsername(username)
         && existing().ownerId == request.auth.uid;
+    }
+
+    // Per-user UTC daily quota enforcing max 3 prayer posts/day atomically
+    match /prayer_daily_quota/{quotaId} {
+      allow get: if isSignedIn() && isValidId(quotaId) && quotaId == request.auth.uid + '_' + currentUtcDayKey();
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(quotaId)
+        && isValidDailyQuota(incoming(), quotaId)
+        && incoming().count == 1
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/prayer_requests/$(incoming().lastPrayerId));
+
+      allow update: if isSignedIn()
+        && isValidId(quotaId)
+        && isValidDailyQuota(incoming(), quotaId)
+        && existing().userId == request.auth.uid
+        && existing().dayKey == incoming().dayKey
+        && incoming().count == existing().count + 1
+        && incoming().count <= 3
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['count', 'lastPrayerId', 'updatedAt'])
+        && existsAfter(/databases/$(database)/documents/prayer_requests/$(incoming().lastPrayerId));
+
+      allow delete: if false;
+    }
+
+    // Community Prayer Requests feed (Ruang Doa — zero PII, active-only list query)
+    match /prayer_requests/{prayerId} {
+      allow get: if isValidId(prayerId) && (existing().status == 'active' || isOwner(existing().authorId));
+      allow list: if existing().status == 'active';
+
+      allow create: if isSignedIn()
+        && isValidId(prayerId)
+        && isValidPrayerRequest(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().amenCount == 0
+        && incoming().commentCount == 0
+        && incoming().status == 'active'
+        && incoming().dayKey == currentUtcDayKey()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/prayer_daily_quota/$(request.auth.uid + '_' + currentUtcDayKey())).data.lastPrayerId == prayerId
+        && getAfter(/databases/$(database)/documents/prayer_daily_quota/$(request.auth.uid + '_' + currentUtcDayKey())).data.count <= 3;
+
+      allow update: if isSignedIn()
+        && isValidId(prayerId)
+        && isValidPrayerRequest(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().dayKey == existing().dayKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Owner edits own prayer content/category/anonymity
+          (
+            isOwner(existing().authorId)
+            && incoming().amenCount == existing().amenCount
+            && incoming().commentCount == existing().commentCount
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'category', 'isAnonymous', 'updatedAt'])
+          )
+          // Tier 2a: Atomic Aamiin counter (+1 / -1 paired with own amens/{uid} doc)
+          || (
+            existing().status == 'active'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['amenCount', 'updatedAt'])
+            && (
+              (
+                incoming().amenCount == existing().amenCount + 1
+                && !exists(/databases/$(database)/documents/prayer_requests/$(prayerId)/amens/$(request.auth.uid))
+                && existsAfter(/databases/$(database)/documents/prayer_requests/$(prayerId)/amens/$(request.auth.uid))
+              )
+              || (
+                incoming().amenCount == existing().amenCount - 1
+                && incoming().amenCount >= 0
+                && exists(/databases/$(database)/documents/prayer_requests/$(prayerId)/amens/$(request.auth.uid))
+                && !existsAfter(/databases/$(database)/documents/prayer_requests/$(prayerId)/amens/$(request.auth.uid))
+              )
+            )
+          )
+          // Tier 2b: Comment counter increment/decrement (+1 / -1) on active prayer
+          || (
+            existing().status == 'active'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'updatedAt'])
+            && (
+              incoming().commentCount == existing().commentCount + 1
+              || (incoming().commentCount == existing().commentCount - 1 && incoming().commentCount >= 0)
+            )
+          )
+        );
+
+      allow delete: if isValidId(prayerId) && isOwner(existing().authorId);
+
+      // Subcollection: Aamiin reactions (1 doc per user, atomic with parent amenCount)
+      match /amens/{userId} {
+        allow get: if isValidId(prayerId) && isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+        allow list: if isSignedIn();
+
+        allow create: if isValidId(prayerId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['userId', 'createdAt'])
+          && incoming().keys().hasOnly(['userId', 'createdAt'])
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.status == 'active'
+          && getAfter(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.amenCount
+            == get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.amenCount + 1;
+
+        allow update: if false;
+
+        allow delete: if isValidId(prayerId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && getAfter(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.amenCount
+            == get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.amenCount - 1;
+      }
+
+      // Subcollection: Short supportive comments
+      match /comments/{commentId} {
+        allow get: if isValidId(prayerId) && isValidId(commentId)
+          && get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.status == 'active';
+        allow list: if get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.status == 'active';
+
+        allow create: if isSignedIn()
+          && isValidId(prayerId)
+          && isValidId(commentId)
+          && isValidPrayerComment(incoming())
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.status == 'active'
+          && getAfter(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.commentCount
+            == get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.commentCount + 1;
+
+        allow update: if false;
+
+        allow delete: if isSignedIn()
+          && isValidId(prayerId)
+          && isValidId(commentId)
+          && (
+            existing().authorId == request.auth.uid
+            || get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.authorId == request.auth.uid
+          );
+      }
+    }
+
+    // Write-only moderation reports queue
+    match /prayer_reports/{reportId} {
+      allow get, list, update, delete: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidPrayerReport(incoming())
+        && incoming().createdAt == request.time;
     }
 
     // Lightweight connectivity probe (non-sensitive sentinel, read-only)

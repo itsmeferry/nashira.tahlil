@@ -20,17 +20,17 @@ function readWorkspaceFile(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.0.14-rc release metadata, CI versionCode 100143, native Google Sign-In bridge, and docs alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.14-rc');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.14-rc'), 1);
-  assert.equal(compareAppVersions('1.0.14-rc', 'v1.1.0'), 1);
+test('v1.0.15-rc release metadata, CI versionCode 100153, native Google Sign-In bridge, and docs alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.0.15-rc');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.15-rc'), 1);
+  assert.equal(compareAppVersions('1.0.15-rc', 'v1.1.0'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.0.14-rc');
+  assert.equal(pkg.version, '1.0.15-rc');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.0.14-rc'));
-  assert.ok(workflow.includes('100143'));
+  assert.ok(workflow.includes('v1.0.15-rc'));
+  assert.ok(workflow.includes('100153'));
   assert.ok(workflow.includes('play-services-auth'));
   assert.ok(workflow.includes('NashiraGoogleAuthBridge'));
   assert.ok(workflow.includes('NashiraAndroidGoogleAuth'));

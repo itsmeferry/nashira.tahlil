@@ -240,3 +240,152 @@ export function hijriToGregorian(hYear: number, hMonth: number, hDay: number): D
     385;
   return jdToGregorianDate(jd);
 }
+
+export type HijriMethod = 'nu-kemenag' | 'umm-al-qura';
+export type HijriNumeralStyle = 'latin' | 'arabic';
+
+export const JAVANESE_MONTH_NAMES = [
+  'Sura',
+  'Sapar',
+  'Mulud',
+  'Bakda Mulud',
+  'Jumadilawal',
+  'Jumadilakir',
+  'Rejeb',
+  'Ruwah',
+  'Pasa',
+  'Sawal',
+  'Dulkangidah',
+  'Besar',
+] as const;
+
+export function getJavaneseMonthName(hijriMonth1Based: number): string {
+  const idx = Math.min(11, Math.max(0, Math.trunc(hijriMonth1Based) - 1));
+  return JAVANESE_MONTH_NAMES[idx] ?? 'Sura';
+}
+
+export function formatJavaneseMonthSpan(
+  startHijri: HijriDateInfo,
+  endHijri: HijriDateInfo
+): string {
+  const startWulan = getJavaneseMonthName(startHijri.month);
+  const endWulan = getJavaneseMonthName(endHijri.month);
+  return startWulan === endWulan ? startWulan : `${startWulan} – ${endWulan}`;
+}
+
+const ARABIC_INDIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const;
+
+export function toArabicIndicDigits(input: number | string): string {
+  return String(input).replace(/[0-9]/g, (d) => ARABIC_INDIC_DIGITS[Number(d)] ?? d);
+}
+
+export function formatHijriNumber(
+  value: number,
+  numeralStyle: HijriNumeralStyle = 'latin'
+): string {
+  return numeralStyle === 'arabic' ? toArabicIndicDigits(value) : String(value);
+}
+
+export function getMethodBaseOffsetDays(method: HijriMethod): number {
+  // NU / Kemenag Indonesia runs -1 day relative to Umm al-Qura for 2026-12-21 parity:
+  // 2026-12-21 => NU/Kemenag: 11 Rajab 1448 H | Umm al-Qura: 12 Rajab 1448 H.
+  return method === 'nu-kemenag' ? -1 : 0;
+}
+
+export function resolveHijriDate(
+  date: Date,
+  options: {
+    language?: AppLanguageCode;
+    method?: HijriMethod;
+    adjustmentDays?: number;
+  } = {}
+): HijriDateInfo {
+  const language = options.language ?? 'ID';
+  const method = options.method ?? 'nu-kemenag';
+  const adj = Math.max(-2, Math.min(2, Math.trunc(options.adjustmentDays ?? 0)));
+  const totalOffset = getMethodBaseOffsetDays(method) + adj;
+  const shifted = new Date(date.getFullYear(), date.getMonth(), date.getDate() + totalOffset);
+  return gregorianToHijri(shifted, language);
+}
+
+export function resolveGregorianFromHijri(
+  hYear: number,
+  hMonth: number,
+  hDay: number,
+  options: { method?: HijriMethod; adjustmentDays?: number } = {}
+): Date {
+  const method = options.method ?? 'nu-kemenag';
+  const adj = Math.max(-2, Math.min(2, Math.trunc(options.adjustmentDays ?? 0)));
+  const totalOffset = getMethodBaseOffsetDays(method) + adj;
+  const base = hijriToGregorian(hYear, hMonth, hDay);
+  return new Date(base.getFullYear(), base.getMonth(), base.getDate() - totalOffset);
+}
+
+export interface IndonesianNationalHoliday {
+  month: number; // 1..12
+  day: number; // 1..31
+  titleId: string;
+  titleEn: string;
+  descId: string;
+  descEn: string;
+  isJointLeave?: boolean;
+}
+
+const FIXED_ID_HOLIDAYS: readonly IndonesianNationalHoliday[] = [
+  {
+    month: 1,
+    day: 1,
+    titleId: 'Tahun Baru Masehi',
+    titleEn: "New Year's Day",
+    descId: 'Hari libur nasional Republik Indonesia.',
+    descEn: 'Indonesian national public holiday.',
+  },
+  {
+    month: 5,
+    day: 1,
+    titleId: 'Hari Buruh Internasional',
+    titleEn: 'International Labor Day',
+    descId: 'Hari libur nasional.',
+    descEn: 'National public holiday.',
+  },
+  {
+    month: 6,
+    day: 1,
+    titleId: 'Hari Lahir Pancasila',
+    titleEn: 'Pancasila Day',
+    descId: 'Peringatan lahirnya Pancasila sebagai dasar negara.',
+    descEn: 'Commemoration of the birth of Pancasila.',
+  },
+  {
+    month: 8,
+    day: 17,
+    titleId: 'Hari Kemerdekaan RI',
+    titleEn: 'Indonesia Independence Day',
+    descId: 'Hari Ulang Tahun Kemerdekaan Republik Indonesia.',
+    descEn: 'Independence Day of the Republic of Indonesia.',
+  },
+  {
+    month: 12,
+    day: 24,
+    titleId: 'Cuti Bersama Natal',
+    titleEn: 'Christmas Collective Leave',
+    descId: 'Hari cuti bersama nasional menjelang Natal.',
+    descEn: 'National collective leave day ahead of Christmas.',
+    isJointLeave: true,
+  },
+  {
+    month: 12,
+    day: 25,
+    titleId: 'Kelahiran Yesus Kristus (Natal)',
+    titleEn: 'Christmas Day',
+    descId: 'Hari libur nasional.',
+    descEn: 'National public holiday.',
+  },
+];
+
+export function getIndonesianNationalHolidayForDate(date: Date): IndonesianNationalHoliday | null {
+  const m = date.getMonth() + 1;
+  const d = date.getDate();
+  return FIXED_ID_HOLIDAYS.find((h) => h.month === m && h.day === d) ?? null;
+}
+

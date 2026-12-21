@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.14--rc-0E7C66?style=for-the-badge" alt="Version 1.0.14-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.15--rc-0E7C66?style=for-the-badge" alt="Version 1.0.15-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,13 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.15-rc
+
+- **Redesign Tab Komunitas — `Ruang Doa` & `Ruang Majelis` (`SlidingSegmentedPill.tsx`, `KomunitasHub.tsx`, `PrayerRoomView.tsx`)**: Menghadirkan satu kontainer *unified sliding segmented pill* dengan indikator geser mulus (**`Ruang Doa`** / **Prayer Room** sebagai default, dan **`Ruang Majelis`** / **Majelis Room** yang mempertahankan seluruh fitur Workspace Selector, Jadwal Tahlil, Petugas & Rotasi, Kalender, Riwayat, dan Sinkron Offline).
+- **Feed Real-Time `Ruang Doa`, Anti-Spam & `firestore.rules` (`prayerRoomService.ts`, `firestore.rules`, `firebase-blueprint.json`)**: Koleksi Firestore `prayer_requests`, `amens`, `comments`, `prayer_reports`, serta kuota atomik `prayer_daily_quota` (maks. **3 doa/hari/pengguna**), validasi penolakan URL/nomor HP/promosi, cache luring otomatis, kartu `FramedAvatar` V2 + `VerifiedSealIcon`, tombol **Aamiin**, **Komentar** thread, **Bagikan**, **Laporkan**, dan **Hapus** khusus pemilik.
+- **FAB & Modal `Titip Doa` + Sinkronisasi Menu `Ahli Kubur` (`PrayerRoomView.tsx`, `prayerRoomService.ts`)**: Tombol mengambang **Titip Doa** (`PenLine`) di atas navbar dengan *bottom sheet* ber-padding bawah lega, *auto-fill template* doa (`ID`/`EN`) untuk tiap kategori (`Al-Fatihah`, `Kesembuhan`, `Keselamatan`, `Hajat`, `Lainnya`), baris chip sinkron langsung dari daftar **Ahli Kubur** khusus kategori `Al-Fatihah`, toggle **Anonim (Hamba Allah)**, batas 350 karakter, serta toast sukses **`Doa berhasil dititipkan`**.
+- **Upgrade `Kalender Hijriah & Jawa` 3 Lapisan (`hijriCalendarService.ts`, `KalenderHijriahView.tsx`)**: Setiap sel tanggal kini langsung menampilkan **Hijriah** (pojok kanan atas, format Latin `11` / Arab `١١`), **Masehi** (tengah, Minggu & libur merah, Jumat hijau/aksen tema), dan **Pasaran Jawa** (*Legi, Pahing, Pon, Wage, Kliwon* di bawah), penanda sabit kuning `☾` *Ayyamul Bidh*, dot biru Senin–Kamis, dot hijau Agenda Majelis, header **Wulan Jawa**, metode hisab **`NU / Kemenag`** (default) vs **`Umm al-Qura`** (`21 Des 2026`: `11` vs `12 Rajab 1448 H`, tetap `Senin Pahing · Neptu 13`), koreksi manual `-2..+2 hari`, kotak skor **Neptu**, serta kartu **Keterangan Libur & Momen**.
 
 ## Sorotan Pembaruan v1.0.14-rc
 
