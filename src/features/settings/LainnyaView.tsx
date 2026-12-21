@@ -38,6 +38,7 @@ import { Android17Switch } from '../../components/Android17Controls';
 import { ApkDownloadProgressCard } from '../../components/ApkDownloadProgressCard';
 import { NashiraBrandMark } from '../../components/NashiraBrandMark';
 import {
+  DynamicProfileHeroBackdrop,
   FramedAvatar,
   VerifiedSealIcon,
   getProfileVerificationStatus,
@@ -1595,15 +1596,19 @@ export function LainnyaView({
               '0 10px 28px -14px color-mix(in srgb, var(--nashira-primary) 34%, transparent), var(--nashira-elevation-1)',
           }}
         >
-          <FramedAvatar
-            frameId={userProfile.avatarFrameId ?? 'none'}
-            src={effectiveAvatarUrl}
-            alt={displayName}
-            initials={initials}
-            size={74}
-          />
+          <DynamicProfileHeroBackdrop frameId={userProfile.avatarFrameId ?? 'none'} />
 
-          <div className="flex-1 min-w-0 space-y-0.5">
+          <div className="relative z-10 shrink-0">
+            <FramedAvatar
+              frameId={userProfile.avatarFrameId ?? 'none'}
+              src={effectiveAvatarUrl}
+              alt={displayName}
+              initials={initials}
+              size={74}
+            />
+          </div>
+
+          <div className="relative z-10 flex-1 min-w-0 space-y-0.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-[16px] font-bold truncate">{displayName}</span>
               {verification.isVerified && <VerifiedSealIcon size={18} />}

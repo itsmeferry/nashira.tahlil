@@ -1,0 +1,162 @@
+{
+  "pack_id": "nashira-santri-3d-v1",
+  "name": "NASHIRA Santri 3D Clay",
+  "style": "3D soft clay chibi minimalis",
+  "usage": "Balasan komentar komunitas Ruang Doa / Titip Doa NASHIRA",
+  "total_stickers": 19,
+  "note": "Alhamdulillah muncul 2x di daftar permintaan, dirapikan menjadi 19 stiker unik.",
+  "stickers": [
+    {
+      "id": "01-aamiin",
+      "label": "Aamiin",
+      "category": "doa",
+      "png_1024": "png_1024/01-aamiin.png",
+      "webp_256": "webp_256/01-aamiin.webp",
+      "webp_512": "webp_512/01-aamiin.webp"
+    },
+    {
+      "id": "02-assalamualaikum",
+      "label": "Assalamu'alaikum",
+      "category": "salam",
+      "png_1024": "png_1024/02-assalamualaikum.png",
+      "webp_256": "webp_256/02-assalamualaikum.webp",
+      "webp_512": "webp_512/02-assalamualaikum.webp"
+    },
+    {
+      "id": "03-barakallah",
+      "label": "Barakallah",
+      "category": "doa",
+      "png_1024": "png_1024/03-barakallah.png",
+      "webp_256": "webp_256/03-barakallah.webp",
+      "webp_512": "webp_512/03-barakallah.webp"
+    },
+    {
+      "id": "04-alhamdulillah",
+      "label": "Alhamdulillah",
+      "category": "dzikir",
+      "png_1024": "png_1024/04-alhamdulillah.png",
+      "webp_256": "webp_256/04-alhamdulillah.webp",
+      "webp_512": "webp_512/04-alhamdulillah.webp"
+    },
+    {
+      "id": "05-al-fatihah",
+      "label": "Al-Fatihah",
+      "category": "doa",
+      "png_1024": "png_1024/05-al-fatihah.png",
+      "webp_256": "webp_256/05-al-fatihah.webp",
+      "webp_512": "webp_512/05-al-fatihah.webp"
+    },
+    {
+      "id": "06-jazakallahu-khairan",
+      "label": "Jazakallahu Khairan",
+      "category": "salam",
+      "png_1024": "png_1024/06-jazakallahu-khairan.png",
+      "webp_256": "webp_256/06-jazakallahu-khairan.webp",
+      "webp_512": "webp_512/06-jazakallahu-khairan.webp"
+    },
+    {
+      "id": "07-syafakallah",
+      "label": "Syafakallah",
+      "category": "doa",
+      "png_1024": "png_1024/07-syafakallah.png",
+      "webp_256": "webp_256/07-syafakallah.webp",
+      "webp_512": "webp_512/07-syafakallah.webp"
+    },
+    {
+      "id": "08-otw-tahlil",
+      "label": "Otw Tahlil",
+      "category": "majelis",
+      "png_1024": "png_1024/08-otw-tahlil.png",
+      "webp_256": "webp_256/08-otw-tahlil.webp",
+      "webp_512": "webp_512/08-otw-tahlil.webp"
+    },
+    {
+      "id": "09-masya-allah",
+      "label": "Masya Allah",
+      "category": "dzikir",
+      "png_1024": "png_1024/09-masya-allah.png",
+      "webp_256": "webp_256/09-masya-allah.webp",
+      "webp_512": "webp_512/09-masya-allah.webp"
+    },
+    {
+      "id": "10-bismillah",
+      "label": "Bismillah",
+      "category": "dzikir",
+      "png_1024": "png_1024/10-bismillah.png",
+      "webp_256": "webp_256/10-bismillah.webp",
+      "webp_512": "webp_512/10-bismillah.webp"
+    },
+    {
+      "id": "11-subhanallah",
+      "label": "Subhanallah",
+      "category": "dzikir",
+      "png_1024": "png_1024/11-subhanallah.png",
+      "webp_256": "webp_256/11-subhanallah.webp",
+      "webp_512": "webp_512/11-subhanallah.webp"
+    },
+    {
+      "id": "12-inna-lillahi",
+      "label": "Inna Lillahi",
+      "category": "takziah",
+      "png_1024": "png_1024/12-inna-lillahi.png",
+      "webp_256": "webp_256/12-inna-lillahi.webp",
+      "webp_512": "webp_512/12-inna-lillahi.webp"
+    },
+    {
+      "id": "13-jumat-berkah",
+      "label": "Jumat Berkah",
+      "category": "salam",
+      "png_1024": "png_1024/13-jumat-berkah.png",
+      "webp_256": "webp_256/13-jumat-berkah.webp",
+      "webp_512": "webp_512/13-jumat-berkah.webp"
+    },
+    {
+      "id": "14-titip-doa",
+      "label": "Titip Doa",
+      "category": "doa",
+      "png_1024": "png_1024/14-titip-doa.png",
+      "webp_256": "webp_256/14-titip-doa.webp",
+      "webp_512": "webp_512/14-titip-doa.webp"
+    },
+    {
+      "id": "15-ngopi-dulu",
+      "label": "Ngopi Dulu",
+      "category": "majelis",
+      "png_1024": "png_1024/15-ngopi-dulu.png",
+      "webp_256": "webp_256/15-ngopi-dulu.webp",
+      "webp_512": "webp_512/15-ngopi-dulu.webp"
+    },
+    {
+      "id": "16-waktunya-ngaji",
+      "label": "Waktunya Ngaji",
+      "category": "majelis",
+      "png_1024": "png_1024/16-waktunya-ngaji.png",
+      "webp_256": "webp_256/16-waktunya-ngaji.webp",
+      "webp_512": "webp_512/16-waktunya-ngaji.webp"
+    },
+    {
+      "id": "17-istighfar-yuk",
+      "label": "Istighfar Yuk",
+      "category": "dzikir",
+      "png_1024": "png_1024/17-istighfar-yuk.png",
+      "webp_256": "webp_256/17-istighfar-yuk.webp",
+      "webp_512": "webp_512/17-istighfar-yuk.webp"
+    },
+    {
+      "id": "18-sabar-ya",
+      "label": "Sabar Ya",
+      "category": "dukungan",
+      "png_1024": "png_1024/18-sabar-ya.png",
+      "webp_256": "webp_256/18-sabar-ya.webp",
+      "webp_512": "webp_512/18-sabar-ya.webp"
+    },
+    {
+      "id": "19-selamat-istirahat",
+      "label": "Selamat Istirahat",
+      "category": "salam",
+      "png_1024": "png_1024/19-selamat-istirahat.png",
+      "webp_256": "webp_256/19-selamat-istirahat.webp",
+      "webp_512": "webp_512/19-selamat-istirahat.webp"
+    }
+  ]
+}

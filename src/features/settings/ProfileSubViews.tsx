@@ -25,6 +25,7 @@ import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import {
   AVATAR_FRAME_CATALOG,
+  DynamicProfileHeroBackdrop,
   FramedAvatar,
   NASHIRA_FAQ_ITEMS,
   NASHIRA_PRIVACY_SECTIONS,
@@ -371,23 +372,8 @@ export function MyProfileSubView({
                 'radial-gradient(ellipse at center, color-mix(in srgb, var(--nashira-primary) 32%, transparent) 0%, transparent 72%)',
             }}
           />
-          {/* Subtle Islamic 8-point star geometric watermark */}
-          <svg
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.07]"
-            style={{ color: 'var(--nashira-primary)' }}
-          >
-            <defs>
-              <pattern id="nashira-hero-geo" width="48" height="48" patternUnits="userSpaceOnUse">
-                <g fill="none" stroke="currentColor" strokeWidth="1">
-                  <rect x="14" y="14" width="20" height="20" />
-                  <rect x="14" y="14" width="20" height="20" transform="rotate(45 24 24)" />
-                  <circle cx="24" cy="24" r="3" />
-                </g>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#nashira-hero-geo)" />
-          </svg>
+          {/* Dynamic motif backdrop synced to active avatar frame */}
+          <DynamicProfileHeroBackdrop frameId={selectedFrameId} />
 
           <div className="relative z-10 flex flex-col items-center gap-2">
             <FramedAvatar

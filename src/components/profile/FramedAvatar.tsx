@@ -7,6 +7,8 @@ interface FramedAvatarProps {
   initials: string;
   size?: number;
   className?: string;
+  /** Keep exact size x size footprint across anonymous, plain, and framed avatars (e.g. feed cards). */
+  uniformFrameSlot?: boolean;
 }
 
 /**
@@ -14,6 +16,7 @@ interface FramedAvatarProps {
  * berbasis aset PNG transparan 512x512 RGBA (`/assets/frames/*.png`).
  * Diameter foto bulat selalu seragam (`UNIFORM_INNER_RATIO`) di seluruh 6 bingkai,
  * sementara ukuran overlay PNG diskalakan agar bukaan bingkai tepat memeluk foto.
+ * Saat `uniformFrameSlot={true}`, foto polos & bingkai menempati slot `size × size` yang persis sama.
  */
 export function FramedAvatar({
   frameId = 'none',
@@ -22,14 +25,23 @@ export function FramedAvatar({
   initials,
   size = 56,
   className = '',
+  uniformFrameSlot = false,
 }: FramedAvatarProps) {
   const frameDef = getAvatarFrameDefinition(frameId);
   const frameSrc = frameDef?.assetSrc;
   const hasFrame = Boolean(frameSrc);
   const innerScale = frameDef?.innerScale ?? UNIFORM_INNER_RATIO;
   const centerYPercent = hasFrame ? (frameDef?.innerCenterYPercent ?? 50) : 50;
-  const innerSize = Math.round(size * UNIFORM_INNER_RATIO);
-  const overlaySize = hasFrame ? Math.round(innerSize / innerScale) : size;
+  const innerSize = uniformFrameSlot
+    ? hasFrame
+      ? Math.round(size * innerScale)
+      : size
+    : Math.round(size * UNIFORM_INNER_RATIO);
+  const overlaySize = uniformFrameSlot
+    ? size
+    : hasFrame
+      ? Math.round(innerSize / innerScale)
+      : size;
   const fontSize = Math.max(10, Math.round(innerSize * 0.36));
 
   return (
