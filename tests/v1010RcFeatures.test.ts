@@ -13,24 +13,24 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.10-rc release metadata, versionCode 100103, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.1.1');
-  assert.equal(compareAppVersions('1.0.9-rc', 'v1.1.1'), 1);
+  assert.equal(NASHIRA_VERSION, '1.1.2');
+  assert.equal(compareAppVersions('1.0.9-rc', 'v1.1.2'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.1.1');
+  assert.equal(pkg.version, '1.1.2');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
     versionCode: number;
     tagName: string;
   };
-  assert.equal(versionJson.version, '1.1.1');
-  assert.equal(versionJson.versionCode, 101015);
-  assert.equal(versionJson.tagName, 'v1.1.1');
+  assert.equal(versionJson.version, '1.1.2');
+  assert.equal(versionJson.versionCode, 101025);
+  assert.equal(versionJson.tagName, 'v1.1.2');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.1.1'));
-  assert.ok(workflow.includes('101015'));
+  assert.ok(workflow.includes('v1.1.2'));
+  assert.ok(workflow.includes('101025'));
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('CHANGELOG.md'));
