@@ -33,27 +33,27 @@ function walkSrc(dir: string): string[] {
 }
 
 test('v1.0.16-rc historical docs & active v1.0.17-rc metadata, versionCode 100173, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.1.2');
-  assert.equal(compareAppVersions('1.0.15-rc', 'v1.1.2'), 1);
+  assert.equal(NASHIRA_VERSION, '1.1.3');
+  assert.equal(compareAppVersions('1.0.15-rc', 'v1.1.3'), 1);
 
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.1.2');
+  assert.equal(pkg.version, '1.1.3');
 
   const versionJson = JSON.parse(
     fs.readFileSync(path.join(process.cwd(), 'public/version.json'), 'utf8')
   );
-  assert.equal(versionJson.version, '1.1.2');
-  assert.equal(versionJson.versionCode, 101025);
-  assert.equal(versionJson.tagName, 'v1.1.2');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.1.2/nashira-v1.1.2.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.1.2'));
+  assert.equal(versionJson.version, '1.1.3');
+  assert.equal(versionJson.versionCode, 101035);
+  assert.equal(versionJson.tagName, 'v1.1.3');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.1.3/nashira-v1.1.3.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.1.3'));
 
   const workflow = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
   );
-  assert.ok(workflow.includes('v1.1.2'));
-  assert.ok(workflow.includes('101025'));
+  assert.ok(workflow.includes('v1.1.3'));
+  assert.ok(workflow.includes('101035'));
 
   const readme = fs.readFileSync(path.join(process.cwd(), 'README.md'), 'utf8');
   assert.ok(readme.includes('CHANGELOG.md'));

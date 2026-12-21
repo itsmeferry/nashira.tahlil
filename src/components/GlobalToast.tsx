@@ -113,10 +113,10 @@ export function GlobalToastHost() {
       ? 'color-mix(in srgb, #f59e0b 16%, var(--nashira-surface))'
       : 'var(--nashira-primary-container)';
   const borderColor = isError
-    ? 'var(--nashira-danger)'
+    ? 'color-mix(in srgb, var(--nashira-danger) 65%, transparent)'
     : isWarning
-      ? 'color-mix(in srgb, #d97706 52%, var(--nashira-outline))'
-      : 'var(--nashira-primary)';
+      ? 'color-mix(in srgb, #d97706 48%, transparent)'
+      : 'color-mix(in srgb, var(--nashira-primary) 50%, transparent)';
   const textColor = isError
     ? 'var(--nashira-danger)'
     : isWarning
@@ -130,24 +130,24 @@ export function GlobalToastHost() {
       aria-live={isError ? 'assertive' : 'polite'}
       data-global-toast="portal"
       data-toast-kind={hasAction ? 'snackbar' : 'toast'}
-      className={`nashira-modal-enter fixed left-1/2 -translate-x-1/2 z-[9999] inline-flex items-center justify-center gap-2 border text-[12px] font-semibold leading-tight ${
+      className={`nashira-modal-enter fixed left-1/2 -translate-x-1/2 z-[9999] inline-flex items-center justify-center gap-1.5 border text-[11.5px] font-semibold leading-snug tracking-tight ${
         hasAction
-          ? 'pointer-events-auto rounded-2xl pl-3.5 pr-2 py-2'
-          : 'pointer-events-none rounded-full px-3 py-1.5 text-center'
+          ? 'pointer-events-auto rounded-full pl-3 pr-1.5 py-1'
+          : 'pointer-events-none rounded-full px-3 py-1 text-center'
       }`}
       style={{
         bottom: bottomStyle,
-        maxWidth: 'min(86vw, 310px)',
+        maxWidth: 'min(78vw, 240px)',
         backgroundColor: bgColor,
         borderColor,
         color: textColor,
-        boxShadow: '0 6px 18px rgba(0, 0, 0, 0.16), var(--nashira-elevation-2)',
+        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.14), var(--nashira-elevation-1)',
       }}
     >
       {IconComp && (
         <IconComp
-          className="w-3.5 h-3.5 shrink-0"
-          strokeWidth={2.2}
+          className="w-3 h-3 shrink-0"
+          strokeWidth={2.25}
           aria-hidden="true"
         />
       )}
@@ -167,7 +167,7 @@ export function GlobalToastHost() {
             setActiveToast(null);
             fn?.();
           }}
-          className="nashira-tap shrink-0 ml-1 px-2.5 py-1 rounded-full text-[11.5px] font-bold cursor-pointer"
+          className="nashira-tap shrink-0 ml-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer"
           style={{
             backgroundColor: isError ? 'var(--nashira-danger)' : 'var(--nashira-primary)',
             color: isError ? '#ffffff' : 'var(--nashira-on-primary)',
