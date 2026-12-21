@@ -1,3 +1,4 @@
+import { resolveDailyInsight } from '../data/dailyInsights';
 import {
   ADZAN_TONE_OPTIONS,
   PRAYER_LABELS,
@@ -120,6 +121,7 @@ export function isNonCriticalNotification(prayerKey?: string, tag?: string): boo
   if (
     key === 'wirid-pagi' ||
     key === 'wirid-sore' ||
+    key === 'daily-insight' ||
     key === 'apk-update' ||
     key === 'event' ||
     key === 'selametan'
@@ -128,6 +130,7 @@ export function isNonCriticalNotification(prayerKey?: string, tag?: string): boo
   }
   return (
     tagLower.includes('wirid') ||
+    tagLower.includes('daily-insight') ||
     tagLower.includes('apk-update') ||
     tagLower.includes('selametan') ||
     tagLower.includes('h-1')
@@ -735,11 +738,17 @@ export type ReminderPrayerOrRoutineKey =
   | SunnahPrayerKey
   | 'wirid-pagi'
   | 'wirid-sore'
+  | 'daily-insight'
   | 'test'
   | 'apk-update'
   | 'event';
 
-export type NotificationRouteTarget = 'ibadah' | 'wirid-pagi' | 'wirid-petang' | 'apk-update';
+export type NotificationRouteTarget =
+  | 'ibadah'
+  | 'wirid-pagi'
+  | 'wirid-petang'
+  | 'daily-insight'
+  | 'apk-update';
 
 export interface PrayerNotificationPayload {
   title: string;
@@ -1134,8 +1143,8 @@ export async function dispatchPrayerNotification(
 
 export interface ScheduledReminderSyncItem {
   id: string;
-  prayerKey: PrayerKey | SunnahPrayerKey | 'wirid-pagi' | 'wirid-sore';
-  kind?: 'prayer' | 'pre-prayer' | 'wirid' | 'sunnah';
+  prayerKey: PrayerKey | SunnahPrayerKey | 'wirid-pagi' | 'wirid-sore' | 'daily-insight';
+  kind?: 'prayer' | 'pre-prayer' | 'wirid' | 'sunnah' | 'insight';
   routeTarget?: NotificationRouteTarget;
   title: string;
   body: string;
@@ -1329,6 +1338,41 @@ export function buildUpcomingReminderItems(
     });
   }
 
+  // Daily Islamic Insight notification at 06:30 local region time (suppressed in Quiet Mode)
+  if ((settings.dailyInsightEnabled ?? true) && !isQuietModeActive()) {
+    const insightBase = getZoneTimestampMs(
+      parts.year,
+      parts.month,
+      parts.day,
+      6,
+      30,
+      regionSelection.region.timezone
+    );
+    const insightTriggerMs =
+      insightBase <= nowDate.getTime() + 1500
+        ? insightBase + 24 * 60 * 60 * 1000
+        : insightBase;
+    const targetInsightDate = new Date(insightTriggerMs);
+    const insight = resolveDailyInsight(targetInsightDate);
+    const snippet =
+      insight.entry.textId.length > 120
+        ? `${insight.entry.textId.slice(0, 117).trim()}...`
+        : insight.entry.textId;
+
+    items.push({
+      id: `${dateStamp}:daily-insight`,
+      prayerKey: 'daily-insight',
+      kind: 'insight',
+      routeTarget: 'daily-insight',
+      title: `Insight Islami Harian · ${insight.specialBadgeId}`,
+      body: `"${snippet}" (${insight.entry.source})`,
+      image: '/notif-scenes/wirid-pagi.png',
+      triggerAtMs: insightTriggerMs,
+      sound: settings.soundEnabled,
+      vibrate: settings.vibrateEnabled,
+    });
+  }
+
   for (const sunnah of schedule.sunnahSlots) {
     const enabled = settings.sunnahEnabled?.[sunnah.key] ?? true;
     if (!enabled) continue;
@@ -1355,7 +1399,7 @@ export function buildUpcomingReminderItems(
 }
 
 const NATIVE_PRAYER_NOTIFICATION_IDS: Record<
-  PrayerKey | SunnahPrayerKey | 'wirid-pagi' | 'wirid-sore',
+  PrayerKey | SunnahPrayerKey | 'wirid-pagi' | 'wirid-sore' | 'daily-insight',
   number
 > = {
   subuh: 1001,
@@ -1367,6 +1411,7 @@ const NATIVE_PRAYER_NOTIFICATION_IDS: Record<
   'wirid-sore': 1007,
   tahajud: 1008,
   dhuha: 1009,
+  'daily-insight': 1010,
 };
 
 function getNativeSyncId(item: ScheduledReminderSyncItem): number {

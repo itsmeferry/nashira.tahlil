@@ -79,6 +79,11 @@ export interface LocalizedExtensions {
     reportSubmit: string;
     reportReasons: Record<'spam' | 'promosi' | 'tidak-pantas' | 'lainnya', string>;
     deceasedBadgePrefix: string;
+    quickReplies: ReadonlyArray<string>;
+    paginationPrev: string;
+    paginationNext: string;
+    paginationLabel: (page: number, total: number) => string;
+    reactionLabels: Record<'aamiin' | 'doa' | 'berkah', string>;
   };
   calendar: {
     todayBtn: string;
@@ -206,6 +211,21 @@ const ID_EXT: LocalizedExtensions = {
       lainnya: 'Lainnya',
     },
     deceasedBadgePrefix: 'Khususon',
+    quickReplies: [
+      'Aamiin ya Rabbal Alamin 🤲',
+      'Al-Fatihah dikirim',
+      'Semoga lekas sembuh',
+      'Semoga dipermudah & berkah',
+      'InsyaAllah mustajab',
+    ],
+    paginationPrev: 'Sebelumnya',
+    paginationNext: 'Selanjutnya',
+    paginationLabel: (page, total) => `Hal ${page} / ${total}`,
+    reactionLabels: {
+      aamiin: 'Aamiin',
+      doa: 'Doa',
+      berkah: 'Berkah',
+    },
   },
   calendar: {
     todayBtn: 'Hari Ini',
@@ -333,6 +353,21 @@ const EN_EXT: LocalizedExtensions = {
       lainnya: 'Other',
     },
     deceasedBadgePrefix: 'For',
+    quickReplies: [
+      'Aamiin ya Rabbal Alamin 🤲',
+      'Al-Fatihah sent',
+      'Wishing a speedy recovery',
+      'May it be eased & blessed',
+      'InshaAllah answered',
+    ],
+    paginationPrev: 'Previous',
+    paginationNext: 'Next',
+    paginationLabel: (page, total) => `Page ${page} / ${total}`,
+    reactionLabels: {
+      aamiin: 'Aamiin',
+      doa: 'Pray',
+      berkah: 'Blessings',
+    },
   },
   calendar: {
     todayBtn: 'Today',
@@ -401,7 +436,7 @@ export const LOCALE_EXTENSIONS: Record<AppLanguageCode, LocalizedExtensions> = {
     header: { qiblaTitle: 'Kompas Kiblat', searchAyah: 'Golek Ayat', quranSettings: 'Setelan', lightModeTitle: 'Mode Padhang', darkModeTitle: 'Mode Peteng' },
     homeCards: { titipDoaTitle: 'Titip Donga', doakanBtn: 'Dongakake', dailyInsightTitle: 'Pitutur Islami Saben Dina', shareAria: 'Bagèkake pitutur dina iki', copiedShare: 'Pitutur wis disalin', hambaAllah: 'Kawulané Gusti' },
     quran: { directorySubtitle: '114 surat · Terjemahan {lang}, Tafsir Wajiz & Tahlili, Kaca Juz, lan murottal Qari.', continueReadingBanner: 'Teruske Maca Al-Qur’an', ayahWord: 'Ayat', ofWord: 'saka', featuredTitle: 'Surat Pilihan Padinan & Majelis', sortAZ: 'A–Z', reverseBtn: 'Walik', searchPlaceholder: 'Golek surat (contone: Al-Kahfi, Al-Mulk)...', allJuzOption: 'Kabeh 30 Juz (114 Surat)', settingsModalTitle: 'Setelan Tampilan & Qari Al-Qur’an', closeSettings: 'Tutup setelan', darkModeLabel: 'Mode Peteng', activeLabel: 'Aktif', inactiveLabel: 'Ora Aktif', arabicFontSize: 'Ukuran Huruf Arab' },
-    prayerRoom: { tabPrayerRoom: 'Ruang Donga', tabMajelisRoom: 'Ruang Majelis', filterAll: 'Kabeh', filterMine: 'Dongaku', fabLabel: 'Titip Donga', modalTitle: 'Titip Donga', quotaRemaining: (rem, max) => `Jatah dina iki: kari ${rem}/${max} · Tanpa tautan/nomer HP`, quotaExhaustedBanner: 'Jatah 3 donga dina iki wis entèk. Jatah bakal bali manèh jam 00.00 WIB.', quotaExhaustedBtn: 'Jatah Dina Iki Entèk', chooseCategory: 'Pilih Kategori', ahliKuburSyncTitle: 'Jupuk saka Daftar Ahli Kubur', ahliKuburEmpty: 'Durung ana jeneng ing Ahli Kubur. Bisa diketik langsung ing ngisor.', prayerMessageLabel: 'Isi Donga', anonymousTitle: 'Kirim Anonim (Kawulané Gusti)', anonymousDesc: 'Jeneng & fotomu ora katon ing feed.', submitBtn: 'Kirim Donga', submittingBtn: 'Ngirim...', postedToast: 'Donga wis kasil dititipake', shareBtn: 'Bagèkake', reportBtn: 'Laporake', deleteBtn: 'Busak', repliesTitle: 'Wangsulan & Donga', replyPlaceholder: 'Tulis Aamiin utawa donga cekak...', emptyTitle: 'Durung Ana Titipan Donga', emptyMineTitle: 'Durung Ana Dongamu', catLabels: { 'al-fatihah': 'Al-Fatihah', kesembuhan: 'Waras', keselamatan: 'Slamet', hajat: 'Kepinginan', lainnya: 'Liyane' }, reportTitle: 'Laporake Donga', reportSubmit: 'Kirim Laporan' },
+    prayerRoom: { tabPrayerRoom: 'Ruang Donga', tabMajelisRoom: 'Ruang Majelis', filterAll: 'Kabeh', filterMine: 'Dongaku', fabLabel: 'Titip Donga', modalTitle: 'Titip Donga', quotaRemaining: (rem, max) => `Jatah dina iki: kari ${rem}/${max} · Tanpa tautan/nomer HP`, quotaExhaustedBanner: 'Jatah 3 donga dina iki wis entèk. Jatah bakal bali manèh jam 00.00 WIB.', quotaExhaustedBtn: 'Jatah Dina Iki Entèk', chooseCategory: 'Pilih Kategori', ahliKuburSyncTitle: 'Jupuk saka Daftar Ahli Kubur', ahliKuburEmpty: 'Durung ana jeneng ing Ahli Kubur. Bisa diketik langsung ing ngisor.', prayerMessageLabel: 'Isi Donga', anonymousTitle: 'Kirim Anonim (Kawulané Gusti)', anonymousDesc: 'Jeneng & fotomu ora katon ing feed.', submitBtn: 'Kirim Donga', submittingBtn: 'Ngirim...', postedToast: 'Donga wis kasil dititipake', shareBtn: 'Bagèkake', reportBtn: 'Laporake', deleteBtn: 'Busak', repliesTitle: 'Wangsulan & Donga', replyPlaceholder: 'Tulis Aamiin utawa donga cekak...', emptyTitle: 'Durung Ana Titipan Donga', emptyMineTitle: 'Durung Ana Dongamu', catLabels: { 'al-fatihah': 'Al-Fatihah', kesembuhan: 'Waras', keselamatan: 'Slamet', hajat: 'Kepinginan', lainnya: 'Liyane' }, reportTitle: 'Laporake Donga', reportSubmit: 'Kirim Laporan', quickReplies: ['Aamiin ya Rabbal Alamin 🤲', 'Al-Fatihah dikirim', 'Mugi énggal waras', 'Mugi dipun gampilaken & berkah', 'InsyaAllah mustajab'], paginationPrev: 'Sadurungé', paginationNext: 'Sabanjuré', paginationLabel: (p, t) => `Hal ${p} / ${t}` },
     calendar: { todayBtn: 'Dina Iki', settingsBtn: 'Setelan', correctionLabel: 'Benerake Manual', holidaysTitle: 'Katrangan Prei & Wektu Wigati', addAgendaBtn: '+ Tambah' },
     profileQuick: { title: 'Profil', manageProfile: 'Atur Profil', language: 'Basa', themeDisplay: 'Tema & Tampilan', quietMode: 'Mode Anteng', signOut: 'Metu', signIn: 'Mlebu' },
   }),
@@ -409,7 +444,7 @@ export const LOCALE_EXTENSIONS: Record<AppLanguageCode, LocalizedExtensions> = {
     header: { qiblaTitle: 'Kompas Kiblat', searchAyah: 'Milarian Ayat', quranSettings: 'Pangaturan', lightModeTitle: 'Mode Caang', darkModeTitle: 'Mode Poék' },
     homeCards: { titipDoaTitle: 'Titip Du’a', doakanBtn: 'Doakeun', dailyInsightTitle: 'Pepeling Islami Sapopoé', shareAria: 'Bagikeun pepeling poé ieu', copiedShare: 'Pepeling tos disalin', hambaAllah: 'Hamba Allah' },
     quran: { directorySubtitle: '114 surat · Tarjamah {lang}, Tafsir Wajiz & Tahlili, Kaca Juz, sarta audio Qari.', continueReadingBanner: 'Teraskeun Maca Al-Qur’an', ayahWord: 'Ayat', ofWord: 'tina', featuredTitle: 'Surat Pilihan Sapopoé & Majelis', reverseBtn: 'Balikkeun', searchPlaceholder: 'Milarian surat (contona: Al-Kahfi, Al-Mulk)...', allJuzOption: 'Sadaya 30 Juz (114 Surat)', settingsModalTitle: 'Pangaturan Tampilan & Qari Al-Qur’an', closeSettings: 'Tutup pangaturan', darkModeLabel: 'Mode Poék', activeLabel: 'Aktif', inactiveLabel: 'Pareum', arabicFontSize: 'Ukuran Aksara Arab' },
-    prayerRoom: { tabPrayerRoom: 'Rohang Du’a', tabMajelisRoom: 'Rohang Majelis', filterAll: 'Sadaya', filterMine: 'Du’a Abdi', fabLabel: 'Titip Du’a', modalTitle: 'Titip Du’a', quotaRemaining: (rem, max) => `Jatah sapopoé: sésa ${rem}/${max} · Tanpa tautan/nomer HP`, quotaExhaustedBanner: 'Jatah 3 du’a dinten ieu parantos séép. Bakal reset tabuh 00.00 WIB.', quotaExhaustedBtn: 'Jatah Dinten Ieu Séép', chooseCategory: 'Pilih Kategori', ahliKuburSyncTitle: 'Candak tina Daftar Ahli Kubur', prayerMessageLabel: 'Eusi Du’a', anonymousTitle: 'Kirim Anonim (Hamba Allah)', anonymousDesc: 'Nami & poto anjeun disumputkeun.', submitBtn: 'Kirim Du’a', submittingBtn: 'Ngirim...', postedToast: 'Du’a parantos dititipkeun', shareBtn: 'Bagikeun', reportBtn: 'Laporkeun', deleteBtn: 'Hapus', repliesTitle: 'Waleran & Du’a', replyPlaceholder: 'Tulis Aamiin atawa du’a singget...', emptyTitle: 'Teu Acan Aya Titipan Du’a', emptyMineTitle: 'Teu Acan Aya Du’a Anjeun', catLabels: { 'al-fatihah': 'Al-Fatihah', kesembuhan: 'Cageur', keselamatan: 'Salamet', hajat: 'Maksud', lainnya: 'Séjénna' } },
+    prayerRoom: { tabPrayerRoom: 'Rohang Du’a', tabMajelisRoom: 'Rohang Majelis', filterAll: 'Sadaya', filterMine: 'Du’a Abdi', fabLabel: 'Titip Du’a', modalTitle: 'Titip Du’a', quotaRemaining: (rem, max) => `Jatah sapopoé: sésa ${rem}/${max} · Tanpa tautan/nomer HP`, quotaExhaustedBanner: 'Jatah 3 du’a dinten ieu parantos séép. Bakal reset tabuh 00.00 WIB.', quotaExhaustedBtn: 'Jatah Dinten Ieu Séép', chooseCategory: 'Pilih Kategori', ahliKuburSyncTitle: 'Candak tina Daftar Ahli Kubur', prayerMessageLabel: 'Eusi Du’a', anonymousTitle: 'Kirim Anonim (Hamba Allah)', anonymousDesc: 'Nami & poto anjeun disumputkeun.', submitBtn: 'Kirim Du’a', submittingBtn: 'Ngirim...', postedToast: 'Du’a parantos dititipkeun', shareBtn: 'Bagikeun', reportBtn: 'Laporkeun', deleteBtn: 'Hapus', repliesTitle: 'Waleran & Du’a', replyPlaceholder: 'Tulis Aamiin atawa du’a singget...', emptyTitle: 'Teu Acan Aya Titipan Du’a', emptyMineTitle: 'Teu Acan Aya Du’a Anjeun', catLabels: { 'al-fatihah': 'Al-Fatihah', kesembuhan: 'Cageur', keselamatan: 'Salamet', hajat: 'Maksud', lainnya: 'Séjénna' }, quickReplies: ['Aamiin ya Rabbal Alamin 🤲', 'Al-Fatihah dikirim', 'Mugia énggal damang', 'Mugia digampilkeun & berkah', 'InsyaAllah mustajab'], paginationPrev: 'Sateuacanna', paginationNext: 'Salajengna', paginationLabel: (p, t) => `Hal ${p} / ${t}` },
     calendar: { todayBtn: 'Dinten Ieu', settingsBtn: 'Pangaturan', correctionLabel: 'Koréksi Manual', holidaysTitle: 'Katerangan Libur & Momen', addAgendaBtn: '+ Tambah' },
     profileQuick: { title: 'Profil', manageProfile: 'Atur Profil', language: 'Basa', themeDisplay: 'Téma & Tampilan', quietMode: 'Mode Jempling', signOut: 'Kaluar', signIn: 'Lebet' },
   }),

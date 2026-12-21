@@ -29,6 +29,8 @@ import {
   PRAYER_DAILY_LIMIT,
   PRAYER_MAX_LENGTH,
   PRAYER_MIN_LENGTH,
+  PRAYER_PAGE_SIZE,
+  PRAYER_REACTION_META,
   buildPrayerShareText,
   buildPrayerTemplate,
   detectDeceasedHonorific,
@@ -40,6 +42,8 @@ import {
   validatePrayerContent,
   type PrayerCategoryId,
   type PrayerFilterCategory,
+  type PrayerReactionCounts,
+  type PrayerReactionType,
   type PrayerReportReason,
   type PrayerRequestItem,
   type PrayerValidationResult,
@@ -51,6 +55,8 @@ export {
   PRAYER_DAILY_LIMIT,
   PRAYER_MAX_LENGTH,
   PRAYER_MIN_LENGTH,
+  PRAYER_PAGE_SIZE,
+  PRAYER_REACTION_META,
   buildPrayerShareText,
   buildPrayerTemplate,
   detectDeceasedHonorific,
@@ -62,6 +68,8 @@ export {
   validatePrayerContent,
   type PrayerCategoryId,
   type PrayerFilterCategory,
+  type PrayerReactionCounts,
+  type PrayerReactionType,
   type PrayerReportReason,
   type PrayerRequestItem,
   type PrayerValidationResult,
@@ -69,6 +77,9 @@ export {
 
 export const PRAYER_CACHE_SLOT = 'nashira.ruangdoa.cache.v1';
 export const PRAYER_AMENS_CACHE_SLOT = 'nashira.ruangdoa.amens.v1';
+export const PRAYER_REACTIONS_SLOT = 'nashira.ruangdoa.reactions.v1';
+export const PRAYER_SEED_COMMENTS_SLOT = 'nashira.ruangdoa.seed_comments.v1';
+export const PRAYER_HIDDEN_SEEDS_SLOT = 'nashira.ruangdoa.hidden_seeds.v1';
 export const PRAYER_DAILY_QUOTA_LOCAL_SLOT = 'nashira.ruangdoa.quota.v1';
 
 export interface PrayerCommentItem {
@@ -165,6 +176,72 @@ export function saveLocalAmenIds(userId: string | null, ids: Set<string>): void 
       `${PRAYER_AMENS_CACHE_SLOT}.${userId}`,
       JSON.stringify(Array.from(ids))
     );
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadLocalReactionMap(userId: string | null): Record<string, PrayerReactionType> {
+  if (typeof window === 'undefined' || !userId) return {};
+  try {
+    const raw = window.localStorage.getItem(`${PRAYER_REACTIONS_SLOT}.${userId}`);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, PrayerReactionType>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveLocalReactionMap(
+  userId: string | null,
+  map: Record<string, PrayerReactionType>
+): void {
+  if (typeof window === 'undefined' || !userId) return;
+  try {
+    window.localStorage.setItem(`${PRAYER_REACTIONS_SLOT}.${userId}`, JSON.stringify(map));
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadLocalSeedComments(prayerId: string): PrayerCommentItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(`${PRAYER_SEED_COMMENTS_SLOT}.${prayerId}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as PrayerCommentItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalSeedComments(prayerId: string, items: PrayerCommentItem[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(`${PRAYER_SEED_COMMENTS_SLOT}.${prayerId}`, JSON.stringify(items));
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadHiddenSeedIds(): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = window.localStorage.getItem(PRAYER_HIDDEN_SEEDS_SLOT);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as unknown;
+    return new Set(Array.isArray(parsed) ? (parsed as string[]) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveHiddenSeedIds(ids: Set<string>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PRAYER_HIDDEN_SEEDS_SLOT, JSON.stringify(Array.from(ids)));
   } catch {
     // Ignore
   }

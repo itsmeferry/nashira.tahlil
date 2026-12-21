@@ -15,8 +15,23 @@ export const PRAYER_MAX_LENGTH = 350;
 export const PRAYER_MIN_LENGTH = 8;
 export const PRAYER_COMMENT_MAX_LENGTH = 240;
 export const PRAYER_DAILY_LIMIT = 3;
+export const PRAYER_PAGE_SIZE = 10;
 export const DEVELOPER_WHITELIST_USERNAME = 'itsmefsw';
 export const DEVELOPER_WHITELIST_EMAIL = 'fsurya1992@gmail.com';
+
+export type PrayerReactionType = 'aamiin' | 'doa' | 'berkah';
+export type PrayerReactionCounts = Record<PrayerReactionType, number>;
+
+export const PRAYER_REACTION_META: ReadonlyArray<{
+  id: PrayerReactionType;
+  emoji: string;
+  labelId: string;
+  labelEn: string;
+}> = [
+  { id: 'aamiin', emoji: '🤲', labelId: 'Aamiin', labelEn: 'Ameen' },
+  { id: 'doa', emoji: '🙏', labelId: 'Doa', labelEn: 'Pray' },
+  { id: 'berkah', emoji: '😇', labelId: 'Berkah', labelEn: 'Blessed' },
+];
 
 export interface PrayerRequestItem {
   id: string;
@@ -32,6 +47,7 @@ export interface PrayerRequestItem {
   deceasedName?: string;
   content: string;
   amenCount: number;
+  reactionCounts?: PrayerReactionCounts;
   commentCount: number;
   status: 'active' | 'removed';
   dayKey: string;
@@ -126,7 +142,8 @@ export function mergePrayersWithSeeds(
     seen.add(item.id);
     out.push(item);
   }
-  for (const seed of seedPrayers) {
+  const sortedSeeds = [...seedPrayers].sort((a, b) => b.createdAtMs - a.createdAtMs);
+  for (const seed of sortedSeeds) {
     if (seen.has(seed.id)) continue;
     seen.add(seed.id);
     out.push({ ...seed, isSeed: true });

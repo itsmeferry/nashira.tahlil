@@ -368,7 +368,7 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if isValidId(prayerId) && isOwner(existing().authorId);
+      allow delete: if isValidId(prayerId) && (isOwner(existing().authorId) || isDeveloperAccount());
 
       // Subcollection: Aamiin reactions (1 doc per user, atomic with parent amenCount)
       match /amens/{userId} {
@@ -418,6 +418,7 @@ service cloud.firestore {
           && (
             existing().authorId == request.auth.uid
             || get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.authorId == request.auth.uid
+            || isDeveloperAccount()
           );
       }
     }

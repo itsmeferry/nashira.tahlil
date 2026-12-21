@@ -282,7 +282,171 @@ export const DAILY_INSIGHTS_POOL: DailyInsightEntry[] = [
   { id: 'd-73', textId: 'Sesungguhnya bersama kesabaran ada pertolongan, dan bersama kesempitan ada kelapangan.', textEn: 'Verily, victory comes with patience, and relief comes with distress.', source: 'HR. Ahmad', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
   { id: 'd-74', textId: 'Rabbku, tambahkanlah kepadaku ilmu pengetahuan dan pemahaman yang baik.', textEn: 'My Lord, increase me in knowledge.', source: 'QS. Taha: 114', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
   { id: 'd-75', textId: 'Dan barangsiapa mengerjakan kebaikan seberat zarrah pun, niscaya ia akan melihat balasannya.', textEn: 'So whoever does an atom’s weight of good will see it.', source: 'QS. Az-Zalzalah: 7', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-76', textId: 'Agama adalah nasihat yang tulus; ia hadir untuk menjaga kehormatan, menenangkan jiwa, dan menuntun langkah sesama.', textEn: 'Religion is sincere counsel; it guards dignity, calms the soul, and guides every step toward good.', source: 'HR. Muslim No. 55', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-77', textId: 'Barangsiapa yang tidak menyayangi manusia, maka Allah tidak akan menyayanginya.', textEn: 'He who does not show mercy to people, Allah will not show mercy to him.', source: 'HR. Bukhari No. 7376', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-78', textId: 'Dan bertasbihlah sambil memuji Tuhanmu sebelum terbit matahari dan sebelum terbenamnya.', textEn: 'And exalt Allah with praise of your Lord before the rising of the sun and before its setting.', source: 'QS. Qaf: 39', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-79', textId: 'Sesungguhnya amal yang paling utama sesudah kewajiban adalah menyenangkan hati seorang mukmin.', textEn: 'Among the finest deeds after obligations is bringing comfort and joy to a fellow believer’s heart.', source: 'HR. At-Thabrani', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-80', textId: 'Siapa yang berjalan di jalan ilmu dengan rendah hati, maka Allah akan meninggikan derajatnya tanpa ia duga.', textEn: 'Whoever walks the path of knowledge with humility, Allah elevates their rank in ways unexpected.', source: 'QS. Al-Mujadilah: 11', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-81', textId: 'Hati yang sibuk berdzikir kepada Allah tak akan mudah goyah oleh pujian maupun celaan manusia.', textEn: 'A heart busy remembering Allah is not easily shaken by the praise or blame of people.', source: 'Imam Al-Ghazali · Ihya Ulumuddin', category: 'general', tagId: 'Hikmah Ulama', tagEn: 'Scholarly Wisdom' },
+  { id: 'd-82', textId: 'Ilmu tanpa amal ibarat pohon yang tak berbuah; amal tanpa keikhlasan ibarat debu yang diterbangkan angin.', textEn: 'Knowledge without action is like a barren tree; action without sincerity is like dust carried away by the wind.', source: 'Imam Al-Ghazali · Bidayatul Hidayah', category: 'general', tagId: 'Hikmah Ulama', tagEn: 'Scholarly Wisdom' },
+  { id: 'd-83', textId: 'Adab selalu mendahului ilmu. Dengan adab yang luhur, sedikit ilmu menjadi luas manfaatnya.', textEn: 'Good manners always precede knowledge. With noble etiquette, even modest knowledge becomes widely beneficial.', source: 'KH. Hasyim Asy’ari · Adabul Alim wal Muta’allim', category: 'general', tagId: 'Hikmah Ulama Nusantara', tagEn: 'Archipelago Wisdom' },
+  { id: 'd-84', textId: 'Hidupkanlah agama dengan hati yang lembut, akhlak yang nyata, dan kepedulian kepada sesama.', textEn: 'Bring faith to life through a gentle heart, visible character, and care for those around you.', source: 'KH. Ahmad Dahlan · Hikmah Dakwah', category: 'general', tagId: 'Hikmah Ulama Nusantara', tagEn: 'Archipelago Wisdom' },
+  { id: 'd-85', textId: 'Jangan takut jatuh dalam kebaikan, sebab Allah selalu menyiapkan tangan-Nya untuk mengangkat hamba yang jujur.', textEn: 'Never fear stumbling on the path of good, for Allah always raises the sincere servant.', source: 'Buya Hamka · Tasawuf Modern', category: 'general', tagId: 'Hikmah Ulama Nusantara', tagEn: 'Archipelago Wisdom' },
+  { id: 'd-86', textId: 'Urip iku urup: hidup harus menyalakan cahaya kebaikan bagi keluarga, tetangga, dan lingkungan sekitar.', textEn: 'A meaningful life is one that kindles the light of goodness for family, neighbors, and community.', source: 'Sunan Kalijaga · Falsafah Nusantara', category: 'general', tagId: 'Hikmah Ulama Nusantara', tagEn: 'Archipelago Wisdom' },
+  { id: 'd-87', textId: 'Berdakwahlah seperti air yang tenang: meresap lembut, menyuburkan tanah, tanpa merusak apa yang dilaluinya.', textEn: 'Share goodness like calm water: seeping softly and nourishing the soil without harm.', source: 'Wali Songo · Hikmah Nusantara', category: 'general', tagId: 'Hikmah Ulama Nusantara', tagEn: 'Archipelago Wisdom' },
+  { id: 'd-88', textId: 'Bersyukurlah atas nikmat kecil yang hari ini ada di genggamanmu, sebelum ia menjadi kenangan yang dirindukan.', textEn: 'Be grateful for the small blessings in your hands today before they become longed-for memories.', source: 'Buya Hamka · Lembaga Budi', category: 'general', tagId: 'Hikmah Ulama Nusantara', tagEn: 'Archipelago Wisdom' },
+  { id: 'd-89', textId: 'Jika hatimu sempit, lapangkanlah dengan memaafkan; jika langkahmu berat, ringankanlah dengan bersedekah.', textEn: 'When the heart feels tight, widen it through forgiveness; when steps feel heavy, lighten them with charity.', source: 'Syaikh Abdul Qadir Al-Jailani', category: 'general', tagId: 'Hikmah Ulama', tagEn: 'Scholarly Wisdom' },
+  { id: 'd-90', textId: 'Kebaikan yang engkau sembunyikan hari ini akan menjadi cahaya yang menuntunmu di saat tersulit esok.', textEn: 'The good you conceal today will become a guiding light in your hardest moments tomorrow.', source: 'Ibnu Athaillah · Al-Hikam', category: 'general', tagId: 'Hikmah Ulama', tagEn: 'Scholarly Wisdom' },
+  { id: 'd-91', textId: 'Apa yang ditakdirkan untukmu tak akan melewatkanmu, dan apa yang bukan untukmu tak akan datang meski engkau mengejarnya.', textEn: 'What is written for you will never miss you, and what is not yours will never reach you despite haste.', source: 'HR. Tirmidzi No. 2516', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-92', textId: 'Dan janganlah engkau berhati lemah dalam menghadapi ujian; sungguh rahmat Allah selalu dekat bagi yang berbuat baik.', textEn: 'Do not lose heart in trials; indeed the mercy of Allah is always near to the doers of good.', source: 'QS. Al-A’raf: 56', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-93', textId: 'Hiasilah rumahmu dengan tilawah Al-Qur’an dan doa malam, niscaya ketenangan menetap di antara penghuninya.', textEn: 'Adorn your home with Qur’an recitation and night prayer, and tranquility will dwell within it.', source: 'HR. Muslim No. 780', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-94', textId: 'Sungguh Allah mencintai hamba yang bertakwa, merasa cukup hatinya, dan ikhlas beramal tanpa ingin dikenal.', textEn: 'Indeed Allah loves the servant who is God-conscious, content in heart, and quietly sincere.', source: 'HR. Muslim No. 2965', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-95', textId: 'Tidak ada satu pun kebaikan yang sia-sia di sisi Allah; bahkan seteguk air dan satu kalimat pelipur lara.', textEn: 'No act of kindness is wasted with Allah—not even a sip of water or a comforting word.', source: 'HR. Bukhari No. 6023', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-96', textId: 'Jika engkau melihat saudaramu terjatuh, doakan dan ulurkan tangan; sebab kita semua berjalan menuju ampunan Allah yang sama.', textEn: 'When you see a brother stumble, pray for him and extend a hand; we all walk toward the same mercy of Allah.', source: 'QS. Al-Hujurat: 10', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-97', textId: 'Kesabaran yang indah adalah menerima ketetapan Allah tanpa mengeluh kepada makhluk, lalu memperbaiki ikhtiar.', textEn: 'Beautiful patience is accepting Allah’s decree without bitter complaint while renewing sincere effort.', source: 'QS. Yusuf: 18', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-98', textId: 'Tiada doa yang lebih menenangkan bagi anak selain memohonkan ampunan dan kelapangan bagi kedua orang tuanya.', textEn: 'No prayer brings deeper peace than asking forgiveness and mercy for one’s parents.', source: 'QS. Nuh: 28', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-99', textId: 'Perbanyaklah istighfar di kala lapang maupun sempit; ia membuka pintu hujan rahmat, rezeki, dan ketenangan.', textEn: 'Increase seeking forgiveness in ease and hardship; it opens doors of mercy, provision, and peace.', source: 'QS. Nuh: 10–12', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-100', textId: 'Janganlah menunda taubat hingga esok hari; karena setiap nafas hari ini adalah anugerah yang amat berharga.', textEn: 'Do not postpone repentance until tomorrow, for every breath today is a priceless gift.', source: 'QS. Az-Zumar: 54', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-101', textId: 'Orang yang berdzikir di pagi dan sore dengan tenang, Allah cukupkan urusannya di dunia dan akhirat.', textEn: 'For the one who remembers Allah calmly morning and evening, Allah suffices their affairs.', source: 'HR. Abu Dawud No. 5081', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-102', textId: 'Saling mendoakan dalam diam mempererat ukhuwah yang bahkan jarak pun tak mampu memutuskannya.', textEn: 'Praying silently for one another strengthens brotherhood that even distance cannot break.', source: 'HR. Muslim No. 2733', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-103', textId: 'Merawat silaturahmi dan menghormati orang tua adalah jalan keberkahan rumah tangga yang diajarkan para ulama salaf.', textEn: 'Nurturing family ties and honoring elders is the timeless path to a blessed household.', source: 'KH. Maimoen Zubair · Hikmah Nusantara', category: 'general', tagId: 'Hikmah Ulama Nusantara', tagEn: 'Archipelago Wisdom' },
+  { id: 'd-104', textId: 'Jangan lelah berbuat baik meski tak segera berbalas; sebab yang engkau cari adalah ridha Allah, bukan balasan manusia.', textEn: 'Never tire of doing good even without immediate reward; seek the pleasure of Allah, not applause.', source: 'QS. Al-Insan: 9', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
+  { id: 'd-105', textId: 'Tutup harimu dengan memaafkan semua kesalahan sesama, agar esok pagi hatimu kembali jernih menyambut cahaya Subuh.', textEn: 'End your day by forgiving others so your heart awakens clear to welcome the light of Fajr.', source: 'QS. An-Nur: 22', category: 'general', tagId: 'Insight Islami Harian', tagEn: 'Daily Islamic Insight' },
 ];
+
+export const DAILY_INSIGHT_REMOTE_SLOT = 'nashira.daily_insight.remote_cache.v1';
+
+interface CachedRemoteInsights {
+  fetchedAtMs: number;
+  sourceUrl: string;
+  entries: DailyInsightEntry[];
+}
+
+function isValidInsightEntry(item: unknown): item is DailyInsightEntry {
+  if (!item || typeof item !== 'object') return false;
+  const obj = item as Record<string, unknown>;
+  return (
+    typeof obj.id === 'string' &&
+    obj.id.trim().length > 0 &&
+    typeof obj.textId === 'string' &&
+    obj.textId.trim().length >= 10 &&
+    typeof obj.source === 'string' &&
+    obj.source.trim().length >= 3
+  );
+}
+
+export function loadCachedRemoteInsights(): DailyInsightEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(DAILY_INSIGHT_REMOTE_SLOT);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Partial<CachedRemoteInsights>;
+    if (!Array.isArray(parsed.entries)) return [];
+    return parsed.entries
+      .filter(isValidInsightEntry)
+      .map((entry) => ({
+        id: entry.id.trim().slice(0, 48),
+        textId: entry.textId.trim().slice(0, 360),
+        textEn:
+          typeof entry.textEn === 'string' && entry.textEn.trim().length >= 5
+            ? entry.textEn.trim().slice(0, 360)
+            : entry.textId.trim().slice(0, 360),
+        source: entry.source.trim().slice(0, 90),
+        category:
+          entry.category === 'senin' ||
+          entry.category === 'kamis' ||
+          entry.category === 'jumat' ||
+          entry.category === 'ayyamul-bidh' ||
+          entry.category === 'hijri-special'
+            ? entry.category
+            : 'general',
+        tagId:
+          typeof entry.tagId === 'string' && entry.tagId.trim()
+            ? entry.tagId.trim().slice(0, 48)
+            : 'Insight Islami Harian',
+        tagEn:
+          typeof entry.tagEn === 'string' && entry.tagEn.trim()
+            ? entry.tagEn.trim().slice(0, 48)
+            : 'Daily Islamic Insight',
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function getActiveDailyInsightsPool(): DailyInsightEntry[] {
+  const remote = loadCachedRemoteInsights();
+  if (remote.length === 0) return DAILY_INSIGHTS_POOL;
+  const seen = new Set(DAILY_INSIGHTS_POOL.map((e) => e.id));
+  const merged = [...DAILY_INSIGHTS_POOL];
+  for (const r of remote) {
+    if (!seen.has(r.id)) {
+      seen.add(r.id);
+      merged.push(r);
+    }
+  }
+  return merged;
+}
+
+/**
+ * Optional remote JSON sync for extending Daily Insights without an APK update.
+ * Falls back silently to the curated local bank when offline or unconfigured.
+ */
+export async function syncRemoteDailyInsights(remoteUrl?: string): Promise<{
+  synced: boolean;
+  addedCount: number;
+}> {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') {
+    return { synced: false, addedCount: 0 };
+  }
+  const url = (remoteUrl ?? '').trim();
+  if (!url || !/^https:\/\//i.test(url)) {
+    return { synced: false, addedCount: 0 };
+  }
+
+  // Throttle sync to once per 24h per URL
+  try {
+    const raw = window.localStorage.getItem(DAILY_INSIGHT_REMOTE_SLOT);
+    if (raw) {
+      const cached = JSON.parse(raw) as Partial<CachedRemoteInsights>;
+      if (
+        cached.sourceUrl === url &&
+        typeof cached.fetchedAtMs === 'number' &&
+        Date.now() - cached.fetchedAtMs < 24 * 60 * 60 * 1000
+      ) {
+        return { synced: false, addedCount: 0 };
+      }
+    }
+  } catch {
+    // Continue to fetch
+  }
+
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 6000);
+  try {
+    const resp = await fetch(url, { signal: controller.signal });
+    if (!resp.ok) return { synced: false, addedCount: 0 };
+    const json = (await resp.json()) as unknown;
+    const rawItems = Array.isArray(json)
+      ? json
+      : json && typeof json === 'object' && Array.isArray((json as { insights?: unknown }).insights)
+        ? (json as { insights: unknown[] }).insights
+        : [];
+    const valid = rawItems.filter(isValidInsightEntry).slice(0, 200);
+    if (valid.length === 0) return { synced: false, addedCount: 0 };
+    const payload: CachedRemoteInsights = {
+      fetchedAtMs: Date.now(),
+      sourceUrl: url,
+      entries: valid,
+    };
+    window.localStorage.setItem(DAILY_INSIGHT_REMOTE_SLOT, JSON.stringify(payload));
+    return { synced: true, addedCount: valid.length };
+  } catch {
+    return { synced: false, addedCount: 0 };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
 
 export function getLocalDayOfYear(date: Date = new Date()): number {
   const start = new Date(date.getFullYear(), 0, 0);
@@ -392,8 +556,9 @@ export function resolveDailyInsight(date: Date = new Date()): ResolvedDailyInsig
     };
   }
 
-  // Regular daily rotation (offline-first, deterministic per dayOfYear)
-  const picked = DAILY_INSIGHTS_POOL[dayOfYear % DAILY_INSIGHTS_POOL.length];
+  // Regular daily rotation (offline-first + optional cached remote pool, deterministic per dayOfYear)
+  const pool = getActiveDailyInsightsPool();
+  const picked = pool[dayOfYear % pool.length];
   return {
     entry: picked,
     dayOfYear,
@@ -413,3 +578,4 @@ export function buildDailyInsightShareText(
   const tag = isEn ? insight.specialBadgeEn : insight.specialBadgeId;
   return `${tag}\n\n"${body}"\n(${insight.entry.source})\n\n— NASHIRA · Your Islamic Companion`;
 }
+

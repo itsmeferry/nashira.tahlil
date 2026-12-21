@@ -1703,6 +1703,14 @@ export default function App() {
       } else if (target === 'ibadah') {
         setIbadahTab('pengingat');
         navigateTo('ibadah', false);
+      } else if (target === 'daily-insight') {
+        navigateTo('beranda', true);
+        window.setTimeout(() => {
+          const el = document.querySelector('[data-home-section="daily-insight"]');
+          if (el instanceof HTMLElement) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 280);
       } else if (target === 'apk-update') {
         openApkPopupRef.current(true);
       }

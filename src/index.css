@@ -788,6 +788,7 @@ body::-webkit-scrollbar,
   .nashira-tagline-reveal,
   .nashira-dropdown-pop,
   .nashira-stacked-fade,
+  .nashira-emoji-pop,
   body {
     animation: none !important;
     transition: none !important;
@@ -826,7 +827,7 @@ body::-webkit-scrollbar,
 @keyframes nashiraStackedFade {
   0% {
     opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.992);
+    transform: translate3d(0, 10px, 0) scale(0.988);
   }
   100% {
     opacity: 1;
@@ -835,7 +836,24 @@ body::-webkit-scrollbar,
 }
 
 .nashira-stacked-fade {
-  animation: nashiraStackedFade 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: nashiraStackedFade 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
+}
+
+@keyframes nashiraEmojiPop {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.nashira-emoji-pop {
+  animation: nashiraEmojiPop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform;
 }
 

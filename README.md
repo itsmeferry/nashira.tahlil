@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.16--rc-0E7C66?style=for-the-badge" alt="Version 1.0.16-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.17--rc-0E7C66?style=for-the-badge" alt="Version 1.0.17-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,13 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.17-rc
+
+- **Kartu `Titip Doa` Beranda Lebih Halus & Engine `Insight Islami Harian` 105 Kutipan (`BerandaView.tsx`, `index.css`, `dailyInsights.ts`, `prayerNotificationService.ts`)**: Pergantian kartu otomatis `Titip Doa` diperlambat menjadi **7,8 detik** dengan jeda sentuh/hover serta animasi GPU crossfade + slide (`600ms cubic-bezier(0.22, 1, 0.36, 1)`) tanpa lonjakan tinggi. Bank kutipan `Insight Islami Harian` diperluas menjadi **105 kutipan valid** (ayat Al-Qur’an, hadits shahih, & hikmah ulama Nusantara) lengkap sinkronisasi JSON jarak jauh opsional ber-cache luring serta **notifikasi harian pukul 06:30** yang menghormati **Mode Tenang** dan *deep-link* langsung ke kartu Beranda.
+- **32 Doa Seed Realistis, Balasan & Doa M3 Expressive & Reaksi Emoji (`seedPrayers.ts`, `PrayerRoomView.tsx`, `prayerRoomService.ts`, `localeExtensions.ts`)**: Menambahkan **32 doa seed Nusantara** dengan **komentar sopan tersinkronisasi** (`commentCount` selalu akurat terhadap isi utas). Bottom sheet **Balasan & Doa** tampil segar dengan *quick reply pills* di atas kolom ketik, **FAB `Titip Doa`** lebih rendah & ramping, serta **pemilih reaksi emoji mengambang** (`🤲` Aamiin, `🙏` Doa, `😇` Berkah) via tekan-tahan atau tombol panah dengan animasi *pop*.
+- **Paginasi `Ruang Doa` 10/Halaman (`PrayerRoomView.tsx`, `prayerRoomUtils.ts`)**: Urutan feed terbaru di atas (doa asli Firestore selalu di atas doa seed) dengan navigasi pill **`‹ Sebelumnya` | `Hal X / Y` | `Selanjutnya ›`** dan auto-scroll halus ke puncak feed saat berpindah halaman.
+- **Moderasi Hapus Akun Pengembang (`PrayerRoomView.tsx`, `firestore.rules`)**: Akun pengembang terverifikasi (`fsurya1992@gmail.com` / `@itsmefsw`) kini dapat menghapus postingan doa maupun komentar untuk moderasi baik di UI maupun melalui aturan `isDeveloperAccount()` di `firestore.rules`.
 
 ## Sorotan Pembaruan v1.0.16-rc
 

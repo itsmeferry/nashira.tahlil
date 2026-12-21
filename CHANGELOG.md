@@ -2,6 +2,23 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.17-rc] — 2026-12-21 (Transisi Titip Doa 7,8s, Engine Insight 105 Kutipan + Notifikasi 06:30, 32 Doa Seed, Reaksi Emoji, Paginasi & Moderasi)
+
+### Added & Changed
+- **Transisi `Titip Doa` Beranda & Engine `Insight Islami Harian` (`src/features/dashboard/BerandaView.tsx`, `src/index.css`, `src/data/dailyInsights.ts`, `src/services/prayerNotificationService.ts`, `src/components/PrayerReminderPanel.tsx`, `src/App.tsx`)**:
+  - Memperlambat auto-advance kartu `Titip Doa` menjadi **7,8 detik** (`7800ms`) dengan jeda saat disentuh/hover, `min-h-[148px]` anti *layout shift*, dan kurva GPU `600ms cubic-bezier(0.22, 1, 0.36, 1)`.
+  - Memperluas bank kutipan `Insight Islami Harian` menjadi **105 kutipan terkurasi** (`d-01` s/d `d-105`, ayat `QS.`, hadits `HR.`, dan hikmah ulama Nusantara) dengan helper sinkronisasi JSON jarak jauh opsional (`syncRemoteDailyInsights`) ber-cache luring.
+  - Menambahkan **notifikasi harian `Insight Islami Harian` pukul 06:30** (`ID 1010`) beserta toggle di **Pengaturan Notifikasi**, menghormati **Mode Tenang**, dan *deep-link* langsung ke kartu Beranda.
+- **32 Doa Seed Tersinkronisasi, `Balasan & Doa` M3 Expressive, Reaksi Emoji & FAB Ramping (`src/data/seedPrayers.ts`, `src/features/community/PrayerRoomView.tsx`, `src/services/prayerRoomService.ts`, `src/data/localeExtensions.ts`)**:
+  - Memperluas daftar doa seed menjadi **32 entri** dengan variasi reaksi (`🤲`, `🙏`, `😇`) dan komentar sopan tersinkronisasi (`commentCount` dihitung langsung dari jumlah komentar aktual).
+  - Memperbarui bottom sheet **`Balasan & Doa`** dengan balon komentar M3 Expressive dan **`quickReplies` pills** di atas input (`ID`, `EN`, `JV`, `SU`, plus fallback regional), serta merendahkan & merampingkan FAB **`Titip Doa`**.
+  - Menambahkan **pemilih reaksi emoji mengambang** (`🤲` Aamiin, `🙏` Doa, `😇` Berkah) melalui tekan-tahan atau chevron kecil dengan animasi `.nashira-emoji-pop` (tercakup di `prefers-reduced-motion`).
+- **Paginasi `Ruang Doa` (`src/services/prayerRoomUtils.ts`, `src/features/community/PrayerRoomView.tsx`)**:
+  - Mengurutkan feed dari terbaru (doa asli Firestore di atas doa seed) dengan **`PRAYER_PAGE_SIZE = 10`**, navigasi pill **`‹ Sebelumnya` | `Hal X / Y` | `Selanjutnya ›`**, dan *smooth scroll* ke atas feed saat berganti halaman.
+- **Hak Moderasi Hapus Akun Pengembang (`src/features/community/PrayerRoomView.tsx`, `firestore.rules`)**:
+  - Mengizinkan akun pengembang terverifikasi (`fsurya1992@gmail.com` / `@itsmefsw`) menghapus postingan doa maupun komentar melalui `isDeveloperAccount()` pada aturan Firestore `prayer_requests` dan `comments`.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.0.17-rc`** (`versionCode = 100173`).
+
 ## [1.0.16-rc] — 2026-12-21 (Lokalisasi 12 Bahasa, Fix Pengaturan Al-Qur'an & Titip Doa, Redesign Beranda, Juz Amma & CleanSelectDropdown)
 
 ### Added & Changed
