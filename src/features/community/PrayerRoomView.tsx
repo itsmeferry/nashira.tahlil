@@ -9,6 +9,7 @@ import {
   MessageCircle,
   MoreVertical,
   PenLine,
+  Plus,
   Send,
   Share2,
   Smile,
@@ -22,6 +23,12 @@ import { SlidingSegmentedPill } from '../../components/ui/SlidingSegmentedPill';
 import { showGlobalToast } from '../../components/GlobalToast';
 import type { AppLanguageCode } from '../../data/languages';
 import { getLocaleExt } from '../../data/localeExtensions';
+import {
+  NASHIRA_EMOTICON_PACK,
+  encodeEmoticonComment,
+  parseEmoticonComment,
+  type NashiraEmoticon,
+} from '../../data/emoticons';
 import {
   SANTRI_STICKER_PACK,
   encodeStickerComment,
@@ -122,6 +129,7 @@ export function PrayerRoomView({
     top: number;
     left: number;
   } | null>(null);
+  const [reactionBarExpanded, setReactionBarExpanded] = useState(false);
   const [poppedReactionId, setPoppedReactionId] = useState<string | null>(null);
   const [dailyUsedCount, setDailyUsedCount] = useState(0);
 
@@ -141,6 +149,7 @@ export function PrayerRoomView({
   const [comments, setComments] = useState<PrayerCommentItem[]>([]);
   const [commentDraft, setCommentDraft] = useState('');
   const [stickerPickerOpen, setStickerPickerOpen] = useState(false);
+  const [pickerTab, setPickerTab] = useState<'stickers' | 'emoticons'>('stickers');
   const [commentError, setCommentError] = useState<string | null>(null);
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [hiddenSeedCommentIds, setHiddenSeedCommentIds] = useState<Set<string>>(new Set());
@@ -234,6 +243,7 @@ export function PrayerRoomView({
     const onDismiss = () => {
       setOpenMenuId(null);
       setReactionPickerAnchor(null);
+      setReactionBarExpanded(false);
     };
     window.addEventListener('click', onDismiss);
     window.addEventListener('scroll', onDismiss, { passive: true, capture: true });
@@ -689,16 +699,71 @@ export function PrayerRoomView({
     }
   };
 
+  const handleSendEmoticon = async (emoticon: NashiraEmoticon) => {
+    if (!activeCommentPrayer || commentSubmitting) return;
+    const token = encodeEmoticonComment(emoticon.id);
+    setCommentError(null);
+    if (isSeedPrayerId(activeCommentPrayer.id)) {
+      const newLocal: PrayerCommentItem = {
+        id: `local_cmt_${Date.now().toString(36)}`,
+        authorId: currentUser?.userId ?? 'guest_local',
+        authorName: currentUser?.displayName || (isEn ? 'Guest Reader' : 'Jamaah NASHIRA'),
+        authorPhotoUrl: currentUser?.photoUrl,
+        authorFrameId: currentUser?.frameId ?? 'none',
+        isVerified: Boolean(currentUser?.isVerified),
+        content: token,
+        createdAtMs: Date.now(),
+      };
+      const prevLocal = loadLocalSeedComments(activeCommentPrayer.id);
+      const nextLocal = [...prevLocal, newLocal];
+      saveLocalSeedComments(activeCommentPrayer.id, nextLocal);
+      setComments((prev) => [...prev, newLocal]);
+      setStickerPickerOpen(false);
+      setPrayers((prev) =>
+        prev.map((p) =>
+          p.id === activeCommentPrayer.id ? { ...p, commentCount: p.commentCount + 1 } : p
+        )
+      );
+      return;
+    }
+    if (!currentUser) {
+      onRequireSignIn();
+      return;
+    }
+    setCommentSubmitting(true);
+    try {
+      const res = await postPrayerComment({
+        prayerId: activeCommentPrayer.id,
+        author: currentUser,
+        content: token,
+        language,
+      });
+      if (!res.ok) {
+        setCommentError(res.error ?? null);
+        return;
+      }
+      setStickerPickerOpen(false);
+      setPrayers((prev) =>
+        prev.map((p) =>
+          p.id === activeCommentPrayer.id ? { ...p, commentCount: p.commentCount + 1 } : p
+        )
+      );
+    } finally {
+      setCommentSubmitting(false);
+    }
+  };
+
   const openFloatingReactionBar = (prayer: PrayerRequestItem, el: HTMLElement | null) => {
     if (!el || typeof window === 'undefined') return;
     const rect = el.getBoundingClientRect();
-    const barWidth = 264;
+    const barWidth = 220;
     const clampedLeft = Math.max(
       12,
       Math.min(window.innerWidth - barWidth - 12, rect.left)
     );
-    const preferredTop = rect.top - 52;
+    const preferredTop = rect.top - 66;
     const clampedTop = preferredTop < 16 ? rect.bottom + 8 : preferredTop;
+    setReactionBarExpanded(false);
     setReactionPickerAnchor({
       prayer,
       top: clampedTop,
@@ -938,6 +1003,7 @@ export function PrayerRoomView({
             const isSeedCard = isSeedPrayerId(item.id);
             const reactionCounts: PrayerReactionCounts = item.reactionCounts
               ? {
+                  ...item.reactionCounts,
                   aamiin: Math.max(0, item.reactionCounts.aamiin ?? 0),
                   doa: Math.max(0, item.reactionCounts.doa ?? 0),
                   berkah: Math.max(0, item.reactionCounts.berkah ?? 0),
@@ -948,15 +1014,16 @@ export function PrayerRoomView({
                   berkah: 0,
                 };
             if (hasAmened) {
+              const prevCount = reactionCounts[chosenReaction] ?? 0;
               if (isSeedCard) {
-                reactionCounts[chosenReaction] = Math.max(1, reactionCounts[chosenReaction] + 1);
+                reactionCounts[chosenReaction] = Math.max(1, prevCount + 1);
               } else if (chosenReaction !== 'aamiin') {
                 reactionCounts.aamiin = Math.max(0, reactionCounts.aamiin - 1);
-                reactionCounts[chosenReaction] = reactionCounts[chosenReaction] + 1;
+                reactionCounts[chosenReaction] = prevCount + 1;
               }
             }
             const visibleReactionChips = PRAYER_REACTION_META.filter(
-              (rx) => reactionCounts[rx.id] > 0
+              (rx) => (reactionCounts[rx.id] ?? 0) > 0
             );
 
             return (
@@ -1151,7 +1218,12 @@ export function PrayerRoomView({
                           color: 'var(--nashira-text)',
                         }}
                       >
-                        <span className="text-sm leading-none">🤲</span>
+                        <img
+                          src="/assets/emoticons/webp_96/01-aamiin.webp"
+                          alt={ext.prayerRoom.aamiinBtn}
+                          loading="eager"
+                          className="w-5 h-5 object-contain select-none pointer-events-none"
+                        />
                         <span>{ext.prayerRoom.aamiinBtn}</span>
                       </button>
                     )}
@@ -1210,14 +1282,15 @@ export function PrayerRoomView({
                               : 'var(--nashira-text)',
                           }}
                         >
-                          <span
-                            className={`text-sm leading-none ${
+                          <img
+                            src={rx.webp96}
+                            alt={ext.prayerRoom.reactionLabels[rx.id]}
+                            loading={rx.isCore ? 'eager' : 'lazy'}
+                            className={`w-5 h-5 object-contain select-none pointer-events-none ${
                               poppedReactionId === item.id && isActiveChip ? 'nashira-emoji-pop' : ''
                             }`}
-                          >
-                            {rx.emoji}
-                          </span>
-                          <span className="tabular-nums">{reactionCounts[rx.id]}</span>
+                          />
+                          <span className="tabular-nums">{reactionCounts[rx.id] ?? 0}</span>
                         </button>
                       );
                     })}
@@ -1648,6 +1721,7 @@ export function PrayerRoomView({
                             activeCommentPrayer.authorId === currentUser.userId))
                     );
                     const stickerComment = parseStickerComment(c.content);
+                    const emoticonComment = parseEmoticonComment(c.content);
                     const handleDeleteThisComment = async () => {
                       if (isSeedPrayerId(activeCommentPrayer.id)) {
                         if (isLocalComment) {
@@ -1714,8 +1788,56 @@ export function PrayerRoomView({
                             <img
                               src={stickerComment.webp256}
                               alt={stickerComment.label}
-                              className="w-28 h-28 object-contain select-none"
+                              className="w-28 h-28 object-contain select-none pointer-events-none"
                               loading="lazy"
+                            />
+                          </div>
+                          {canDel && (
+                            <button
+                              type="button"
+                              data-comment-delete-btn="true"
+                              aria-label={ext.prayerRoom.deleteBtn}
+                              onClick={() => void handleDeleteThisComment()}
+                              className="w-7 h-7 rounded-full flex items-center justify-center text-rose-500 cursor-pointer shrink-0 hover:bg-rose-500/10"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    if (emoticonComment) {
+                      return (
+                        <div
+                          key={c.id}
+                          data-emoticon-comment="true"
+                          className="flex items-start gap-3 py-1"
+                        >
+                          <FramedAvatar
+                            frameId={c.authorFrameId}
+                            src={c.authorPhotoUrl}
+                            alt={c.authorName}
+                            initials={getInitials(c.authorName)}
+                            size={36}
+                            uniformFrameSlot
+                          />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-bold truncate">{c.authorName}</span>
+                              {c.isVerified && <VerifiedSealIcon size={13} />}
+                              <span
+                                className="text-[10px] font-medium ml-auto shrink-0"
+                                style={{ color: 'var(--nashira-text-muted)' }}
+                              >
+                                {formatRelativeTime(c.createdAtMs, language)}
+                              </span>
+                            </div>
+                            <img
+                              src={emoticonComment.webp256}
+                              alt={isEn ? emoticonComment.labelEn : emoticonComment.label}
+                              loading={emoticonComment.isCore ? 'eager' : 'lazy'}
+                              className="w-20 h-20 object-contain select-none pointer-events-none"
                             />
                           </div>
                           {canDel && (
@@ -1907,56 +2029,123 @@ export function PrayerRoomView({
                 </div>
               </form>
 
-              {/* WhatsApp-style 4-column Santri 3D Clay Sticker Picker */}
+              {/* WhatsApp-style 2-Tab Picker: Stiker (19, 4-col) & Emoticon (10, 5-col) */}
               {stickerPickerOpen && (
                 <div
                   data-sticker-picker-grid="true"
-                  className="shrink-0 pt-2 border-t space-y-2"
+                  className="shrink-0 pt-2 border-t space-y-2.5"
                   style={{ borderColor: 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)' }}
                 >
-                  <div className="flex items-center justify-between px-0.5">
-                    <span
-                      className="text-[11px] font-bold"
-                      style={{ color: 'var(--nashira-text-muted)' }}
+                  <div className="flex items-center gap-1.5 p-1 rounded-full border"
+                    style={{
+                      backgroundColor: 'var(--nashira-surface-container-low)',
+                      borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      data-picker-tab="stickers"
+                      aria-pressed={pickerTab === 'stickers'}
+                      onClick={() => setPickerTab('stickers')}
+                      className="nashira-tap flex-1 h-8 rounded-full text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor:
+                          pickerTab === 'stickers' ? 'var(--nashira-primary)' : 'transparent',
+                        color:
+                          pickerTab === 'stickers'
+                            ? 'var(--nashira-on-primary)'
+                            : 'var(--nashira-text-muted)',
+                      }}
                     >
-                      {isEn ? 'Santri 3D Clay Stickers' : 'Stiker Santri 3D Clay'}
-                    </span>
-                    <span
-                      className="text-[10px] font-semibold tabular-nums"
-                      style={{ color: 'var(--nashira-text-muted)' }}
+                      <span>{isEn ? 'Stickers' : 'Stiker'}</span>
+                      <span className="opacity-80 tabular-nums">{SANTRI_STICKER_PACK.length}</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-picker-tab="emoticons"
+                      aria-pressed={pickerTab === 'emoticons'}
+                      onClick={() => setPickerTab('emoticons')}
+                      className="nashira-tap flex-1 h-8 rounded-full text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor:
+                          pickerTab === 'emoticons' ? 'var(--nashira-primary)' : 'transparent',
+                        color:
+                          pickerTab === 'emoticons'
+                            ? 'var(--nashira-on-primary)'
+                            : 'var(--nashira-text-muted)',
+                      }}
                     >
-                      {SANTRI_STICKER_PACK.length}
-                    </span>
+                      <span>{isEn ? 'Emoticons' : 'Emoticon'}</span>
+                      <span className="opacity-80 tabular-nums">{NASHIRA_EMOTICON_PACK.length}</span>
+                    </button>
                   </div>
-                  <div className="grid grid-cols-4 gap-2 max-h-[212px] overflow-y-auto pr-0.5 pb-1">
-                    {SANTRI_STICKER_PACK.map((sticker) => (
-                      <button
-                        key={sticker.id}
-                        type="button"
-                        data-sticker-item={sticker.id}
-                        disabled={commentSubmitting}
-                        onClick={() => void handleSendSticker(sticker)}
-                        title={sticker.label}
-                        className="nashira-tap rounded-2xl p-1.5 flex flex-col items-center gap-1 cursor-pointer hover:opacity-90 active:scale-95 transition-transform disabled:opacity-50"
-                        style={{
-                          backgroundColor: 'color-mix(in srgb, var(--nashira-surface-container-low) 80%, transparent)',
-                        }}
-                      >
-                        <img
-                          src={sticker.webp256}
-                          alt={sticker.label}
-                          loading="lazy"
-                          className="w-14 h-14 object-contain pointer-events-none select-none"
-                        />
-                        <span
-                          className="text-[9.5px] font-semibold truncate w-full text-center leading-tight"
-                          style={{ color: 'var(--nashira-text-muted)' }}
+
+                  {pickerTab === 'stickers' ? (
+                    <div className="grid grid-cols-4 gap-2 max-h-[212px] overflow-y-auto pr-0.5 pb-1">
+                      {SANTRI_STICKER_PACK.map((sticker) => (
+                        <button
+                          key={sticker.id}
+                          type="button"
+                          data-sticker-item={sticker.id}
+                          disabled={commentSubmitting}
+                          onClick={() => void handleSendSticker(sticker)}
+                          title={sticker.label}
+                          className="nashira-tap rounded-2xl p-1.5 flex flex-col items-center gap-1 cursor-pointer hover:opacity-90 active:scale-95 transition-transform disabled:opacity-50"
+                          style={{
+                            backgroundColor:
+                              'color-mix(in srgb, var(--nashira-surface-container-low) 80%, transparent)',
+                          }}
                         >
-                          {sticker.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                          <img
+                            src={sticker.webp256}
+                            alt={sticker.label}
+                            loading="lazy"
+                            className="w-14 h-14 object-contain pointer-events-none select-none"
+                          />
+                          <span
+                            className="text-[9.5px] font-semibold truncate w-full text-center leading-tight"
+                            style={{ color: 'var(--nashira-text-muted)' }}
+                          >
+                            {sticker.label}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div
+                      data-emoticon-picker-grid="true"
+                      className="grid grid-cols-5 gap-2 max-h-[212px] overflow-y-auto pr-0.5 pb-1"
+                    >
+                      {NASHIRA_EMOTICON_PACK.map((emo) => (
+                        <button
+                          key={emo.id}
+                          type="button"
+                          data-emoticon-item={emo.id}
+                          disabled={commentSubmitting}
+                          onClick={() => void handleSendEmoticon(emo)}
+                          title={isEn ? emo.labelEn : emo.label}
+                          className="nashira-tap rounded-2xl p-1.5 flex flex-col items-center gap-1 cursor-pointer hover:scale-105 active:scale-95 transition-transform disabled:opacity-50"
+                          style={{
+                            backgroundColor:
+                              'color-mix(in srgb, var(--nashira-surface-container-low) 80%, transparent)',
+                          }}
+                        >
+                          <img
+                            src={emo.webp256}
+                            alt={isEn ? emo.labelEn : emo.label}
+                            loading={emo.isCore ? 'eager' : 'lazy'}
+                            className="w-11 h-11 object-contain pointer-events-none select-none"
+                          />
+                          <span
+                            className="text-[9px] font-semibold truncate w-full text-center leading-tight"
+                            style={{ color: 'var(--nashira-text-muted)' }}
+                          >
+                            {isEn ? emo.labelEn : emo.label}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1964,22 +2153,29 @@ export function PrayerRoomView({
           document.body
         )}
 
-      {/* Portal Floating Facebook-Style Reaction Bar (viewport-safe, never clipped) */}
+      {/* Portal Floating Facebook-Style Reaction Bar (3 core 36x36 glossy clay + expand 7 community) */}
       {reactionPickerAnchor &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
             data-reaction-picker="true"
             onClick={(e) => e.stopPropagation()}
-            className="nashira-dropdown-pop fixed z-[70] flex items-center gap-1 px-2 py-1.5 rounded-full border shadow-xl"
+            className={`nashira-dropdown-pop fixed z-[70] flex items-center gap-1 px-2 py-1.5 border shadow-xl max-w-[calc(100vw-24px)] ${
+              reactionBarExpanded ? 'rounded-3xl flex-wrap justify-center max-w-[310px]' : 'rounded-full'
+            }`}
             style={{
               top: reactionPickerAnchor.top,
-              left: reactionPickerAnchor.left,
+              left: reactionBarExpanded
+                ? Math.max(12, Math.min(window.innerWidth - 322, reactionPickerAnchor.left))
+                : reactionPickerAnchor.left,
               backgroundColor: 'var(--nashira-surface)',
               borderColor: 'color-mix(in srgb, var(--nashira-primary) 34%, var(--nashira-outline))',
             }}
           >
-            {PRAYER_REACTION_META.map((rx) => {
+            {(reactionBarExpanded
+              ? PRAYER_REACTION_META
+              : PRAYER_REACTION_META.filter((r) => r.isCore)
+            ).map((rx) => {
               const target = reactionPickerAnchor.prayer;
               const selected =
                 amenedIds.has(target.id) && (reactionMap[target.id] ?? 'aamiin') === rx.id;
@@ -1987,22 +2183,59 @@ export function PrayerRoomView({
                 <button
                   key={rx.id}
                   type="button"
-                  onClick={() => void handleToggleAmen(target, rx.id)}
-                  className="nashira-tap px-2.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-transform hover:scale-105"
+                  title={ext.prayerRoom.reactionLabels[rx.id]}
+                  aria-label={ext.prayerRoom.reactionLabels[rx.id]}
+                  data-picker-reaction={rx.id}
+                  onClick={() => {
+                    setReactionBarExpanded(false);
+                    void handleToggleAmen(target, rx.id);
+                  }}
+                  className="nashira-tap w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 hover:scale-125 active:scale-95"
                   style={{
                     backgroundColor: selected
                       ? 'var(--nashira-primary-container)'
                       : 'transparent',
-                    color: selected
-                      ? 'var(--nashira-on-primary-container)'
-                      : 'var(--nashira-text)',
                   }}
                 >
-                  <span className="text-base leading-none">{rx.emoji}</span>
-                  <span className="text-[11px]">{ext.prayerRoom.reactionLabels[rx.id]}</span>
+                  <img
+                    src={rx.webp256}
+                    alt={ext.prayerRoom.reactionLabels[rx.id]}
+                    loading={rx.isCore ? 'eager' : 'lazy'}
+                    className="w-9 h-9 object-contain select-none pointer-events-none"
+                  />
                 </button>
               );
             })}
+            <button
+              type="button"
+              data-reaction-expand-btn="true"
+              aria-label={
+                reactionBarExpanded
+                  ? isEn
+                    ? 'Show fewer reactions'
+                    : 'Ringkas reaksi'
+                  : isEn
+                    ? 'More reactions'
+                    : 'Reaksi lainnya'
+              }
+              aria-expanded={reactionBarExpanded}
+              onClick={() => setReactionBarExpanded((prev) => !prev)}
+              className="nashira-tap w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-transform duration-150 hover:scale-110 shrink-0"
+              style={{
+                backgroundColor: reactionBarExpanded
+                  ? 'var(--nashira-primary)'
+                  : 'var(--nashira-surface-container)',
+                color: reactionBarExpanded
+                  ? 'var(--nashira-on-primary)'
+                  : 'var(--nashira-text-muted)',
+              }}
+            >
+              <Plus
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  reactionBarExpanded ? 'rotate-45' : ''
+                }`}
+              />
+            </button>
           </div>,
           document.body
         )}

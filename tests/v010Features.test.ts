@@ -87,8 +87,8 @@ import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
 test('v1.0.1-rc release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '1.1.0');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.1.0'), 1);
+  assert.equal(NASHIRA_VERSION, '1.1.1');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.1.1'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -1170,7 +1170,7 @@ test('v0.2.0-beta 3-stage APK versioning, Tasbih-only haptics, circular Material
   assert.ok(versionDoc.includes('0.0.1-alpha'));
   assert.ok(versionDoc.includes('0.1.0-beta'));
   assert.ok(versionDoc.includes('1.0.1-rc'));
-  assert.ok(versionDoc.includes('1.1.0'));
+  assert.ok(versionDoc.includes('1.1.1'));
 
   // 2. Tasbih-only haptics: navigation shells and chrome must NOT call triggerHaptic
   for (const relPath of [
@@ -1313,7 +1313,7 @@ test('v0.2.1-beta Android top-bar white/splash glitch fix & permanent 4-phase ve
 
   // 4. Verify docs/VERSIONING.md matches all 4 permanent phases
   const versionDoc = fs.readFileSync(path.join(process.cwd(), 'docs/VERSIONING.md'), 'utf8');
-  for (const marker of ['0.0.1-alpha', '0.1.0-beta', '0.2.1-beta', '1.0.1-rc', '1.1.0', '2.1.0']) {
+  for (const marker of ['0.0.1-alpha', '0.1.0-beta', '0.2.1-beta', '1.0.1-rc', '1.1.1', '2.1.0']) {
     assert.ok(versionDoc.includes(marker), `docs/VERSIONING.md missing ${marker}`);
   }
 });
