@@ -1,0 +1,1274 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  Flag,
+  Heart,
+  MapPin,
+  MessageCircle,
+  MoreVertical,
+  PenLine,
+  Send,
+  Share2,
+  Trash2,
+  UserRound,
+  X,
+} from 'lucide-react';
+import { FramedAvatar } from '../../components/profile/FramedAvatar';
+import { VerifiedSealIcon } from '../../components/profile/VerifiedSealIcon';
+import { SlidingSegmentedPill } from '../../components/ui/SlidingSegmentedPill';
+import { showGlobalToast } from '../../components/GlobalToast';
+import type { AppLanguageCode } from '../../data/languages';
+import {
+  formatKhususonNama,
+  loadAhliKuburList,
+  type AhliKuburEntry,
+} from '../islamic/AhliKuburView';
+import {
+  PRAYER_CATEGORY_META,
+  PRAYER_COMMENT_MAX_LENGTH,
+  PRAYER_DAILY_LIMIT,
+  PRAYER_MAX_LENGTH,
+  buildPrayerShareText,
+  buildPrayerTemplate,
+  checkUserAmenStatuses,
+  createPrayerRequest,
+  deletePrayerComment,
+  deletePrayerRequest,
+  fetchUserDailyPrayerCount,
+  formatRelativeTime,
+  getPrayerCategoryLabel,
+  loadCachedPrayers,
+  loadLocalAmenIds,
+  postPrayerComment,
+  saveLocalAmenIds,
+  submitPrayerReport,
+  subscribePrayerComments,
+  subscribePrayerRequests,
+  togglePrayerAmen,
+  validatePrayerContent,
+  type PrayerAuthorContext,
+  type PrayerCategoryId,
+  type PrayerCommentItem,
+  type PrayerFilterCategory,
+  type PrayerReportReason,
+  type PrayerRequestItem,
+} from '../../services/prayerRoomService';
+
+interface PrayerRoomViewProps {
+  language: AppLanguageCode;
+  isVisible: boolean;
+  currentUser: PrayerAuthorContext | null;
+  onRequireSignIn: () => void;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'NS';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
+}
+
+export function PrayerRoomView({
+  language,
+  isVisible,
+  currentUser,
+  onRequireSignIn,
+}: PrayerRoomViewProps) {
+  const isEn = language === 'EN';
+  const [feedScope, setFeedScope] = useState<'all' | 'mine'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<PrayerFilterCategory>('all');
+  const [prayers, setPrayers] = useState<PrayerRequestItem[]>(() => loadCachedPrayers());
+  const [isOfflineCache, setIsOfflineCache] = useState(false);
+  const [isLoading, setIsLoading] = useState(() => loadCachedPrayers().length === 0);
+  const [amenedIds, setAmenedIds] = useState<Set<string>>(() =>
+    loadLocalAmenIds(currentUser?.userId ?? null)
+  );
+  const [dailyUsedCount, setDailyUsedCount] = useState(0);
+
+  // Composer modal state ("Titip Doa")
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [composerCategory, setComposerCategory] = useState<PrayerCategoryId>('al-fatihah');
+  const [composerText, setComposerText] = useState('');
+  const [composerAnonymous, setComposerAnonymous] = useState(false);
+  const [composerError, setComposerError] = useState<string | null>(null);
+  const [composerSubmitting, setComposerSubmitting] = useState(false);
+  const [ahliKuburList, setAhliKuburList] = useState<AhliKuburEntry[]>(() => loadAhliKuburList());
+  const [selectedAhliId, setSelectedAhliId] = useState<string | null>(null);
+
+  // Comment sheet state
+  const [activeCommentPrayer, setActiveCommentPrayer] = useState<PrayerRequestItem | null>(null);
+  const [comments, setComments] = useState<PrayerCommentItem[]>([]);
+  const [commentDraft, setCommentDraft] = useState('');
+  const [commentError, setCommentError] = useState<string | null>(null);
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+
+  // Menu & Report modal state
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<PrayerRequestItem | null>(null);
+  const [reportReason, setReportReason] = useState<PrayerReportReason>('spam');
+  const [reportNote, setReportNote] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Subscribe to real-time prayer feed
+  useEffect(() => {
+    const unsub = subscribePrayerRequests(
+      (items, fromCache) => {
+        setPrayers(items);
+        setIsOfflineCache(fromCache);
+        setIsLoading(false);
+      },
+      () => {
+        setIsOfflineCache(true);
+        setIsLoading(false);
+      }
+    );
+    return unsub;
+  }, []);
+
+  // Sync Ahli Kubur names live
+  useEffect(() => {
+    const syncAhli = () => setAhliKuburList(loadAhliKuburList());
+    window.addEventListener('nashira-ahli-kubur-updated', syncAhli);
+    return () => window.removeEventListener('nashira-ahli-kubur-updated', syncAhli);
+  }, []);
+
+  // Sync user's daily quota & Aamiin states
+  useEffect(() => {
+    if (!currentUser?.userId) {
+      setAmenedIds(new Set());
+      setDailyUsedCount(0);
+      return;
+    }
+    setAmenedIds(loadLocalAmenIds(currentUser.userId));
+    void fetchUserDailyPrayerCount(currentUser.userId).then(setDailyUsedCount);
+  }, [currentUser?.userId]);
+
+  useEffect(() => {
+    if (!currentUser?.userId || prayers.length === 0) return;
+    let active = true;
+    void checkUserAmenStatuses(
+      prayers.map((p) => p.id),
+      currentUser.userId
+    ).then((nextSet) => {
+      if (active) setAmenedIds(nextSet);
+    });
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.userId, prayers.length]);
+
+  // Subscribe to active prayer comments thread
+  useEffect(() => {
+    if (!activeCommentPrayer) {
+      setComments([]);
+      return;
+    }
+    const unsub = subscribePrayerComments(activeCommentPrayer.id, setComments);
+    return unsub;
+  }, [activeCommentPrayer?.id]);
+
+  // Close overflow menu when clicking outside
+  useEffect(() => {
+    if (!openMenuId) return;
+    const onDocClick = () => setOpenMenuId(null);
+    window.addEventListener('click', onDocClick);
+    return () => window.removeEventListener('click', onDocClick);
+  }, [openMenuId]);
+
+  const filteredPrayers = useMemo(() => {
+    return prayers.filter((item) => {
+      if (feedScope === 'mine') {
+        if (!currentUser || item.authorId !== currentUser.userId) return false;
+      }
+      if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
+      return true;
+    });
+  }, [categoryFilter, currentUser, feedScope, prayers]);
+
+  const openComposerModal = useCallback(() => {
+    if (!currentUser) {
+      showGlobalToast(
+        isEn
+          ? 'Please sign in first to share a prayer.'
+          : 'Silakan masuk akun terlebih dahulu untuk menitipkan doa.'
+      );
+      onRequireSignIn();
+      return;
+    }
+    const freshAhli = loadAhliKuburList();
+    setAhliKuburList(freshAhli);
+    setSelectedAhliId(null);
+    const defaultCat: PrayerCategoryId =
+      categoryFilter !== 'all' ? categoryFilter : 'al-fatihah';
+    setComposerCategory(defaultCat);
+    setComposerText(buildPrayerTemplate(defaultCat, language));
+    setComposerAnonymous(false);
+    setComposerError(null);
+    setComposerOpen(true);
+    window.setTimeout(() => textareaRef.current?.focus(), 180);
+  }, [categoryFilter, currentUser, isEn, language, onRequireSignIn]);
+
+  const handleSelectComposerCategory = (nextCat: PrayerCategoryId) => {
+    setComposerCategory(nextCat);
+    setSelectedAhliId(null);
+    setComposerText(buildPrayerTemplate(nextCat, language));
+    setComposerError(null);
+  };
+
+  const handlePickAhliKubur = (entry: AhliKuburEntry) => {
+    const formatted = formatKhususonNama(entry);
+    setSelectedAhliId(entry.id);
+    setComposerText(buildPrayerTemplate('al-fatihah', language, formatted));
+    setComposerError(null);
+  };
+
+  const handleSubmitPrayer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentUser) {
+      onRequireSignIn();
+      return;
+    }
+    const check = validatePrayerContent(composerText, language);
+    if (!check.valid) {
+      setComposerError(check.message ?? null);
+      return;
+    }
+    setComposerSubmitting(true);
+    setComposerError(null);
+    const res = await createPrayerRequest({
+      author: currentUser,
+      category: composerCategory,
+      content: composerText,
+      isAnonymous: composerAnonymous,
+      language,
+    });
+    setComposerSubmitting(false);
+    if (!res.ok) {
+      setComposerError(res.error ?? (isEn ? 'Failed to post prayer.' : 'Gagal mengirim doa.'));
+      return;
+    }
+    setComposerOpen(false);
+    setDailyUsedCount((prev) => Math.min(PRAYER_DAILY_LIMIT, prev + 1));
+    showGlobalToast(isEn ? 'Prayer shared successfully' : 'Doa berhasil dititipkan');
+  };
+
+  const handleToggleAmen = async (item: PrayerRequestItem) => {
+    if (!currentUser) {
+      showGlobalToast(
+        isEn ? 'Sign in to say Aamiin.' : 'Masuk akun untuk mengaminkan doa.'
+      );
+      onRequireSignIn();
+      return;
+    }
+    const wasAmened = amenedIds.has(item.id);
+    const nextSet = new Set(amenedIds);
+    if (wasAmened) nextSet.delete(item.id);
+    else nextSet.add(item.id);
+    setAmenedIds(nextSet);
+    saveLocalAmenIds(currentUser.userId, nextSet);
+    setPrayers((prev) =>
+      prev.map((p) =>
+        p.id === item.id
+          ? { ...p, amenCount: Math.max(0, p.amenCount + (wasAmened ? -1 : 1)) }
+          : p
+      )
+    );
+
+    const res = await togglePrayerAmen({
+      prayerId: item.id,
+      userId: currentUser.userId,
+      currentlyAmened: wasAmened,
+    });
+    if (!res.ok) {
+      // Revert optimistic toggle
+      const rollback = new Set(nextSet);
+      if (wasAmened) rollback.add(item.id);
+      else rollback.delete(item.id);
+      setAmenedIds(rollback);
+      saveLocalAmenIds(currentUser.userId, rollback);
+      setPrayers((prev) =>
+        prev.map((p) =>
+          p.id === item.id
+            ? { ...p, amenCount: Math.max(0, p.amenCount + (wasAmened ? 1 : -1)) }
+            : p
+        )
+      );
+      showGlobalToast(
+        isEn ? 'Connection issue. Please try again.' : 'Gagal memperbarui Aamiin. Coba lagi.',
+        { tone: 'error' }
+      );
+    }
+  };
+
+  const handleSharePrayer = async (item: PrayerRequestItem) => {
+    const shareText = buildPrayerShareText(item, language);
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: isEn ? 'NASHIRA Prayer Room' : 'Ruang Doa NASHIRA',
+          text: shareText,
+        });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareText);
+        showGlobalToast(
+          isEn ? 'Prayer copied to clipboard' : 'Teks doa disalin ke clipboard'
+        );
+      }
+    } catch {
+      // User dismissed share sheet
+    }
+  };
+
+  const handleDeletePrayer = async (item: PrayerRequestItem) => {
+    setOpenMenuId(null);
+    const ok = await deletePrayerRequest(item.id);
+    if (ok) {
+      setPrayers((prev) => prev.filter((p) => p.id !== item.id));
+      showGlobalToast(isEn ? 'Prayer removed' : 'Doa berhasil dihapus');
+    } else {
+      showGlobalToast(
+        isEn ? 'Could not remove prayer' : 'Gagal menghapus doa',
+        { tone: 'error' }
+      );
+    }
+  };
+
+  const handleSubmitComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeCommentPrayer) return;
+    if (!currentUser) {
+      onRequireSignIn();
+      return;
+    }
+    const check = validatePrayerContent(
+      commentDraft,
+      language,
+      PRAYER_COMMENT_MAX_LENGTH,
+      2
+    );
+    if (!check.valid) {
+      setCommentError(check.message ?? null);
+      return;
+    }
+    setCommentSubmitting(true);
+    setCommentError(null);
+    const res = await postPrayerComment({
+      prayerId: activeCommentPrayer.id,
+      author: currentUser,
+      content: commentDraft,
+      language,
+    });
+    setCommentSubmitting(false);
+    if (!res.ok) {
+      setCommentError(res.error ?? null);
+      return;
+    }
+    setCommentDraft('');
+    setPrayers((prev) =>
+      prev.map((p) =>
+        p.id === activeCommentPrayer.id ? { ...p, commentCount: p.commentCount + 1 } : p
+      )
+    );
+  };
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reportTarget) return;
+    if (!currentUser) {
+      onRequireSignIn();
+      return;
+    }
+    setReportSubmitting(true);
+    const res = await submitPrayerReport({
+      prayerId: reportTarget.id,
+      reason: reportReason,
+      note: reportNote,
+    });
+    setReportSubmitting(false);
+    setReportTarget(null);
+    setReportNote('');
+    showGlobalToast(
+      res.ok
+        ? isEn
+          ? 'Report sent for review'
+          : 'Laporan dikirim untuk ditinjau'
+        : isEn
+          ? 'Failed to send report'
+          : 'Gagal mengirim laporan',
+      res.ok ? undefined : { tone: 'error' }
+    );
+  };
+
+  const identityName = currentUser?.displayName || (isEn ? 'Guest Reader' : 'Jamaah NASHIRA');
+  const identityHandle = currentUser?.username
+    ? `@${currentUser.username.replace(/^@+/, '')}`
+    : currentUser
+      ? isEn
+        ? 'Member'
+        : 'Anggota'
+      : isEn
+        ? 'Offline Mode'
+        : 'Mode Offline';
+
+  const remainingQuota = Math.max(0, PRAYER_DAILY_LIMIT - dailyUsedCount);
+
+  return (
+    <div className="space-y-4 pb-24">
+      {/* Compact User Identity Card + Unified Sliding Segmented Pill (All | My Prayers) */}
+      <section
+        className="rounded-3xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        style={{
+          background:
+            'linear-gradient(135deg, color-mix(in srgb, var(--nashira-primary-container) 55%, var(--nashira-surface)), var(--nashira-surface))',
+          borderColor: 'color-mix(in srgb, var(--nashira-primary) 22%, var(--nashira-outline))',
+        }}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <FramedAvatar
+            frameId={currentUser?.frameId ?? 'none'}
+            src={currentUser?.photoUrl}
+            alt={identityName}
+            initials={getInitials(identityName)}
+            size={48}
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-sm font-bold truncate">{identityName}</span>
+              {currentUser?.isVerified && <VerifiedSealIcon size={16} />}
+            </div>
+            <div
+              className="text-[11px] font-medium truncate"
+              style={{ color: 'var(--nashira-text-muted)' }}
+            >
+              {identityHandle}
+              {currentUser
+                ? ` · ${
+                    isEn
+                      ? `${remainingQuota}/${PRAYER_DAILY_LIMIT} left today`
+                      : `Sisa ${remainingQuota}/${PRAYER_DAILY_LIMIT} hari ini`
+                  }`
+                : isEn
+                  ? ' · Sign in to post'
+                  : ' · Masuk untuk titip doa'}
+            </div>
+          </div>
+        </div>
+
+        <SlidingSegmentedPill
+          size="sm"
+          ariaLabel={isEn ? 'Prayer feed filter' : 'Filter feed Ruang Doa'}
+          value={feedScope}
+          onChange={setFeedScope}
+          className="shrink-0 sm:min-w-[200px]"
+          options={[
+            { value: 'all', label: isEn ? 'All' : 'Semua' },
+            { value: 'mine', label: isEn ? 'My Prayers' : 'Doa Saya' },
+          ]}
+        />
+      </section>
+
+      {/* Category Chips */}
+      <div
+        className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"
+        role="tablist"
+        aria-label={isEn ? 'Prayer categories' : 'Kategori doa'}
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={categoryFilter === 'all'}
+          onClick={() => setCategoryFilter('all')}
+          className="nashira-tap min-h-[34px] px-3.5 rounded-full border text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+          style={{
+            backgroundColor:
+              categoryFilter === 'all' ? 'var(--nashira-primary)' : 'var(--nashira-surface)',
+            borderColor:
+              categoryFilter === 'all' ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+            color:
+              categoryFilter === 'all' ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+          }}
+        >
+          {isEn ? 'All' : 'Semua'}
+        </button>
+        {PRAYER_CATEGORY_META.map((cat) => {
+          const active = categoryFilter === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setCategoryFilter(cat.id)}
+              className="nashira-tap min-h-[34px] px-3.5 rounded-full border text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+              style={{
+                backgroundColor: active ? 'var(--nashira-primary)' : 'var(--nashira-surface)',
+                borderColor: active ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+              }}
+            >
+              {isEn ? cat.labelEn : cat.labelId}
+            </button>
+          );
+        })}
+      </div>
+
+      {isOfflineCache && prayers.length > 0 && (
+        <div
+          className="rounded-2xl border px-3.5 py-2 text-[11px] font-medium"
+          style={{
+            backgroundColor: 'var(--nashira-surface-container-low)',
+            borderColor: 'var(--nashira-outline)',
+            color: 'var(--nashira-text-muted)',
+          }}
+        >
+          {isEn
+            ? 'Showing locally cached prayers while offline.'
+            : 'Menampilkan doa tersimpan di perangkat (mode luring / koneksi terbatas).'}
+        </div>
+      )}
+
+      {/* Feed List or Friendly Empty State */}
+      {isLoading ? (
+        <div className="space-y-3" aria-busy="true">
+          {[0, 1].map((i) => (
+            <div
+              key={i}
+              className="h-36 rounded-3xl animate-pulse"
+              style={{ backgroundColor: 'var(--nashira-surface-container)' }}
+            />
+          ))}
+        </div>
+      ) : filteredPrayers.length === 0 ? (
+        <div
+          className="rounded-3xl border p-8 text-center space-y-3"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+          }}
+        >
+          <div
+            className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center"
+            style={{
+              backgroundColor: 'var(--nashira-primary-container)',
+              color: 'var(--nashira-primary)',
+            }}
+          >
+            <PenLine className="w-5 h-5" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-base font-bold">
+              {feedScope === 'mine'
+                ? isEn
+                  ? 'No Prayers Shared Yet'
+                  : 'Belum Ada Doa Anda'
+                : isEn
+                  ? 'Prayer Room Is Quiet'
+                  : 'Belum Ada Titipan Doa'}
+            </h3>
+            <p
+              className="text-xs sm:text-sm max-w-sm mx-auto leading-relaxed"
+              style={{ color: 'var(--nashira-text-muted)' }}
+            >
+              {isEn
+                ? 'Be the first to share a sincere prayer for fellow members to say Aamiin. Tap Share Prayer below.'
+                : 'Jadilah yang pertama menitipkan doa kebaikan untuk diaminkan bersama jamaah lainnya. Ketuk tombol Titip Doa di kanan bawah.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openComposerModal}
+            className="nashira-tap min-h-[42px] px-5 rounded-full text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--nashira-primary)',
+              color: 'var(--nashira-on-primary)',
+            }}
+          >
+            <PenLine className="w-4 h-4" />
+            <span>{isEn ? 'Share Prayer' : 'Titip Doa'}</span>
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filteredPrayers.map((item) => {
+            const isMine = Boolean(currentUser && item.authorId === currentUser.userId);
+            const hasAmened = amenedIds.has(item.id);
+            const displayAuthor = item.isAnonymous
+              ? isEn
+                ? 'Servant of Allah'
+                : 'Hamba Allah'
+              : item.authorName;
+
+            return (
+              <article
+                key={item.id}
+                className="rounded-3xl border p-4 sm:p-5 space-y-3 relative"
+                style={{
+                  backgroundColor: 'var(--nashira-surface)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                {/* Header */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {item.isAnonymous ? (
+                      <div
+                        className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: 'var(--nashira-primary-container)',
+                          color: 'var(--nashira-primary)',
+                        }}
+                      >
+                        <UserRound className="w-5 h-5" />
+                      </div>
+                    ) : (
+                      <FramedAvatar
+                        frameId={item.authorFrameId}
+                        src={item.authorPhotoUrl}
+                        alt={displayAuthor}
+                        initials={getInitials(displayAuthor)}
+                        size={46}
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <span className="text-sm font-bold truncate">{displayAuthor}</span>
+                        {!item.isAnonymous && item.isVerified && <VerifiedSealIcon size={15} />}
+                      </div>
+                      <div
+                        className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]"
+                        style={{ color: 'var(--nashira-text-muted)' }}
+                      >
+                        {item.locationLabel && (
+                          <span className="inline-flex items-center gap-0.5 truncate max-w-[140px]">
+                            <MapPin className="w-3 h-3 shrink-0" />
+                            <span>{item.locationLabel}</span>
+                          </span>
+                        )}
+                        {item.locationLabel && <span>·</span>}
+                        <span>{formatRelativeTime(item.createdAtMs, language)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span
+                      className="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                      style={{
+                        backgroundColor: 'var(--nashira-primary-container)',
+                        color: 'var(--nashira-on-primary-container)',
+                      }}
+                    >
+                      {getPrayerCategoryLabel(item.category, language)}
+                    </span>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        aria-label={isEn ? 'Prayer actions' : 'Menu aksi doa'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenuId((prev) => (prev === item.id ? null : item.id));
+                        }}
+                        className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:opacity-80"
+                        style={{ color: 'var(--nashira-text-muted)' }}
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
+                      {openMenuId === item.id && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute right-0 top-9 z-30 min-w-[148px] rounded-2xl border p-1.5 shadow-lg space-y-0.5"
+                          style={{
+                            backgroundColor: 'var(--nashira-surface)',
+                            borderColor: 'var(--nashira-outline)',
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              if (!currentUser) {
+                                showGlobalToast(
+                                  isEn ? 'Sign in to report' : 'Masuk akun untuk melaporkan'
+                                );
+                                onRequireSignIn();
+                                return;
+                              }
+                              setReportReason('spam');
+                              setReportNote('');
+                              setReportTarget(item);
+                            }}
+                            className="w-full px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer text-left"
+                            style={{ color: 'var(--nashira-text)' }}
+                          >
+                            <Flag className="w-3.5 h-3.5 text-amber-500" />
+                            <span>{isEn ? 'Report' : 'Laporkan'}</span>
+                          </button>
+                          {isMine && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeletePrayer(item)}
+                              className="w-full px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer text-left text-rose-500"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>{isEn ? 'Delete' : 'Hapus'}</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Prayer Content */}
+                <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                  {item.content}
+                </p>
+
+                {/* Action Bar */}
+                <div
+                  className="pt-2 border-t flex items-center justify-between gap-2"
+                  style={{ borderColor: 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)' }}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-pressed={hasAmened}
+                      onClick={() => void handleToggleAmen(item)}
+                      className="nashira-tap min-h-[36px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: hasAmened
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-surface-container-low)',
+                        borderColor: hasAmened
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-outline)',
+                        color: hasAmened ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                      }}
+                    >
+                      <Heart className={`w-3.5 h-3.5 ${hasAmened ? 'fill-current' : ''}`} />
+                      <span>{isEn ? 'Aamiin' : 'Aamiin'}</span>
+                      <span className="tabular-nums opacity-90">{item.amenCount}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveCommentPrayer(item)}
+                      className="nashira-tap min-h-[36px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--nashira-surface-container-low)',
+                        borderColor: 'var(--nashira-outline)',
+                        color: 'var(--nashira-text)',
+                      }}
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span className="tabular-nums">{item.commentCount}</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleSharePrayer(item)}
+                    aria-label={isEn ? 'Share prayer' : 'Bagikan doa'}
+                    className="nashira-tap min-h-[36px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    style={{ color: 'var(--nashira-text-muted)' }}
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{isEn ? 'Share' : 'Bagikan'}</span>
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Floating Action Button ("Titip Doa" / "Share Prayer") above bottom navbar */}
+      {isVisible &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <button
+            type="button"
+            onClick={openComposerModal}
+            data-prayer-room-fab="true"
+            className="nashira-tap fixed right-4 sm:right-6 z-30 min-h-[50px] px-5 rounded-full font-bold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer transition-transform active:scale-95"
+            style={{
+              bottom: 'calc(92px + env(safe-area-inset-bottom))',
+              backgroundColor: 'var(--nashira-primary)',
+              color: 'var(--nashira-on-primary)',
+              boxShadow: '0 8px 24px color-mix(in srgb, var(--nashira-primary) 42%, rgba(0,0,0,0.22))',
+            }}
+          >
+            <PenLine className="w-4 h-4 shrink-0" />
+            <span>{isEn ? 'Share Prayer' : 'Titip Doa'}</span>
+          </button>,
+          document.body
+        )}
+
+      {/* Bottom Sheet: Titip Doa */}
+      {composerOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
+            onClick={() => !composerSubmitting && setComposerOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={isEn ? 'Share a Prayer' : 'Titip Doa'}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xl rounded-t-[28px] border-t border-x p-5 space-y-4 max-h-[90vh] overflow-y-auto"
+              style={{
+                backgroundColor: 'var(--nashira-surface)',
+                borderColor: 'var(--nashira-outline)',
+                paddingBottom: 'max(32px, calc(env(safe-area-inset-bottom) + 24px))',
+              }}
+            >
+              <div className="w-10 h-1 rounded-full mx-auto opacity-30 bg-current" />
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-lg font-bold">
+                    {isEn ? 'Share a Prayer' : 'Titip Doa'}
+                  </h3>
+                  <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {isEn
+                      ? `Daily quota: ${remainingQuota}/${PRAYER_DAILY_LIMIT} remaining · No links or phone numbers`
+                      : `Kuota harian: sisa ${remainingQuota}/${PRAYER_DAILY_LIMIT} · Tanpa tautan atau nomor HP`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setComposerOpen(false)}
+                  aria-label={isEn ? 'Close' : 'Tutup'}
+                  className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+                  style={{ backgroundColor: 'var(--nashira-surface-container)' }}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={(e) => void handleSubmitPrayer(e)} className="space-y-4">
+                {/* Category Selector (auto-fills template on every tap) */}
+                <div className="space-y-2">
+                  <div className="text-xs font-bold">
+                    {isEn ? 'Choose Category' : 'Pilih Kategori'}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {PRAYER_CATEGORY_META.map((cat) => {
+                      const active = composerCategory === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => handleSelectComposerCategory(cat.id)}
+                          className="nashira-tap min-h-[34px] px-3.5 rounded-full border text-xs font-semibold cursor-pointer transition-colors"
+                          style={{
+                            backgroundColor: active
+                              ? 'var(--nashira-primary)'
+                              : 'var(--nashira-surface-container-low)',
+                            borderColor: active
+                              ? 'var(--nashira-primary)'
+                              : 'var(--nashira-outline)',
+                            color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                          }}
+                        >
+                          {isEn ? cat.labelEn : cat.labelId}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Ahli Kubur Quick Sync Chips (only for Al-Fatihah category) */}
+                {composerCategory === 'al-fatihah' && (
+                  <div
+                    className="rounded-2xl border p-3 space-y-2"
+                    style={{
+                      backgroundColor: 'var(--nashira-surface-container-low)',
+                      borderColor: 'var(--nashira-outline)',
+                    }}
+                  >
+                    <div className="text-[11px] font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                      {isEn
+                        ? 'Sync from Ahli Kubur List'
+                        : 'Sinkron dari Menu Ahli Kubur'}
+                    </div>
+                    {ahliKuburList.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {ahliKuburList.map((entry) => {
+                          const label = formatKhususonNama(entry);
+                          const active = selectedAhliId === entry.id;
+                          return (
+                            <button
+                              key={entry.id}
+                              type="button"
+                              onClick={() => handlePickAhliKubur(entry)}
+                              className="nashira-tap min-h-[32px] px-3 rounded-full border text-[11px] font-semibold cursor-pointer"
+                              style={{
+                                backgroundColor: active
+                                  ? 'var(--nashira-primary-container)'
+                                  : 'var(--nashira-surface)',
+                                borderColor: active
+                                  ? 'var(--nashira-primary)'
+                                  : 'var(--nashira-outline)',
+                                color: active
+                                  ? 'var(--nashira-on-primary-container)'
+                                  : 'var(--nashira-text)',
+                              }}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                        {isEn
+                          ? 'No names saved in Ahli Kubur yet. You can type the name directly below.'
+                          : 'Belum ada nama tersimpan di menu Ahli Kubur. Anda dapat mengetik nama langsung di kolom doa.'}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Prayer Textarea with 350 char counter */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold">
+                      {isEn ? 'Prayer Message' : 'Isi Doa'}
+                    </span>
+                    <span
+                      className="tabular-nums font-medium"
+                      style={{
+                        color:
+                          composerText.length > PRAYER_MAX_LENGTH
+                            ? '#DC2626'
+                            : 'var(--nashira-text-muted)',
+                      }}
+                    >
+                      {composerText.length}/{PRAYER_MAX_LENGTH}
+                    </span>
+                  </div>
+                  <textarea
+                    ref={textareaRef}
+                    rows={4}
+                    maxLength={PRAYER_MAX_LENGTH}
+                    value={composerText}
+                    onChange={(e) => {
+                      setComposerText(e.target.value);
+                      if (composerError) setComposerError(null);
+                    }}
+                    className="w-full rounded-2xl border p-3.5 text-sm leading-relaxed resize-none focus:outline-none focus:ring-2"
+                    style={{
+                      backgroundColor: 'var(--nashira-surface-container-low)',
+                      borderColor: composerError ? '#DC2626' : 'var(--nashira-outline)',
+                      color: 'var(--nashira-text)',
+                    }}
+                  />
+                  {composerError && (
+                    <p className="text-xs font-semibold text-rose-500">{composerError}</p>
+                  )}
+                </div>
+
+                {/* Anonymous Toggle */}
+                <label
+                  className="flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--nashira-surface-container-low)',
+                    borderColor: 'var(--nashira-outline)',
+                  }}
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold">
+                      {isEn ? 'Post anonymously (Servant of Allah)' : 'Kirim sebagai Anonim (Hamba Allah)'}
+                    </div>
+                    <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                      {isEn
+                        ? 'Your name & photo stay hidden on the feed.'
+                        : 'Nama & foto Anda disembunyikan di feed.'}
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={composerAnonymous}
+                    onChange={(e) => setComposerAnonymous(e.target.checked)}
+                    className="w-5 h-5 accent-[var(--nashira-primary)] shrink-0"
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={composerSubmitting || remainingQuota <= 0}
+                  className="nashira-tap w-full min-h-[48px] rounded-full text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  <Send className="w-4 h-4" />
+                  <span>
+                    {composerSubmitting
+                      ? isEn
+                        ? 'Posting...'
+                        : 'Mengirim...'
+                      : isEn
+                        ? 'Post Prayer'
+                        : 'Kirim Doa'}
+                  </span>
+                </button>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Bottom Sheet: Comments Thread */}
+      {activeCommentPrayer &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
+            onClick={() => setActiveCommentPrayer(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={isEn ? 'Prayer comments' : 'Komentar doa'}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xl rounded-t-[28px] border-t border-x p-5 space-y-4 max-h-[82vh] flex flex-col"
+              style={{
+                backgroundColor: 'var(--nashira-surface)',
+                borderColor: 'var(--nashira-outline)',
+                paddingBottom: 'max(28px, calc(env(safe-area-inset-bottom) + 20px))',
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-bold">
+                  {isEn ? 'Prayer Replies' : 'Balasan & Doa'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setActiveCommentPrayer(null)}
+                  className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+                  style={{ backgroundColor: 'var(--nashira-surface-container)' }}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="overflow-y-auto space-y-2.5 flex-1 min-h-[120px] pr-1">
+                {comments.length === 0 ? (
+                  <p
+                    className="text-xs text-center py-6"
+                    style={{ color: 'var(--nashira-text-muted)' }}
+                  >
+                    {isEn
+                      ? 'No replies yet. Send a kind Aamiin or prayer below.'
+                      : 'Belum ada balasan. Kirimkan ucapan Aamiin atau doa terbaik di bawah.'}
+                  </p>
+                ) : (
+                  comments.map((c) => {
+                    const canDel =
+                      currentUser &&
+                      (c.authorId === currentUser.userId ||
+                        activeCommentPrayer.authorId === currentUser.userId);
+                    return (
+                      <div
+                        key={c.id}
+                        className="rounded-2xl border p-3 flex items-start gap-2.5"
+                        style={{
+                          backgroundColor: 'var(--nashira-surface-container-low)',
+                          borderColor: 'var(--nashira-outline)',
+                        }}
+                      >
+                        <FramedAvatar
+                          frameId={c.authorFrameId}
+                          src={c.authorPhotoUrl}
+                          alt={c.authorName}
+                          initials={getInitials(c.authorName)}
+                          size={34}
+                        />
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center gap-1">
+                            <span className="text-xs font-bold truncate">{c.authorName}</span>
+                            {c.isVerified && <VerifiedSealIcon size={13} />}
+                            <span
+                              className="text-[10px] ml-auto shrink-0"
+                              style={{ color: 'var(--nashira-text-muted)' }}
+                            >
+                              {formatRelativeTime(c.createdAtMs, language)}
+                            </span>
+                          </div>
+                          <p className="text-xs leading-relaxed break-words">{c.content}</p>
+                        </div>
+                        {canDel && (
+                          <button
+                            type="button"
+                            aria-label={isEn ? 'Delete reply' : 'Hapus komentar'}
+                            onClick={async () => {
+                              const ok = await deletePrayerComment({
+                                prayerId: activeCommentPrayer.id,
+                                commentId: c.id,
+                              });
+                              if (ok) {
+                                setPrayers((prev) =>
+                                  prev.map((p) =>
+                                    p.id === activeCommentPrayer.id
+                                      ? { ...p, commentCount: Math.max(0, p.commentCount - 1) }
+                                      : p
+                                  )
+                                );
+                              }
+                            }}
+                            className="p-1 text-rose-500 cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <form onSubmit={(e) => void handleSubmitComment(e)} className="space-y-1.5">
+                {commentError && (
+                  <p className="text-[11px] font-semibold text-rose-500">{commentError}</p>
+                )}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    maxLength={PRAYER_COMMENT_MAX_LENGTH}
+                    value={commentDraft}
+                    onChange={(e) => {
+                      setCommentDraft(e.target.value);
+                      if (commentError) setCommentError(null);
+                    }}
+                    placeholder={
+                      isEn ? 'Write Aamiin or a short prayer...' : 'Tulis Aamiin atau doa singkat...'
+                    }
+                    className="flex-1 min-h-[44px] px-4 rounded-full border text-xs sm:text-sm"
+                    style={{
+                      backgroundColor: 'var(--nashira-surface-container-low)',
+                      borderColor: 'var(--nashira-outline)',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={commentSubmitting || !commentDraft.trim()}
+                    aria-label={isEn ? 'Send reply' : 'Kirim balasan'}
+                    className="nashira-tap w-11 h-11 rounded-full flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary)',
+                      color: 'var(--nashira-on-primary)',
+                    }}
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Bottom Sheet: Report Prayer */}
+      {reportTarget &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
+            onClick={() => setReportTarget(null)}
+          >
+            <form
+              onSubmit={(e) => void handleSubmitReport(e)}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-t-[28px] border-t border-x p-5 space-y-4"
+              style={{
+                backgroundColor: 'var(--nashira-surface)',
+                borderColor: 'var(--nashira-outline)',
+                paddingBottom: 'max(28px, calc(env(safe-area-inset-bottom) + 20px))',
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold">
+                  {isEn ? 'Report Prayer' : 'Laporkan Doa'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setReportTarget(null)}
+                  className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer"
+                  style={{ backgroundColor: 'var(--nashira-surface-container)' }}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: 'spam', label: isEn ? 'Spam' : 'Spam' },
+                    { id: 'promosi', label: isEn ? 'Promotion / Ads' : 'Promosi / Jualan' },
+                    { id: 'tidak-pantas', label: isEn ? 'Inappropriate' : 'Tidak Pantas' },
+                    { id: 'lainnya', label: isEn ? 'Other' : 'Lainnya' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setReportReason(opt.id)}
+                    className="min-h-[38px] px-3 rounded-xl border text-xs font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor:
+                        reportReason === opt.id
+                          ? 'var(--nashira-primary-container)'
+                          : 'var(--nashira-surface-container-low)',
+                      borderColor:
+                        reportReason === opt.id
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-outline)',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                rows={2}
+                maxLength={250}
+                value={reportNote}
+                onChange={(e) => setReportNote(e.target.value)}
+                placeholder={isEn ? 'Optional note...' : 'Catatan tambahan (opsional)...'}
+                className="w-full rounded-2xl border p-3 text-xs resize-none"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container-low)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              />
+              <button
+                type="submit"
+                disabled={reportSubmitting}
+                className="w-full min-h-[44px] rounded-full text-xs font-bold cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary)',
+                }}
+              >
+                {reportSubmitting
+                  ? isEn
+                    ? 'Sending...'
+                    : 'Mengirim...'
+                  : isEn
+                    ? 'Submit Report'
+                    : 'Kirim Laporan'}
+              </button>
+            </form>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+}

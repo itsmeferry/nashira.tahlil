@@ -2,6 +2,28 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.15-rc] — 2026-12-20 (Redesign Komunitas: Ruang Doa & Ruang Majelis, Titip Doa + Sinkron Ahli Kubur & Upgrade Kalender Hijriah/Jawa)
+
+### Added & Changed
+- **Tab Komunitas — Unified Sliding Segmented Pill (`src/components/ui/SlidingSegmentedPill.tsx`, `src/features/community/KomunitasHub.tsx`)**:
+  - Memperbarui navigasi utama tab Komunitas menjadi satu kontainer pill menyatu dengan indikator aktif bergeser mulus (**`Ruang Doa`** / **Prayer Room** sebagai default | **`Ruang Majelis`** / **Majelis Room** dengan seluruh fitur Workspace Selector, Jadwal Tahlil, Petugas & Rotasi, Kalender, Riwayat, dan Sinkron Offline tetap utuh).
+  - Filter **`Semua`** | **`Doa Saya`** (*All* | *My Prayers*) pada kartu identitas pengguna juga memakai *unified sliding segmented pill* yang sama.
+- **Feed Real-Time `Ruang Doa`, Anti-Spam & Hardened `firestore.rules` (`src/services/prayerRoomService.ts`, `src/features/community/PrayerRoomView.tsx`, `firestore.rules`, `firebase-blueprint.json`)**:
+  - Menambahkan koleksi Firestore `prayer_requests`, `prayer_requests/{id}/amens/{userId}`, `prayer_requests/{id}/comments`, `prayer_reports`, serta `prayer_daily_quota` (penegakan atomik maks. **3 kiriman doa/hari/pengguna**).
+  - Validasi anti-spam klien & aturan server menolak tautan/URL, nomor telepon/WhatsApp, dan pola promosi/jualan.
+  - Kartu doa menampilkan `FramedAvatar` V2, `VerifiedSealIcon` 8-lobe dinamis, opsi Anonim (`Hamba Allah`), lokasi singkat, waktu relatif, badge kategori, tombol **Aamiin** toggle + counter real-time, bottom sheet **Komentar**, **Bagikan** dengan atribusi NASHIRA, **Laporkan**, dan **Hapus** khusus pemilik doa, lengkap cache luring (`localStorage`).
+- **FAB & Bottom Sheet `Titip Doa` + Sinkronisasi Menu `Ahli Kubur` (`src/features/community/PrayerRoomView.tsx`)**:
+  - Menggunakan istilah **`Titip Doa`** (`Share Prayer`) dengan ikon `PenLine` (tanpa istilah `"Minta Doa"` maupun ikon `Sparkles`).
+  - *Auto-fill template* doa sesuai bahasa (`ID`/`EN`) setiap kali modal dibuka atau kategori diketuk (`Al-Fatihah`, `Kesembuhan`, `Keselamatan`, `Hajat`, `Lainnya`).
+  - Khusus kategori **`Al-Fatihah`**, menampilkan chip nama dari menu **Ahli Kubur** milik pengguna yang otomatis mengganti nama almarhum/almarhumah di template saat diketuk.
+  - Toggle **Kirim sebagai Anonim (Hamba Allah)**, batas 350 karakter dengan penghitung, padding bawah lega, serta toast sukses **`Doa berhasil dititipkan`**.
+- **Upgrade `Kalender Hijriah & Jawa` 3 Lapisan (`src/services/hijriCalendarService.ts`, `src/features/islamic/KalenderHijriahView.tsx`)**:
+  - Tampilan 3 lapisan langsung di setiap sel tanggal: tanggal **Hijriah** (pojok kanan atas, toggle Latin `11` / Arab `١١`), **Masehi** (tengah, Minggu & libur merah, Jumat hijau/aksen tema), dan **Pasaran Jawa** langsung di bawah sel.
+  - Penanda sabit kuning `☾` + border hangat untuk *Ayyamul Bidh* (13–15 H), dot biru *Puasa Senin–Kamis*, dot hijau *Agenda Majelis / Selametan*, dan merah *Hari Libur Nasional*.
+  - Header bulan menampilkan Masehi, rentang Hijriah, **Wulan Jawa**, tombol **Hari Ini**, serta pengaturan hisab **`NU / Kemenag`** (default) vs **`Umm al-Qura`** (`21 Des 2026`: `11 Rajab 1448 H` vs `12 Rajab 1448 H`, keduanya tetap `Senin Pahing · Neptu 13`), format angka Latin/Arab, dan koreksi manual `-2` s/d `+2` hari tersimpan lokal.
+  - Detail tanggal dengan pill Weton, kotak skor **Neptu**, badge cepat, baris Agenda Majelis / Catatan + tombol `+ Tambah`, serta kartu **Keterangan Libur & Momen** bulan aktif beraksen garis kiri (`24 Des: Cuti Bersama Natal`, `25 Des: Kelahiran Yesus Kristus (Natal)`, awal bulan Hijriah, dll.).
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.0.15-rc`** (`versionCode = 100153`).
+
 ## [1.0.14-rc] — 2026-12-20 (Upgrade Total Engine Sensor & UI Kompas Kiblat Digital)
 
 ### Added & Changed

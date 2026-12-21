@@ -1,16 +1,16 @@
 {
   "appName": "NASHIRA",
-  "version": "1.0.14-rc",
-  "versionCode": 100143,
-  "tagName": "v1.0.14-rc",
+  "version": "1.0.15-rc",
+  "versionCode": 100153,
+  "tagName": "v1.0.15-rc",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.14-rc/nashira-v1.0.14-rc.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.14-rc",
-  "publishedAt": "2026-12-20T19:15:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.15-rc/nashira-v1.0.15-rc.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.15-rc",
+  "publishedAt": "2026-12-20T20:00:00.000Z",
   "releaseNotes": [
-    "Kompas Kiblat Digital — Engine Sensor Stabil & Akurat: Menggunakan bridge native Android Sensor.TYPE_ROTATION_VECTOR (gyro + akselerometer + magnetometer) serta prioritas eksklusif deviceorientationabsolute dengan fallback aman tanpa bentrokan sensor.",
-    "Rotasi Dial Mulus Tanpa Loncat: Filter low-pass eksponensial (EMA, alpha = 0.14) pada loop requestAnimationFrame dan perhitungan sudut terpendek unwrapped sehingga melewati 359° ↔ 0° bergerak halus 2°.",
-    "Indikator Kemiringan & Penguncian Kiblat: Peringatan pegang ponsel mendatar saat miring >35°, serta umpan balik hijau 'Tepat ke Arah Kiblat' disertai getar halus satu kali saat sudut <= 4°.",
-    "Label Arah Mata Angin Tegak (U/UTARA merah, T/TIMUR, S/SELATAN, B/BARAT), tombol langsung Google Qibla Finder, dan kartu kalibrasi angka 8 (∞) saat akurasi sensor rendah."
+    "Redesign Tab Komunitas (Ruang Doa & Ruang Majelis): Unified sliding segmented pill yang menyatu mulus dengan default Ruang Doa serta seluruh fitur Ruang Majelis (Workspace Selector, Jadwal Tahlil, Petugas & Rotasi, Kalender, Riwayat) tetap utuh.",
+    "Feed Real-Time Ruang Doa + Firestore Rules Anti-Spam: Dukung filter Semua/Doa Saya, chip kategori, Aamiin toggle + counter real-time, thread Komentar, Bagikan, Laporkan, Hapus pemilik, batas harian 3 doa/hari, dan pemblokiran tautan/nomor HP/promosi.",
+    "FAB & Modal Titip Doa dengan Template Otomatis + Sinkron Ahli Kubur: Otomatis mengisi template doa ID/EN sesuai kategori dan menampilkan chip nama dari menu Ahli Kubur khusus saat kategori Al-Fatihah dipilih.",
+    "Upgrade Kalender Hijriah & Jawa 3 Lapisan: Tampilkan tanggal Hijriah (Latin/Arab), Masehi, dan Pasaran Jawa langsung di tiap sel tanggal, metode hisab NU/Kemenag vs Umm al-Qura (21 Des 2026: 11 vs 12 Rajab 1448 H, Senin Pahing Neptu 13), koreksi manual -2..+2 hari, Wulan Jawa, dan kartu Keterangan Libur & Momen."
   ]
 }

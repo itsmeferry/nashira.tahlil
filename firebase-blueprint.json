@@ -12,56 +12,23 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "fullName": {
-          "type": "string",
-          "description": "User display or full name.",
-          "maxLength": 120
-        },
+        "fullName": { "type": "string", "maxLength": 120 },
         "username": {
           "type": "string",
-          "description": "Unique lowercase @username without leading '@'.",
           "maxLength": 20,
           "pattern": "^$|^[a-z0-9._]{4,20}$"
         },
-        "email": {
-          "type": "string",
-          "format": "email",
-          "description": "User account email address.",
-          "maxLength": 160
-        },
-        "dateOfBirth": {
-          "type": "string",
-          "description": "Date of birth string (YYYY-MM-DD).",
-          "maxLength": 20
-        },
-        "gender": {
-          "type": "string",
-          "enum": ["", "Laki-laki", "Perempuan"]
-        },
-        "phone": {
-          "type": "string",
-          "description": "WhatsApp or phone number.",
-          "maxLength": 32
-        },
-        "city": {
-          "type": "string",
-          "description": "City / prayer schedule region.",
-          "maxLength": 120
-        },
-        "majelisName": {
-          "type": "string",
-          "description": "Optional majelis / community name.",
-          "maxLength": 140
-        },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "dateOfBirth": { "type": "string", "maxLength": 20 },
+        "gender": { "type": "string", "enum": ["", "Laki-laki", "Perempuan"] },
+        "phone": { "type": "string", "maxLength": 32 },
+        "city": { "type": "string", "maxLength": 120 },
+        "majelisName": { "type": "string", "maxLength": 140 },
         "role": {
           "type": "string",
           "enum": ["Jamaah", "Pengurus / Admin", "Imam / Qari", "Pembawa Acara"]
         },
-        "avatarUrl": {
-          "type": "string",
-          "description": "Optional HTTPS avatar URL (never large base64 blobs).",
-          "maxLength": 600
-        },
+        "avatarUrl": { "type": "string", "maxLength": 600 },
         "avatarFrameId": {
           "type": "string",
           "enum": [
@@ -73,17 +40,9 @@
             "khatam-majelis"
           ]
         },
-        "cloudSyncEnabled": {
-          "type": "boolean"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "cloudSyncEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "fullName", "email", "role", "cloudSyncEnabled", "createdAt", "updatedAt"]
     },
@@ -104,16 +63,159 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["username", "ownerId", "createdAt", "updatedAt"]
+    },
+    "PrayerRequest": {
+      "title": "PrayerRequest",
+      "description": "Community prayer request shared in Ruang Doa (no PII stored).",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorUsername": { "type": "string", "maxLength": 24 },
+        "authorPhotoUrl": { "type": "string", "maxLength": 600 },
+        "authorFrameId": {
+          "type": "string",
+          "enum": [
+            "none",
+            "emerald-minimal",
+            "verified-seal",
+            "cahaya-tilawah",
+            "istiqomah-dzikir",
+            "khatam-majelis"
+          ]
+        },
+        "isVerified": { "type": "boolean" },
+        "isAnonymous": { "type": "boolean" },
+        "locationLabel": { "type": "string", "maxLength": 80 },
+        "category": {
+          "type": "string",
+          "enum": ["al-fatihah", "kesembuhan", "keselamatan", "hajat", "lainnya"]
+        },
+        "content": { "type": "string", "minLength": 8, "maxLength": 350 },
+        "amenCount": { "type": "number" },
+        "commentCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "removed"] },
+        "dayKey": { "type": "string", "pattern": "^[0-9]{8}$", "minLength": 8, "maxLength": 8 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "isVerified",
+        "isAnonymous",
+        "category",
+        "content",
+        "amenCount",
+        "commentCount",
+        "status",
+        "dayKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrayerAmen": {
+      "title": "PrayerAmen",
+      "description": "Single Aamiin record per user for a prayer request.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "PrayerComment": {
+      "title": "PrayerComment",
+      "description": "Short prayer reply inside a prayer request thread.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "authorPhotoUrl": { "type": "string", "maxLength": 600 },
+        "authorFrameId": {
+          "type": "string",
+          "enum": [
+            "none",
+            "emerald-minimal",
+            "verified-seal",
+            "cahaya-tilawah",
+            "istiqomah-dzikir",
+            "khatam-majelis"
+          ]
+        },
+        "isVerified": { "type": "boolean" },
+        "content": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "isVerified", "content", "createdAt"]
+    },
+    "PrayerReport": {
+      "title": "PrayerReport",
+      "description": "Write-only moderation report for spam or inappropriate prayer requests.",
+      "type": "object",
+      "properties": {
+        "prayerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["spam", "promosi", "tidak-pantas", "lainnya"]
+        },
+        "note": { "type": "string", "maxLength": 250 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["prayerId", "reporterId", "reason", "createdAt"]
+    },
+    "PrayerDailyQuota": {
+      "title": "PrayerDailyQuota",
+      "description": "Per-user UTC daily submission counter enforcing max 3 prayers/day.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dayKey": { "type": "string", "pattern": "^[0-9]{8}$", "minLength": 8, "maxLength": 8 },
+        "count": { "type": "number" },
+        "lastPrayerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dayKey", "count", "lastPrayerId", "updatedAt"]
     }
   },
   "firestore": {
@@ -124,6 +226,26 @@
     "/usernames/{username}": {
       "schema": { "$ref": "#/entities/UsernameClaim" },
       "description": "Unique @username reservation index (single-doc get for availability check, owner-only write/delete)."
+    },
+    "/prayer_requests/{prayerId}": {
+      "schema": { "$ref": "#/entities/PrayerRequest" },
+      "description": "Community prayer requests feed for Ruang Doa (max 3 posts/day per user)."
+    },
+    "/prayer_requests/{prayerId}/amens/{userId}": {
+      "schema": { "$ref": "#/entities/PrayerAmen" },
+      "description": "Subcollection of users who pressed Aamiin on a prayer request."
+    },
+    "/prayer_requests/{prayerId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PrayerComment" },
+      "description": "Subcollection of short supportive comments on a prayer request."
+    },
+    "/prayer_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/PrayerReport" },
+      "description": "Write-only moderation reports for Ruang Doa."
+    },
+    "/prayer_daily_quota/{quotaId}": {
+      "schema": { "$ref": "#/entities/PrayerDailyQuota" },
+      "description": "Atomic per-user daily quota counter ({uid}_{YYYYMMDD}) capped at 3 prayers/day."
     }
   }
 }

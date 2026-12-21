@@ -2124,6 +2124,10 @@ export default function App() {
             <Suspense fallback={<TabSuspenseFallback />}>
               <KomunitasHub
                 language={language}
+                isActiveTab={activeNav === 'komunitas'}
+                authUser={authUser}
+                locationLabel={prayerTracker.regionSelection.region.name}
+                onRequireSignIn={() => setAuthOpenedFromProfile(true)}
                 activeSection={komunitasSection}
                 onChangeSection={setKomunitasSection}
                 workspaceStore={workspaceStore}
