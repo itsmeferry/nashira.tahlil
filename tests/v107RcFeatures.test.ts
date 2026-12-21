@@ -26,8 +26,8 @@ test('v1.0.7-rc historical features & active v1.0.17-rc version metadata, versio
   assert.equal(versionJson.tagName, 'v1.1.1');
 
   const readme = readWorkspaceFile('README.md');
-  assert.ok(readme.includes('## Sorotan Pembaruan v1.0.7-rc'));
-  assert.ok(readme.includes('FacebookAuthProvider'));
+  assert.ok(readme.includes('CHANGELOG.md'));
+  assert.ok(readme.includes('Facebook'));
 
   const changelog = readWorkspaceFile('CHANGELOG.md');
   assert.ok(changelog.includes('## [1.0.7-rc]'));

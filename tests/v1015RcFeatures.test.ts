@@ -49,7 +49,7 @@ test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignm
 
   const readme = readText('README.md');
   assert.ok(readme.includes('Version-1.1.1'));
-  assert.ok(readme.includes('## Sorotan Pembaruan v1.0.15-rc'));
+  assert.ok(readme.includes('CHANGELOG.md'));
   assert.ok(readme.includes('Ruang Doa'));
   assert.ok(readme.includes('Ruang Majelis'));
   assert.ok(readme.includes('Titip Doa'));

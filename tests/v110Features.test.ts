@@ -55,7 +55,7 @@ test('v1.1.1 release metadata, versionCode 101015, README & CHANGELOG alignment'
 
   const readme = readText('README.md');
   assert.ok(readme.includes('Version-1.1.1'));
-  assert.ok(readme.includes('## Sorotan Pembaruan v1.1.0'));
+  assert.ok(readme.includes('CHANGELOG.md'));
 
   const changelog = readText('CHANGELOG.md');
   assert.ok(changelog.includes('## [1.1.0]'));

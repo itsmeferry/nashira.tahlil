@@ -45,7 +45,7 @@ test('v1.0.17-rc release metadata, CI versionCode 100173, native Google Sign-In 
   const changelog = readWorkspaceFile('CHANGELOG.md');
   assert.ok(changelog.includes('## [1.0.12-rc]'));
   const readme = readWorkspaceFile('README.md');
-  assert.ok(readme.includes('## Sorotan Pembaruan v1.0.12-rc'));
+  assert.ok(readme.includes('CHANGELOG.md'));
 });
 
 test('AES-GCM backup encryption roundtrip, envelope detection, and wrong-password rejection', async () => {

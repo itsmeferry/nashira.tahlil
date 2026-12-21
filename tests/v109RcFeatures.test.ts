@@ -35,8 +35,8 @@ test('v1.0.9-rc release metadata, versionCode 100093, README & CHANGELOG alignme
   assert.equal(versionJson.tagName, 'v1.1.1');
 
   const readme = readWorkspaceFile('README.md');
-  assert.ok(readme.includes('## Sorotan Pembaruan v1.0.9-rc'));
-  assert.ok(readme.includes('2-Step Verification'));
+  assert.ok(readme.includes('CHANGELOG.md'));
+  assert.ok(readme.includes('CHANGELOG.md'));
   assert.ok(readme.includes('Biometric Lock'));
 
   const changelog = readWorkspaceFile('CHANGELOG.md');

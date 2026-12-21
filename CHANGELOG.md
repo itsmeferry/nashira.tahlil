@@ -744,7 +744,7 @@ Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat da
 
 ## [0.0.1-beta] — 2026-12-01 (Revisi Audit Phase 00 + Phase 01.00–01.01)
 
-### Perbaikan Hasil Audit (`PHASE_00_PHASE_01_01_REVISION_AUDIT.md`)
+### Perbaikan Hasil Audit (`docs/archive/PHASE_00_PHASE_01_01_REVISION_AUDIT.md`)
 - **REV-001 (Dynamic Header Theme)**: Menghapus warna gelap/terang yang hardcoded di header `src/App.tsx` dan menggantinya dengan permukaan berbasis token aktif (`var(--nashira-surface)`) agar keempat palet pada mode Terang dan Gelap konsisten.
 - **REV-002 (Krem Hangat & Sinkronisasi Dokumen)**: Menyelaraskan `docs/DESIGN_SYSTEM.md` ke warna utama `#7C5B3A` (WCAG AA `6.15:1`) dan menyamakan seluruh nilai permukaan terang/gelap dengan `shared/design-tokens/tokens.json` dan `src/styles/tokens.css`.
 - **REV-003 (DECISIONS.md)**: Melengkapi tabel `OPEN-001`–`OPEN-010` dengan kolom `Owner`, `Impact on Phase 01`, `Impact on Phase 02–07`, `Current Blocking Status`, dan `Recommended Resolution Phase` tanpa mengambil keputusan sepihak.

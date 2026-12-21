@@ -13,17 +13,25 @@ Perpindahan fase **hanya** boleh dilakukan setelah audit dan persetujuan eksplis
 | **Phase 03** | Konten Bacaan | Al-Qur'an 30 Juz online-first (`eQuran.id`/`AlQuran Cloud`), 180 Doa Harian, 93 Wirid, 40 Shalawat, 7 Kitab Maulid & Qasidah, 99 Asmaul Husna, MC (10), Yasin (83), Tahlil 3 Versi | `APPROVED` *(Beta aktif; audit akhir pra-1.1.0)* |
 | **Phase 04** | Petugas & Rotasi | Mode Komunitas Opsional: CRUD petugas + validasi duplikat, 4 antrean per peran, skip turn, override berdasar alasan, batal tidak memajukan giliran, integrasi Selametan 1–1000 Hari | `APPROVED` *(Web PWA & APK Beta)* |
 | **Phase 05** | Pengalaman Membaca | Preferensi bacaan, layar penuh ringkas, markah/lanjut baca Qur'an & Tahlil, auto-scroll eksklusif Qur'an & Yasin, murottal 12 Qari, Kompas Kiblat & Tasbih Digital | `APPROVED` *(Web PWA & APK Beta)* |
-| **Phase 06** | Data & Sinkronisasi | Persistensi lokal + IndexedDB hydration + sinkronisasi Kalender HP Android (`CalendarContract` / `.ics`), cache konten online terversi, backup/restore JSON tervalidasi, PWA & CI APK | `IN_PROGRESS` *(Web PWA & GitHub Actions APK aktif)* |
-| **Phase 07** | QA & Release | Audit menyeluruh, audit konten keagamaan (`OPEN-002`), lisensi (`LICENSE` terpasang), rilis stabil `1.1.0` | `IN_PROGRESS` *(Menuju fase `rc` & `1.1.0`)* |
+| **Phase 06** | Data & Sinkronisasi | Persistensi lokal + IndexedDB hydration + sinkronisasi Kalender HP Android (`CalendarContract` / `.ics`), cache konten online terversi, Firebase Auth & Cloud Firestore opsional (`firestore.rules`), backup/restore JSON & AES-GCM 256-bit, PWA & CI APK | `APPROVED` *(Rilis stabil `v1.1.1`)* |
+| **Phase 07** | QA & Release | Audit menyeluruh, pengujian otomatis `145+` kasus, pembersihan repositori & dokumentasi, lisensi (`LICENSE` terpasang), rilis stabil **`v1.1.1`** (`versionCode = 101015`) | `APPROVED` *(Rilis stabil `v1.1.1`)* |
+
+## Capaian Terbaru (`v1.0.x` – `v1.1.1`)
+
+- **Autentikasi & Keamanan Akun**: Login **Google** (native Android Play Services) & **Facebook** (`FacebookAuthProvider`), **Full-Screen Auth Gate** dengan **Mode Offline**, segel **`Verified`** dinamis, reservasi `@username`, **Bingkai Avatar V2** + latar hero dinamis, serta **Biometric Lock + PIN** cadangan.
+- **Komunitas `Ruang Doa` & `Ruang Majelis`**: Feed doa real-time terintegrasi Firestore (kuota harian, anti-spam, moderasi pengembang, paginasi 10/halaman), **FAB & modal `Titip Doa`** tersinkron dengan daftar **Ahli Kubur**, **10 Emoticon Reaksi 3D Glossy Clay** (bar tekan-tahan ala Facebook + chip Telegram), serta **19 Stiker Santri 3D Clay** di picker 2 tab ala WhatsApp pada **Balasan & Doa**.
+- **Beranda & `Insight Islami Harian`**: Stacked cards **`Titip Doa`**, bank **105 kutipan harian** (notifikasi pukul 06:30), siluet masjid bertema dinamis, dan **Studio Bagikan Insight PNG** (`9:16`, `4:5`, `1:1`).
+- **Sensor & Kalender Nusantara**: Engine sensor native **Kompas Kiblat** (`TYPE_ROTATION_VECTOR`, EMA smoothing, peringatan miring, panduan kalibrasi `∞`), serta **Kalender Hijriah & Jawa 3 Lapisan** (`NU / Kemenag` & `Umm al-Qura`, pasaran Jawa, neptu, *Ayyamul Bidh*).
+- **Al-Qur’an, Dropdown & Lokalisasi**: Pill **`Juz Amma`** (37 surah Juz 30), carousel 9 Surat Pilihan, penyeragaman **`CleanSelectDropdown`** di seluruh aplikasi, penggabungan **Settings → Profil**, dan audit lokalisasi **12 bahasa** termasuk bahasa daerah.
 
 ## Rincian Subfase Phase 01 (UI/UX Foundation)
 - `01.00` — Design tokens dan tipografi (`Roboto` + `Noto Naskh Arabic`)
 - `01.01` — Sistem warna 9 palet Material You dan mesin tema (Terang / Gelap / Sistem)
-- `01.02` — Arsitektur navigasi adaptif v2 (`Beranda`, `Bacaan`, `Ibadah`, `Komunitas`, `Akun` — Floating Capsule Phone, Navigation Rail Tablet/Foldable, Persistent Sidebar Desktop)
-- `01.03` — Splash, Onboarding 1–3 (`SCR-001`–`SCR-004`), dan Dashboard Beranda (`Assalamu'alaikum` Curved Hero, Prayer Schedule Top Card, Menu Utama 3×3, Continue Reading, Komunitas, Recent)
+- `01.02` — Arsitektur navigasi adaptif v2 (`Beranda`, `Bacaan`, `Ibadah`, `Komunitas`, `Profil` — Floating Capsule Phone, Navigation Rail Tablet/Foldable, Persistent Sidebar Desktop)
+- `01.03` — Splash, Onboarding 1–3 (`SCR-001`–`SCR-004`), dan Dashboard Beranda (`Assalamu'alaikum` Curved Hero, Prayer Schedule Top Card, Menu Utama 3×3, Stacked Cards `Titip Doa`, `Insight Islami Harian`)
 - `01.04` — Empat layar peran petugas (Pemilihan Peran & Panduan MC)
 - `01.05` — Antarmuka pembaca (Yasin, Tahlil, Doa, Shalawat, Preferensi Bacaan, Markah, Layar Penuh)
-- `01.06` — Layar Komunitas (`Workspace Selector`), jadwal, detail acara, daftar petugas, rotasi, penugasan manual/override, dan riwayat
-- `01.07` — Layar Akun (`Settings`): pengingat sholat, tema 9 palet, 12 bahasa, cadangan/pulihkan 2-langkah, tentang aplikasi, status kosong/galat, dan izin kontekstual
+- `01.06` — Layar Komunitas (`Ruang Doa` & `Ruang Majelis`), jadwal, detail acara, daftar petugas, rotasi, penugasan manual/override, dan riwayat
+- `01.07` — Layar Profil (digabung dengan pengaturan): akun & keamanan, pengingat sholat, tema 9 palet, 12 bahasa, cadangan/pulihkan, tentang aplikasi, dan pembaruan APK
 - `01.08` — Penyempurnaan tata letak web responsif (phone, tablet portrait/landscape, foldable, desktop)
 - `01.09` — Audit visual dan persetujuan UI Pemilik
