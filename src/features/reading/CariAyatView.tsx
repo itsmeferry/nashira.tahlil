@@ -5,6 +5,7 @@ import {
   ScrollText,
   Search,
 } from 'lucide-react';
+import { CleanSelectDropdown } from '../../components/ui/CleanSelectDropdown';
 import {
   loadQuranSurahList,
   searchQuranVersesOnlineOrCached,
@@ -184,28 +185,24 @@ export function CariAyatView({
             />
           </div>
 
-          <select
+          <CleanSelectDropdown
             value={String(surahFilter)}
-            onChange={(e) => {
-              const next = e.target.value === 'all' ? 'all' : Number(e.target.value);
+            onChange={(val) => {
+              const next = val === 'all' ? 'all' : Number(val);
               setSurahFilter(next);
               if (query.trim()) void runSearch(query, next);
             }}
-            aria-label="Filter Surah pencarian ayat"
-            className="sm:col-span-4 min-h-[46px] px-3.5 rounded-2xl border text-sm font-medium cursor-pointer"
-            style={{
-              backgroundColor: 'var(--nashira-surface)',
-              borderColor: 'var(--nashira-outline)',
-              color: 'var(--nashira-text)',
-            }}
-          >
-            <option value="all">Semua 114 Surah</option>
-            {surahs.map((s) => (
-              <option key={s.nomor} value={s.nomor}>
-                {s.nomor}. {s.namaLatin}
-              </option>
-            ))}
-          </select>
+            ariaLabel="Filter Surah pencarian ayat"
+            className="sm:col-span-4"
+            options={[
+              { value: 'all', label: 'Semua 114 Surah' },
+              ...surahs.map((s) => ({
+                value: String(s.nomor),
+                label: `${s.nomor}. ${s.namaLatin}`,
+              })),
+            ]}
+            triggerClassName="!min-h-[46px]"
+          />
         </div>
 
         <button

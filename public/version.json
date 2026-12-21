@@ -1,16 +1,16 @@
 {
   "appName": "NASHIRA",
-  "version": "1.0.15-rc",
-  "versionCode": 100153,
-  "tagName": "v1.0.15-rc",
+  "version": "1.0.16-rc",
+  "versionCode": 100163,
+  "tagName": "v1.0.16-rc",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.15-rc/nashira-v1.0.15-rc.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.15-rc",
-  "publishedAt": "2026-12-20T20:00:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.16-rc/nashira-v1.0.16-rc.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.16-rc",
+  "publishedAt": "2026-12-21T09:00:00.000Z",
   "releaseNotes": [
-    "Redesign Tab Komunitas (Ruang Doa & Ruang Majelis): Unified sliding segmented pill yang menyatu mulus dengan default Ruang Doa serta seluruh fitur Ruang Majelis (Workspace Selector, Jadwal Tahlil, Petugas & Rotasi, Kalender, Riwayat) tetap utuh.",
-    "Feed Real-Time Ruang Doa + Firestore Rules Anti-Spam: Dukung filter Semua/Doa Saya, chip kategori, Aamiin toggle + counter real-time, thread Komentar, Bagikan, Laporkan, Hapus pemilik, batas harian 3 doa/hari, dan pemblokiran tautan/nomor HP/promosi.",
-    "FAB & Modal Titip Doa dengan Template Otomatis + Sinkron Ahli Kubur: Otomatis mengisi template doa ID/EN sesuai kategori dan menampilkan chip nama dari menu Ahli Kubur khusus saat kategori Al-Fatihah dipilih.",
-    "Upgrade Kalender Hijriah & Jawa 3 Lapisan: Tampilkan tanggal Hijriah (Latin/Arab), Masehi, dan Pasaran Jawa langsung di tiap sel tanggal, metode hisab NU/Kemenag vs Umm al-Qura (21 Des 2026: 11 vs 12 Rajab 1448 H, Senin Pahing Neptu 13), koreksi manual -2..+2 hari, Wulan Jawa, dan kartu Keterangan Libur & Momen."
+    "Audit & Perbaikan Sistem Bahasa 12 Bahasa (Termasuk Bahasa Daerah): Kamus ekstensi lengkap untuk ID, EN, MS, JV, SU, MA, MI, BJ, BA, BT, SA, dan BU pada Header, Beranda, Al-Qur’an, Ruang Doa, dan Kalender tanpa perlu restart.",
+    "Perbaikan Bug Pengaturan Al-Qur’an & Modal Titip Doa: Drawer Pengaturan Al-Qur’an kini dirender via React Portal (bebas tertutup overlay gelap), deteksi otomatis Almarhum/Almarhumah (bin/binti) dengan pill aksen di kartu doa & Beranda, auto-grow textarea, switch M3 anonim, banner kuota 0/3, kuota tak terbatas akun pengembang, dan reset tombol kirim di finally.",
+    "Redesign Beranda & Kapsul Atas Tanpa Pembatas: Tambah tombol Kiblat di kapsul kanan atas bersama Notifikasi dan Mode Gelap tanpa garis pemisah; ganti kartu bawah dengan Stacked Cards Titip Doa (15 doa seed realistis, titik paginasi, transisi halus 4,8 detik) dan Insight Islami Harian (75 kutipan luring, prioritas hari istimewa, siluet masjid, tombol bagikan ikon bulat).",
+    "Upgrade Al-Qur’an & Dropdown Modern Seragam: Hapus Surah Yasin dari Surat Pilihan menjadi carousel horizontal 9 surah pilihan (Al-Kahfi s/d Al-Insyirah), ganti pill Urutan Turun menjadi Juz Amma (37 surah Juz 30), hapus opsi Juz Amma di dropdown Juz, serta ganti 100% dropdown <select> bawaan di seluruh aplikasi dengan CleanSelectDropdown mengambang."
   ]
 }

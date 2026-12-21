@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Calculator, HeartHandshake, History, Trash2 } from 'lucide-react';
+import { CleanSelectDropdown } from '../../components/ui/CleanSelectDropdown';
 
 export type ZakatCategoryId =
   | 'perdagangan'
@@ -557,18 +558,19 @@ export function ZakatView({ initialMode = 'calculator' }: ZakatViewProps) {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <NumField label="Berat Hasil Panen (Kg)" value={panenKg} onChange={setPanenKg} />
                 <NumField label="Harga Jual / Kg (Rp)" value={hargaKg} onChange={setHargaKg} />
-                <label className="block space-y-1">
+                <div className="block space-y-1">
                   <span className="font-semibold">Jenis Pengairan</span>
-                  <select
+                  <CleanSelectDropdown
                     value={irigasi}
-                    onChange={(e) => setIrigasi(e.target.value as 'hujan' | 'buatan')}
-                    className="w-full min-h-[40px] px-3 rounded-xl border text-xs font-semibold"
-                    style={{ backgroundColor: 'var(--nashira-surface-container)', borderColor: 'var(--nashira-outline)' }}
-                  >
-                    <option value="buatan">Irigasi Berbiaya (5%)</option>
-                    <option value="hujan">Tadah Hujan (10%)</option>
-                  </select>
-                </label>
+                    onChange={(val) => setIrigasi(val === 'hujan' ? 'hujan' : 'buatan')}
+                    ariaLabel="Jenis Pengairan"
+                    options={[
+                      { value: 'buatan', label: 'Irigasi Berbiaya (5%)' },
+                      { value: 'hujan', label: 'Tadah Hujan (10%)' },
+                    ]}
+                    triggerClassName="!min-h-[40px] !rounded-xl !text-xs !font-semibold !px-3"
+                  />
+                </div>
               </div>
             )}
 
@@ -605,18 +607,19 @@ export function ZakatView({ initialMode = 'calculator' }: ZakatViewProps) {
                 <NumField label="Penghasilan Utama (Rp)" value={gaji} onChange={setGaji} />
                 <NumField label="Penghasilan Tambahan / Bonus (Rp)" value={bonus} onChange={setBonus} />
                 <NumField label="Kebutuhan Pokok & Cicilan Wajib (Rp)" value={kebutuhanPokok} onChange={setKebutuhanPokok} />
-                <label className="block space-y-1">
+                <div className="block space-y-1">
                   <span className="font-semibold">Periode Hitung</span>
-                  <select
+                  <CleanSelectDropdown
                     value={periodeProfesi}
-                    onChange={(e) => setPeriodeProfesi(e.target.value as 'bulanan' | 'tahunan')}
-                    className="w-full min-h-[40px] px-3 rounded-xl border text-xs font-semibold"
-                    style={{ backgroundColor: 'var(--nashira-surface-container)', borderColor: 'var(--nashira-outline)' }}
-                  >
-                    <option value="bulanan">Bulanan</option>
-                    <option value="tahunan">Tahunan (12 Bulan)</option>
-                  </select>
-                </label>
+                    onChange={(val) => setPeriodeProfesi(val === 'tahunan' ? 'tahunan' : 'bulanan')}
+                    ariaLabel="Periode Hitung"
+                    options={[
+                      { value: 'bulanan', label: 'Bulanan' },
+                      { value: 'tahunan', label: 'Tahunan (12 Bulan)' },
+                    ]}
+                    triggerClassName="!min-h-[40px] !rounded-xl !text-xs !font-semibold !px-3"
+                  />
+                </div>
               </div>
             )}
 

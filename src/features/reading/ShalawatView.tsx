@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { BookmarkItem, ReadingPreferences } from '../../../shared/domain/models';
 import { ContinuousReader, type ReadableSectionItem } from '../../components/ContinuousReader';
+import { CleanSelectDropdown } from '../../components/ui/CleanSelectDropdown';
 import { HorizontalScrollMenu } from '../../components/HorizontalScrollMenu';
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
@@ -463,21 +464,22 @@ export function ShalawatView({
                   />
                 </label>
 
-                <label className="block space-y-1">
+                <div className="block space-y-1">
                   <span className="font-semibold">Kategori</span>
-                  <select
+                  <CleanSelectDropdown
                     value={draftCategory}
-                    onChange={(e) => setDraftCategory(e.target.value as ShalawatCategory)}
-                    className="w-full min-h-[40px] px-3 rounded-xl border bg-transparent"
-                    style={{ borderColor: 'var(--nashira-outline)' }}
-                  >
-                    <option value="Harian">Harian</option>
-                    <option value="Maulid">Maulid</option>
-                    <option value="Tahlil">Tahlil</option>
-                    <option value="Doa">Doa</option>
-                    <option value="Mahallul Qiyam">Mahallul Qiyam</option>
-                  </select>
-                </label>
+                    onChange={(val) => setDraftCategory(val as ShalawatCategory)}
+                    ariaLabel="Kategori shalawat"
+                    options={[
+                      { value: 'Harian', label: 'Harian' },
+                      { value: 'Maulid', label: 'Maulid' },
+                      { value: 'Tahlil', label: 'Tahlil' },
+                      { value: 'Doa', label: 'Doa' },
+                      { value: 'Mahallul Qiyam', label: 'Mahallul Qiyam' },
+                    ]}
+                    triggerClassName="!min-h-[40px] !rounded-xl !text-xs !px-3"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

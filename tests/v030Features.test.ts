@@ -112,8 +112,8 @@ function withMockBrowser<T>(fn: (win: Record<string, unknown>) => T): T {
 }
 
 test('v1.0.1-rc version metadata, CI versionCode (100013), & elderMode reading preference', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.15-rc');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.15-rc'), 1);
+  assert.equal(NASHIRA_VERSION, '1.0.16-rc');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.0.16-rc'), 1);
   assert.equal(DEFAULT_READING_PREFS.elderMode, false);
 
   withMockBrowser(() => {
@@ -124,7 +124,7 @@ test('v1.0.1-rc version metadata, CI versionCode (100013), & elderMode reading p
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     version: string;
   };
-  assert.equal(pkg.version, '1.0.15-rc');
+  assert.equal(pkg.version, '1.0.16-rc');
 
   const bullets = extractReleaseFeatureBullets('', '1.0.1-rc');
   assert.ok(bullets.length >= 2);
@@ -654,9 +654,10 @@ test('v0.3.6-beta smooth gradient TopAppBar scrim, unified action pill & silent 
   const topBarIdx = appSrc.indexOf('const topBarActions =');
   const navLabelsIdx = appSrc.indexOf('const navLabels:', topBarIdx);
   const topBarBlock = appSrc.slice(topBarIdx, navLabelsIdx);
-  assert.ok(topBarBlock.includes('<HeaderActionPill>'));
+  assert.ok(topBarBlock.includes('<HeaderActionPill'));
   assert.ok(topBarBlock.includes('<HeaderPillDivider />'));
-  assert.ok(topBarBlock.includes('w-[40px] h-[40px]'));
+  assert.ok(topBarBlock.includes('w-[38px] h-[38px]'));
+  assert.ok(topBarBlock.includes('Compass'));
   assert.ok(topBarBlock.includes('unreadNotifCount > 0'));
   assert.ok(appSrc.includes('onInstallUpdate={apkUpdater.installDownloadedApk}'));
 
@@ -746,8 +747,8 @@ test('v0.3.8-beta Home-only Notification/Theme pill & Quran TopAppBar Cari Ayat 
   assert.ok(topBarBlock.includes(': undefined'));
   assert.ok(topBarBlock.includes("setReadingSubView({ type: 'cari-ayat' })"));
   assert.ok(topBarBlock.includes('setQuranSettingsSignal'));
-  assert.ok(topBarBlock.includes('Cari Ayat'));
-  assert.ok(topBarBlock.includes('Pengaturan'));
+  assert.ok(topBarBlock.includes('ext.header.searchAyah'));
+  assert.ok(topBarBlock.includes('ext.header.quranSettings'));
 
   const quranSrc = fs.readFileSync(
     path.join(process.cwd(), 'src/features/reading/QuranView.tsx'),
@@ -843,5 +844,5 @@ test('v0.3.9-beta Automatic Selametan 1-1000d sync, edit replacement, cascade de
   assert.ok(workflowYml.includes('android.permission.WRITE_CALENDAR'));
   assert.ok(workflowYml.includes('NashiraCalendarBridge'));
   assert.ok(workflowYml.includes('NashiraAndroidCalendar'));
-  assert.ok(workflowYml.includes('100153'));
+  assert.ok(workflowYml.includes('100163'));
 });

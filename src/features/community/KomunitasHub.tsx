@@ -18,6 +18,7 @@ import type {
   TahlilSchedule,
 } from '../../../shared/domain/models';
 import { useAppStrings } from '../../data/i18n';
+import { getLocaleExt } from '../../data/localeExtensions';
 import type { AppLanguageCode } from '../../data/languages';
 import type { CommunityWorkspaceStore } from '../../services/appStorageService';
 import type { NashiraAuthUser } from '../../services/authService';
@@ -41,6 +42,7 @@ interface KomunitasHubProps {
   onRequireSignIn?: () => void;
   activeSection: KomunitasSection;
   onChangeSection: (section: KomunitasSection) => void;
+  prayerRoomFocusSignal?: number;
   workspaceStore: CommunityWorkspaceStore;
   onSelectWorkspace: (workspaceId: string) => void;
   onCreateWorkspace: (name: string, description: string) => void;
@@ -102,6 +104,7 @@ export function KomunitasHub({
   onRequireSignIn,
   activeSection,
   onChangeSection,
+  prayerRoomFocusSignal = 0,
   workspaceStore,
   onSelectWorkspace,
   onCreateWorkspace,
@@ -144,6 +147,12 @@ export function KomunitasHub({
     return () => window.removeEventListener('nashira-profile-updated', bump);
   }, []);
 
+  useEffect(() => {
+    if (prayerRoomFocusSignal > 0) {
+      setRoomTab('doa');
+    }
+  }, [prayerRoomFocusSignal]);
+
   // Build author context for Ruang Doa from live auth + saved profile
   let currentPrayerUser: PrayerAuthorContext | null = null;
   if (authUser?.uid) {
@@ -160,12 +169,16 @@ export function KomunitasHub({
       userId: authUser.uid,
       displayName: profile.fullName.trim() || authUser.displayName || 'Jamaah',
       username: profile.username?.trim() || undefined,
+      email: authUser.email ?? undefined,
+      emailVerified: Boolean(authUser.isVerifiedEmail),
       photoUrl: profile.avatarUrl || authUser.photoURL || undefined,
       frameId: profile.avatarFrameId ?? 'none',
       isVerified: verification.isVerified,
       locationLabel: profile.city?.trim() || locationLabel || undefined,
     };
   }
+
+  const ext = getLocaleExt(language);
 
   const activeWorkspace =
     workspaceStore.workspaces.find((w) => w.id === workspaceStore.activeWorkspaceId) ??
@@ -183,12 +196,12 @@ export function KomunitasHub({
         options={[
           {
             value: 'doa',
-            label: isEn ? 'Prayer Room' : 'Ruang Doa',
+            label: ext.prayerRoom.tabPrayerRoom,
             icon: <HeartHandshake className="w-4 h-4 shrink-0" />,
           },
           {
             value: 'majelis',
-            label: isEn ? 'Majelis Room' : 'Ruang Majelis',
+            label: ext.prayerRoom.tabMajelisRoom,
             icon: <Users className="w-4 h-4 shrink-0" />,
           },
         ]}

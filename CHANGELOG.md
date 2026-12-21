@@ -2,6 +2,24 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.0.16-rc] — 2026-12-21 (Lokalisasi 12 Bahasa, Fix Pengaturan Al-Qur'an & Titip Doa, Redesign Beranda, Juz Amma & CleanSelectDropdown)
+
+### Added & Changed
+- **Audit Lokalisasi 12 Bahasa (`src/data/localeExtensions.ts`)**: Menambahkan ekstensi kamus lengkap untuk seluruh 12 bahasa aktif (`ID`, `EN`, `MS`, `JV`, `SU`, `MA`, `MI`, `BJ`, `BA`, `BT`, `SA`, `BU`) di Header, Beranda, Al-Qur’an, `Ruang Doa` / `Titip Doa`, dan Kalender tanpa restart.
+- **Beranda — Kapsul Atas 3 Ikon Tanpa Divider, Stacked `Titip Doa` & `Insight Islami Harian` (`src/App.tsx`, `src/features/dashboard/BerandaView.tsx`, `src/data/seedPrayers.ts`, `src/data/dailyInsights.ts`)**:
+  - Menambahkan ikon **Kompas Kiblat** (`Compass`) ke dalam kapsul kanan atas Beranda bersama Notifikasi dan Mode Gelap tanpa `<HeaderPillDivider />`.
+  - Mengganti kartu `Lanjutkan Bacaan` & `Komunitas Saya` dengan **Stacked Cards `Titip Doa`** (layer intip belakang, titik paginasi kanan atas tanpa teks `Doa lain ›`, auto-advance `4,8s` GPU crossfade+slide, 15 doa seed Nusantara yang tidak memakan kuota, pill `deceasedName` pada `Al-Fatihah`, tombol **`Doakan →`** ke `Ruang Doa`).
+  - Menambahkan **`Insight Islami Harian`** luring (75 kutipan `QS.`/`HR.`, prioritas hari besar Hijriah / *Ayyamul Bidh* / Jumat Berkah / Senin / Kamis, siluet masjid lembut, tombol Bagikan bulat ikon-saja di kanan bawah).
+- **Al-Qur’an — Carousel 9 Surat Pilihan & Pill `Juz Amma` (`src/features/reading/QuranView.tsx`)**:
+  - Menghapus `Surah Yasin` dari daftar **Surat Pilihan Harian & Majelis** dan menjadikannya carousel horizontal scroll snap 9 surah (`Al-Kahfi`, `Ar-Rahman`, `Al-Waqi'ah`, `Al-Mulk`, `Ad-Dukhan`, `Luqman`, `Yusuf`, `Maryam`, `Al-Insyirah`).
+  - Mengganti pill **`Urutan Turun`** menjadi **`Juz Amma`** (langsung memfilter 37 surah Juz 30) dan menghapus opsi `Juz Amma (Juz 30)` dari dalam dropdown filter Juz.
+- **Unifikasi 100% Dropdown (`src/components/ui/CleanSelectDropdown.tsx`)**: Mengganti seluruh **13 elemen `<select>` bawaan** di 10 berkas dengan komponen popover mengambang `CleanSelectDropdown` (`rounded-3xl`, highlight tema aktif tanpa radio circle, scrollbar tersembunyi, portal bebas terpotong).
+
+### Fixed
+- **Bug Tombol `Pengaturan` Al-Qur’an (`src/features/reading/QuranView.tsx`)**: Merender `renderSettingsDrawer()` via React Portal (`document.body`, backdrop `z-50`, panel `z-[60]`) sehingga tidak lagi terjebak stacking context ancestor.
+- **Modal `Titip Doa` & `firestore.rules` (`src/features/community/PrayerRoomView.tsx`, `src/services/prayerRoomService.ts`, `src/services/prayerRoomUtils.ts`, `firestore.rules`)**: Deteksi otomatis `bin`/`binti` (`Almarhum`/`Almarhumah`) + penyimpanan & badge pill `deceasedName`, textarea auto-grow lega, toggle switch Material 3 anonim, banner jelas saat kuota `0/3` habis (`Kuota Hari Ini Habis`), kuota tak terbatas untuk pengembang terverifikasi (`@itsmefsw`), serta reset `isSubmitting` di `finally` dengan timeout aman.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.0.16-rc`** (`versionCode = 100163`).
+
 ## [1.0.15-rc] — 2026-12-20 (Redesign Komunitas: Ruang Doa & Ruang Majelis, Titip Doa + Sinkron Ahli Kubur & Upgrade Kalender Hijriah/Jawa)
 
 ### Added & Changed

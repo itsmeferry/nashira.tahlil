@@ -100,6 +100,7 @@
           "type": "string",
           "enum": ["al-fatihah", "kesembuhan", "keselamatan", "hajat", "lainnya"]
         },
+        "deceasedName": { "type": "string", "maxLength": 120 },
         "content": { "type": "string", "minLength": 8, "maxLength": 350 },
         "amenCount": { "type": "number" },
         "commentCount": { "type": "number" },

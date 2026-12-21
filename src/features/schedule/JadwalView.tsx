@@ -14,6 +14,7 @@ import {
   Trash2,
   UserCheck,
 } from 'lucide-react';
+import { CleanSelectDropdown } from '../../components/ui/CleanSelectDropdown';
 import {
   OFFICER_ROLE_METADATA,
   type ActivityHistoryRecord,
@@ -269,25 +270,16 @@ export function JadwalView({
             />
           </label>
 
-          <label className="block space-y-1.5 text-sm">
+          <div className="block space-y-1.5 text-sm">
             <span className="font-medium">Versi Bacaan Tahlil</span>
-            <select
+            <CleanSelectDropdown
               value={formTahlilVersion}
-              onChange={(e) => setFormTahlilVersion(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl border text-sm"
-              style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
-                color: 'var(--nashira-text)',
-              }}
-            >
-              {tahlilVersionOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(val) => setFormTahlilVersion(val)}
+              ariaLabel="Versi Bacaan Tahlil"
+              options={tahlilVersionOptions.map((opt) => ({ value: opt, label: opt }))}
+              triggerClassName="!min-h-[44px] !rounded-xl !text-sm !px-3.5"
+            />
+          </div>
 
           <label className="block space-y-1.5 text-sm">
             <span className="font-medium">Catatan Tambahan</span>

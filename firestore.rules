@@ -54,6 +54,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isDeveloperAccount() {
+      return isSignedIn()
+        && request.auth.token.email == 'fsurya1992@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
     function isValidGender(val) {
       return val is string && val in ['', 'Laki-laki', 'Perempuan'];
     }
@@ -138,6 +144,7 @@ service cloud.firestore {
           'isAnonymous',
           'locationLabel',
           'category',
+          'deceasedName',
           'content',
           'amenCount',
           'commentCount',
@@ -155,6 +162,7 @@ service cloud.firestore {
         && data.isAnonymous is bool
         && (!('locationLabel' in data) || (data.locationLabel is string && data.locationLabel.size() <= 80))
         && isValidPrayerCategory(data.category)
+        && (!('deceasedName' in data) || (data.deceasedName is string && data.deceasedName.size() <= 120))
         && data.content is string && data.content.size() >= 8 && data.content.size() <= 350
         && hasNoSpamOrContactInfo(data.content)
         && data.amenCount is int && data.amenCount >= 0
@@ -202,7 +210,7 @@ service cloud.firestore {
         && data.userId == request.auth.uid
         && data.dayKey == currentUtcDayKey()
         && quotaId == request.auth.uid + '_' + data.dayKey
-        && data.count is int && data.count >= 1 && data.count <= 3
+        && data.count is int && data.count >= 1 && (data.count <= 3 || isDeveloperAccount())
         && data.lastPrayerId is string && isValidId(data.lastPrayerId)
         && data.updatedAt is timestamp;
     }
@@ -284,7 +292,7 @@ service cloud.firestore {
         && existing().userId == request.auth.uid
         && existing().dayKey == incoming().dayKey
         && incoming().count == existing().count + 1
-        && incoming().count <= 3
+        && (incoming().count <= 3 || isDeveloperAccount())
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['count', 'lastPrayerId', 'updatedAt'])
         && existsAfter(/databases/$(database)/documents/prayer_requests/$(incoming().lastPrayerId));
@@ -307,8 +315,13 @@ service cloud.firestore {
         && incoming().dayKey == currentUtcDayKey()
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && getAfter(/databases/$(database)/documents/prayer_daily_quota/$(request.auth.uid + '_' + currentUtcDayKey())).data.lastPrayerId == prayerId
-        && getAfter(/databases/$(database)/documents/prayer_daily_quota/$(request.auth.uid + '_' + currentUtcDayKey())).data.count <= 3;
+        && (
+          isDeveloperAccount()
+          || (
+            getAfter(/databases/$(database)/documents/prayer_daily_quota/$(request.auth.uid + '_' + currentUtcDayKey())).data.lastPrayerId == prayerId
+            && getAfter(/databases/$(database)/documents/prayer_daily_quota/$(request.auth.uid + '_' + currentUtcDayKey())).data.count <= 3
+          )
+        );
 
       allow update: if isSignedIn()
         && isValidId(prayerId)
@@ -324,7 +337,7 @@ service cloud.firestore {
             && incoming().amenCount == existing().amenCount
             && incoming().commentCount == existing().commentCount
             && incoming().status == existing().status
-            && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'category', 'isAnonymous', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'category', 'deceasedName', 'isAnonymous', 'updatedAt'])
           )
           // Tier 2a: Atomic Aamiin counter (+1 / -1 paired with own amens/{uid} doc)
           || (

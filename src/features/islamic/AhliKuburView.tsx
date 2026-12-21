@@ -8,6 +8,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { CleanSelectDropdown } from '../../components/ui/CleanSelectDropdown';
 
 export interface AhliKuburEntry {
   id: string;
@@ -255,22 +256,19 @@ export function AhliKuburView({ onOpenTahlil }: AhliKuburViewProps) {
             />
           </label>
 
-          <label className="sm:col-span-2 space-y-1">
+          <div className="sm:col-span-2 space-y-1">
             <span className="text-xs font-semibold block">Bin / Binti</span>
-            <select
+            <CleanSelectDropdown
               value={relasiBin}
-              onChange={(e) => setRelasiBin(e.target.value === 'binti' ? 'binti' : 'bin')}
-              className="w-full min-h-[42px] px-3 rounded-xl border text-sm"
-              style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
-                color: 'var(--nashira-text)',
-              }}
-            >
-              <option value="bin">bin</option>
-              <option value="binti">binti</option>
-            </select>
-          </label>
+              onChange={(val) => setRelasiBin(val === 'binti' ? 'binti' : 'bin')}
+              ariaLabel="Bin atau Binti"
+              options={[
+                { value: 'bin', label: 'bin' },
+                { value: 'binti', label: 'binti' },
+              ]}
+              triggerClassName="!min-h-[42px] !rounded-xl !text-sm !px-3"
+            />
+          </div>
 
           <label className="sm:col-span-5 space-y-1">
             <span className="text-xs font-semibold block">Nama Orang Tua</span>

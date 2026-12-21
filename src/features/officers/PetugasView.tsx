@@ -11,6 +11,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
+import { CleanSelectDropdown } from '../../components/ui/CleanSelectDropdown';
 import {
   OFFICER_ROLE_METADATA,
   type Officer,
@@ -605,25 +606,20 @@ export function PetugasView({
                   {activeSchedule.title} · {activeSchedule.dateISO}
                 </h2>
               </div>
-              <select
-                aria-label="Pilih jadwal"
+              <CleanSelectDropdown
+                ariaLabel="Pilih jadwal"
                 value={activeSchedule.id}
-                onChange={(e) => {
+                onChange={(val) => {
                   setAssignError(null);
-                  onChangeSubView({ type: 'assign', scheduleId: e.target.value });
+                  onChangeSubView({ type: 'assign', scheduleId: val });
                 }}
-                className="min-h-[44px] px-3 rounded-xl border text-xs font-medium cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  borderColor: 'var(--nashira-outline)',
-                }}
-              >
-                {upcomingSchedules.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title} ({s.dateISO})
-                  </option>
-                ))}
-              </select>
+                options={upcomingSchedules.map((s) => ({
+                  value: s.id,
+                  label: `${s.title} (${s.dateISO})`,
+                }))}
+                className="min-w-[220px]"
+                triggerClassName="!min-h-[44px] !rounded-xl !text-xs !font-medium !px-3"
+              />
             </div>
 
             {assignError && (
@@ -694,15 +690,16 @@ export function PetugasView({
                         </span>
                       )}
                     </div>
-                    <select
-                      aria-label={`Petugas untuk ${OFFICER_ROLE_METADATA[roleKey].label}`}
+                    <CleanSelectDropdown
+                      ariaLabel={`Petugas untuk ${OFFICER_ROLE_METADATA[roleKey].label}`}
                       value={assigned?.officerId ?? ''}
-                      onChange={(e) => {
-                        if (e.target.value) {
+                      placeholder="— Pilih petugas aktif —"
+                      onChange={(val) => {
+                        if (val) {
                           const res = onAssignOfficer(
                             activeSchedule.id,
                             roleKey,
-                            e.target.value,
+                            val,
                             overrideInput.trim() || null
                           );
                           if (!res.ok) {
@@ -712,32 +709,20 @@ export function PetugasView({
                           }
                         }
                       }}
-                      className="w-full min-h-[44px] px-3 rounded-xl border text-sm cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--nashira-surface)',
-                        borderColor: 'var(--nashira-outline)',
-                      }}
-                    >
-                      <option value="">— Pilih petugas aktif —</option>
-                      {eligibleOfficers.length > 0 && (
-                        <optgroup label="Petugas Aktif & Layak">
-                          {eligibleOfficers.map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {o.displayName}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                      {overrideOfficers.length > 0 && (
-                        <optgroup label="Penggantian Khusus (Perlu Alasan Override)">
-                          {overrideOfficers.map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {o.displayName} ({o.isActive ? 'Peran lain' : 'Nonaktif'})
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </select>
+                      options={[
+                        ...eligibleOfficers.map((o) => ({
+                          value: o.id,
+                          label: o.displayName,
+                          subtitle: 'Petugas Aktif & Layak',
+                        })),
+                        ...overrideOfficers.map((o) => ({
+                          value: o.id,
+                          label: o.displayName,
+                          subtitle: `Override · ${o.isActive ? 'Peran lain' : 'Nonaktif'}`,
+                        })),
+                      ]}
+                      triggerClassName="!min-h-[44px] !rounded-xl !text-sm !px-3"
+                    />
                   </div>
                 );
               })}
