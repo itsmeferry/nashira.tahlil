@@ -53,7 +53,11 @@ import type { IndonesiaRegion, IndonesiaTimezone } from '../../data/indonesiaReg
 import { useAppStrings } from '../../data/i18n';
 import { InsightShareStudioModal } from '../../components/InsightShareStudioModal';
 import { getLocaleExt } from '../../data/localeExtensions';
-import { resolveDailyInsight } from '../../data/dailyInsights';
+import {
+  DAILY_INSIGHT_BRAND_PILL,
+  resolveDailyInsight,
+  resolveDailyInsightThemeLabel,
+} from '../../data/dailyInsights';
 import { SEED_PRAYERS } from '../../data/seedPrayers';
 import { OFFICIAL_TAGLINE, type AppLanguageCode } from '../../data/languages';
 import { loadCachedPrayers, subscribePrayerRequests } from '../../services/prayerRoomService';
@@ -1682,7 +1686,6 @@ export function BerandaView({
               towardsWord={t.beranda.countdownTowardsWord}
               timePrefix={t.beranda.countdownTimePrefix}
               qiblaLabel={t.beranda.qiblaLabel}
-              onOpenQibla={() => onNavigateRoute('ibadah', 'Kiblat')}
               onOpenReminder={() => setReminderModalOpen(true)}
             />
 
@@ -2539,11 +2542,12 @@ export function BerandaView({
                 id="home-section-daily-insight"
                 className="text-base sm:text-lg font-bold tracking-tight truncate"
               >
-                {ext.homeCards.dailyInsightTitle}
+                {resolveDailyInsightThemeLabel(dailyInsight, language)}
               </h2>
             </div>
 
             <span
+              data-insight-brand-pill="true"
               className="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap"
               style={{
                 backgroundColor: dailyInsight.isSpecialDay
@@ -2554,7 +2558,7 @@ export function BerandaView({
                   : 'var(--nashira-text-muted)',
               }}
             >
-              {isEn ? dailyInsight.specialBadgeEn : dailyInsight.specialBadgeId}
+              {DAILY_INSIGHT_BRAND_PILL}
             </span>
           </div>
 

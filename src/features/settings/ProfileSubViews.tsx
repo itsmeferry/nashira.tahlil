@@ -16,7 +16,9 @@ import {
   MessageCircle,
   RefreshCw,
   ShieldCheck,
+  SlidersHorizontal,
   Smartphone,
+  Trash2,
 } from 'lucide-react';
 import { CleanSelectDropdown } from '../../components/ui/CleanSelectDropdown';
 import { NASHIRA_APP_ID } from '../../../shared/domain/models';
@@ -25,10 +27,10 @@ import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import {
   AVATAR_FRAME_CATALOG,
-  DynamicProfileHeroBackdrop,
   FramedAvatar,
   NASHIRA_FAQ_ITEMS,
   NASHIRA_PRIVACY_SECTIONS,
+  UsernamePill,
   VerifiedSealIcon,
   evaluateAvatarFrameUnlock,
   generateUsernameSuggestions,
@@ -352,90 +354,161 @@ export function MyProfileSubView({
       <ProfileSubHeader title={t.profile.manageProfile} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-5 pt-2">
-        {/* Hero Avatar + Frame + Segel Verified */}
-        <div
-          className="nashira-group-card relative overflow-hidden p-5 sm:p-6 flex flex-col items-center text-center space-y-3"
-          style={{
-            background:
-              'linear-gradient(150deg, color-mix(in srgb, var(--nashira-primary-container) 82%, var(--nashira-surface)) 0%, color-mix(in srgb, var(--nashira-primary) 11%, var(--nashira-surface)) 58%, var(--nashira-surface) 100%)',
-            borderColor: 'color-mix(in srgb, var(--nashira-primary) 32%, var(--nashira-outline))',
-            boxShadow:
-              '0 12px 30px -16px color-mix(in srgb, var(--nashira-primary) 38%, transparent), var(--nashira-elevation-1)',
-          }}
+        {/* Personalisasi Profil Akun (menggantikan Hero Card besar) */}
+        <section
+          data-profile-personalize-card="true"
+          className="nashira-group-card p-4 sm:p-5 space-y-4"
         >
-          {/* Ambient radial glow */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <span className="nashira-icon-badge shrink-0 mt-0.5">
+                <SlidersHorizontal className="w-[18px] h-[18px]" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-[14.5px] font-bold leading-tight tracking-tight">
+                  Personalisasi Profil
+                </h2>
+                <p
+                  className="text-[11.5px] leading-snug mt-0.5"
+                  style={{ color: 'var(--nashira-text-muted)' }}
+                >
+                  Atur foto profil, bingkai avatar, dan tampilan identitas akun Anda.
+                </p>
+              </div>
+            </div>
+            {verification.isVerified && (
+              <span className="inline-flex items-center gap-1 shrink-0 pt-0.5">
+                <VerifiedSealIcon size={18} />
+              </span>
+            )}
+          </div>
+
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-56 h-36 rounded-full opacity-55"
+            className="rounded-2xl border p-3.5 flex items-center gap-3.5"
             style={{
-              background:
-                'radial-gradient(ellipse at center, color-mix(in srgb, var(--nashira-primary) 32%, transparent) 0%, transparent 72%)',
+              backgroundColor: 'var(--nashira-surface-container-low)',
+              borderColor: 'color-mix(in srgb, var(--nashira-outline) 62%, transparent)',
             }}
-          />
-          {/* Dynamic motif backdrop synced to active avatar frame */}
-          <DynamicProfileHeroBackdrop frameId={selectedFrameId} />
+          >
+            <div className="relative shrink-0 inline-flex items-center justify-center">
+              <FramedAvatar
+                frameId={selectedFrameId}
+                src={effectiveAvatar}
+                alt={draft.fullName || 'Foto Profil'}
+                initials={initials}
+                size={76}
+              />
 
-          <div className="relative z-10 inline-flex items-center justify-center">
-            <FramedAvatar
-              frameId={selectedFrameId}
-              src={effectiveAvatar}
-              alt={draft.fullName || 'Foto Profil'}
-              initials={initials}
-              size={112}
-            />
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleAvatarChange}
+              />
+              <button
+                type="button"
+                data-profile-photo-icon-btn="true"
+                onClick={() => {
+                  markBiometricGracePeriod(15_000);
+                  avatarInputRef.current?.click();
+                }}
+                aria-label={t.profile.changePhoto}
+                title={t.profile.changePhoto}
+                className="nashira-tap absolute -top-0.5 -right-0.5 w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer transition-transform active:scale-90"
+                style={{
+                  backgroundColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary)',
+                  border: '2px solid var(--nashira-surface)',
+                  boxShadow: '0 3px 10px rgba(0, 0, 0, 0.2)',
+                }}
+              >
+                <Camera className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </div>
 
-            <input
-              ref={avatarInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleAvatarChange}
-            />
+            <div className="flex-1 min-w-0 space-y-1.5">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-[15px] font-bold tracking-tight truncate">
+                  {draft.fullName.trim() || authUser?.displayName || 'Jamaah NASHIRA'}
+                </span>
+                {verification.isVerified && <VerifiedSealIcon size={16} />}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <UsernamePill
+                  label={usernameNormalized ? `@${usernameNormalized}` : t.profile.unsetUsername}
+                  isPlaceholder={!usernameNormalized}
+                  size="xs"
+                />
+              </div>
+
+              <p
+                className="text-[11px] font-medium truncate"
+                style={{ color: 'var(--nashira-text-muted)' }}
+              >
+                {draft.city.trim() ? `${draft.role} · ${draft.city.trim()}` : draft.role}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              data-profile-photo-icon-btn="true"
               onClick={() => {
                 markBiometricGracePeriod(15_000);
                 avatarInputRef.current?.click();
               }}
-              aria-label={t.profile.changePhoto}
-              title={t.profile.changePhoto}
-              className="nashira-tap absolute -top-0.5 -right-0.5 w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer transition-transform active:scale-90"
+              className="nashira-tap min-h-[38px] px-4 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               style={{
                 backgroundColor: 'var(--nashira-primary)',
                 color: 'var(--nashira-on-primary)',
-                border: '2.5px solid var(--nashira-surface)',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.22), var(--nashira-elevation-1)',
               }}
             >
-              <Camera className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
+              <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t.profile.changePhoto}</span>
             </button>
-          </div>
 
-          <div className="relative z-10 space-y-1">
-            <div className="inline-flex items-center justify-center gap-1.5">
-              <span className="text-[18px] font-bold tracking-tight">
-                {draft.fullName.trim() || authUser?.displayName || 'Jamaah NASHIRA'}
-              </span>
-              {verification.isVerified && <VerifiedSealIcon size={19} />}
-            </div>
-            <p className="text-xs font-semibold" style={{ color: 'var(--nashira-primary)' }}>
-              {usernameNormalized ? `@${usernameNormalized}` : t.profile.unsetUsername}
-            </p>
-            <div className="pt-0.5 flex justify-center">
-              <span
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border"
+            <button
+              type="button"
+              onClick={() => {
+                document.getElementById('mp-avatar-frames')?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start',
+                });
+              }}
+              className="nashira-tap min-h-[38px] px-4 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))',
+                color: 'var(--nashira-text)',
+              }}
+            >
+              <Award className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} aria-hidden="true" />
+              <span>Pilih Bingkai</span>
+            </button>
+
+            {draft.avatarUrl && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft((prev) => ({ ...prev, avatarUrl: '' }));
+                  onToast('Foto profil dihapus — simpan untuk menerapkan');
+                }}
+                aria-label="Hapus foto profil"
+                className="nashira-tap min-h-[38px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 82%, transparent)',
-                  borderColor: 'color-mix(in srgb, var(--nashira-outline) 64%, transparent)',
-                  color: 'var(--nashira-text-muted)',
+                  backgroundColor: 'transparent',
+                  borderColor: 'color-mix(in srgb, var(--nashira-danger) 35%, transparent)',
+                  color: 'var(--nashira-danger)',
                 }}
               >
-                {draft.city.trim() ? `${draft.role} · ${draft.city.trim()}` : draft.role}
-              </span>
-            </div>
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Hapus</span>
+              </button>
+            )}
           </div>
-        </div>
+        </section>
 
         {/* Progress Bar Persentase Verified (otomatis tersembunyi saat 100% lengkap) */}
         {!verification.isVerified && (
@@ -548,7 +621,7 @@ export function MyProfileSubView({
         )}
 
         {/* Katalog 6 Bingkai Foto Profil Islami */}
-        <section className="nashira-group-card p-4 space-y-3">
+        <section id="mp-avatar-frames" className="nashira-group-card p-4 space-y-3 scroll-mt-20">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Award className="w-[17px] h-[17px] shrink-0" style={{ color: 'var(--nashira-primary)' }} aria-hidden="true" />

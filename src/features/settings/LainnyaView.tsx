@@ -40,6 +40,7 @@ import { NashiraBrandMark } from '../../components/NashiraBrandMark';
 import {
   DynamicProfileHeroBackdrop,
   FramedAvatar,
+  UsernamePill,
   VerifiedSealIcon,
   getProfileVerificationStatus,
   normalizeUsername,
@@ -1616,11 +1617,12 @@ export function LainnyaView({
               <span className="text-[16px] font-bold truncate">{displayName}</span>
               {verification.isVerified && <VerifiedSealIcon size={18} />}
             </div>
-            <div
-              className="text-xs font-semibold truncate"
-              style={{ color: normalizedHandle ? 'var(--nashira-primary)' : 'var(--nashira-text-muted)' }}
-            >
-              {normalizedHandle ? `@${normalizedHandle}` : t.profile.unsetUsername}
+            <div className="pt-0.5 flex items-center">
+              <UsernamePill
+                label={normalizedHandle ? `@${normalizedHandle}` : t.profile.unsetUsername}
+                isPlaceholder={!normalizedHandle}
+                size="xs"
+              />
             </div>
             <div className="text-[11px] font-medium truncate" style={{ color: 'var(--nashira-text-muted)' }}>
               {displayMajelis ? `${displayCity} · ${displayMajelis}` : displayCity}

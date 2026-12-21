@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { Copy, Download, Send, Share2, Smartphone, X } from 'lucide-react';
 import type { ThemePaletteId } from '../../shared/domain/models';
 import {
+  DAILY_INSIGHT_BRAND_PILL,
   buildDailyInsightShareText,
+  resolveDailyInsightThemeLabel,
   type ResolvedDailyInsight,
 } from '../data/dailyInsights';
 import type { AppLanguageCode } from '../data/languages';
@@ -206,6 +208,7 @@ export function drawInsightShareCanvas(params: {
   palette: SharePaletteKey;
   mode: 'dark' | 'light';
   badge: string;
+  footerSubtitle?: string;
   hijriDate: string;
   javaneseDate: string;
   quote: string;
@@ -221,6 +224,7 @@ export function drawInsightShareCanvas(params: {
     palette,
     mode,
     badge,
+    footerSubtitle,
     hijriDate,
     javaneseDate,
     quote,
@@ -299,10 +303,10 @@ export function drawInsightShareCanvas(params: {
   const padX = ratio === 'story' ? 84 : 78;
   const topY = ratio === 'story' ? 190 : 108;
 
-  // Header left: category badge pill
+  // Header left: brand badge pill ("Nashira Daily")
   ctx.font = '700 32px Inter, system-ui, sans-serif';
-  const badgeText = badge.trim() || 'Insight Harian';
-  const badgeW = Math.min(ctx.measureText(badgeText).width + 64, W * 0.48);
+  const badgeText = badge.trim() || DAILY_INSIGHT_BRAND_PILL;
+  const badgeW = Math.min(ctx.measureText(badgeText).width + 64, W * 0.5);
   ctx.fillStyle = p.soft;
   drawRoundedRect(ctx, padX, topY, badgeW, 66, 33);
   ctx.fill();
@@ -389,7 +393,11 @@ export function drawInsightShareCanvas(params: {
   ctx.fillText('NASHIRA', textX, footCenterY - 15);
   ctx.fillStyle = p.sub;
   ctx.font = '500 23px Inter, system-ui, sans-serif';
-  ctx.fillText('Insight Islami Harian • Teman Ibadah Harian', textX, footCenterY + 19);
+  ctx.fillText(
+    (footerSubtitle?.trim() || `${DAILY_INSIGHT_BRAND_PILL} • Teman Ibadah Harian`),
+    textX,
+    footCenterY + 19
+  );
 }
 
 interface InsightShareStudioModalProps {
@@ -433,7 +441,11 @@ export function InsightShareStudioModal({
     [date, timezone, language]
   );
 
-  const badgeLabel = isEn ? insight.specialBadgeEn : insight.specialBadgeId;
+  const themeLabel = resolveDailyInsightThemeLabel(insight, language);
+  const badgeLabel = DAILY_INSIGHT_BRAND_PILL;
+  const footerSubtitle = isEn
+    ? `${themeLabel} • Daily Worship Companion`
+    : `${themeLabel} • Teman Ibadah Harian`;
   const quoteText = isEn ? insight.entry.textEn : insight.entry.textId;
   const sourceText = insight.entry.source;
 
@@ -503,6 +515,7 @@ export function InsightShareStudioModal({
         palette: sharePaletteKey,
         mode: shareMode,
         badge: badgeLabel,
+        footerSubtitle,
         hijriDate: headerDates.hijriLine,
         javaneseDate: headerDates.javaneseLine,
         quote: quoteText,
@@ -518,6 +531,7 @@ export function InsightShareStudioModal({
       sharePaletteKey,
       shareMode,
       badgeLabel,
+      footerSubtitle,
       headerDates.hijriLine,
       headerDates.javaneseLine,
       quoteText,
@@ -593,7 +607,7 @@ export function InsightShareStudioModal({
           try {
             await navigator.share({
               files: [pngFile],
-              title: isEn ? 'Daily Islamic Insight' : 'Insight Islami Harian',
+              title: `${themeLabel} · ${DAILY_INSIGHT_BRAND_PILL}`,
               text: shareText,
             });
             return;

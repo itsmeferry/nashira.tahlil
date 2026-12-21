@@ -22,25 +22,35 @@ const BRAND_PIXEL_ACCENTS: ReadonlyArray<{
   left: string;
   top: string;
   size: number;
-  color: string;
+  tone: 'primary' | 'container' | 'blend';
   opacity: number;
 }> = [
   // Row 1 -> Row 2 diagonal accents
-  { left: '6%', top: '18%', size: 6, color: '#059669', opacity: 0.42 },
-  { left: '19%', top: '10%', size: 5, color: '#65D84F', opacity: 0.45 },
-  { left: '34%', top: '24%', size: 4, color: '#10B981', opacity: 0.36 },
-  { left: '53%', top: '12%', size: 6, color: '#65D84F', opacity: 0.42 },
-  { left: '67%', top: '26%', size: 5, color: '#059669', opacity: 0.44 },
-  { left: '83%', top: '14%', size: 6, color: '#10B981', opacity: 0.48 },
-  { left: '94%', top: '28%', size: 5, color: '#65D84F', opacity: 0.46 },
+  { left: '6%', top: '18%', size: 6, tone: 'primary', opacity: 0.44 },
+  { left: '19%', top: '10%', size: 5, tone: 'container', opacity: 0.56 },
+  { left: '34%', top: '24%', size: 4, tone: 'blend', opacity: 0.38 },
+  { left: '53%', top: '12%', size: 6, tone: 'container', opacity: 0.54 },
+  { left: '67%', top: '26%', size: 5, tone: 'primary', opacity: 0.44 },
+  { left: '83%', top: '14%', size: 6, tone: 'blend', opacity: 0.5 },
+  { left: '94%', top: '28%', size: 5, tone: 'container', opacity: 0.52 },
   // Row 2 -> Row 3 diagonal accents
-  { left: '4%', top: '76%', size: 5, color: '#65D84F', opacity: 0.4 },
-  { left: '24%', top: '80%', size: 4, color: '#059669', opacity: 0.34 },
-  { left: '46%', top: '74%', size: 5, color: '#10B981', opacity: 0.3 },
-  { left: '72%', top: '78%', size: 6, color: '#65D84F', opacity: 0.48 },
-  { left: '88%', top: '72%', size: 5, color: '#059669', opacity: 0.46 },
-  { left: '96%', top: '56%', size: 4, color: '#10B981', opacity: 0.42 },
+  { left: '4%', top: '76%', size: 5, tone: 'container', opacity: 0.48 },
+  { left: '24%', top: '80%', size: 4, tone: 'primary', opacity: 0.36 },
+  { left: '46%', top: '74%', size: 5, tone: 'blend', opacity: 0.32 },
+  { left: '72%', top: '78%', size: 6, tone: 'container', opacity: 0.54 },
+  { left: '88%', top: '72%', size: 5, tone: 'primary', opacity: 0.48 },
+  { left: '96%', top: '56%', size: 4, tone: 'blend', opacity: 0.42 },
 ] as const;
+
+function resolveBrandPixelColor(tone: 'primary' | 'container' | 'blend'): string {
+  if (tone === 'container') {
+    return 'color-mix(in srgb, var(--nashira-primary) 52%, var(--nashira-primary-container))';
+  }
+  if (tone === 'blend') {
+    return 'color-mix(in srgb, var(--nashira-primary) 78%, var(--nashira-on-primary-container))';
+  }
+  return 'var(--nashira-primary)';
+}
 
 /**
  * Precision-staggered brick/offset grid matching the owner's reference pattern:
@@ -89,8 +99,8 @@ function slotPositionStyle(slot: StaggeredSlot, baseSize: number) {
 
 /**
  * Dynamic precision-staggered watermark backdrop for Manage Profile & Profile hero cards.
- * Every frame uses its own established color identity blended with the active NASHIRA theme token
- * so Light Mode, Dark Mode, and all 9 palettes remain harmonious and legible.
+ * Every motif blends seamlessly with the active NASHIRA Material You theme token
+ * so Light Mode, Dark Mode, and all palettes (including Android 12+ Dynamic Color) remain harmonious.
  */
 export function DynamicProfileHeroBackdrop({
   frameId,
@@ -101,19 +111,20 @@ export function DynamicProfileHeroBackdrop({
       <div
         aria-hidden="true"
         data-profile-hero-motif="nashira-brand-pattern"
+        data-brand-pattern-theme-adaptive="true"
         className="pointer-events-none select-none absolute inset-0 overflow-hidden"
       >
-        {/* Subtle emerald → NASHIRA green → lime ambient gradient wash */}
+        {/* Subtle theme-adaptive ambient gradient wash */}
         <div
-          className="absolute inset-0 opacity-90 dark:opacity-50"
+          className="absolute inset-0 opacity-95 dark:opacity-65"
           style={{
             background:
-              'linear-gradient(125deg, rgba(5, 150, 105, 0.12) 0%, rgba(16, 185, 129, 0.05) 45%, rgba(101, 216, 79, 0.14) 100%)',
+              'linear-gradient(125deg, color-mix(in srgb, var(--nashira-primary) 18%, transparent) 0%, color-mix(in srgb, var(--nashira-primary-container) 10%, transparent) 45%, color-mix(in srgb, var(--nashira-primary) 22%, transparent) 100%)',
           }}
         />
 
-        {/* Repeating staggered diagonal official NASHIRA ribbon logo pattern */}
-        <div className="absolute inset-0 opacity-[0.52] dark:opacity-[0.38]">
+        {/* Repeating staggered diagonal official NASHIRA logo pattern tinted dynamically via CSS mask */}
+        <div className="absolute inset-0 opacity-[0.28] dark:opacity-[0.30]">
           {BRAND_PATTERN_ROWS.map((row, rowIdx) => (
             <div
               key={rowIdx}
@@ -124,42 +135,50 @@ export function DynamicProfileHeroBackdrop({
               }}
             >
               {Array.from({ length: row.cols }).map((_, colIdx) => (
-                <img
+                <span
                   key={colIdx}
-                  src="/nashira-icon-transparent.png"
-                  alt=""
-                  draggable={false}
-                  loading="eager"
-                  decoding="async"
-                  className="w-[88px] h-[88px] sm:w-[94px] sm:h-[94px] shrink-0 object-contain"
+                  data-brand-pattern-mask="true"
+                  className="block w-[88px] h-[88px] sm:w-[94px] sm:h-[94px] shrink-0"
+                  style={{
+                    background:
+                      'linear-gradient(135deg, var(--nashira-primary) 0%, color-mix(in srgb, var(--nashira-primary) 55%, var(--nashira-primary-container)) 100%)',
+                    WebkitMaskImage: "url('/nashira-icon-transparent.png')",
+                    maskImage: "url('/nashira-icon-transparent.png')",
+                    WebkitMaskSize: 'contain',
+                    maskSize: 'contain',
+                    WebkitMaskRepeat: 'no-repeat',
+                    maskRepeat: 'no-repeat',
+                    WebkitMaskPosition: 'center',
+                    maskPosition: 'center',
+                  }}
                 />
               ))}
             </div>
           ))}
         </div>
 
-        {/* Crisp emerald, NASHIRA green, and lime pixel square accents along diagonals */}
+        {/* Crisp theme-adaptive pixel square accents along diagonals */}
         {BRAND_PIXEL_ACCENTS.map((pixel, idx) => (
           <span
             key={idx}
-            className="absolute rounded-[1px]"
+            className="absolute rounded-[1.5px]"
             style={{
               left: pixel.left,
               top: pixel.top,
               width: pixel.size,
               height: pixel.size,
-              backgroundColor: pixel.color,
+              backgroundColor: resolveBrandPixelColor(pixel.tone),
               opacity: pixel.opacity,
             }}
           />
         ))}
 
-        {/* Theme-aware center readability veil (preserves crisp avatar, name, @username & Verified badge in Light & Dark Mode) */}
+        {/* Theme-aware center readability veil (preserves crisp avatar, name, @username pill & Verified badge in Light & Dark Mode) */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, color-mix(in srgb, var(--nashira-surface) 18%, transparent) 0%, color-mix(in srgb, var(--nashira-surface) 74%, transparent) 22%, color-mix(in srgb, var(--nashira-surface) 84%, transparent) 58%, color-mix(in srgb, var(--nashira-surface) 52%, transparent) 74%, color-mix(in srgb, var(--nashira-surface) 12%, transparent) 100%)',
+              'linear-gradient(90deg, color-mix(in srgb, var(--nashira-surface) 18%, transparent) 0%, color-mix(in srgb, var(--nashira-surface) 74%, transparent) 22%, color-mix(in srgb, var(--nashira-surface) 82%, transparent) 58%, color-mix(in srgb, var(--nashira-surface) 48%, transparent) 74%, color-mix(in srgb, var(--nashira-surface) 10%, transparent) 100%)',
           }}
         />
       </div>

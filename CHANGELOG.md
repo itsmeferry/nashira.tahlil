@@ -2,6 +2,21 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.1.5] — 2026-12-21 (Nashira Daily Dinamis, Personalisasi Profil, Pill Username & Pola Logo Adaptif Tema)
+
+### Added & Changed
+- **Hapus Pintasan Kiblat Ganda di Kartu Jam Jadwal Sholat (`src/features/dashboard/BerandaView.tsx`)**:
+  - Menghapus tombol ikon kompas kiblat di samping jam digital pada kartu hero jadwal sholat karena pintasan Kompas Kiblat sudah tersedia di bilah header atas.
+- **Label `Nashira Daily` & Tema Quotes Dinamis (`src/data/dailyInsights.ts`, `src/features/dashboard/BerandaView.tsx`, `src/components/InsightShareStudioModal.tsx`)**:
+  - Menambahkan konstanta `DAILY_INSIGHT_BRAND_PILL = 'Nashira Daily'` dan helper `resolveDailyInsightThemeLabel()` untuk mengklasifikasikan kutipan menjadi **`Ayat Hari Ini`**, **`Hadits Pilihan`**, **`Hikmah Ulama`**, atau label hari khusus (**`Mutiara Senin`**, **`Mutiara Kamis`**, **`Jumat Berkah`**, dll).
+  - Pada kartu Insight Beranda dan Studio Bagikan Insight (PNG & pratinjau), pill kini bertuliskan **`Nashira Daily`** sementara judul/subjudul menyesuaikan tema kutipan yang sedang disajikan.
+- **Kartu `Personalisasi Profil` Menggantikan Hero Card di Kelola Profil (`src/features/settings/ProfileSubViews.tsx`)**:
+  - Menggantikan hero card besar di halaman **Kelola Profil** dengan kartu **`Personalisasi Profil`** yang ringkas dan fungsional lengkap dengan pratinjau bingkai avatar, tombol ikon kamera, tombol **`Ganti Foto`**, pintasan **`Pilih Bingkai`**, dan aksi **`Hapus`** saat foto kustom terpasang.
+- **Pill `@username` & Repeating Brand Pattern Adaptif Warna Tema (`src/components/profile/UsernamePill.tsx`, `src/components/profile/DynamicProfileHeroBackdrop.tsx`, `src/features/settings/LainnyaView.tsx`, `src/features/community/PrayerRoomView.tsx`)**:
+  - Membungkus `@username` dalam komponen **`UsernamePill`** yang harmonis dengan palet aktif Material You pada **Profil**, **Kelola Profil**, dan **Ruang Doa**.
+  - Mengubah pola repeating logo **NASHIRA** serta aksen pixel pada latar Hero Profile Card menggunakan CSS `mask-image` dan token warna tema (`--nashira-primary`, `--nashira-primary-container`) agar otomatis mengikuti seluruh 9 palet warna dan *Dynamic Color* Android.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.1.5`** (`versionCode = 101055`).
+
 ## [1.1.4] — 2026-12-21 (Repeating NASHIRA Brand Pattern pada Hero Profile Card)
 
 ### Added & Changed

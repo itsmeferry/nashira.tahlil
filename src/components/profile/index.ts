@@ -15,6 +15,7 @@ export type {
 export { VerifiedSealIcon } from './VerifiedSealIcon';
 export { FramedAvatar } from './FramedAvatar';
 export { DynamicProfileHeroBackdrop } from './DynamicProfileHeroBackdrop';
+export { UsernamePill } from './UsernamePill';
 export {
   AVATAR_FRAME_CATALOG,
   evaluateAvatarFrameUnlock,
