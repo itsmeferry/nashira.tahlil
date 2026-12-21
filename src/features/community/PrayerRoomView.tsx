@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Flag,
-  Heart,
   MapPin,
   MessageCircle,
   MoreVertical,
@@ -19,7 +21,7 @@ import { SlidingSegmentedPill } from '../../components/ui/SlidingSegmentedPill';
 import { showGlobalToast } from '../../components/GlobalToast';
 import type { AppLanguageCode } from '../../data/languages';
 import { getLocaleExt } from '../../data/localeExtensions';
-import { SEED_PRAYERS, isSeedPrayerId } from '../../data/seedPrayers';
+import { SEED_PRAYER_COMMENTS, SEED_PRAYERS, isSeedPrayerId } from '../../data/seedPrayers';
 import {
   formatKhususonNama,
   loadAhliKuburList,
@@ -30,6 +32,8 @@ import {
   PRAYER_COMMENT_MAX_LENGTH,
   PRAYER_DAILY_LIMIT,
   PRAYER_MAX_LENGTH,
+  PRAYER_PAGE_SIZE,
+  PRAYER_REACTION_META,
   buildPrayerShareText,
   buildPrayerTemplate,
   checkUserAmenStatuses,
@@ -42,10 +46,16 @@ import {
   formatRelativeTime,
   isDeveloperPrayerAccount,
   loadCachedPrayers,
+  loadHiddenSeedIds,
   loadLocalAmenIds,
+  loadLocalReactionMap,
+  loadLocalSeedComments,
   mergePrayersWithSeeds,
   postPrayerComment,
+  saveHiddenSeedIds,
   saveLocalAmenIds,
+  saveLocalReactionMap,
+  saveLocalSeedComments,
   submitPrayerReport,
   subscribePrayerComments,
   subscribePrayerRequests,
@@ -55,6 +65,7 @@ import {
   type PrayerCategoryId,
   type PrayerCommentItem,
   type PrayerFilterCategory,
+  type PrayerReactionType,
   type PrayerReportReason,
   type PrayerRequestItem,
 } from '../../services/prayerRoomService';
@@ -82,8 +93,11 @@ export function PrayerRoomView({
   const isEn = language === 'EN';
   const ext = useMemo(() => getLocaleExt(language), [language]);
   const isDevUnlimited = isDeveloperPrayerAccount(currentUser);
+  const canModerateAll = isDevUnlimited;
   const [feedScope, setFeedScope] = useState<'all' | 'mine'>('all');
   const [categoryFilter, setCategoryFilter] = useState<PrayerFilterCategory>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [hiddenSeedIds, setHiddenSeedIds] = useState<Set<string>>(() => loadHiddenSeedIds());
   const [prayers, setPrayers] = useState<PrayerRequestItem[]>(() =>
     mergePrayersWithSeeds(loadCachedPrayers(), SEED_PRAYERS)
   );
@@ -92,6 +106,11 @@ export function PrayerRoomView({
   const [amenedIds, setAmenedIds] = useState<Set<string>>(() =>
     loadLocalAmenIds(currentUser?.userId ?? 'guest')
   );
+  const [reactionMap, setReactionMap] = useState<Record<string, PrayerReactionType>>(() =>
+    loadLocalReactionMap(currentUser?.userId ?? 'guest')
+  );
+  const [openReactionPickerId, setOpenReactionPickerId] = useState<string | null>(null);
+  const [poppedReactionId, setPoppedReactionId] = useState<string | null>(null);
   const [dailyUsedCount, setDailyUsedCount] = useState(0);
 
   // Composer modal state ("Titip Doa")
@@ -111,6 +130,7 @@ export function PrayerRoomView({
   const [commentDraft, setCommentDraft] = useState('');
   const [commentError, setCommentError] = useState<string | null>(null);
   const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [hiddenSeedCommentIds, setHiddenSeedCommentIds] = useState<Set<string>>(new Set());
 
   // Menu & Report modal state
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -120,6 +140,10 @@ export function PrayerRoomView({
   const [reportSubmitting, setReportSubmitting] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const commentInputRef = useRef<HTMLInputElement | null>(null);
+  const feedTopRef = useRef<HTMLDivElement | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef(false);
 
   // Subscribe to real-time prayer feed (real Firestore prayers always appear on top, seeds fill underneath)
   useEffect(() => {
@@ -145,10 +169,11 @@ export function PrayerRoomView({
     return () => window.removeEventListener('nashira-ahli-kubur-updated', syncAhli);
   }, []);
 
-  // Sync user's daily quota & Aamiin states
+  // Sync user's daily quota, Aamiin states & emoji reaction map
   useEffect(() => {
     const storageOwner = currentUser?.userId ?? 'guest';
     setAmenedIds(loadLocalAmenIds(storageOwner));
+    setReactionMap(loadLocalReactionMap(storageOwner));
     if (!currentUser?.userId) {
       setDailyUsedCount(0);
       return;
@@ -173,33 +198,68 @@ export function PrayerRoomView({
     };
   }, [currentUser?.userId, prayers.length]);
 
-  // Subscribe to active prayer comments thread
+  // Subscribe to active prayer comments thread (or load synced seed comments + local replies)
   useEffect(() => {
     if (!activeCommentPrayer) {
       setComments([]);
       return;
     }
+    if (isSeedPrayerId(activeCommentPrayer.id)) {
+      const base = (SEED_PRAYER_COMMENTS[activeCommentPrayer.id] ?? []).map((c) => ({ ...c }));
+      const local = loadLocalSeedComments(activeCommentPrayer.id);
+      const merged = [...base, ...local].filter((c) => !hiddenSeedCommentIds.has(c.id));
+      setComments(merged);
+      return;
+    }
     const unsub = subscribePrayerComments(activeCommentPrayer.id, setComments);
     return unsub;
-  }, [activeCommentPrayer?.id]);
+  }, [activeCommentPrayer?.id, hiddenSeedCommentIds]);
 
-  // Close overflow menu when clicking outside
+  // Close overflow menu & emoji picker when clicking outside
   useEffect(() => {
-    if (!openMenuId) return;
-    const onDocClick = () => setOpenMenuId(null);
+    if (!openMenuId && !openReactionPickerId) return;
+    const onDocClick = () => {
+      setOpenMenuId(null);
+      setOpenReactionPickerId(null);
+    };
     window.addEventListener('click', onDocClick);
     return () => window.removeEventListener('click', onDocClick);
-  }, [openMenuId]);
+  }, [openMenuId, openReactionPickerId]);
+
+  // Reset pagination to page 1 when switching scope or category filter
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [feedScope, categoryFilter]);
 
   const filteredPrayers = useMemo(() => {
-    return prayers.filter((item) => {
+    const visible = prayers.filter((item) => {
+      if (isSeedPrayerId(item.id) && hiddenSeedIds.has(item.id)) return false;
       if (feedScope === 'mine') {
         if (!currentUser || item.authorId !== currentUser.userId) return false;
       }
       if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
       return true;
     });
-  }, [categoryFilter, currentUser, feedScope, prayers]);
+    // Sort real prayers newest-first on top, seed prayers newest-first right below
+    const real = visible.filter((p) => !isSeedPrayerId(p.id)).sort((a, b) => b.createdAtMs - a.createdAtMs);
+    const seeds = visible.filter((p) => isSeedPrayerId(p.id)).sort((a, b) => b.createdAtMs - a.createdAtMs);
+    return [...real, ...seeds];
+  }, [categoryFilter, currentUser, feedScope, hiddenSeedIds, prayers]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPrayers.length / PRAYER_PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedPrayers = useMemo(() => {
+    const start = (safePage - 1) * PRAYER_PAGE_SIZE;
+    return filteredPrayers.slice(start, start + PRAYER_PAGE_SIZE);
+  }, [filteredPrayers, safePage]);
+
+  const goToPage = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    setCurrentPage(clamped);
+    window.requestAnimationFrame(() => {
+      feedTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
 
   // Auto-grow composer textarea height so no line is ever clipped
   useEffect(() => {
@@ -348,7 +408,17 @@ export function PrayerRoomView({
     }
   };
 
-  const handleToggleAmen = async (item: PrayerRequestItem) => {
+  const triggerReactionPop = (id: string) => {
+    setPoppedReactionId(id);
+    window.setTimeout(() => {
+      setPoppedReactionId((prev) => (prev === id ? null : prev));
+    }, 320);
+  };
+
+  const handleToggleAmen = async (
+    item: PrayerRequestItem,
+    chosenReaction?: PrayerReactionType
+  ) => {
     const isSeed = isSeedPrayerId(item.id);
     if (!isSeed && !currentUser) {
       showGlobalToast(ext.prayerRoom.signInToAmen);
@@ -357,20 +427,51 @@ export function PrayerRoomView({
     }
     const storageOwner = currentUser?.userId ?? 'guest';
     const wasAmened = amenedIds.has(item.id);
-    const nextSet = new Set(amenedIds);
-    if (wasAmened) nextSet.delete(item.id);
-    else nextSet.add(item.id);
-    setAmenedIds(nextSet);
-    saveLocalAmenIds(storageOwner, nextSet);
-    setPrayers((prev) =>
-      prev.map((p) =>
-        p.id === item.id
-          ? { ...p, amenCount: Math.max(0, p.amenCount + (wasAmened ? -1 : 1)) }
-          : p
-      )
-    );
+    const prevReaction = reactionMap[item.id] ?? 'aamiin';
+    const switchingReaction = Boolean(chosenReaction && wasAmened && chosenReaction !== prevReaction);
 
-    if (isSeed) return;
+    if (switchingReaction && chosenReaction) {
+      const nextReactions = { ...reactionMap, [item.id]: chosenReaction };
+      setReactionMap(nextReactions);
+      saveLocalReactionMap(storageOwner, nextReactions);
+      setOpenReactionPickerId(null);
+      triggerReactionPop(item.id);
+      return;
+    }
+
+    const nextSet = new Set(amenedIds);
+    const nextReactions = { ...reactionMap };
+    if (wasAmened && !chosenReaction) {
+      nextSet.delete(item.id);
+      delete nextReactions[item.id];
+    } else if (wasAmened && chosenReaction === prevReaction) {
+      nextSet.delete(item.id);
+      delete nextReactions[item.id];
+    } else {
+      nextSet.add(item.id);
+      nextReactions[item.id] = chosenReaction ?? 'aamiin';
+      triggerReactionPop(item.id);
+    }
+
+    const addedNow = nextSet.has(item.id) && !wasAmened;
+    const removedNow = !nextSet.has(item.id) && wasAmened;
+    setAmenedIds(nextSet);
+    setReactionMap(nextReactions);
+    saveLocalAmenIds(storageOwner, nextSet);
+    saveLocalReactionMap(storageOwner, nextReactions);
+    setOpenReactionPickerId(null);
+
+    if (addedNow || removedNow) {
+      setPrayers((prev) =>
+        prev.map((p) =>
+          p.id === item.id
+            ? { ...p, amenCount: Math.max(0, p.amenCount + (addedNow ? 1 : -1)) }
+            : p
+        )
+      );
+    }
+
+    if (isSeed || (!addedNow && !removedNow)) return;
 
     const res = await togglePrayerAmen({
       prayerId: item.id,
@@ -381,8 +482,12 @@ export function PrayerRoomView({
       const rollback = new Set(nextSet);
       if (wasAmened) rollback.add(item.id);
       else rollback.delete(item.id);
+      const rbReactions = { ...reactionMap };
+      if (!wasAmened) delete rbReactions[item.id];
       setAmenedIds(rollback);
+      setReactionMap(rbReactions);
       saveLocalAmenIds(storageOwner, rollback);
+      saveLocalReactionMap(storageOwner, rbReactions);
       setPrayers((prev) =>
         prev.map((p) =>
           p.id === item.id
@@ -418,6 +523,14 @@ export function PrayerRoomView({
 
   const handleDeletePrayer = async (item: PrayerRequestItem) => {
     setOpenMenuId(null);
+    if (isSeedPrayerId(item.id)) {
+      const nextHidden = new Set(hiddenSeedIds);
+      nextHidden.add(item.id);
+      setHiddenSeedIds(nextHidden);
+      saveHiddenSeedIds(nextHidden);
+      showGlobalToast(ext.prayerRoom.deletedToast);
+      return;
+    }
     const ok = await deletePrayerRequest(item.id);
     if (ok) {
       setPrayers((prev) => prev.filter((p) => p.id !== item.id));
@@ -433,18 +546,6 @@ export function PrayerRoomView({
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeCommentPrayer) return;
-    if (isSeedPrayerId(activeCommentPrayer.id)) {
-      showGlobalToast(
-        isEn
-          ? 'Replies are live on community prayers posted by members.'
-          : 'Balasan komentar aktif untuk doa kiriman anggota.'
-      );
-      return;
-    }
-    if (!currentUser) {
-      onRequireSignIn();
-      return;
-    }
     const check = validatePrayerContent(
       commentDraft,
       language,
@@ -453,6 +554,33 @@ export function PrayerRoomView({
     );
     if (!check.valid) {
       setCommentError(check.message ?? null);
+      return;
+    }
+    if (isSeedPrayerId(activeCommentPrayer.id)) {
+      const newLocal: PrayerCommentItem = {
+        id: `local_cmt_${Date.now().toString(36)}`,
+        authorId: currentUser?.userId ?? 'guest_local',
+        authorName: currentUser?.displayName || (isEn ? 'Guest Reader' : 'Jamaah NASHIRA'),
+        authorPhotoUrl: currentUser?.photoUrl,
+        authorFrameId: currentUser?.frameId ?? 'none',
+        isVerified: Boolean(currentUser?.isVerified),
+        content: commentDraft.trim().slice(0, PRAYER_COMMENT_MAX_LENGTH),
+        createdAtMs: Date.now(),
+      };
+      const prevLocal = loadLocalSeedComments(activeCommentPrayer.id);
+      const nextLocal = [...prevLocal, newLocal];
+      saveLocalSeedComments(activeCommentPrayer.id, nextLocal);
+      setComments((prev) => [...prev, newLocal]);
+      setCommentDraft('');
+      setPrayers((prev) =>
+        prev.map((p) =>
+          p.id === activeCommentPrayer.id ? { ...p, commentCount: p.commentCount + 1 } : p
+        )
+      );
+      return;
+    }
+    if (!currentUser) {
+      onRequireSignIn();
       return;
     }
     setCommentSubmitting(true);
@@ -532,7 +660,7 @@ export function PrayerRoomView({
   const isQuotaExhausted = !isDevUnlimited && remainingQuota <= 0;
 
   return (
-    <div className="space-y-4 pb-24">
+    <div ref={feedTopRef} className="space-y-4 pb-28 scroll-mt-20">
       {/* Compact User Identity Card + Unified Sliding Segmented Pill (All | My Prayers) */}
       <section
         className="rounded-3xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -698,9 +826,22 @@ export function PrayerRoomView({
         </div>
       ) : (
         <div className="space-y-3">
-          {filteredPrayers.map((item) => {
+          {paginatedPrayers.map((item) => {
             const isMine = Boolean(currentUser && item.authorId === currentUser.userId);
+            const canDeletePost = isMine || canModerateAll;
             const hasAmened = amenedIds.has(item.id);
+            const chosenReaction: PrayerReactionType = reactionMap[item.id] ?? 'aamiin';
+            const activeReactionMeta =
+              PRAYER_REACTION_META.find((r) => r.id === chosenReaction) ?? PRAYER_REACTION_META[0];
+            const dominantSeedReaction = item.reactionCounts
+              ? (Object.entries(item.reactionCounts).sort((a, b) => b[1] - a[1])[0]?.[0] as PrayerReactionType | undefined)
+              : undefined;
+            const displayEmoji = hasAmened
+              ? activeReactionMeta.emoji
+              : (PRAYER_REACTION_META.find((r) => r.id === dominantSeedReaction)?.emoji ?? '🤲');
+            const displayReactionLabel = hasAmened
+              ? ext.prayerRoom.reactionLabels[chosenReaction]
+              : ext.prayerRoom.aamiinBtn;
             const displayAuthor = item.isAnonymous
               ? ext.homeCards.hambaAllah
               : item.authorName;
@@ -811,14 +952,15 @@ export function PrayerRoomView({
                             <Flag className="w-3.5 h-3.5 text-amber-500" />
                             <span>{isEn ? 'Report' : 'Laporkan'}</span>
                           </button>
-                          {isMine && (
+                          {canDeletePost && (
                             <button
                               type="button"
+                              data-prayer-delete-btn="true"
                               onClick={() => void handleDeletePrayer(item)}
                               className="w-full px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer text-left text-rose-500"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Delete' : 'Hapus'}</span>
+                              <span>{ext.prayerRoom.deleteBtn}</span>
                             </button>
                           )}
                         </div>
@@ -854,12 +996,45 @@ export function PrayerRoomView({
                   className="pt-2 border-t flex items-center justify-between gap-2"
                   style={{ borderColor: 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)' }}
                 >
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      aria-pressed={hasAmened}
-                      onClick={() => void handleToggleAmen(item)}
-                      className="nashira-tap min-h-[36px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  <div className="flex items-center gap-1.5 relative">
+                    {/* Floating Emoji Reaction Picker */}
+                    {openReactionPickerId === item.id && (
+                      <div
+                        data-reaction-picker="true"
+                        onClick={(e) => e.stopPropagation()}
+                        className="nashira-dropdown-pop absolute bottom-11 left-0 z-30 flex items-center gap-1 px-2 py-1.5 rounded-full border shadow-lg"
+                        style={{
+                          backgroundColor: 'var(--nashira-surface)',
+                          borderColor: 'color-mix(in srgb, var(--nashira-primary) 32%, var(--nashira-outline))',
+                        }}
+                      >
+                        {PRAYER_REACTION_META.map((rx) => {
+                          const selected = hasAmened && chosenReaction === rx.id;
+                          return (
+                            <button
+                              key={rx.id}
+                              type="button"
+                              onClick={() => void handleToggleAmen(item, rx.id)}
+                              className="nashira-tap px-2.5 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-transform hover:scale-105"
+                              style={{
+                                backgroundColor: selected
+                                  ? 'var(--nashira-primary-container)'
+                                  : 'transparent',
+                                color: selected
+                                  ? 'var(--nashira-on-primary-container)'
+                                  : 'var(--nashira-text)',
+                              }}
+                            >
+                              <span className="text-base leading-none">{rx.emoji}</span>
+                              <span className="text-[11px]">{ext.prayerRoom.reactionLabels[rx.id]}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div
+                      className="inline-flex items-center rounded-full border overflow-hidden transition-colors"
                       style={{
                         backgroundColor: hasAmened
                           ? 'var(--nashira-primary)'
@@ -870,10 +1045,57 @@ export function PrayerRoomView({
                         color: hasAmened ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
                       }}
                     >
-                      <Heart className={`w-3.5 h-3.5 ${hasAmened ? 'fill-current' : ''}`} />
-                      <span>{isEn ? 'Aamiin' : 'Aamiin'}</span>
-                      <span className="tabular-nums opacity-90">{item.amenCount}</span>
-                    </button>
+                      <button
+                        type="button"
+                        aria-pressed={hasAmened}
+                        onPointerDown={() => {
+                          longPressTriggeredRef.current = false;
+                          longPressTimerRef.current = window.setTimeout(() => {
+                            longPressTriggeredRef.current = true;
+                            setOpenReactionPickerId(item.id);
+                          }, 380);
+                        }}
+                        onPointerUp={() => {
+                          if (longPressTimerRef.current !== null) {
+                            window.clearTimeout(longPressTimerRef.current);
+                            longPressTimerRef.current = null;
+                          }
+                        }}
+                        onPointerLeave={() => {
+                          if (longPressTimerRef.current !== null) {
+                            window.clearTimeout(longPressTimerRef.current);
+                            longPressTimerRef.current = null;
+                          }
+                        }}
+                        onClick={() => {
+                          if (longPressTriggeredRef.current) {
+                            longPressTriggeredRef.current = false;
+                            return;
+                          }
+                          void handleToggleAmen(item);
+                        }}
+                        className="nashira-tap min-h-[36px] pl-3 pr-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <span
+                          className={`text-sm leading-none ${poppedReactionId === item.id ? 'nashira-emoji-pop' : ''}`}
+                        >
+                          {displayEmoji}
+                        </span>
+                        <span>{displayReactionLabel}</span>
+                        <span className="tabular-nums opacity-90">{item.amenCount}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={isEn ? 'Choose reaction' : 'Pilih reaksi emoji'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenReactionPickerId((prev) => (prev === item.id ? null : item.id));
+                        }}
+                        className="nashira-tap min-h-[36px] pr-2.5 pl-1 inline-flex items-center justify-center cursor-pointer opacity-80 hover:opacity-100"
+                      >
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
 
                     <button
                       type="button"
@@ -893,21 +1115,68 @@ export function PrayerRoomView({
                   <button
                     type="button"
                     onClick={() => void handleSharePrayer(item)}
-                    aria-label={isEn ? 'Share prayer' : 'Bagikan doa'}
+                    aria-label={ext.prayerRoom.shareBtn}
                     className="nashira-tap min-h-[36px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     style={{ color: 'var(--nashira-text-muted)' }}
                   >
                     <Share2 className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">{isEn ? 'Share' : 'Bagikan'}</span>
+                    <span className="hidden sm:inline">{ext.prayerRoom.shareBtn}</span>
                   </button>
                 </div>
               </article>
             );
           })}
+
+          {/* Modern Dynamic-Theme Pagination Pill (max 10 posts/page) */}
+          {totalPages > 1 && (
+            <nav
+              aria-label={isEn ? 'Prayer feed pagination' : 'Navigasi halaman Ruang Doa'}
+              data-prayer-pagination="true"
+              className="flex items-center justify-center pt-2 pb-1"
+            >
+              <div
+                className="inline-flex items-center gap-1 p-1 rounded-full border shadow-sm"
+                style={{
+                  backgroundColor: 'var(--nashira-surface)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => goToPage(safePage - 1)}
+                  className="nashira-tap min-h-[36px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  style={{ color: 'var(--nashira-text)' }}
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>{ext.prayerRoom.paginationPrev}</span>
+                </button>
+                <span
+                  className="px-3 py-1 rounded-full text-xs font-bold tabular-nums whitespace-nowrap"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary-container)',
+                    color: 'var(--nashira-on-primary-container)',
+                  }}
+                >
+                  {ext.prayerRoom.paginationLabel(safePage, totalPages)}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => goToPage(safePage + 1)}
+                  className="nashira-tap min-h-[36px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  style={{ color: 'var(--nashira-text)' }}
+                >
+                  <span>{ext.prayerRoom.paginationNext}</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </nav>
+          )}
         </div>
       )}
 
-      {/* Floating Action Button ("Titip Doa" / "Share Prayer") above bottom navbar */}
+      {/* Compact Floating Action Button ("Titip Doa") positioned neatly above floating pill navbar */}
       {isVisible &&
         typeof document !== 'undefined' &&
         createPortal(
@@ -915,15 +1184,15 @@ export function PrayerRoomView({
             type="button"
             onClick={openComposerModal}
             data-prayer-room-fab="true"
-            className="nashira-tap fixed right-4 sm:right-6 z-30 min-h-[50px] px-5 rounded-full font-bold text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer transition-transform active:scale-95"
+            className="nashira-tap fixed right-4 sm:right-6 z-30 min-h-[44px] px-4 rounded-full font-bold text-xs sm:text-[13px] inline-flex items-center gap-1.5 cursor-pointer transition-transform active:scale-95"
             style={{
-              bottom: 'calc(92px + env(safe-area-inset-bottom))',
+              bottom: 'calc(74px + env(safe-area-inset-bottom))',
               backgroundColor: 'var(--nashira-primary)',
               color: 'var(--nashira-on-primary)',
-              boxShadow: '0 8px 24px color-mix(in srgb, var(--nashira-primary) 42%, rgba(0,0,0,0.22))',
+              boxShadow: '0 4px 14px color-mix(in srgb, var(--nashira-primary) 30%, rgba(0,0,0,0.16))',
             }}
           >
-            <PenLine className="w-4 h-4 shrink-0" />
+            <PenLine className="w-3.5 h-3.5 shrink-0" />
             <span>{ext.prayerRoom.fabLabel}</span>
           </button>,
           document.body
@@ -1178,7 +1447,7 @@ export function PrayerRoomView({
           document.body
         )}
 
-      {/* Bottom Sheet: Comments Thread */}
+      {/* Bottom Sheet: Balasan & Doa (Material 3 Expressive + Quick Reply Pills) */}
       {activeCommentPrayer &&
         typeof document !== 'undefined' &&
         createPortal(
@@ -1189,22 +1458,35 @@ export function PrayerRoomView({
             <div
               role="dialog"
               aria-modal="true"
-              aria-label={isEn ? 'Prayer comments' : 'Komentar doa'}
+              aria-label={ext.prayerRoom.repliesTitle}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xl rounded-t-[28px] border-t border-x p-5 space-y-4 max-h-[82vh] flex flex-col"
+              className="w-full max-w-xl rounded-t-[28px] border-t border-x p-5 space-y-3.5 max-h-[85vh] flex flex-col"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
                 borderColor: 'var(--nashira-outline)',
                 paddingBottom: 'max(28px, calc(env(safe-area-inset-bottom) + 20px))',
               }}
             >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-bold">
-                  {ext.prayerRoom.repliesTitle}
-                </h3>
+              <div className="w-10 h-1 rounded-full mx-auto opacity-30 bg-current shrink-0" />
+              <div className="flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h3 className="text-base font-bold truncate">
+                    {ext.prayerRoom.repliesTitle}
+                  </h3>
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums shrink-0"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary-container)',
+                      color: 'var(--nashira-on-primary-container)',
+                    }}
+                  >
+                    {comments.length}
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setActiveCommentPrayer(null)}
+                  aria-label={isEn ? 'Close' : 'Tutup'}
                   className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
                   style={{ backgroundColor: 'var(--nashira-surface-container)' }}
                 >
@@ -1214,25 +1496,35 @@ export function PrayerRoomView({
 
               <div className="overflow-y-auto space-y-2.5 flex-1 min-h-[120px] pr-1">
                 {comments.length === 0 ? (
-                  <p
-                    className="text-xs text-center py-6"
-                    style={{ color: 'var(--nashira-text-muted)' }}
+                  <div
+                    className="rounded-2xl border border-dashed py-8 px-4 text-center space-y-1.5"
+                    style={{
+                      borderColor: 'var(--nashira-outline)',
+                      color: 'var(--nashira-text-muted)',
+                    }}
                   >
-                    {ext.prayerRoom.repliesEmpty}
-                  </p>
+                    <MessageCircle className="w-6 h-6 mx-auto opacity-50" />
+                    <p className="text-xs leading-relaxed">{ext.prayerRoom.repliesEmpty}</p>
+                  </div>
                 ) : (
                   comments.map((c) => {
-                    const canDel =
-                      currentUser &&
-                      (c.authorId === currentUser.userId ||
-                        activeCommentPrayer.authorId === currentUser.userId);
+                    const isLocalComment = c.id.startsWith('local_cmt_');
+                    const canDel = Boolean(
+                      canModerateAll ||
+                        isLocalComment ||
+                        (currentUser &&
+                          (c.authorId === currentUser.userId ||
+                            activeCommentPrayer.authorId === currentUser.userId))
+                    );
                     return (
                       <div
                         key={c.id}
-                        className="rounded-2xl border p-3 flex items-start gap-2.5"
+                        className="rounded-[20px] border p-3.5 flex items-start gap-3 transition-colors"
                         style={{
-                          backgroundColor: 'var(--nashira-surface-container-low)',
-                          borderColor: 'var(--nashira-outline)',
+                          backgroundColor:
+                            'color-mix(in srgb, var(--nashira-primary-container) 22%, var(--nashira-surface-container-low))',
+                          borderColor:
+                            'color-mix(in srgb, var(--nashira-primary) 16%, var(--nashira-outline))',
                         }}
                       >
                         <FramedAvatar
@@ -1240,26 +1532,53 @@ export function PrayerRoomView({
                           src={c.authorPhotoUrl}
                           alt={c.authorName}
                           initials={getInitials(c.authorName)}
-                          size={34}
+                          size={36}
                         />
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex items-center gap-1">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5">
                             <span className="text-xs font-bold truncate">{c.authorName}</span>
                             {c.isVerified && <VerifiedSealIcon size={13} />}
                             <span
-                              className="text-[10px] ml-auto shrink-0"
+                              className="text-[10px] font-medium ml-auto shrink-0"
                               style={{ color: 'var(--nashira-text-muted)' }}
                             >
                               {formatRelativeTime(c.createdAtMs, language)}
                             </span>
                           </div>
-                          <p className="text-xs leading-relaxed break-words">{c.content}</p>
+                          <p
+                            className="text-xs sm:text-[13px] leading-relaxed break-words"
+                            style={{ color: 'var(--nashira-text)' }}
+                          >
+                            {c.content}
+                          </p>
                         </div>
                         {canDel && (
                           <button
                             type="button"
-                            aria-label={isEn ? 'Delete reply' : 'Hapus komentar'}
+                            data-comment-delete-btn="true"
+                            aria-label={ext.prayerRoom.deleteBtn}
                             onClick={async () => {
+                              if (isSeedPrayerId(activeCommentPrayer.id)) {
+                                if (isLocalComment) {
+                                  const nextLocal = loadLocalSeedComments(activeCommentPrayer.id).filter(
+                                    (x) => x.id !== c.id
+                                  );
+                                  saveLocalSeedComments(activeCommentPrayer.id, nextLocal);
+                                } else {
+                                  const nextHidden = new Set(hiddenSeedCommentIds);
+                                  nextHidden.add(c.id);
+                                  setHiddenSeedCommentIds(nextHidden);
+                                }
+                                setComments((prev) => prev.filter((x) => x.id !== c.id));
+                                setPrayers((prev) =>
+                                  prev.map((p) =>
+                                    p.id === activeCommentPrayer.id
+                                      ? { ...p, commentCount: Math.max(0, p.commentCount - 1) }
+                                      : p
+                                  )
+                                );
+                                return;
+                              }
                               const ok = await deletePrayerComment({
                                 prayerId: activeCommentPrayer.id,
                                 commentId: c.id,
@@ -1274,7 +1593,7 @@ export function PrayerRoomView({
                                 );
                               }
                             }}
-                            className="p-1 text-rose-500 cursor-pointer shrink-0"
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-rose-500 cursor-pointer shrink-0 hover:bg-rose-500/10"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1285,12 +1604,41 @@ export function PrayerRoomView({
                 )}
               </div>
 
-              <form onSubmit={(e) => void handleSubmitComment(e)} className="space-y-1.5">
+              {/* Quick Reply Suggestion Pills */}
+              <div
+                data-quick-reply-bar="true"
+                className="flex items-center gap-1.5 overflow-x-auto nashira-no-scrollbar py-0.5 shrink-0"
+              >
+                {ext.prayerRoom.quickReplies.map((pillText) => (
+                  <button
+                    key={pillText}
+                    type="button"
+                    onClick={() => {
+                      setCommentDraft(pillText);
+                      setCommentError(null);
+                      commentInputRef.current?.focus();
+                    }}
+                    className="nashira-tap shrink-0 px-3 py-1.5 rounded-full border text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor:
+                        'color-mix(in srgb, var(--nashira-primary-container) 55%, var(--nashira-surface))',
+                      borderColor:
+                        'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))',
+                      color: 'var(--nashira-on-primary-container)',
+                    }}
+                  >
+                    {pillText}
+                  </button>
+                ))}
+              </div>
+
+              <form onSubmit={(e) => void handleSubmitComment(e)} className="space-y-1.5 shrink-0">
                 {commentError && (
                   <p className="text-[11px] font-semibold text-rose-500">{commentError}</p>
                 )}
                 <div className="flex items-center gap-2">
                   <input
+                    ref={commentInputRef}
                     type="text"
                     maxLength={PRAYER_COMMENT_MAX_LENGTH}
                     value={commentDraft}
@@ -1299,10 +1647,11 @@ export function PrayerRoomView({
                       if (commentError) setCommentError(null);
                     }}
                     placeholder={ext.prayerRoom.replyPlaceholder}
-                    className="flex-1 min-h-[44px] px-4 rounded-full border text-xs sm:text-sm"
+                    className="flex-1 min-h-[44px] px-4 rounded-full border text-xs sm:text-sm focus:outline-none focus:ring-2"
                     style={{
                       backgroundColor: 'var(--nashira-surface-container-low)',
                       borderColor: 'var(--nashira-outline)',
+                      color: 'var(--nashira-text)',
                     }}
                   />
                   <button

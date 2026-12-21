@@ -100,6 +100,7 @@ export interface PrayerReminderSettings {
   vibrateEnabled: boolean;
   prePrayer10mEnabled?: boolean;
   wiridReminderEnabled?: boolean;
+  dailyInsightEnabled?: boolean;
 }
 
 export interface PrayerSlot {
@@ -165,6 +166,7 @@ export const DEFAULT_REMINDER_SETTINGS: PrayerReminderSettings = {
   vibrateEnabled: false,
   prePrayer10mEnabled: true,
   wiridReminderEnabled: true,
+  dailyInsightEnabled: true,
 };
 
 export function createDefaultRegionSelection(): RegionSelection {
@@ -342,6 +344,7 @@ export function loadSavedReminderSettings(): PrayerReminderSettings {
       vibrateEnabled: parsed.vibrateEnabled ?? false,
       prePrayer10mEnabled: parsed.prePrayer10mEnabled ?? true,
       wiridReminderEnabled: parsed.wiridReminderEnabled ?? true,
+      dailyInsightEnabled: parsed.dailyInsightEnabled ?? true,
     };
   } catch {
     return DEFAULT_REMINDER_SETTINGS;

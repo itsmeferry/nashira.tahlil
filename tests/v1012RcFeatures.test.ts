@@ -13,12 +13,12 @@ function readWorkspaceFile(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.0.16-rc release metadata, versionCode 100163, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.16-rc');
-  assert.equal(compareAppVersions('1.0.11-rc', 'v1.0.16-rc'), 1);
+test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.0.17-rc');
+  assert.equal(compareAppVersions('1.0.11-rc', 'v1.0.17-rc'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.0.16-rc');
+  assert.equal(pkg.version, '1.0.17-rc');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
@@ -26,14 +26,14 @@ test('v1.0.16-rc release metadata, versionCode 100163, README & CHANGELOG alignm
     tagName: string;
     targetPackageId: string;
   };
-  assert.equal(versionJson.version, '1.0.16-rc');
-  assert.equal(versionJson.versionCode, 100163);
-  assert.equal(versionJson.tagName, 'v1.0.16-rc');
+  assert.equal(versionJson.version, '1.0.17-rc');
+  assert.equal(versionJson.versionCode, 100173);
+  assert.equal(versionJson.tagName, 'v1.0.17-rc');
   assert.equal(versionJson.targetPackageId, 'com.nashira.fsw');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.0.16-rc'));
-  assert.ok(workflow.includes('100163'));
+  assert.ok(workflow.includes('v1.0.17-rc'));
+  assert.ok(workflow.includes('100173'));
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('## Sorotan Pembaruan v1.0.12-rc'));

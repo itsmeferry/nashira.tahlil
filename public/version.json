@@ -1,16 +1,16 @@
 {
   "appName": "NASHIRA",
-  "version": "1.0.16-rc",
-  "versionCode": 100163,
-  "tagName": "v1.0.16-rc",
+  "version": "1.0.17-rc",
+  "versionCode": 100173,
+  "tagName": "v1.0.17-rc",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.16-rc/nashira-v1.0.16-rc.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.16-rc",
-  "publishedAt": "2026-12-21T09:00:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.0.17-rc/nashira-v1.0.17-rc.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.0.17-rc",
+  "publishedAt": "2026-12-21T10:30:00.000Z",
   "releaseNotes": [
-    "Audit & Perbaikan Sistem Bahasa 12 Bahasa (Termasuk Bahasa Daerah): Kamus ekstensi lengkap untuk ID, EN, MS, JV, SU, MA, MI, BJ, BA, BT, SA, dan BU pada Header, Beranda, Al-Qur’an, Ruang Doa, dan Kalender tanpa perlu restart.",
-    "Perbaikan Bug Pengaturan Al-Qur’an & Modal Titip Doa: Drawer Pengaturan Al-Qur’an kini dirender via React Portal (bebas tertutup overlay gelap), deteksi otomatis Almarhum/Almarhumah (bin/binti) dengan pill aksen di kartu doa & Beranda, auto-grow textarea, switch M3 anonim, banner kuota 0/3, kuota tak terbatas akun pengembang, dan reset tombol kirim di finally.",
-    "Redesign Beranda & Kapsul Atas Tanpa Pembatas: Tambah tombol Kiblat di kapsul kanan atas bersama Notifikasi dan Mode Gelap tanpa garis pemisah; ganti kartu bawah dengan Stacked Cards Titip Doa (15 doa seed realistis, titik paginasi, transisi halus 4,8 detik) dan Insight Islami Harian (75 kutipan luring, prioritas hari istimewa, siluet masjid, tombol bagikan ikon bulat).",
-    "Upgrade Al-Qur’an & Dropdown Modern Seragam: Hapus Surah Yasin dari Surat Pilihan menjadi carousel horizontal 9 surah pilihan (Al-Kahfi s/d Al-Insyirah), ganti pill Urutan Turun menjadi Juz Amma (37 surah Juz 30), hapus opsi Juz Amma di dropdown Juz, serta ganti 100% dropdown <select> bawaan di seluruh aplikasi dengan CleanSelectDropdown mengambang."
+    "Kartu Titip Doa Beranda Lebih Halus & Engine Insight Islami Harian 105+ Kutipan: Transisi otomatis diperlambat ke 7,8 detik (jeda saat disentuh/hover, animasi GPU 600ms tanpa lonjakan tinggi), bank kutipan diperluas menjadi 105 kutipan valid (ayat Al-Qur’an, hadits shahih, & hikmah ulama Nusantara) dengan sinkronisasi JSON jarak jauh opsional ber-cache luring, serta notifikasi harian pukul 06:30 yang menghormati Mode Tenang dan membuka langsung kartu Insight di Beranda.",
+    "32 Doa Seed Realistis, Balasan & Doa M3 Expressive & Reaksi Emoji: Ruang Doa kini dilengkapi 32 doa seed dengan komentar sopan tersinkronisasi (jumlah komentar selalu sesuai isi utas), balon komentar segar + quick reply pills di atas kolom ketik, FAB Titip Doa lebih rendah & ramping, serta pemilih reaksi emoji mengambang (🤲 Aamiin, 🙏 Doa, 😇 Berkah) dengan animasi pop.",
+    "Paginasi Ruang Doa 10/Halaman & Moderasi Akun Pengembang: Feed Ruang Doa diurutkan dari terbaru (doa asli di atas, seed di bawah) dengan navigasi pill Sebelumnya | Hal X / Y | Selanjutnya dan auto-scroll halus. Akun pengembang terverifikasi kini memiliki hak moderasi hapus postingan & komentar di sisi klien maupun aturan Firestore.",
+    "Pembaruan v1.0.17-rc (versionCode 100173): Seluruh 12 bahasa aktif dan 4 palet tema dinamis Mode Terang/Gelap tersinkronisasi penuh."
   ]
 }

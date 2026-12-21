@@ -7,6 +7,7 @@ import {
   Clock,
   MapPin,
   Play,
+  Quote,
   ShieldAlert,
   Square,
   SunMoon,
@@ -416,6 +417,7 @@ export function PrayerReminderPanel({
   const activeLeadIdx = leadOptions.findIndex((o) => o.val === settings.leadMinutes);
   const prePrayer10mEnabled = settings.prePrayer10mEnabled ?? true;
   const wiridReminderEnabled = settings.wiridReminderEnabled ?? true;
+  const dailyInsightEnabled = settings.dailyInsightEnabled ?? true;
   const wiridTimes = resolveOptimalWiridTimes(schedule);
 
   return (
@@ -778,6 +780,50 @@ export function PrayerReminderPanel({
             </div>
           </div>
           <MaterialSwitch checked={wiridReminderEnabled && settings.masterEnabled} />
+        </button>
+
+        <button
+          type="button"
+          role="switch"
+          data-daily-insight-notif-toggle="true"
+          aria-checked={dailyInsightEnabled}
+          disabled={!settings.masterEnabled}
+          onClick={() =>
+            onUpdateSettings({
+              ...settings,
+              dailyInsightEnabled: !dailyInsightEnabled,
+            })
+          }
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer disabled:cursor-not-allowed"
+          style={{ borderColor: 'var(--nashira-outline)' }}
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+              style={{
+                backgroundColor: 'var(--nashira-primary-container)',
+                color: 'var(--nashira-on-primary-container)',
+              }}
+            >
+              <Quote className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold leading-snug">
+                {isEn ? 'Daily Islamic Insight' : 'Insight Islami Harian'}
+              </div>
+              <div className="text-xs leading-snug mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                {isEn
+                  ? 'Receive a curated verse or wisdom every morning (muted in Quiet Mode).'
+                  : 'Terima satu kutipan ayat, hadits, atau hikmah setiap pagi (patuh Mode Tenang).'}
+              </div>
+              <div className="text-[11px] font-medium mt-1" style={{ color: 'var(--nashira-primary)' }}>
+                {isEn
+                  ? `Daily schedule: 06:30 ${regionSelection.region.timezone}`
+                  : `Jadwal aktif: 06:30 ${regionSelection.region.timezone}`}
+              </div>
+            </div>
+          </div>
+          <MaterialSwitch checked={dailyInsightEnabled && settings.masterEnabled} />
         </button>
       </div>
 

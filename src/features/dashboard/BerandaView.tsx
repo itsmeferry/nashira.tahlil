@@ -1298,7 +1298,7 @@ export function BerandaView({
     return () => unsub();
   }, []);
 
-  // Auto-advance stacked Titip Doa card smoothly every 4.8s (pauses on hover/touch)
+  // Auto-advance stacked Titip Doa card smoothly every 7.8s (pauses on hover/touch)
   useEffect(() => {
     if (prayerPaused || homePrayers.length <= 1) return;
     if (
@@ -1309,7 +1309,7 @@ export function BerandaView({
     }
     const timer = window.setInterval(() => {
       setActivePrayerIdx((prev) => (prev + 1) % homePrayers.length);
-    }, 4800);
+    }, 7800);
     return () => window.clearInterval(timer);
   }, [prayerPaused, homePrayers.length]);
 
@@ -2410,10 +2410,10 @@ export function BerandaView({
               )}
             </div>
 
-            {/* Smooth crossfade + slide body */}
+            {/* Smooth crossfade + slide body (fixed min-height prevents layout shift) */}
             <div
               key={currentStackedPrayer.id}
-              className="nashira-stacked-fade space-y-3 min-h-[112px] flex flex-col justify-between"
+              className="nashira-stacked-fade space-y-3 min-h-[148px] flex flex-col justify-between"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
