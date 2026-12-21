@@ -51,8 +51,9 @@ import type { ThemePaletteId } from '../../../shared/domain/models';
 import type { PrimaryNavId } from '../../components/shell/navigationConfig';
 import type { IndonesiaRegion, IndonesiaTimezone } from '../../data/indonesiaRegions';
 import { useAppStrings } from '../../data/i18n';
+import { InsightShareStudioModal } from '../../components/InsightShareStudioModal';
 import { getLocaleExt } from '../../data/localeExtensions';
-import { buildDailyInsightShareText, resolveDailyInsight } from '../../data/dailyInsights';
+import { resolveDailyInsight } from '../../data/dailyInsights';
 import { SEED_PRAYERS } from '../../data/seedPrayers';
 import { OFFICIAL_TAGLINE, type AppLanguageCode } from '../../data/languages';
 import { loadCachedPrayers, subscribePrayerRequests } from '../../services/prayerRoomService';
@@ -719,6 +720,7 @@ export function BerandaView({
   const [widgetPrefs, setWidgetPrefs] = useState<PrayerWidgetPreferences>(loadPrayerWidgetPrefs);
   const [allMenusOpen, setAllMenusOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [insightShareOpen, setInsightShareOpen] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [menuConfig, setMenuConfig] = useState<MenuUtamaConfig>(loadMenuUtamaConfig);
   const [isCustomizingMenus, setIsCustomizingMenus] = useState(false);
@@ -1325,26 +1327,9 @@ export function BerandaView({
     return resolveDailyInsight(nowClock);
   }, [dailyDateKey, nowClock]);
 
-  const handleShareDailyInsight = useCallback(async () => {
-    const shareText = buildDailyInsightShareText(dailyInsight, language);
-    try {
-      if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({
-          title: ext.homeCards.dailyInsightTitle,
-          text: shareText,
-        });
-        return;
-      }
-    } catch {
-      // User cancelled or native share unavailable; fall back to clipboard
-    }
-    try {
-      await navigator.clipboard.writeText(shareText);
-      showGlobalToast(ext.homeCards.copiedShare);
-    } catch {
-      showGlobalToast(ext.homeCards.copiedShare);
-    }
-  }, [dailyInsight, ext.homeCards.copiedShare, ext.homeCards.dailyInsightTitle, language]);
+  const handleShareDailyInsight = useCallback(() => {
+    setInsightShareOpen(true);
+  }, []);
 
   return (
     <div
@@ -2516,19 +2501,26 @@ export function BerandaView({
           boxShadow: 'var(--nashira-elevation-1)',
         }}
       >
-        {/* Subtle decorative mosque silhouette bottom-right */}
-        <svg
+        {/* Dynamic theme-tinted mosque silhouette bottom-right */}
+        <div
           aria-hidden="true"
-          viewBox="0 0 220 120"
-          className="pointer-events-none select-none absolute -bottom-1 right-0 w-44 sm:w-52 h-auto opacity-[0.08]"
-          style={{ color: 'var(--nashira-primary)' }}
-          fill="currentColor"
-        >
-          <path d="M18 120 V90 H32 V56 L36 40 L40 56 V90 H58 V74 C58 58 76 42 110 22 C144 42 162 58 162 74 V90 H180 V52 L184 36 L188 52 V90 H204 V120 Z" />
-          <path d="M107 10 H113 V24 H107 Z" />
-          <circle cx="110" cy="8" r="3" />
-          <path d="M98 120 V98 C98 90 122 90 122 98 V120 Z" opacity="0.55" />
-        </svg>
+          data-home-mosque-silhouette="true"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-[148px] sm:w-[176px]"
+          style={{
+            height: '92%',
+            maxHeight: '92%',
+            backgroundColor: 'var(--nashira-primary)',
+            opacity: 0.12,
+            WebkitMaskImage: 'url(/assets/mosque-silhouette.png)',
+            maskImage: 'url(/assets/mosque-silhouette.png)',
+            WebkitMaskSize: 'contain',
+            maskSize: 'contain',
+            WebkitMaskRepeat: 'no-repeat',
+            maskRepeat: 'no-repeat',
+            WebkitMaskPosition: 'right bottom',
+            maskPosition: 'right bottom',
+          }}
+        />
 
         <div className="relative z-10 space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2583,7 +2575,7 @@ export function BerandaView({
 
             <button
               type="button"
-              onClick={() => void handleShareDailyInsight()}
+              onClick={handleShareDailyInsight}
               aria-label={ext.homeCards.shareAria}
               title={ext.homeCards.shareAria}
               data-insight-share-btn="icon-only"
@@ -2758,6 +2750,18 @@ export function BerandaView({
           savePrayerWidgetPrefs(next);
         }}
         localizedPrayerNames={localizedPrayerNames}
+      />
+
+      {/* Insight Islami Harian Share Studio (PNG Export & Platform Ratios) */}
+      <InsightShareStudioModal
+        open={insightShareOpen}
+        onClose={() => setInsightShareOpen(false)}
+        insight={dailyInsight}
+        date={nowClock}
+        timezone={regionSelection.region.timezone}
+        language={language}
+        palette={palette}
+        resolvedDark={resolvedDark}
       />
     </div>
   );

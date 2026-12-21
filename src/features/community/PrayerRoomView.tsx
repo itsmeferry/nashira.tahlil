@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Flag,
+  Keyboard,
   MapPin,
   MessageCircle,
   MoreVertical,
   PenLine,
   Send,
   Share2,
+  Smile,
   Trash2,
   UserRound,
   X,
@@ -21,6 +22,12 @@ import { SlidingSegmentedPill } from '../../components/ui/SlidingSegmentedPill';
 import { showGlobalToast } from '../../components/GlobalToast';
 import type { AppLanguageCode } from '../../data/languages';
 import { getLocaleExt } from '../../data/localeExtensions';
+import {
+  SANTRI_STICKER_PACK,
+  encodeStickerComment,
+  parseStickerComment,
+  type SantriSticker,
+} from '../../data/stickers';
 import { SEED_PRAYER_COMMENTS, SEED_PRAYERS, isSeedPrayerId } from '../../data/seedPrayers';
 import {
   formatKhususonNama,
@@ -65,6 +72,7 @@ import {
   type PrayerCategoryId,
   type PrayerCommentItem,
   type PrayerFilterCategory,
+  type PrayerReactionCounts,
   type PrayerReactionType,
   type PrayerReportReason,
   type PrayerRequestItem,
@@ -109,7 +117,11 @@ export function PrayerRoomView({
   const [reactionMap, setReactionMap] = useState<Record<string, PrayerReactionType>>(() =>
     loadLocalReactionMap(currentUser?.userId ?? 'guest')
   );
-  const [openReactionPickerId, setOpenReactionPickerId] = useState<string | null>(null);
+  const [reactionPickerAnchor, setReactionPickerAnchor] = useState<{
+    prayer: PrayerRequestItem;
+    top: number;
+    left: number;
+  } | null>(null);
   const [poppedReactionId, setPoppedReactionId] = useState<string | null>(null);
   const [dailyUsedCount, setDailyUsedCount] = useState(0);
 
@@ -128,6 +140,7 @@ export function PrayerRoomView({
   const [activeCommentPrayer, setActiveCommentPrayer] = useState<PrayerRequestItem | null>(null);
   const [comments, setComments] = useState<PrayerCommentItem[]>([]);
   const [commentDraft, setCommentDraft] = useState('');
+  const [stickerPickerOpen, setStickerPickerOpen] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [hiddenSeedCommentIds, setHiddenSeedCommentIds] = useState<Set<string>>(new Set());
@@ -215,16 +228,31 @@ export function PrayerRoomView({
     return unsub;
   }, [activeCommentPrayer?.id, hiddenSeedCommentIds]);
 
-  // Close overflow menu & emoji picker when clicking outside
+  // Close overflow menu & emoji picker when clicking outside or scrolling
   useEffect(() => {
-    if (!openMenuId && !openReactionPickerId) return;
-    const onDocClick = () => {
+    if (!openMenuId && !reactionPickerAnchor) return;
+    const onDismiss = () => {
       setOpenMenuId(null);
-      setOpenReactionPickerId(null);
+      setReactionPickerAnchor(null);
     };
-    window.addEventListener('click', onDocClick);
-    return () => window.removeEventListener('click', onDocClick);
-  }, [openMenuId, openReactionPickerId]);
+    window.addEventListener('click', onDismiss);
+    window.addEventListener('scroll', onDismiss, { passive: true, capture: true });
+    window.addEventListener('resize', onDismiss);
+    return () => {
+      window.removeEventListener('click', onDismiss);
+      window.removeEventListener('scroll', onDismiss, { capture: true });
+      window.removeEventListener('resize', onDismiss);
+    };
+  }, [openMenuId, reactionPickerAnchor]);
+
+  // Clear pending long-press timer on unmount
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current !== null) {
+        window.clearTimeout(longPressTimerRef.current);
+      }
+    };
+  }, []);
 
   // Reset pagination to page 1 when switching scope or category filter
   useEffect(() => {
@@ -434,7 +462,7 @@ export function PrayerRoomView({
       const nextReactions = { ...reactionMap, [item.id]: chosenReaction };
       setReactionMap(nextReactions);
       saveLocalReactionMap(storageOwner, nextReactions);
-      setOpenReactionPickerId(null);
+      setReactionPickerAnchor(null);
       triggerReactionPop(item.id);
       return;
     }
@@ -459,7 +487,7 @@ export function PrayerRoomView({
     setReactionMap(nextReactions);
     saveLocalAmenIds(storageOwner, nextSet);
     saveLocalReactionMap(storageOwner, nextReactions);
-    setOpenReactionPickerId(null);
+    setReactionPickerAnchor(null);
 
     if (addedNow || removedNow) {
       setPrayers((prev) =>
@@ -607,6 +635,77 @@ export function PrayerRoomView({
     }
   };
 
+  const handleSendSticker = async (sticker: SantriSticker) => {
+    if (!activeCommentPrayer || commentSubmitting) return;
+    const token = encodeStickerComment(sticker.id);
+    setCommentError(null);
+    if (isSeedPrayerId(activeCommentPrayer.id)) {
+      const newLocal: PrayerCommentItem = {
+        id: `local_cmt_${Date.now().toString(36)}`,
+        authorId: currentUser?.userId ?? 'guest_local',
+        authorName: currentUser?.displayName || (isEn ? 'Guest Reader' : 'Jamaah NASHIRA'),
+        authorPhotoUrl: currentUser?.photoUrl,
+        authorFrameId: currentUser?.frameId ?? 'none',
+        isVerified: Boolean(currentUser?.isVerified),
+        content: token,
+        createdAtMs: Date.now(),
+      };
+      const prevLocal = loadLocalSeedComments(activeCommentPrayer.id);
+      const nextLocal = [...prevLocal, newLocal];
+      saveLocalSeedComments(activeCommentPrayer.id, nextLocal);
+      setComments((prev) => [...prev, newLocal]);
+      setStickerPickerOpen(false);
+      setPrayers((prev) =>
+        prev.map((p) =>
+          p.id === activeCommentPrayer.id ? { ...p, commentCount: p.commentCount + 1 } : p
+        )
+      );
+      return;
+    }
+    if (!currentUser) {
+      onRequireSignIn();
+      return;
+    }
+    setCommentSubmitting(true);
+    try {
+      const res = await postPrayerComment({
+        prayerId: activeCommentPrayer.id,
+        author: currentUser,
+        content: token,
+        language,
+      });
+      if (!res.ok) {
+        setCommentError(res.error ?? null);
+        return;
+      }
+      setStickerPickerOpen(false);
+      setPrayers((prev) =>
+        prev.map((p) =>
+          p.id === activeCommentPrayer.id ? { ...p, commentCount: p.commentCount + 1 } : p
+        )
+      );
+    } finally {
+      setCommentSubmitting(false);
+    }
+  };
+
+  const openFloatingReactionBar = (prayer: PrayerRequestItem, el: HTMLElement | null) => {
+    if (!el || typeof window === 'undefined') return;
+    const rect = el.getBoundingClientRect();
+    const barWidth = 264;
+    const clampedLeft = Math.max(
+      12,
+      Math.min(window.innerWidth - barWidth - 12, rect.left)
+    );
+    const preferredTop = rect.top - 52;
+    const clampedTop = preferredTop < 16 ? rect.bottom + 8 : preferredTop;
+    setReactionPickerAnchor({
+      prayer,
+      top: clampedTop,
+      left: clampedLeft,
+    });
+  };
+
   const handleSubmitReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reportTarget) return;
@@ -660,7 +759,7 @@ export function PrayerRoomView({
   const isQuotaExhausted = !isDevUnlimited && remainingQuota <= 0;
 
   return (
-    <div ref={feedTopRef} className="space-y-4 pb-28 scroll-mt-20">
+    <div ref={feedTopRef} className="space-y-4 pb-5 scroll-mt-20">
       {/* Compact User Identity Card + Unified Sliding Segmented Pill (All | My Prayers) */}
       <section
         className="rounded-3xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -831,21 +930,34 @@ export function PrayerRoomView({
             const canDeletePost = isMine || canModerateAll;
             const hasAmened = amenedIds.has(item.id);
             const chosenReaction: PrayerReactionType = reactionMap[item.id] ?? 'aamiin';
-            const activeReactionMeta =
-              PRAYER_REACTION_META.find((r) => r.id === chosenReaction) ?? PRAYER_REACTION_META[0];
-            const dominantSeedReaction = item.reactionCounts
-              ? (Object.entries(item.reactionCounts).sort((a, b) => b[1] - a[1])[0]?.[0] as PrayerReactionType | undefined)
-              : undefined;
-            const displayEmoji = hasAmened
-              ? activeReactionMeta.emoji
-              : (PRAYER_REACTION_META.find((r) => r.id === dominantSeedReaction)?.emoji ?? '🤲');
-            const displayReactionLabel = hasAmened
-              ? ext.prayerRoom.reactionLabels[chosenReaction]
-              : ext.prayerRoom.aamiinBtn;
             const displayAuthor = item.isAnonymous
               ? ext.homeCards.hambaAllah
               : item.authorName;
             const deceasedBadge = extractDeceasedNameFromPrayer(item);
+
+            const isSeedCard = isSeedPrayerId(item.id);
+            const reactionCounts: PrayerReactionCounts = item.reactionCounts
+              ? {
+                  aamiin: Math.max(0, item.reactionCounts.aamiin ?? 0),
+                  doa: Math.max(0, item.reactionCounts.doa ?? 0),
+                  berkah: Math.max(0, item.reactionCounts.berkah ?? 0),
+                }
+              : {
+                  aamiin: Math.max(0, item.amenCount),
+                  doa: 0,
+                  berkah: 0,
+                };
+            if (hasAmened) {
+              if (isSeedCard) {
+                reactionCounts[chosenReaction] = Math.max(1, reactionCounts[chosenReaction] + 1);
+              } else if (chosenReaction !== 'aamiin') {
+                reactionCounts.aamiin = Math.max(0, reactionCounts.aamiin - 1);
+                reactionCounts[chosenReaction] = reactionCounts[chosenReaction] + 1;
+              }
+            }
+            const visibleReactionChips = PRAYER_REACTION_META.filter(
+              (rx) => reactionCounts[rx.id] > 0
+            );
 
             return (
               <article
@@ -861,7 +973,8 @@ export function PrayerRoomView({
                   <div className="flex items-center gap-3 min-w-0">
                     {item.isAnonymous ? (
                       <div
-                        className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
+                        data-prayer-avatar="anonymous"
+                        className="w-12 h-12 rounded-full flex items-center justify-center shrink-0"
                         style={{
                           backgroundColor: 'var(--nashira-primary-container)',
                           color: 'var(--nashira-primary)',
@@ -875,7 +988,8 @@ export function PrayerRoomView({
                         src={item.authorPhotoUrl}
                         alt={displayAuthor}
                         initials={getInitials(displayAuthor)}
-                        size={46}
+                        size={48}
+                        uniformFrameSlot
                       />
                     )}
                     <div className="min-w-0">
@@ -991,69 +1105,21 @@ export function PrayerRoomView({
                   {item.content}
                 </p>
 
-                {/* Action Bar */}
-                <div
-                  className="pt-2 border-t flex items-center justify-between gap-2"
-                  style={{ borderColor: 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)' }}
-                >
-                  <div className="flex items-center gap-1.5 relative">
-                    {/* Floating Emoji Reaction Picker */}
-                    {openReactionPickerId === item.id && (
-                      <div
-                        data-reaction-picker="true"
-                        onClick={(e) => e.stopPropagation()}
-                        className="nashira-dropdown-pop absolute bottom-11 left-0 z-30 flex items-center gap-1 px-2 py-1.5 rounded-full border shadow-lg"
-                        style={{
-                          backgroundColor: 'var(--nashira-surface)',
-                          borderColor: 'color-mix(in srgb, var(--nashira-primary) 32%, var(--nashira-outline))',
-                        }}
-                      >
-                        {PRAYER_REACTION_META.map((rx) => {
-                          const selected = hasAmened && chosenReaction === rx.id;
-                          return (
-                            <button
-                              key={rx.id}
-                              type="button"
-                              onClick={() => void handleToggleAmen(item, rx.id)}
-                              className="nashira-tap px-2.5 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-transform hover:scale-105"
-                              style={{
-                                backgroundColor: selected
-                                  ? 'var(--nashira-primary-container)'
-                                  : 'transparent',
-                                color: selected
-                                  ? 'var(--nashira-on-primary-container)'
-                                  : 'var(--nashira-text)',
-                              }}
-                            >
-                              <span className="text-base leading-none">{rx.emoji}</span>
-                              <span className="text-[11px]">{ext.prayerRoom.reactionLabels[rx.id]}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    <div
-                      className="inline-flex items-center rounded-full border overflow-hidden transition-colors"
-                      style={{
-                        backgroundColor: hasAmened
-                          ? 'var(--nashira-primary)'
-                          : 'var(--nashira-surface-container-low)',
-                        borderColor: hasAmened
-                          ? 'var(--nashira-primary)'
-                          : 'var(--nashira-outline)',
-                        color: hasAmened ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
-                      }}
-                    >
+                {/* Action Bar — clean, no horizontal border-t divider, Telegram-style per-emoji counters */}
+                <div className="pt-1 flex items-center justify-between gap-2">
+                  <div className="flex items-center flex-wrap gap-1.5 min-w-0">
+                    {/* Quick Aamiin pill when no Aamiin count exists yet */}
+                    {reactionCounts.aamiin === 0 && (
                       <button
                         type="button"
-                        aria-pressed={hasAmened}
-                        onPointerDown={() => {
+                        aria-pressed={hasAmened && chosenReaction === 'aamiin'}
+                        onPointerDown={(e) => {
+                          const targetEl = e.currentTarget;
                           longPressTriggeredRef.current = false;
                           longPressTimerRef.current = window.setTimeout(() => {
                             longPressTriggeredRef.current = true;
-                            setOpenReactionPickerId(item.id);
-                          }, 380);
+                            openFloatingReactionBar(item, targetEl);
+                          }, 400);
                         }}
                         onPointerUp={() => {
                           if (longPressTimerRef.current !== null) {
@@ -1067,40 +1133,99 @@ export function PrayerRoomView({
                             longPressTimerRef.current = null;
                           }
                         }}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          openFloatingReactionBar(item, e.currentTarget);
+                        }}
                         onClick={() => {
                           if (longPressTriggeredRef.current) {
                             longPressTriggeredRef.current = false;
                             return;
                           }
-                          void handleToggleAmen(item);
+                          void handleToggleAmen(item, 'aamiin');
                         }}
-                        className="nashira-tap min-h-[36px] pl-3 pr-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="nashira-tap h-8 px-2.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        style={{
+                          backgroundColor: 'var(--nashira-surface-container-low)',
+                          borderColor: 'var(--nashira-outline)',
+                          color: 'var(--nashira-text)',
+                        }}
                       >
-                        <span
-                          className={`text-sm leading-none ${poppedReactionId === item.id ? 'nashira-emoji-pop' : ''}`}
+                        <span className="text-sm leading-none">🤲</span>
+                        <span>{ext.prayerRoom.aamiinBtn}</span>
+                      </button>
+                    )}
+
+                    {/* Telegram-style individual reaction chips for every count > 0 */}
+                    {visibleReactionChips.map((rx) => {
+                      const isActiveChip = hasAmened && chosenReaction === rx.id;
+                      return (
+                        <button
+                          key={rx.id}
+                          type="button"
+                          data-reaction-chip={rx.id}
+                          aria-pressed={isActiveChip}
+                          aria-label={`${ext.prayerRoom.reactionLabels[rx.id]} (${reactionCounts[rx.id]})`}
+                          onPointerDown={(e) => {
+                            const targetEl = e.currentTarget;
+                            longPressTriggeredRef.current = false;
+                            longPressTimerRef.current = window.setTimeout(() => {
+                              longPressTriggeredRef.current = true;
+                              openFloatingReactionBar(item, targetEl);
+                            }, 400);
+                          }}
+                          onPointerUp={() => {
+                            if (longPressTimerRef.current !== null) {
+                              window.clearTimeout(longPressTimerRef.current);
+                              longPressTimerRef.current = null;
+                            }
+                          }}
+                          onPointerLeave={() => {
+                            if (longPressTimerRef.current !== null) {
+                              window.clearTimeout(longPressTimerRef.current);
+                              longPressTimerRef.current = null;
+                            }
+                          }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            openFloatingReactionBar(item, e.currentTarget);
+                          }}
+                          onClick={() => {
+                            if (longPressTriggeredRef.current) {
+                              longPressTriggeredRef.current = false;
+                              return;
+                            }
+                            void handleToggleAmen(item, rx.id);
+                          }}
+                          className="nashira-tap h-8 px-2.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                          style={{
+                            backgroundColor: isActiveChip
+                              ? 'var(--nashira-primary)'
+                              : 'var(--nashira-surface-container-low)',
+                            borderColor: isActiveChip
+                              ? 'var(--nashira-primary)'
+                              : 'var(--nashira-outline)',
+                            color: isActiveChip
+                              ? 'var(--nashira-on-primary)'
+                              : 'var(--nashira-text)',
+                          }}
                         >
-                          {displayEmoji}
-                        </span>
-                        <span>{displayReactionLabel}</span>
-                        <span className="tabular-nums opacity-90">{item.amenCount}</span>
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={isEn ? 'Choose reaction' : 'Pilih reaksi emoji'}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setOpenReactionPickerId((prev) => (prev === item.id ? null : item.id));
-                        }}
-                        className="nashira-tap min-h-[36px] pr-2.5 pl-1 inline-flex items-center justify-center cursor-pointer opacity-80 hover:opacity-100"
-                      >
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                          <span
+                            className={`text-sm leading-none ${
+                              poppedReactionId === item.id && isActiveChip ? 'nashira-emoji-pop' : ''
+                            }`}
+                          >
+                            {rx.emoji}
+                          </span>
+                          <span className="tabular-nums">{reactionCounts[rx.id]}</span>
+                        </button>
+                      );
+                    })}
 
                     <button
                       type="button"
                       onClick={() => setActiveCommentPrayer(item)}
-                      className="nashira-tap min-h-[36px] px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="nashira-tap h-8 px-2.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                       style={{
                         backgroundColor: 'var(--nashira-surface-container-low)',
                         borderColor: 'var(--nashira-outline)',
@@ -1116,7 +1241,7 @@ export function PrayerRoomView({
                     type="button"
                     onClick={() => void handleSharePrayer(item)}
                     aria-label={ext.prayerRoom.shareBtn}
-                    className="nashira-tap min-h-[36px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="nashira-tap h-8 px-2.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                     style={{ color: 'var(--nashira-text-muted)' }}
                   >
                     <Share2 className="w-3.5 h-3.5" />
@@ -1447,24 +1572,27 @@ export function PrayerRoomView({
           document.body
         )}
 
-      {/* Bottom Sheet: Balasan & Doa (Material 3 Expressive + Quick Reply Pills) */}
+      {/* Bottom Sheet: Balasan & Doa (Material 3 Expressive + Auto-Hide Quick Pills + WhatsApp-style Stickers) */}
       {activeCommentPrayer &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
             className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
-            onClick={() => setActiveCommentPrayer(null)}
+            onClick={() => {
+              setActiveCommentPrayer(null);
+              setStickerPickerOpen(false);
+            }}
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-label={ext.prayerRoom.repliesTitle}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xl rounded-t-[28px] border-t border-x p-5 space-y-3.5 max-h-[85vh] flex flex-col"
+              className="w-full max-w-xl rounded-t-[28px] border-t border-x p-5 space-y-3 max-h-[86vh] flex flex-col"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
                 borderColor: 'var(--nashira-outline)',
-                paddingBottom: 'max(28px, calc(env(safe-area-inset-bottom) + 20px))',
+                paddingBottom: 'max(24px, calc(env(safe-area-inset-bottom) + 18px))',
               }}
             >
               <div className="w-10 h-1 rounded-full mx-auto opacity-30 bg-current shrink-0" />
@@ -1485,7 +1613,10 @@ export function PrayerRoomView({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveCommentPrayer(null)}
+                  onClick={() => {
+                    setActiveCommentPrayer(null);
+                    setStickerPickerOpen(false);
+                  }}
                   aria-label={isEn ? 'Close' : 'Tutup'}
                   className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
                   style={{ backgroundColor: 'var(--nashira-surface-container)' }}
@@ -1516,6 +1647,92 @@ export function PrayerRoomView({
                           (c.authorId === currentUser.userId ||
                             activeCommentPrayer.authorId === currentUser.userId))
                     );
+                    const stickerComment = parseStickerComment(c.content);
+                    const handleDeleteThisComment = async () => {
+                      if (isSeedPrayerId(activeCommentPrayer.id)) {
+                        if (isLocalComment) {
+                          const nextLocal = loadLocalSeedComments(activeCommentPrayer.id).filter(
+                            (x) => x.id !== c.id
+                          );
+                          saveLocalSeedComments(activeCommentPrayer.id, nextLocal);
+                        } else {
+                          const nextHidden = new Set(hiddenSeedCommentIds);
+                          nextHidden.add(c.id);
+                          setHiddenSeedCommentIds(nextHidden);
+                        }
+                        setComments((prev) => prev.filter((x) => x.id !== c.id));
+                        setPrayers((prev) =>
+                          prev.map((p) =>
+                            p.id === activeCommentPrayer.id
+                              ? { ...p, commentCount: Math.max(0, p.commentCount - 1) }
+                              : p
+                          )
+                        );
+                        return;
+                      }
+                      const ok = await deletePrayerComment({
+                        prayerId: activeCommentPrayer.id,
+                        commentId: c.id,
+                      });
+                      if (ok) {
+                        setPrayers((prev) =>
+                          prev.map((p) =>
+                            p.id === activeCommentPrayer.id
+                              ? { ...p, commentCount: Math.max(0, p.commentCount - 1) }
+                              : p
+                          )
+                        );
+                      }
+                    };
+
+                    if (stickerComment) {
+                      return (
+                        <div
+                          key={c.id}
+                          data-sticker-comment="true"
+                          className="flex items-start gap-3 py-1"
+                        >
+                          <FramedAvatar
+                            frameId={c.authorFrameId}
+                            src={c.authorPhotoUrl}
+                            alt={c.authorName}
+                            initials={getInitials(c.authorName)}
+                            size={36}
+                            uniformFrameSlot
+                          />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-bold truncate">{c.authorName}</span>
+                              {c.isVerified && <VerifiedSealIcon size={13} />}
+                              <span
+                                className="text-[10px] font-medium ml-auto shrink-0"
+                                style={{ color: 'var(--nashira-text-muted)' }}
+                              >
+                                {formatRelativeTime(c.createdAtMs, language)}
+                              </span>
+                            </div>
+                            <img
+                              src={stickerComment.webp256}
+                              alt={stickerComment.label}
+                              className="w-28 h-28 object-contain select-none"
+                              loading="lazy"
+                            />
+                          </div>
+                          {canDel && (
+                            <button
+                              type="button"
+                              data-comment-delete-btn="true"
+                              aria-label={ext.prayerRoom.deleteBtn}
+                              onClick={() => void handleDeleteThisComment()}
+                              className="w-7 h-7 rounded-full flex items-center justify-center text-rose-500 cursor-pointer shrink-0 hover:bg-rose-500/10"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    }
+
                     return (
                       <div
                         key={c.id}
@@ -1533,6 +1750,7 @@ export function PrayerRoomView({
                           alt={c.authorName}
                           initials={getInitials(c.authorName)}
                           size={36}
+                          uniformFrameSlot
                         />
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center gap-1.5">
@@ -1557,42 +1775,7 @@ export function PrayerRoomView({
                             type="button"
                             data-comment-delete-btn="true"
                             aria-label={ext.prayerRoom.deleteBtn}
-                            onClick={async () => {
-                              if (isSeedPrayerId(activeCommentPrayer.id)) {
-                                if (isLocalComment) {
-                                  const nextLocal = loadLocalSeedComments(activeCommentPrayer.id).filter(
-                                    (x) => x.id !== c.id
-                                  );
-                                  saveLocalSeedComments(activeCommentPrayer.id, nextLocal);
-                                } else {
-                                  const nextHidden = new Set(hiddenSeedCommentIds);
-                                  nextHidden.add(c.id);
-                                  setHiddenSeedCommentIds(nextHidden);
-                                }
-                                setComments((prev) => prev.filter((x) => x.id !== c.id));
-                                setPrayers((prev) =>
-                                  prev.map((p) =>
-                                    p.id === activeCommentPrayer.id
-                                      ? { ...p, commentCount: Math.max(0, p.commentCount - 1) }
-                                      : p
-                                  )
-                                );
-                                return;
-                              }
-                              const ok = await deletePrayerComment({
-                                prayerId: activeCommentPrayer.id,
-                                commentId: c.id,
-                              });
-                              if (ok) {
-                                setPrayers((prev) =>
-                                  prev.map((p) =>
-                                    p.id === activeCommentPrayer.id
-                                      ? { ...p, commentCount: Math.max(0, p.commentCount - 1) }
-                                      : p
-                                  )
-                                );
-                              }
-                            }}
+                            onClick={() => void handleDeleteThisComment()}
                             className="w-7 h-7 rounded-full flex items-center justify-center text-rose-500 cursor-pointer shrink-0 hover:bg-rose-500/10"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1604,17 +1787,24 @@ export function PrayerRoomView({
                 )}
               </div>
 
-              {/* Quick Reply Suggestion Pills */}
+              {/* Quick Reply Suggestion Pills — auto-hide while typing */}
               <div
                 data-quick-reply-bar="true"
-                className="flex items-center gap-1.5 overflow-x-auto nashira-no-scrollbar py-0.5 shrink-0"
+                aria-hidden={commentDraft.trim().length > 0 || stickerPickerOpen}
+                className={`flex items-center gap-1.5 overflow-x-auto nashira-no-scrollbar shrink-0 transition-all duration-200 ${
+                  commentDraft.trim().length > 0 || stickerPickerOpen
+                    ? 'max-h-0 opacity-0 pointer-events-none py-0 overflow-hidden'
+                    : 'max-h-12 opacity-100 py-0.5'
+                }`}
               >
                 {ext.prayerRoom.quickReplies.map((pillText) => (
                   <button
                     key={pillText}
                     type="button"
+                    tabIndex={commentDraft.trim().length > 0 || stickerPickerOpen ? -1 : 0}
                     onClick={() => {
                       setCommentDraft(pillText);
+                      setStickerPickerOpen(false);
                       setCommentError(null);
                       commentInputRef.current?.focus();
                     }}
@@ -1637,23 +1827,71 @@ export function PrayerRoomView({
                   <p className="text-[11px] font-semibold text-rose-500">{commentError}</p>
                 )}
                 <div className="flex items-center gap-2">
-                  <input
-                    ref={commentInputRef}
-                    type="text"
-                    maxLength={PRAYER_COMMENT_MAX_LENGTH}
-                    value={commentDraft}
-                    onChange={(e) => {
-                      setCommentDraft(e.target.value);
-                      if (commentError) setCommentError(null);
-                    }}
-                    placeholder={ext.prayerRoom.replyPlaceholder}
-                    className="flex-1 min-h-[44px] px-4 rounded-full border text-xs sm:text-sm focus:outline-none focus:ring-2"
+                  <div
+                    className="flex-1 min-h-[44px] flex items-center gap-1 pl-1.5 pr-3 rounded-full border focus-within:ring-2"
                     style={{
                       backgroundColor: 'var(--nashira-surface-container-low)',
                       borderColor: 'var(--nashira-outline)',
                       color: 'var(--nashira-text)',
                     }}
-                  />
+                  >
+                    <button
+                      type="button"
+                      data-sticker-toggle-btn="true"
+                      aria-label={
+                        stickerPickerOpen
+                          ? isEn
+                            ? 'Switch to keyboard'
+                            : 'Kembali ke papan ketik'
+                          : isEn
+                            ? 'Open stickers'
+                            : 'Pilih stiker Santri'
+                      }
+                      aria-pressed={stickerPickerOpen}
+                      onClick={() => {
+                        setStickerPickerOpen((prev) => {
+                          const next = !prev;
+                          if (!next) {
+                            window.setTimeout(() => commentInputRef.current?.focus(), 60);
+                          } else {
+                            commentInputRef.current?.blur();
+                          }
+                          return next;
+                        });
+                      }}
+                      className="nashira-tap w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: stickerPickerOpen
+                          ? 'var(--nashira-primary-container)'
+                          : 'transparent',
+                        color: stickerPickerOpen
+                          ? 'var(--nashira-on-primary-container)'
+                          : 'var(--nashira-text-muted)',
+                      }}
+                    >
+                      {stickerPickerOpen ? (
+                        <Keyboard className="w-[18px] h-[18px]" />
+                      ) : (
+                        <Smile className="w-[18px] h-[18px]" />
+                      )}
+                    </button>
+                    <input
+                      ref={commentInputRef}
+                      type="text"
+                      maxLength={PRAYER_COMMENT_MAX_LENGTH}
+                      value={commentDraft}
+                      onFocus={() => {
+                        if (stickerPickerOpen) setStickerPickerOpen(false);
+                      }}
+                      onChange={(e) => {
+                        setCommentDraft(e.target.value);
+                        if (commentError) setCommentError(null);
+                      }}
+                      placeholder={ext.prayerRoom.replyPlaceholder}
+                      className="flex-1 min-w-0 bg-transparent py-2 text-xs sm:text-sm focus:outline-none"
+                      style={{ color: 'var(--nashira-text)' }}
+                    />
+                  </div>
                   <button
                     type="submit"
                     disabled={commentSubmitting || !commentDraft.trim()}
@@ -1668,7 +1906,103 @@ export function PrayerRoomView({
                   </button>
                 </div>
               </form>
+
+              {/* WhatsApp-style 4-column Santri 3D Clay Sticker Picker */}
+              {stickerPickerOpen && (
+                <div
+                  data-sticker-picker-grid="true"
+                  className="shrink-0 pt-2 border-t space-y-2"
+                  style={{ borderColor: 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)' }}
+                >
+                  <div className="flex items-center justify-between px-0.5">
+                    <span
+                      className="text-[11px] font-bold"
+                      style={{ color: 'var(--nashira-text-muted)' }}
+                    >
+                      {isEn ? 'Santri 3D Clay Stickers' : 'Stiker Santri 3D Clay'}
+                    </span>
+                    <span
+                      className="text-[10px] font-semibold tabular-nums"
+                      style={{ color: 'var(--nashira-text-muted)' }}
+                    >
+                      {SANTRI_STICKER_PACK.length}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 max-h-[212px] overflow-y-auto pr-0.5 pb-1">
+                    {SANTRI_STICKER_PACK.map((sticker) => (
+                      <button
+                        key={sticker.id}
+                        type="button"
+                        data-sticker-item={sticker.id}
+                        disabled={commentSubmitting}
+                        onClick={() => void handleSendSticker(sticker)}
+                        title={sticker.label}
+                        className="nashira-tap rounded-2xl p-1.5 flex flex-col items-center gap-1 cursor-pointer hover:opacity-90 active:scale-95 transition-transform disabled:opacity-50"
+                        style={{
+                          backgroundColor: 'color-mix(in srgb, var(--nashira-surface-container-low) 80%, transparent)',
+                        }}
+                      >
+                        <img
+                          src={sticker.webp256}
+                          alt={sticker.label}
+                          loading="lazy"
+                          className="w-14 h-14 object-contain pointer-events-none select-none"
+                        />
+                        <span
+                          className="text-[9.5px] font-semibold truncate w-full text-center leading-tight"
+                          style={{ color: 'var(--nashira-text-muted)' }}
+                        >
+                          {sticker.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Portal Floating Facebook-Style Reaction Bar (viewport-safe, never clipped) */}
+      {reactionPickerAnchor &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            data-reaction-picker="true"
+            onClick={(e) => e.stopPropagation()}
+            className="nashira-dropdown-pop fixed z-[70] flex items-center gap-1 px-2 py-1.5 rounded-full border shadow-xl"
+            style={{
+              top: reactionPickerAnchor.top,
+              left: reactionPickerAnchor.left,
+              backgroundColor: 'var(--nashira-surface)',
+              borderColor: 'color-mix(in srgb, var(--nashira-primary) 34%, var(--nashira-outline))',
+            }}
+          >
+            {PRAYER_REACTION_META.map((rx) => {
+              const target = reactionPickerAnchor.prayer;
+              const selected =
+                amenedIds.has(target.id) && (reactionMap[target.id] ?? 'aamiin') === rx.id;
+              return (
+                <button
+                  key={rx.id}
+                  type="button"
+                  onClick={() => void handleToggleAmen(target, rx.id)}
+                  className="nashira-tap px-2.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-transform hover:scale-105"
+                  style={{
+                    backgroundColor: selected
+                      ? 'var(--nashira-primary-container)'
+                      : 'transparent',
+                    color: selected
+                      ? 'var(--nashira-on-primary-container)'
+                      : 'var(--nashira-text)',
+                  }}
+                >
+                  <span className="text-base leading-none">{rx.emoji}</span>
+                  <span className="text-[11px]">{ext.prayerRoom.reactionLabels[rx.id]}</span>
+                </button>
+              );
+            })}
           </div>,
           document.body
         )}

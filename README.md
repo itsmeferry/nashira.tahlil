@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.17--rc-0E7C66?style=for-the-badge" alt="Version 1.0.17-rc" />
+  <img src="https://img.shields.io/badge/Version-1.1.0-0E7C66?style=for-the-badge" alt="Version 1.1.0" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,13 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.1.0
+
+- **Studio Bagikan Insight Islami Harian (`InsightShareStudioModal.tsx`, `BerandaView.tsx`)**: Modal portal (`z-50`/`z-[60]`) dengan pratinjau `<canvas>` langsung, tema dinamis 4 palet Light/Dark, header tanggal Hijriah & Jawa, footer logo resmi NASHIRA `84×84`, pilihan siluet **Kembar** / **Kubah** / **Polos** (dengan crop bawah 10% pada rasio `1:1`), tombol platform otomatis (`Status WA` & `IG Story` `9:16`, `IG Feed` `4:5`, `FB / X` `1:1`), `Salin Teks Saja`, serta Web Share API + fallback unduh PNG.
+- **19 Stiker Santri 3D Clay Luring & Upgrade `Balasan & Doa` (`src/data/stickers.ts`, `public/assets/stickers/`, `PrayerRoomView.tsx`)**: Menambahkan paket stiker offline-first dengan tombol pemilih stiker ala WhatsApp di sisi kiri dalam kolom input (grid 4 kolom, ketuk langsung kirim), komentar stiker bersih tanpa kotak latar (`w-28 h-28`), serta auto-hide *quick reply pills* saat mengetik.
+- **Kartu `Titip Doa` & Komunitas Lebih Rapi (`PrayerRoomView.tsx`, `FramedAvatar.tsx`)**: Avatar seragam `48×48 px` (`uniformFrameSlot`), tanpa garis pemisah horizontal `border-t`, tanpa ikon chevron pada reaksi, reaksi gaya Facebook tekan-tahan melalui portal `fixed` bebas terpotong, counter pil terpisah gaya Telegram per emoji (`🤲`, `🙏`, `😇`), dan ruang kosong bawah tab Komunitas dipangkas (`pb-5`).
+- **Siluet Masjid Beranda & Latar Hero Profil Dinamis (`BerandaView.tsx`, `DynamicProfileHeroBackdrop.tsx`, `ProfileSubViews.tsx`, `LainnyaView.tsx`)**: Kartu **Insight Islami Harian** memakai siluet masjid transparan bertinta tema dinamis (`mask-image`), sedangkan Hero Card **Kelola Profil** & **Profil** menampilkan motif latar dinamis sesuai bingkai avatar aktif (`none`, cincin minimalis, Al-Qur'an, tasbih, masjid, atau logo NASHIRA).
 
 ## Sorotan Pembaruan v1.0.17-rc
 

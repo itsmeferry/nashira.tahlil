@@ -2,6 +2,26 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.1.0] — 2026-12-21 (Studio Bagikan Insight PNG, Stiker Santri 3D Clay, Reaksi Telegram + Portal, Siluet Masjid & Latar Hero Profil Dinamis)
+
+### Added & Changed
+- **Studio Bagikan Insight Islami Harian (`src/components/InsightShareStudioModal.tsx`, `src/features/dashboard/BerandaView.tsx`, `public/assets/nashira-mosque-*.png`, `public/assets/nashira-logo-128.png`)**:
+  - Modal React Portal (`z-50`/`z-[60]`) dengan pratinjau `<canvas>` langsung, tema dinamis 4 palet Light/Dark, header tanggal Hijriah & Jawa di pojok kanan atas, tanpa garis horizontal di atas sumber kutipan, serta footer logo resmi NASHIRA `84×84` rounded sejajar vertikal.
+  - Pilihan gaya **Kembar**, **Kubah**, dan **Polos**; khusus rasio `1:1` siluet menara kembar memotong 10% bagian bawah (`drawH = H - 36`).
+  - Tombol platform otomatis mengganti rasio PNG (`Status WA` & `IG Story` `9:16` / `1080×1920`, `IG Feed` `4:5` / `1080×1350`, `FB / X` `1:1` / `1080×1080`), plus `Salin Teks Saja` dan Web Share API `{ files }` dengan fallback download PNG.
+- **Paket 19 Stiker Santri 3D Clay & `Balasan & Doa` (`src/data/stickers.ts`, `public/assets/stickers/`, `src/features/community/PrayerRoomView.tsx`)**:
+  - Menyimpan seluruh 19 stiker WebP 256px dan `manifest.json` secara lokal (offline-first) dengan encoding aman `[stiker:<id>]` yang kompatibel penuh dengan aturan Firestore aktif dan APK versi lama.
+  - Menambahkan tombol pemilih stiker/keyboard ala WhatsApp di sisi kiri dalam input pill; menampilkan grid 4 kolom scrollable (ketuk stiker langsung kirim), komentar stiker tampil bersih tanpa kotak latar (`w-28 h-28 object-contain`), serta auto-hide *quick reply pills* saat input berisi teks.
+- **Kartu `Titip Doa` & Pemangkasan Ruang Bawah Komunitas (`src/features/community/PrayerRoomView.tsx`, `src/components/profile/FramedAvatar.tsx`)**:
+  - Menghapus garis pemisah `border-t` di atas baris aksi dan menghapus ikon chevron `<ChevronDown />`.
+  - Menyeragamkan seluruh avatar feed menjadi `48×48 px` (`w-12 h-12` + `uniformFrameSlot` pada `FramedAvatar` tanpa mengubah `UNIFORM_INNER_RATIO = 0.61` bawaan).
+  - Menambahkan *long-press* (~400ms) portal `fixed` viewport-safe untuk pemilih reaksi gaya Facebook (`🤲 Aamiin`, `🙏 Doa`, `😇 Berkah`) serta counter pil terpisah gaya Telegram (`h-8`) untuk tiap reaksi bernilai `> 0`.
+  - Memangkas padding bawah ganda (`pb-28` → `pb-5`) agar jarak paginasi ke floating navbar/FAB presisi.
+- **Siluet Masjid Insight Beranda & Latar Hero Profil Dinamis (`src/features/dashboard/BerandaView.tsx`, `public/assets/mosque-silhouette.png`, `src/components/profile/DynamicProfileHeroBackdrop.tsx`, `src/features/settings/ProfileSubViews.tsx`, `src/features/settings/LainnyaView.tsx`)**:
+  - Mengganti siluet SVG inline pada kartu **Insight Islami Harian** dengan aset `/assets/mosque-silhouette.png` bertinta dinamis (`mask-image`, `opacity: 0.12`).
+  - Menambahkan latar belakang dinamis Hero Card **Kelola Profil** & **Profil** mengikuti `avatarFrameId` aktif (`none`, `emerald-minimal`, `cahaya-tilawah`, `istiqomah-dzikir`, `khatam-majelis`, `verified-seal`).
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.1.0`** (`versionCode = 101005`).
+
 ## [1.0.17-rc] — 2026-12-21 (Transisi Titip Doa 7,8s, Engine Insight 105 Kutipan + Notifikasi 06:30, 32 Doa Seed, Reaksi Emoji, Paginasi & Moderasi)
 
 ### Added & Changed
