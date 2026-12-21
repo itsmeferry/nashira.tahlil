@@ -2,6 +2,24 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.1.2] — 2026-12-21 (Penyempurnaan Komunitas, Reaksi, Avatar, Toast/Snackbar & Latar Hero Profil Organik)
+
+### Added & Changed
+- **Pengelompokan Komentar & Stiker di `Balasan & Doa` (`src/services/prayerRoomUtils.ts`, `src/features/community/PrayerRoomView.tsx`)**:
+  - Mengelompokkan pesan berurutan dari pengirim yang sama dalam jeda 5 menit (`COMMENT_GROUP_WINDOW_MS`) disertai pemisah hari (`data-comment-day-divider="true"`).
+  - Avatar, nama, dan lencana terverifikasi tampil cukup pada pesan pertama dalam grup; pesan lanjutan memakai *spacer* kiri `w-9` agar tetap sejajar rapi termasuk stiker dan emoticon.
+- **Pemilih Reaksi & Picker Lebih Halus (`src/features/community/PrayerRoomView.tsx`, `src/index.css`)**:
+  - Menambahkan animasi masuk/keluar pegas (*spring*) ringkas pada floating reaction bar serta transisi panel picker 2 tab (**Stiker** & **Emoticon**), mendukung *reduced-motion*.
+  - Menutup popup reaksi secara otomatis saat ketuk di luar area atau menekan tombol `Escape`.
+- **Konsistensi Avatar 1:1 & Maksimal 3 Reaksi di Kartu Doa (`src/components/profile/FramedAvatar.tsx`, `src/features/dashboard/BerandaView.tsx`, `src/features/community/PrayerRoomView.tsx`)**:
+  - Menyeragamkan wadah avatar persegi (`aspect-square`, `object-cover object-center`) dengan fallback inisial saat gambar gagal dimuat, serta `uniformFrameSlot` pada kartu bertumpuk `Titip Doa` di Beranda.
+  - Menampilkan maksimal **3 jenis reaksi** langsung di postingan (ikon 3D + label singkat + jumlah) disertai tombol **`+N`** untuk membuka reaksi lainnya.
+- **Toast Kompak, Snackbar Aksi & Latar Hero Profil Organik (`src/components/GlobalToast.tsx`, `src/components/profile/DynamicProfileHeroBackdrop.tsx`)**:
+  - Merampingkan toast mengikuti tema Material 3 dengan dukungan ikon selektif dan pesan ringkas (`Doa terkirim`, `Doa dihapus`, `Teks disalin`, `Koneksi terputus`, `Gagal menghapus`).
+  - Menambahkan mode **snackbar interaktif** dengan tombol **Urungkan** saat menyembunyikan doa seed lokal.
+  - Memperbarui pola watermark latar hero profil menjadi lebih organik dan bervariasi sesuai warna & identitas masing-masing bingkai tanpa mengganggu area baca utama.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.1.2`** (`versionCode = 101025`).
+
 ## [1.1.1] — 2026-12-21 (10 Emoticon Reaksi 3D Glossy Clay, Floating Bar Expand + & Picker 2 Tab Balasan & Doa)
 
 ### Added & Changed
