@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.1.0-0E7C66?style=for-the-badge" alt="Version 1.1.0" />
+  <img src="https://img.shields.io/badge/Version-1.1.1-0E7C66?style=for-the-badge" alt="Version 1.1.1" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,12 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.1.1
+
+- **10 Emoticon Reaksi Khusus NASHIRA 3D Glossy Clay (`public/assets/emoticons/`, `src/data/emoticons.ts`)**: Aset transparan luring (`webp_96` & `webp_256` + `manifest.json`) menggantikan 3 reaksi utama (`Aamiin`, `Doa`, `Berkah`) dengan `loading="eager"` serta menambahkan 7 reaksi komunitas lanjutan (`Syukur`, `Masya Allah`, `Al-Fatihah`, `Dzikir`, `Mantap`, `Semangat`, `Turut Berduka`).
+- **Floating Reaction Bar & Counter Telegram 3D (`PrayerRoomView.tsx`, `prayerRoomUtils.ts`, `localeExtensions.ts`)**: Chip counter gaya Telegram menampilkan ikon `webp_96` (`20×20 px`), popup tekan-tahan gaya Facebook menampilkan 3 ikon utama besar `webp_256` (`36×36 px`) dengan efek zoom + tombol **`+`** untuk membuka 7 emoticon komunitas tambahan.
+- **Pemilih 2 Tab ala WhatsApp di `Balasan & Doa` (`PrayerRoomView.tsx`)**: Panel di bawah input komentar kini terbagi menjadi tab **Stiker** (19 Stiker Santri 3D Clay, grid 4 kolom) dan tab **Emoticon** (10 Emoticon Reaksi NASHIRA, grid 5 kolom) untuk mengirim emoticon besar bersih tanpa kotak latar (`[emoticon:<id>]`).
 
 ## Sorotan Pembaruan v1.1.0
 

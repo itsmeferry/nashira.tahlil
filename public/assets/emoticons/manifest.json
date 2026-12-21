@@ -1,0 +1,135 @@
+{
+  "pack_name": "NASHIRA Reaction Emoticon Pack",
+  "style": "3D Glossy Clay (Telegram Fluent Emoji Style)",
+  "version": "1.0.0",
+  "count": 10,
+  "core_count": 3,
+  "bonus_count": 7,
+  "recommended_usage": {
+    "reaction_chips_20_32px": "webp_96/",
+    "floating_reaction_bar_and_comments": "webp_256/",
+    "master_transparent_edit": "png_512/"
+  },
+  "emoticons": [
+    {
+      "id": "01-aamiin",
+      "label": "Aamiin",
+      "is_core": true,
+      "replaces_emoji": "🤲",
+      "description": "Dua telapak tangan menengadah (reaksi utama Aamiin)",
+      "files": {
+        "webp_96": "webp_96/01-aamiin.webp",
+        "webp_256": "webp_256/01-aamiin.webp",
+        "png_512": "png_512/01-aamiin.png"
+      }
+    },
+    {
+      "id": "02-doa",
+      "label": "Doa",
+      "is_core": true,
+      "replaces_emoji": "🙏",
+      "description": "Kedua tangan terkatup berdoa (reaksi utama Doa)",
+      "files": {
+        "webp_96": "webp_96/02-doa.webp",
+        "webp_256": "webp_256/02-doa.webp",
+        "png_512": "png_512/02-doa.png"
+      }
+    },
+    {
+      "id": "03-berkah",
+      "label": "Berkah",
+      "is_core": true,
+      "replaces_emoji": "😇",
+      "description": "Wajah senyum halo cahaya berkah (reaksi utama Berkah)",
+      "files": {
+        "webp_96": "webp_96/03-berkah.webp",
+        "webp_256": "webp_256/03-berkah.webp",
+        "png_512": "png_512/03-berkah.png"
+      }
+    },
+    {
+      "id": "04-syukur-hati",
+      "label": "Syukur",
+      "is_core": false,
+      "replaces_emoji": "💚",
+      "description": "Hati zamrud 3D glossy",
+      "files": {
+        "webp_96": "webp_96/04-syukur-hati.webp",
+        "webp_256": "webp_256/04-syukur-hati.webp",
+        "png_512": "png_512/04-syukur-hati.png"
+      }
+    },
+    {
+      "id": "05-bulan-sabit",
+      "label": "Masya Allah",
+      "is_core": false,
+      "replaces_emoji": "🌙",
+      "description": "Bulan sabit & bintang emas zamrud",
+      "files": {
+        "webp_96": "webp_96/05-bulan-sabit.webp",
+        "webp_256": "webp_256/05-bulan-sabit.webp",
+        "png_512": "png_512/05-bulan-sabit.png"
+      }
+    },
+    {
+      "id": "06-al-fatihah",
+      "label": "Al-Fatihah",
+      "is_core": false,
+      "replaces_emoji": "📖",
+      "description": "Mushaf Al-Quran mini terbuka",
+      "files": {
+        "webp_96": "webp_96/06-al-fatihah.webp",
+        "webp_256": "webp_256/06-al-fatihah.webp",
+        "png_512": "png_512/06-al-fatihah.png"
+      }
+    },
+    {
+      "id": "07-tasbih",
+      "label": "Dzikir",
+      "is_core": false,
+      "replaces_emoji": "📿",
+      "description": "Untaian tasbih mutiara zamrud",
+      "files": {
+        "webp_96": "webp_96/07-tasbih.webp",
+        "webp_256": "webp_256/07-tasbih.webp",
+        "png_512": "png_512/07-tasbih.png"
+      }
+    },
+    {
+      "id": "08-jempol",
+      "label": "Mantap",
+      "is_core": false,
+      "replaces_emoji": "👍",
+      "description": "Jempol setuju / apresiasi",
+      "files": {
+        "webp_96": "webp_96/08-jempol.webp",
+        "webp_256": "webp_256/08-jempol.webp",
+        "png_512": "png_512/08-jempol.png"
+      }
+    },
+    {
+      "id": "09-lentera",
+      "label": "Semangat",
+      "is_core": false,
+      "replaces_emoji": "🏮",
+      "description": "Lentera hangat cahaya semangat",
+      "files": {
+        "webp_96": "webp_96/09-lentera.webp",
+        "webp_256": "webp_256/09-lentera.webp",
+        "png_512": "png_512/09-lentera.png"
+      }
+    },
+    {
+      "id": "10-haru",
+      "label": "Turut Berduka",
+      "is_core": false,
+      "replaces_emoji": "😢",
+      "description": "Wajah haru empati / turut berduka",
+      "files": {
+        "webp_96": "webp_96/10-haru.webp",
+        "webp_256": "webp_256/10-haru.webp",
+        "png_512": "png_512/10-haru.png"
+      }
+    }
+  ]
+}

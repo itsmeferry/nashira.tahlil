@@ -83,7 +83,19 @@ export interface LocalizedExtensions {
     paginationPrev: string;
     paginationNext: string;
     paginationLabel: (page: number, total: number) => string;
-    reactionLabels: Record<'aamiin' | 'doa' | 'berkah', string>;
+    reactionLabels: Record<
+      | 'aamiin'
+      | 'doa'
+      | 'berkah'
+      | 'syukur'
+      | 'masyaallah'
+      | 'alfatihah'
+      | 'dzikir'
+      | 'mantap'
+      | 'semangat'
+      | 'haru',
+      string
+    >;
   };
   calendar: {
     todayBtn: string;
@@ -225,6 +237,13 @@ const ID_EXT: LocalizedExtensions = {
       aamiin: 'Aamiin',
       doa: 'Doa',
       berkah: 'Berkah',
+      syukur: 'Syukur',
+      masyaallah: 'Masya Allah',
+      alfatihah: 'Al-Fatihah',
+      dzikir: 'Dzikir',
+      mantap: 'Mantap',
+      semangat: 'Semangat',
+      haru: 'Turut Berduka',
     },
   },
   calendar: {
@@ -367,6 +386,13 @@ const EN_EXT: LocalizedExtensions = {
       aamiin: 'Aamiin',
       doa: 'Pray',
       berkah: 'Blessings',
+      syukur: 'Grateful',
+      masyaallah: 'MashaAllah',
+      alfatihah: 'Al-Fatihah',
+      dzikir: 'Dhikr',
+      mantap: 'Great',
+      semangat: 'Stay Strong',
+      haru: 'Condolences',
     },
   },
   calendar: {

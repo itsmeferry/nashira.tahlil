@@ -2,6 +2,21 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.1.1] — 2026-12-21 (10 Emoticon Reaksi 3D Glossy Clay, Floating Bar Expand + & Picker 2 Tab Balasan & Doa)
+
+### Added & Changed
+- **10 Emoticon Reaksi Khusus NASHIRA 3D Glossy Clay (`public/assets/emoticons/`, `src/data/emoticons.ts`)**:
+  - Menyalin seluruh aset transparan offline-first (`webp_96/`, `webp_256/`, dan `manifest.json`) ke `public/assets/emoticons/`.
+  - Mengganti 3 reaksi utama (`is_core: true`) — `01-aamiin` (**Aamiin**), `02-doa` (**Doa**), dan `03-berkah` (**Berkah**) — dengan gambar `<img>` (`object-contain select-none pointer-events-none`, `loading="eager"`).
+  - Mendaftarkan 7 emoticon reaksi komunitas tambahan (`is_core: false`): `04-syukur-hati` (**Syukur**), `05-bulan-sabit` (**Masya Allah**), `06-al-fatihah` (**Al-Fatihah**), `07-tasbih` (**Dzikir**), `08-jempol` (**Mantap**), `09-lentera` (**Semangat**), dan `10-haru` (**Turut Berduka**).
+- **Reaksi Kartu `Titip Doa` & Floating Bar Portal (`src/features/community/PrayerRoomView.tsx`, `src/services/prayerRoomUtils.ts`, `src/data/localeExtensions.ts`)**:
+  - Memperbarui chip toggle cepat **Aamiin** dan seluruh chip counter gaya Telegram agar menampilkan ikon `webp_96/*.webp` (`w-5 h-5` / `20×20 px`) + angka hitungan.
+  - Memperbarui popup tekan-tahan gaya Facebook (`fixed z-[70]`) agar menampilkan 3 emoticon utama besar (`w-9 h-9` / `36×36 px`, `webp_256`, zoom hover) disertai tombol **`+`** ringkas untuk memperluas/meringkas 7 emoticon komunitas tambahan (`04`–`10`).
+- **Picker 2 Tab ala WhatsApp di `Balasan & Doa` (`src/features/community/PrayerRoomView.tsx`)**:
+  - Menambahkan tab **Stiker** (19 Stiker Santri 3D Clay, grid 4 kolom) dan tab **Emoticon** (10 Emoticon Reaksi NASHIRA, grid 5 kolom).
+  - Mendukung pengiriman dan tampilan komentar bertipe emoticon (`[emoticon:<id>]`, kompatibel penuh dengan aturan Firestore aktif dan APK lama) secara bersih tanpa kotak latar (`w-20 h-20 object-contain`).
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.1.1`** (`versionCode = 101015`).
+
 ## [1.1.0] — 2026-12-21 (Studio Bagikan Insight PNG, Stiker Santri 3D Clay, Reaksi Telegram + Portal, Siluet Masjid & Latar Hero Profil Dinamis)
 
 ### Added & Changed

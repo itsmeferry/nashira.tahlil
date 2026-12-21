@@ -1,16 +1,15 @@
 {
   "appName": "NASHIRA",
-  "version": "1.1.0",
-  "versionCode": 101005,
-  "tagName": "v1.1.0",
+  "version": "1.1.1",
+  "versionCode": 101015,
+  "tagName": "v1.1.1",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.1.0/nashira-v1.1.0.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.1.0",
-  "publishedAt": "2026-12-21T13:35:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.1.1/nashira-v1.1.1.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.1.1",
+  "publishedAt": "2026-12-21T14:15:00.000Z",
   "releaseNotes": [
-    "Studio Bagikan Insight Islami Harian (Ekspor PNG): Modal portal dengan pratinjau kanvas langsung, tema dinamis 4 palet Light/Dark, header tanggal Hijriah & Jawa, footer logo resmi NASHIRA 84×84 sejajar, siluet Kembar/Kubah/Polos (crop bawah 10% khusus 1:1), tombol rasio otomatis (Status WA & IG Story 9:16, IG Feed 4:5, FB/X 1:1), serta Salin Teks Saja.",
-    "Stiker Santri 3D Clay (19 Stiker Luring) & Balasan & Doa: Pemilih stiker ala WhatsApp di sisi kiri kolom komentar dengan grid 4 kolom (ketuk untuk langsung kirim), komentar stiker tampil bersih tanpa kotak latar, dan pill saran otomatis sembunyi saat mengetik.",
-    "Kartu Titip Doa & Tata Letak Komunitas Lebih Rapi: Avatar seragam 48×48 px, tanpa garis pemisah horizontal, reaksi gaya Facebook (tekan-tahan portal bebas terpotong) + counter pil terpisah gaya Telegram per emoji (tanpa chevron), serta pemangkasan ruang kosong bawah di tab Komunitas.",
-    "Siluet Masjid Insight Beranda & Latar Hero Profil Dinamis: Kartu Insight Islami Harian kini memakai siluet masjid transparan bertinta tema dinamis, dan Hero Card Kelola Profil/Profil menampilkan motif latar dinamis sesuai bingkai avatar aktif (polos, cincin minimalis, Al-Qur'an, tasbih, masjid, atau logo NASHIRA)."
+    "10 Emoticon Reaksi Khusus NASHIRA 3D Glossy Clay (Offline-First): Menambahkan aset transparan webp_96 & webp_256 lengkap manifest.json di public/assets/emoticons/ untuk mengganti 3 reaksi utama (Aamiin, Doa, Berkah) dengan loading eager serta 7 reaksi komunitas lanjutan (Syukur, Masya Allah, Al-Fatihah, Dzikir, Mantap, Semangat, Turut Berduka).",
+    "Reaksi Titip Doa & Floating Bar Diperluas: Chip counter gaya Telegram memakai ikon 3D glossy clay 20×20 px, popup tekan-tahan gaya Facebook memakai ukuran besar 36×36 px dengan animasi zoom hover serta tombol + untuk membuka 7 emoticon komunitas tambahan.",
+    "Pemilih 2 Tab ala WhatsApp di Balasan & Doa: Panel bawah input kini memiliki tab Stiker (19 Stiker Santri 3D Clay, grid 4 kolom) dan tab Emoticon (10 Emoticon Reaksi NASHIRA, grid 5 kolom) untuk mengirim emoticon besar bersih tanpa kotak latar, dengan auto-hide pill saran saat mengetik."
   ]
 }

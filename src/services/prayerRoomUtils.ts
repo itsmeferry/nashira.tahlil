@@ -19,18 +19,120 @@ export const PRAYER_PAGE_SIZE = 10;
 export const DEVELOPER_WHITELIST_USERNAME = 'itsmefsw';
 export const DEVELOPER_WHITELIST_EMAIL = 'fsurya1992@gmail.com';
 
-export type PrayerReactionType = 'aamiin' | 'doa' | 'berkah';
-export type PrayerReactionCounts = Record<PrayerReactionType, number>;
+export type CorePrayerReactionType = 'aamiin' | 'doa' | 'berkah';
+export type ExtendedPrayerReactionType =
+  | 'syukur'
+  | 'masyaallah'
+  | 'alfatihah'
+  | 'dzikir'
+  | 'mantap'
+  | 'semangat'
+  | 'haru';
+export type PrayerReactionType = CorePrayerReactionType | ExtendedPrayerReactionType;
+export type PrayerReactionCounts = Record<CorePrayerReactionType, number> &
+  Partial<Record<ExtendedPrayerReactionType, number>>;
 
-export const PRAYER_REACTION_META: ReadonlyArray<{
+export interface PrayerReactionMetaItem {
   id: PrayerReactionType;
   emoji: string;
   labelId: string;
   labelEn: string;
-}> = [
-  { id: 'aamiin', emoji: '🤲', labelId: 'Aamiin', labelEn: 'Ameen' },
-  { id: 'doa', emoji: '🙏', labelId: 'Doa', labelEn: 'Pray' },
-  { id: 'berkah', emoji: '😇', labelId: 'Berkah', labelEn: 'Blessed' },
+  isCore: boolean;
+  webp96: string;
+  webp256: string;
+}
+
+export const PRAYER_REACTION_META: ReadonlyArray<PrayerReactionMetaItem> = [
+  {
+    id: 'aamiin',
+    emoji: '🤲',
+    labelId: 'Aamiin',
+    labelEn: 'Ameen',
+    isCore: true,
+    webp96: '/assets/emoticons/webp_96/01-aamiin.webp',
+    webp256: '/assets/emoticons/webp_256/01-aamiin.webp',
+  },
+  {
+    id: 'doa',
+    emoji: '🙏',
+    labelId: 'Doa',
+    labelEn: 'Pray',
+    isCore: true,
+    webp96: '/assets/emoticons/webp_96/02-doa.webp',
+    webp256: '/assets/emoticons/webp_256/02-doa.webp',
+  },
+  {
+    id: 'berkah',
+    emoji: '😇',
+    labelId: 'Berkah',
+    labelEn: 'Blessed',
+    isCore: true,
+    webp96: '/assets/emoticons/webp_96/03-berkah.webp',
+    webp256: '/assets/emoticons/webp_256/03-berkah.webp',
+  },
+  {
+    id: 'syukur',
+    emoji: '💚',
+    labelId: 'Syukur',
+    labelEn: 'Grateful',
+    isCore: false,
+    webp96: '/assets/emoticons/webp_96/04-syukur-hati.webp',
+    webp256: '/assets/emoticons/webp_256/04-syukur-hati.webp',
+  },
+  {
+    id: 'masyaallah',
+    emoji: '🌙',
+    labelId: 'Masya Allah',
+    labelEn: 'MashaAllah',
+    isCore: false,
+    webp96: '/assets/emoticons/webp_96/05-bulan-sabit.webp',
+    webp256: '/assets/emoticons/webp_256/05-bulan-sabit.webp',
+  },
+  {
+    id: 'alfatihah',
+    emoji: '📖',
+    labelId: 'Al-Fatihah',
+    labelEn: 'Al-Fatihah',
+    isCore: false,
+    webp96: '/assets/emoticons/webp_96/06-al-fatihah.webp',
+    webp256: '/assets/emoticons/webp_256/06-al-fatihah.webp',
+  },
+  {
+    id: 'dzikir',
+    emoji: '📿',
+    labelId: 'Dzikir',
+    labelEn: 'Dhikr',
+    isCore: false,
+    webp96: '/assets/emoticons/webp_96/07-tasbih.webp',
+    webp256: '/assets/emoticons/webp_256/07-tasbih.webp',
+  },
+  {
+    id: 'mantap',
+    emoji: '👍',
+    labelId: 'Mantap',
+    labelEn: 'Great',
+    isCore: false,
+    webp96: '/assets/emoticons/webp_96/08-jempol.webp',
+    webp256: '/assets/emoticons/webp_256/08-jempol.webp',
+  },
+  {
+    id: 'semangat',
+    emoji: '🏮',
+    labelId: 'Semangat',
+    labelEn: 'Stay Strong',
+    isCore: false,
+    webp96: '/assets/emoticons/webp_96/09-lentera.webp',
+    webp256: '/assets/emoticons/webp_256/09-lentera.webp',
+  },
+  {
+    id: 'haru',
+    emoji: '😢',
+    labelId: 'Turut Berduka',
+    labelEn: 'Condolences',
+    isCore: false,
+    webp96: '/assets/emoticons/webp_96/10-haru.webp',
+    webp256: '/assets/emoticons/webp_256/10-haru.webp',
+  },
 ];
 
 export interface PrayerRequestItem {
