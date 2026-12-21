@@ -1,16 +1,15 @@
 {
   "appName": "NASHIRA",
-  "version": "1.1.3",
-  "versionCode": 101035,
-  "tagName": "v1.1.3",
+  "version": "1.1.4",
+  "versionCode": 101045,
+  "tagName": "v1.1.4",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.1.3/nashira-v1.1.3.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.1.3",
-  "publishedAt": "2026-12-21T16:55:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.1.4/nashira-v1.1.4.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.1.4",
+  "publishedAt": "2026-12-21T17:30:00.000Z",
   "releaseNotes": [
-    "Perbaikan Navigasi Back di Seluruh Overlay: Tombol Back kini menutup Balasan & Doa, pemilih reaksi/stiker, composer, dialog reset Tasbih, serta modal lainnya terlebih dahulu sebelum kembali ke layar di belakangnya.",
-    "Notifikasi Insight Harian Pukul 07:00: Insight Islami Harian kini dikirim ke notifikasi HP setiap pagi pukul 07:00 dengan kutipan lengkap hari tersebut (terjadwal hingga 7 hari ke depan secara offline, patuh Mode Tenang, dan langsung membuka kartu Insight).",
-    "Simpan Gambar Insight ke Galeri Android: Integrasi native MediaStore Android (Pictures/NASHIRA) lengkap dengan izin penyimpanan untuk Android lawas agar hasil unduhan Studio Bagikan Insight langsung muncul di Galeri.",
-    "Toast Lebih Ringkas, Picker Reaksi Android 17 & Hero Profil Presisi: Ukuran dan teks toast dibuat lebih ringkas, pemilih reaksi tampil bersih tanpa tombol X serta terkunci maks. 3 ikon langsung di postingan, tombol ganti foto profil berupa ikon bulat di sudut kanan atas frame, dan latar watermark seluruh bingkai memakai pola staggered presisi."
+    "Desain Repeating NASHIRA Brand Pattern pada Hero Profile Card: Menggunakan aset resmi /nashira-icon-transparent.png berpola diagonal staggered 3 baris dengan gradasi emerald, hijau NASHIRA, dan lime green beserta aksen pixel kecil.",
+    "Keterbacaan & Harmoni Light/Dark Mode: Menambahkan veil keterbacaan berbasis token tema agar avatar, nama pengguna, @username, dan Verified Badge tetap tajam di layar mobile maupun desktop pada Mode Terang dan Gelap.",
+    "Terisolasi Aman (Manage Profile Tidak Berubah): Pola brand repeating hanya diterapkan pada Hero Profile Card di halaman Profil; latar bingkai pada halaman Kelola Profil (Manage Profile) tetap utuh tanpa perubahan."
   ]
 }

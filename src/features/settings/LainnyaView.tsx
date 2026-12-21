@@ -1596,7 +1596,10 @@ export function LainnyaView({
               '0 10px 28px -14px color-mix(in srgb, var(--nashira-primary) 34%, transparent), var(--nashira-elevation-1)',
           }}
         >
-          <DynamicProfileHeroBackdrop frameId={userProfile.avatarFrameId ?? 'none'} variant="brand-pattern" />
+          <DynamicProfileHeroBackdrop
+            frameId={userProfile.avatarFrameId ?? 'none'}
+            variant="brand-pattern"
+          />
 
           <div className="relative z-10 shrink-0">
             <FramedAvatar
