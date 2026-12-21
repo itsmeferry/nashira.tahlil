@@ -39,7 +39,7 @@ function createMemoryStorage(initial: Record<string, string> = {}): KeyValueStor
   return store;
 }
 
-test('HOME-01 BerandaView enforces Owner layout (Top Assalamu’alaikum Hero -> Prayer Schedule -> Menu Utama -> Continue Reading -> Community -> Recent) and reuses v1 components', () => {
+test('HOME-01 BerandaView enforces Owner layout (Top Assalamu’alaikum Hero -> Prayer Schedule -> Menu Utama -> Titip Doa -> Daily Insight -> Recent) and reuses v1 components', () => {
   assert.deepEqual(
     DASHBOARD_SECTION_IDS,
     [
@@ -59,15 +59,15 @@ test('HOME-01 BerandaView enforces Owner layout (Top Assalamu’alaikum Hero -> 
   const idxHero = berandaTsx.indexOf('data-home-supporting="welcome-header"');
   const idxPrayer = berandaTsx.indexOf('data-home-section="prayer-schedule"');
   const idxQuick = berandaTsx.indexOf('data-home-section="quick-access"');
-  const idxContinue = berandaTsx.indexOf('data-home-section="continue-reading"');
-  const idxCommunity = berandaTsx.indexOf('data-home-section="my-community"');
+  const idxTitipDoa = berandaTsx.indexOf('data-home-section="titip-doa"');
+  const idxInsight = berandaTsx.indexOf('data-home-section="daily-insight"');
   const idxActivity = berandaTsx.indexOf('data-home-section="recent-activity"');
 
   assert.ok(idxHero > 0 && idxHero < idxPrayer);
   assert.ok(idxPrayer < idxQuick);
-  assert.ok(idxQuick < idxContinue);
-  assert.ok(idxContinue < idxCommunity);
-  assert.ok(idxCommunity < idxActivity);
+  assert.ok(idxQuick < idxTitipDoa);
+  assert.ok(idxTitipDoa < idxInsight);
+  assert.ok(idxInsight < idxActivity);
 
   // Verify reuse of existing NASHIRA components rather than reimplementation
   for (const reusedSymbol of [
@@ -75,8 +75,6 @@ test('HOME-01 BerandaView enforces Owner layout (Top Assalamu’alaikum Hero -> 
     'PrayerCountdownTicker',
     'RegionPickerModal',
     'PrayerReminderModal',
-    'EmptyAndErrorState',
-    'Android17ProgressBar',
   ]) {
     assert.ok(berandaTsx.includes(reusedSymbol), `BerandaView must reuse ${reusedSymbol}`);
   }

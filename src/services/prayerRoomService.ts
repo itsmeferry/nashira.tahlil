@@ -31,7 +31,12 @@ import {
   PRAYER_MIN_LENGTH,
   buildPrayerShareText,
   buildPrayerTemplate,
+  detectDeceasedHonorific,
+  extractDeceasedNameFromPrayer,
+  formatDeceasedWithHonorific,
   getPrayerCategoryLabel,
+  isDeveloperPrayerAccount,
+  mergePrayersWithSeeds,
   validatePrayerContent,
   type PrayerCategoryId,
   type PrayerFilterCategory,
@@ -48,7 +53,12 @@ export {
   PRAYER_MIN_LENGTH,
   buildPrayerShareText,
   buildPrayerTemplate,
+  detectDeceasedHonorific,
+  extractDeceasedNameFromPrayer,
+  formatDeceasedWithHonorific,
   getPrayerCategoryLabel,
+  isDeveloperPrayerAccount,
+  mergePrayersWithSeeds,
   validatePrayerContent,
   type PrayerCategoryId,
   type PrayerFilterCategory,
@@ -76,6 +86,8 @@ export interface PrayerAuthorContext {
   userId: string;
   displayName: string;
   username?: string;
+  email?: string;
+  emailVerified?: boolean;
   photoUrl?: string;
   frameId?: AvatarFrameId;
   isVerified: boolean;
@@ -191,6 +203,22 @@ function generateId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${rand}`;
 }
 
+function withTimeout<T>(promise: Promise<T>, ms = 12000): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('REQUEST_TIMEOUT')), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 function mapDocToPrayer(id: string, data: Record<string, unknown>): PrayerRequestItem {
   return {
     id,
@@ -203,6 +231,7 @@ function mapDocToPrayer(id: string, data: Record<string, unknown>): PrayerReques
     isAnonymous: Boolean(data.isAnonymous),
     locationLabel: typeof data.locationLabel === 'string' && data.locationLabel ? data.locationLabel : undefined,
     category: (typeof data.category === 'string' ? data.category : 'lainnya') as PrayerCategoryId,
+    deceasedName: typeof data.deceasedName === 'string' && data.deceasedName.trim() ? data.deceasedName.trim() : undefined,
     content: String(data.content ?? ''),
     amenCount: typeof data.amenCount === 'number' && Number.isFinite(data.amenCount) ? Math.max(0, data.amenCount) : 0,
     commentCount:
@@ -272,9 +301,10 @@ export async function createPrayerRequest(params: {
   author: PrayerAuthorContext;
   category: PrayerCategoryId;
   content: string;
+  deceasedName?: string;
   isAnonymous: boolean;
   language?: AppLanguageCode;
-}): Promise<{ ok: boolean; id?: string; error?: string }> {
+}): Promise<{ ok: boolean; id?: string; error?: string; nextDailyCount?: number }> {
   const language = params.language ?? 'ID';
   const isEn = language === 'EN';
   const validation = validatePrayerContent(params.content, language);
@@ -300,15 +330,22 @@ export async function createPrayerRequest(params: {
   const prayerId = generateId('doa');
   const prayerRef = doc(db, 'prayer_requests', prayerId);
 
+  const isDevUnlimited = isDeveloperPrayerAccount({
+    username: params.author.username,
+    email: auth.currentUser.email ?? params.author.email,
+    emailVerified: auth.currentUser.emailVerified ?? params.author.emailVerified,
+  });
+
   try {
-    const quotaSnap = await getDoc(quotaRef);
+    const quotaSnap = await withTimeout(getDoc(quotaRef), 8000);
     const currentCount = quotaSnap.exists() ? Number(quotaSnap.data()?.count ?? 0) : 0;
-    if (currentCount >= PRAYER_DAILY_LIMIT) {
+    if (!isDevUnlimited && currentCount >= PRAYER_DAILY_LIMIT) {
       return {
         ok: false,
+        nextDailyCount: currentCount,
         error: isEn
-          ? 'Daily limit reached (3 prayers per day). Please try again tomorrow.'
-          : 'Batas harian tercapai (maksimal 3 doa per hari). Silakan coba lagi besok.',
+          ? 'Daily limit reached (3 prayers per day). Quota resets at 00:00 WIB.'
+          : 'Kuota 3 doa hari ini sudah terpakai. Kuota reset otomatis pukul 00.00 WIB.',
       };
     }
 
@@ -328,6 +365,9 @@ export async function createPrayerRequest(params: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
+    if (params.category === 'al-fatihah' && params.deceasedName?.trim()) {
+      payload.deceasedName = params.deceasedName.trim().slice(0, 120);
+    }
     if (params.author.username) {
       payload.authorUsername = params.author.username.replace(/^@+/, '').slice(0, 24);
     }
@@ -340,36 +380,44 @@ export async function createPrayerRequest(params: {
 
     batch.set(prayerRef, payload);
 
-    if (quotaSnap.exists()) {
-      batch.update(quotaRef, {
-        count: increment(1),
-        lastPrayerId: prayerId,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      batch.set(quotaRef, {
-        userId: uid,
-        dayKey,
-        count: 1,
-        lastPrayerId: prayerId,
-        updatedAt: serverTimestamp(),
-      });
+    if (!isDevUnlimited) {
+      if (quotaSnap.exists()) {
+        batch.update(quotaRef, {
+          count: increment(1),
+          lastPrayerId: prayerId,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        batch.set(quotaRef, {
+          userId: uid,
+          dayKey,
+          count: 1,
+          lastPrayerId: prayerId,
+          updatedAt: serverTimestamp(),
+        });
+      }
     }
 
-    await batch.commit();
-    writeLocalDailyCount(uid, currentCount + 1, dayKey);
-    return { ok: true, id: prayerId };
+    await withTimeout(batch.commit(), 12000);
+    const nextCount = isDevUnlimited ? currentCount : currentCount + 1;
+    writeLocalDailyCount(uid, nextCount, dayKey);
+    return { ok: true, id: prayerId, nextDailyCount: nextCount };
   } catch (error) {
     try {
       handleFirestoreError(error, OperationType.CREATE, `prayer_requests/${prayerId}`);
     } catch {
       // Friendly UI error returned below
     }
+    const isTimeout = error instanceof Error && error.message === 'REQUEST_TIMEOUT';
     return {
       ok: false,
-      error: isEn
-        ? 'Could not post prayer right now. Please check your connection.'
-        : 'Gagal mengirim doa saat ini. Periksa koneksi internet Anda.',
+      error: isTimeout
+        ? isEn
+          ? 'Request timed out. Please check your connection and try again.'
+          : 'Koneksi terlalu lama. Silakan periksa internet Anda lalu coba lagi.'
+        : isEn
+          ? 'Could not post prayer right now. Please check your connection.'
+          : 'Gagal mengirim doa saat ini. Periksa koneksi internet Anda.',
     };
   }
 }

@@ -571,6 +571,7 @@ export function BacaanHub({
     return (
       <Suspense fallback={<BacaanViewFallback />}>
         <QuranView
+          language={language}
           prefs={prefs}
           onUpdatePrefs={onUpdatePrefs}
           isDarkTheme={isDarkTheme}

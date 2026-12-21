@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Moon, Search, SlidersHorizontal, Sun } from 'lucide-react';
+import { Bell, Compass, Moon, Search, SlidersHorizontal, Sun } from 'lucide-react';
 import {
   NASHIRA_APP_ID,
   OFFICER_ROLE_METADATA,
@@ -43,6 +43,7 @@ import {
   type PrimaryNavId,
 } from './components/shell';
 import { useAppStrings } from './data/i18n';
+import { getLocaleExt } from './data/localeExtensions';
 import type { AppLanguageCode } from './data/languages';
 import type { ShalawatItem } from './data/shalawatData';
 import { useNashiraTheme } from './design-system/themeEngine';
@@ -180,6 +181,7 @@ export default function App() {
 
   const [language, setLanguage] = useState<AppLanguageCode>(loadStoredLanguage);
   const t = useAppStrings(language);
+  const ext = getLocaleExt(language);
   const [onboardingCompleted, setOnboardingCompleted] = useState<boolean>(loadOnboardingCompleted);
   const [introModalOpen, setIntroModalOpen] = useState<boolean>(() => !loadOnboardingCompleted());
   const [authUser, setAuthUser] = useState<NashiraAuthUser | null>(loadStoredAuthUser);
@@ -1177,8 +1179,12 @@ export default function App() {
           setIbadahTab('jadwal');
         }
       } else if (nextNav === 'komunitas') {
-        setKomunitasSection('jadwal');
-        setJadwalSubView({ type: 'calendar' });
+        if (contextLabel === 'RuangDoa') {
+          setPrayerRoomFocusSignal((c) => c + 1);
+        } else {
+          setKomunitasSection('jadwal');
+          setJadwalSubView({ type: 'calendar' });
+        }
       } else if (nextNav === 'beranda' && contextLabel === 'Widget Sholat') {
         if (typeof window !== 'undefined') {
           window.setTimeout(() => {
@@ -1764,13 +1770,28 @@ export default function App() {
   );
 
   const [quranSettingsSignal, setQuranSettingsSignal] = useState(0);
+  const [prayerRoomFocusSignal, setPrayerRoomFocusSignal] = useState(0);
 
   const isHomeTopBar = activeNav === 'beranda' && !hasNestedBack;
   const isQuranDirectoryTopBar =
     activeNav === 'bacaan' && readingSubView.type === 'quran';
 
   const topBarActions = isHomeTopBar ? (
-    <HeaderActionPill>
+    <HeaderActionPill className="!px-1 !gap-0.5">
+      <button
+        type="button"
+        onClick={() => {
+          setIbadahTab('kiblat');
+          navigateTo('ibadah', true);
+        }}
+        aria-label={ext.header.qiblaTitle}
+        title={ext.header.qiblaTitle}
+        className="nashira-tap w-[38px] h-[38px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        style={{ color: 'var(--nashira-text)' }}
+      >
+        <Compass className="w-[18px] h-[18px]" />
+      </button>
+
       <button
         type="button"
         onClick={() => {
@@ -1778,7 +1799,7 @@ export default function App() {
         }}
         aria-label={t.notifications.title}
         title={t.notifications.title}
-        className="relative nashira-tap w-[40px] h-[40px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="relative nashira-tap w-[38px] h-[38px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
         style={{ color: 'var(--nashira-text)' }}
       >
         <Bell className="w-[18px] h-[18px]" />
@@ -1796,16 +1817,14 @@ export default function App() {
         )}
       </button>
 
-      <HeaderPillDivider />
-
       <button
         type="button"
         onClick={() => {
           setMode(resolvedDark ? 'light' : 'dark');
         }}
         aria-label={resolvedDark ? t.nav.lightMode : t.nav.darkMode}
-        title={resolvedDark ? 'Mode Terang' : 'Mode Gelap'}
-        className="nashira-tap w-[40px] h-[40px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        title={resolvedDark ? ext.header.lightModeTitle : ext.header.darkModeTitle}
+        className="nashira-tap w-[38px] h-[38px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
         style={{ color: 'var(--nashira-text)' }}
       >
         {resolvedDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
@@ -1818,13 +1837,13 @@ export default function App() {
         onClick={() => {
           setReadingSubView({ type: 'cari-ayat' });
         }}
-        aria-label="Cari Ayat Al-Qur'an"
-        title="Cari Ayat"
+        aria-label={ext.header.searchAyah}
+        title={ext.header.searchAyah}
         className="nashira-tap h-[34px] sm:h-[40px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
         style={{ color: 'var(--nashira-primary)' }}
       >
         <Search className="w-3.5 h-3.5 shrink-0" />
-        <span>Cari Ayat</span>
+        <span>{ext.header.searchAyah}</span>
       </button>
 
       <HeaderPillDivider />
@@ -1834,13 +1853,13 @@ export default function App() {
         onClick={() => {
           setQuranSettingsSignal((c) => c + 1);
         }}
-        aria-label="Pengaturan Al-Qur'an"
-        title="Pengaturan"
+        aria-label={ext.header.quranSettings}
+        title={ext.header.quranSettings}
         className="nashira-tap h-[34px] sm:h-[40px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
         style={{ color: 'var(--nashira-text)' }}
       >
         <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-        <span>Pengaturan</span>
+        <span>{ext.header.quranSettings}</span>
       </button>
     </HeaderActionPill>
   ) : undefined;
@@ -2130,6 +2149,7 @@ export default function App() {
                 onRequireSignIn={() => setAuthOpenedFromProfile(true)}
                 activeSection={komunitasSection}
                 onChangeSection={setKomunitasSection}
+                prayerRoomFocusSignal={prayerRoomFocusSignal}
                 workspaceStore={workspaceStore}
                 onSelectWorkspace={handleSelectWorkspace}
                 onCreateWorkspace={handleCreateWorkspace}

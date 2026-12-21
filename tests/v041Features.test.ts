@@ -12,15 +12,15 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v0.4.1-beta historical release docs & active v1.0.1-rc CI versionCode 100013', () => {
-  assert.equal(NASHIRA_VERSION, '1.0.15-rc');
-  assert.equal(compareAppVersions('0.4.1-beta', '1.0.15-rc'), 1);
+  assert.equal(NASHIRA_VERSION, '1.0.16-rc');
+  assert.equal(compareAppVersions('0.4.1-beta', '1.0.16-rc'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.0.15-rc');
+  assert.equal(pkg.version, '1.0.16-rc');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.0.15-rc'));
-  assert.ok(workflow.includes('100153'));
+  assert.ok(workflow.includes('v1.0.16-rc'));
+  assert.ok(workflow.includes('100163'));
 
   const changelog = readWorkspaceFile('CHANGELOG.md');
   assert.ok(changelog.includes('## [0.4.1-beta]'));
@@ -39,7 +39,7 @@ test('Improvement 1: Header Home 44px alignment & blurred/darkened header/footer
   assert.ok(headerChrome.includes('box-border'));
 
   const appSrc = readWorkspaceFile('src/App.tsx');
-  assert.ok(appSrc.includes('w-[40px] h-[40px]'));
+  assert.ok(appSrc.includes('w-[38px] h-[38px]'));
 
   const bottomNav = readWorkspaceFile('src/components/shell/BottomNavigationBar.tsx');
   assert.ok(bottomNav.includes('nashira-footer-scrim'));

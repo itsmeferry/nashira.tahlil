@@ -18,6 +18,8 @@ import { VerifiedSealIcon } from '../../components/profile/VerifiedSealIcon';
 import { SlidingSegmentedPill } from '../../components/ui/SlidingSegmentedPill';
 import { showGlobalToast } from '../../components/GlobalToast';
 import type { AppLanguageCode } from '../../data/languages';
+import { getLocaleExt } from '../../data/localeExtensions';
+import { SEED_PRAYERS, isSeedPrayerId } from '../../data/seedPrayers';
 import {
   formatKhususonNama,
   loadAhliKuburList,
@@ -34,11 +36,14 @@ import {
   createPrayerRequest,
   deletePrayerComment,
   deletePrayerRequest,
+  extractDeceasedNameFromPrayer,
   fetchUserDailyPrayerCount,
+  formatDeceasedWithHonorific,
   formatRelativeTime,
-  getPrayerCategoryLabel,
+  isDeveloperPrayerAccount,
   loadCachedPrayers,
   loadLocalAmenIds,
+  mergePrayersWithSeeds,
   postPrayerComment,
   saveLocalAmenIds,
   submitPrayerReport,
@@ -75,13 +80,17 @@ export function PrayerRoomView({
   onRequireSignIn,
 }: PrayerRoomViewProps) {
   const isEn = language === 'EN';
+  const ext = useMemo(() => getLocaleExt(language), [language]);
+  const isDevUnlimited = isDeveloperPrayerAccount(currentUser);
   const [feedScope, setFeedScope] = useState<'all' | 'mine'>('all');
   const [categoryFilter, setCategoryFilter] = useState<PrayerFilterCategory>('all');
-  const [prayers, setPrayers] = useState<PrayerRequestItem[]>(() => loadCachedPrayers());
+  const [prayers, setPrayers] = useState<PrayerRequestItem[]>(() =>
+    mergePrayersWithSeeds(loadCachedPrayers(), SEED_PRAYERS)
+  );
   const [isOfflineCache, setIsOfflineCache] = useState(false);
-  const [isLoading, setIsLoading] = useState(() => loadCachedPrayers().length === 0);
+  const [isLoading, setIsLoading] = useState(false);
   const [amenedIds, setAmenedIds] = useState<Set<string>>(() =>
-    loadLocalAmenIds(currentUser?.userId ?? null)
+    loadLocalAmenIds(currentUser?.userId ?? 'guest')
   );
   const [dailyUsedCount, setDailyUsedCount] = useState(0);
 
@@ -94,6 +103,7 @@ export function PrayerRoomView({
   const [composerSubmitting, setComposerSubmitting] = useState(false);
   const [ahliKuburList, setAhliKuburList] = useState<AhliKuburEntry[]>(() => loadAhliKuburList());
   const [selectedAhliId, setSelectedAhliId] = useState<string | null>(null);
+  const [selectedDeceasedName, setSelectedDeceasedName] = useState<string>('');
 
   // Comment sheet state
   const [activeCommentPrayer, setActiveCommentPrayer] = useState<PrayerRequestItem | null>(null);
@@ -111,15 +121,16 @@ export function PrayerRoomView({
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  // Subscribe to real-time prayer feed
+  // Subscribe to real-time prayer feed (real Firestore prayers always appear on top, seeds fill underneath)
   useEffect(() => {
     const unsub = subscribePrayerRequests(
       (items, fromCache) => {
-        setPrayers(items);
+        setPrayers(mergePrayersWithSeeds(items, SEED_PRAYERS));
         setIsOfflineCache(fromCache);
         setIsLoading(false);
       },
       () => {
+        setPrayers((prev) => mergePrayersWithSeeds(prev.filter((p) => !p.isSeed), SEED_PRAYERS));
         setIsOfflineCache(true);
         setIsLoading(false);
       }
@@ -136,23 +147,26 @@ export function PrayerRoomView({
 
   // Sync user's daily quota & Aamiin states
   useEffect(() => {
+    const storageOwner = currentUser?.userId ?? 'guest';
+    setAmenedIds(loadLocalAmenIds(storageOwner));
     if (!currentUser?.userId) {
-      setAmenedIds(new Set());
       setDailyUsedCount(0);
       return;
     }
-    setAmenedIds(loadLocalAmenIds(currentUser.userId));
     void fetchUserDailyPrayerCount(currentUser.userId).then(setDailyUsedCount);
   }, [currentUser?.userId]);
 
   useEffect(() => {
-    if (!currentUser?.userId || prayers.length === 0) return;
+    if (!currentUser?.userId) return;
+    const realIds = prayers.filter((p) => !isSeedPrayerId(p.id)).map((p) => p.id);
+    if (realIds.length === 0) return;
     let active = true;
-    void checkUserAmenStatuses(
-      prayers.map((p) => p.id),
-      currentUser.userId
-    ).then((nextSet) => {
-      if (active) setAmenedIds(nextSet);
+    void checkUserAmenStatuses(realIds, currentUser.userId).then((nextSet) => {
+      if (active) {
+        const localSeeds = Array.from(loadLocalAmenIds(currentUser.userId)).filter(isSeedPrayerId);
+        const merged = new Set([...nextSet, ...localSeeds]);
+        setAmenedIds(merged);
+      }
     });
     return () => {
       active = false;
@@ -187,40 +201,96 @@ export function PrayerRoomView({
     });
   }, [categoryFilter, currentUser, feedScope, prayers]);
 
+  // Auto-grow composer textarea height so no line is ever clipped
+  useEffect(() => {
+    if (!composerOpen) return;
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(116, el.scrollHeight)}px`;
+  }, [composerOpen, composerText]);
+
   const openComposerModal = useCallback(() => {
     if (!currentUser) {
-      showGlobalToast(
-        isEn
-          ? 'Please sign in first to share a prayer.'
-          : 'Silakan masuk akun terlebih dahulu untuk menitipkan doa.'
-      );
+      showGlobalToast(ext.prayerRoom.signInToPost);
       onRequireSignIn();
       return;
     }
     const freshAhli = loadAhliKuburList();
     setAhliKuburList(freshAhli);
-    setSelectedAhliId(null);
     const defaultCat: PrayerCategoryId =
       categoryFilter !== 'all' ? categoryFilter : 'al-fatihah';
     setComposerCategory(defaultCat);
-    setComposerText(buildPrayerTemplate(defaultCat, language));
+    if (defaultCat === 'al-fatihah' && freshAhli.length > 0) {
+      const firstChecked = freshAhli.find((a) => a.checked) ?? freshAhli[0];
+      const rawFormatted = formatKhususonNama(firstChecked);
+      const honorificName = formatDeceasedWithHonorific(rawFormatted, {
+        relasiBin: firstChecked.relasiBin,
+        language,
+      });
+      setSelectedAhliId(firstChecked.id);
+      setSelectedDeceasedName(honorificName);
+      setComposerText(
+        buildPrayerTemplate('al-fatihah', language, rawFormatted, {
+          relasiBin: firstChecked.relasiBin,
+        })
+      );
+    } else {
+      setSelectedAhliId(null);
+      setSelectedDeceasedName('');
+      setComposerText(buildPrayerTemplate(defaultCat, language));
+    }
     setComposerAnonymous(false);
     setComposerError(null);
+    setComposerSubmitting(false);
     setComposerOpen(true);
-    window.setTimeout(() => textareaRef.current?.focus(), 180);
-  }, [categoryFilter, currentUser, isEn, language, onRequireSignIn]);
+    window.setTimeout(() => {
+      const el = textareaRef.current;
+      if (el) {
+        el.style.height = 'auto';
+        el.style.height = `${Math.max(116, el.scrollHeight)}px`;
+        el.focus();
+      }
+    }, 180);
+  }, [categoryFilter, currentUser, ext.prayerRoom.signInToPost, language, onRequireSignIn]);
 
   const handleSelectComposerCategory = (nextCat: PrayerCategoryId) => {
     setComposerCategory(nextCat);
-    setSelectedAhliId(null);
-    setComposerText(buildPrayerTemplate(nextCat, language));
+    if (nextCat === 'al-fatihah' && ahliKuburList.length > 0) {
+      const firstChecked = ahliKuburList.find((a) => a.checked) ?? ahliKuburList[0];
+      const rawFormatted = formatKhususonNama(firstChecked);
+      const honorificName = formatDeceasedWithHonorific(rawFormatted, {
+        relasiBin: firstChecked.relasiBin,
+        language,
+      });
+      setSelectedAhliId(firstChecked.id);
+      setSelectedDeceasedName(honorificName);
+      setComposerText(
+        buildPrayerTemplate('al-fatihah', language, rawFormatted, {
+          relasiBin: firstChecked.relasiBin,
+        })
+      );
+    } else {
+      setSelectedAhliId(null);
+      setSelectedDeceasedName('');
+      setComposerText(buildPrayerTemplate(nextCat, language));
+    }
     setComposerError(null);
   };
 
   const handlePickAhliKubur = (entry: AhliKuburEntry) => {
-    const formatted = formatKhususonNama(entry);
+    const rawFormatted = formatKhususonNama(entry);
+    const honorificName = formatDeceasedWithHonorific(rawFormatted, {
+      relasiBin: entry.relasiBin,
+      language,
+    });
     setSelectedAhliId(entry.id);
-    setComposerText(buildPrayerTemplate('al-fatihah', language, formatted));
+    setSelectedDeceasedName(honorificName);
+    setComposerText(
+      buildPrayerTemplate('al-fatihah', language, rawFormatted, {
+        relasiBin: entry.relasiBin,
+      })
+    );
     setComposerError(null);
   };
 
@@ -230,6 +300,10 @@ export function PrayerRoomView({
       onRequireSignIn();
       return;
     }
+    if (!isDevUnlimited && PRAYER_DAILY_LIMIT - dailyUsedCount <= 0) {
+      setComposerError(ext.prayerRoom.quotaExhaustedBanner);
+      return;
+    }
     const check = validatePrayerContent(composerText, language);
     if (!check.valid) {
       setComposerError(check.message ?? null);
@@ -237,37 +311,57 @@ export function PrayerRoomView({
     }
     setComposerSubmitting(true);
     setComposerError(null);
-    const res = await createPrayerRequest({
-      author: currentUser,
-      category: composerCategory,
-      content: composerText,
-      isAnonymous: composerAnonymous,
-      language,
-    });
-    setComposerSubmitting(false);
-    if (!res.ok) {
-      setComposerError(res.error ?? (isEn ? 'Failed to post prayer.' : 'Gagal mengirim doa.'));
-      return;
+    try {
+      const computedDeceased =
+        composerCategory === 'al-fatihah'
+          ? selectedDeceasedName ||
+            extractDeceasedNameFromPrayer({
+              category: 'al-fatihah',
+              content: composerText,
+            }) ||
+            undefined
+          : undefined;
+      const res = await createPrayerRequest({
+        author: currentUser,
+        category: composerCategory,
+        content: composerText,
+        deceasedName: computedDeceased,
+        isAnonymous: composerAnonymous,
+        language,
+      });
+      if (!res.ok) {
+        if (typeof res.nextDailyCount === 'number') {
+          setDailyUsedCount(res.nextDailyCount);
+        }
+        setComposerError(res.error ?? (isEn ? 'Failed to post prayer.' : 'Gagal mengirim doa.'));
+        return;
+      }
+      setComposerOpen(false);
+      if (typeof res.nextDailyCount === 'number') {
+        setDailyUsedCount(res.nextDailyCount);
+      } else if (!isDevUnlimited) {
+        setDailyUsedCount((prev) => Math.min(PRAYER_DAILY_LIMIT, prev + 1));
+      }
+      showGlobalToast(ext.prayerRoom.postedToast);
+    } finally {
+      setComposerSubmitting(false);
     }
-    setComposerOpen(false);
-    setDailyUsedCount((prev) => Math.min(PRAYER_DAILY_LIMIT, prev + 1));
-    showGlobalToast(isEn ? 'Prayer shared successfully' : 'Doa berhasil dititipkan');
   };
 
   const handleToggleAmen = async (item: PrayerRequestItem) => {
-    if (!currentUser) {
-      showGlobalToast(
-        isEn ? 'Sign in to say Aamiin.' : 'Masuk akun untuk mengaminkan doa.'
-      );
+    const isSeed = isSeedPrayerId(item.id);
+    if (!isSeed && !currentUser) {
+      showGlobalToast(ext.prayerRoom.signInToAmen);
       onRequireSignIn();
       return;
     }
+    const storageOwner = currentUser?.userId ?? 'guest';
     const wasAmened = amenedIds.has(item.id);
     const nextSet = new Set(amenedIds);
     if (wasAmened) nextSet.delete(item.id);
     else nextSet.add(item.id);
     setAmenedIds(nextSet);
-    saveLocalAmenIds(currentUser.userId, nextSet);
+    saveLocalAmenIds(storageOwner, nextSet);
     setPrayers((prev) =>
       prev.map((p) =>
         p.id === item.id
@@ -276,18 +370,19 @@ export function PrayerRoomView({
       )
     );
 
+    if (isSeed) return;
+
     const res = await togglePrayerAmen({
       prayerId: item.id,
-      userId: currentUser.userId,
+      userId: currentUser!.userId,
       currentlyAmened: wasAmened,
     });
     if (!res.ok) {
-      // Revert optimistic toggle
       const rollback = new Set(nextSet);
       if (wasAmened) rollback.add(item.id);
       else rollback.delete(item.id);
       setAmenedIds(rollback);
-      saveLocalAmenIds(currentUser.userId, rollback);
+      saveLocalAmenIds(storageOwner, rollback);
       setPrayers((prev) =>
         prev.map((p) =>
           p.id === item.id
@@ -307,16 +402,14 @@ export function PrayerRoomView({
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         await navigator.share({
-          title: isEn ? 'NASHIRA Prayer Room' : 'Ruang Doa NASHIRA',
+          title: ext.prayerRoom.tabPrayerRoom,
           text: shareText,
         });
         return;
       }
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareText);
-        showGlobalToast(
-          isEn ? 'Prayer copied to clipboard' : 'Teks doa disalin ke clipboard'
-        );
+        showGlobalToast(ext.prayerRoom.shareCopied);
       }
     } catch {
       // User dismissed share sheet
@@ -328,7 +421,7 @@ export function PrayerRoomView({
     const ok = await deletePrayerRequest(item.id);
     if (ok) {
       setPrayers((prev) => prev.filter((p) => p.id !== item.id));
-      showGlobalToast(isEn ? 'Prayer removed' : 'Doa berhasil dihapus');
+      showGlobalToast(ext.prayerRoom.deletedToast);
     } else {
       showGlobalToast(
         isEn ? 'Could not remove prayer' : 'Gagal menghapus doa',
@@ -340,6 +433,14 @@ export function PrayerRoomView({
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeCommentPrayer) return;
+    if (isSeedPrayerId(activeCommentPrayer.id)) {
+      showGlobalToast(
+        isEn
+          ? 'Replies are live on community prayers posted by members.'
+          : 'Balasan komentar aktif untuk doa kiriman anggota.'
+      );
+      return;
+    }
     if (!currentUser) {
       onRequireSignIn();
       return;
@@ -356,51 +457,62 @@ export function PrayerRoomView({
     }
     setCommentSubmitting(true);
     setCommentError(null);
-    const res = await postPrayerComment({
-      prayerId: activeCommentPrayer.id,
-      author: currentUser,
-      content: commentDraft,
-      language,
-    });
-    setCommentSubmitting(false);
-    if (!res.ok) {
-      setCommentError(res.error ?? null);
-      return;
+    try {
+      const res = await postPrayerComment({
+        prayerId: activeCommentPrayer.id,
+        author: currentUser,
+        content: commentDraft,
+        language,
+      });
+      if (!res.ok) {
+        setCommentError(res.error ?? null);
+        return;
+      }
+      setCommentDraft('');
+      setPrayers((prev) =>
+        prev.map((p) =>
+          p.id === activeCommentPrayer.id ? { ...p, commentCount: p.commentCount + 1 } : p
+        )
+      );
+    } finally {
+      setCommentSubmitting(false);
     }
-    setCommentDraft('');
-    setPrayers((prev) =>
-      prev.map((p) =>
-        p.id === activeCommentPrayer.id ? { ...p, commentCount: p.commentCount + 1 } : p
-      )
-    );
   };
 
   const handleSubmitReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reportTarget) return;
+    if (isSeedPrayerId(reportTarget.id)) {
+      setReportTarget(null);
+      showGlobalToast(isEn ? 'Sample prayer cannot be reported.' : 'Contoh doa bawaan tidak dapat dilaporkan.');
+      return;
+    }
     if (!currentUser) {
       onRequireSignIn();
       return;
     }
     setReportSubmitting(true);
-    const res = await submitPrayerReport({
-      prayerId: reportTarget.id,
-      reason: reportReason,
-      note: reportNote,
-    });
-    setReportSubmitting(false);
-    setReportTarget(null);
-    setReportNote('');
-    showGlobalToast(
-      res.ok
-        ? isEn
-          ? 'Report sent for review'
-          : 'Laporan dikirim untuk ditinjau'
-        : isEn
-          ? 'Failed to send report'
-          : 'Gagal mengirim laporan',
-      res.ok ? undefined : { tone: 'error' }
-    );
+    try {
+      const res = await submitPrayerReport({
+        prayerId: reportTarget.id,
+        reason: reportReason,
+        note: reportNote,
+      });
+      setReportTarget(null);
+      setReportNote('');
+      showGlobalToast(
+        res.ok
+          ? isEn
+            ? 'Report sent for review'
+            : 'Laporan dikirim untuk ditinjau'
+          : isEn
+            ? 'Failed to send report'
+            : 'Gagal mengirim laporan',
+        res.ok ? undefined : { tone: 'error' }
+      );
+    } finally {
+      setReportSubmitting(false);
+    }
   };
 
   const identityName = currentUser?.displayName || (isEn ? 'Guest Reader' : 'Jamaah NASHIRA');
@@ -414,7 +526,10 @@ export function PrayerRoomView({
         ? 'Offline Mode'
         : 'Mode Offline';
 
-  const remainingQuota = Math.max(0, PRAYER_DAILY_LIMIT - dailyUsedCount);
+  const remainingQuota = isDevUnlimited
+    ? PRAYER_DAILY_LIMIT
+    : Math.max(0, PRAYER_DAILY_LIMIT - dailyUsedCount);
+  const isQuotaExhausted = !isDevUnlimited && remainingQuota <= 0;
 
   return (
     <div className="space-y-4 pb-24">
@@ -446,11 +561,9 @@ export function PrayerRoomView({
             >
               {identityHandle}
               {currentUser
-                ? ` · ${
-                    isEn
-                      ? `${remainingQuota}/${PRAYER_DAILY_LIMIT} left today`
-                      : `Sisa ${remainingQuota}/${PRAYER_DAILY_LIMIT} hari ini`
-                  }`
+                ? isDevUnlimited
+                  ? ` · ∞`
+                  : ` · ${ext.prayerRoom.quotaRemaining(remainingQuota, PRAYER_DAILY_LIMIT).split(' · ')[0]}`
                 : isEn
                   ? ' · Sign in to post'
                   : ' · Masuk untuk titip doa'}
@@ -460,13 +573,13 @@ export function PrayerRoomView({
 
         <SlidingSegmentedPill
           size="sm"
-          ariaLabel={isEn ? 'Prayer feed filter' : 'Filter feed Ruang Doa'}
+          ariaLabel={ext.prayerRoom.tabPrayerRoom}
           value={feedScope}
           onChange={setFeedScope}
           className="shrink-0 sm:min-w-[200px]"
           options={[
-            { value: 'all', label: isEn ? 'All' : 'Semua' },
-            { value: 'mine', label: isEn ? 'My Prayers' : 'Doa Saya' },
+            { value: 'all', label: ext.prayerRoom.filterAll },
+            { value: 'mine', label: ext.prayerRoom.filterMine },
           ]}
         />
       </section>
@@ -492,7 +605,7 @@ export function PrayerRoomView({
               categoryFilter === 'all' ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
           }}
         >
-          {isEn ? 'All' : 'Semua'}
+          {ext.prayerRoom.filterAll}
         </button>
         {PRAYER_CATEGORY_META.map((cat) => {
           const active = categoryFilter === cat.id;
@@ -510,7 +623,7 @@ export function PrayerRoomView({
                 color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
               }}
             >
-              {isEn ? cat.labelEn : cat.labelId}
+              {ext.prayerRoom.catLabels[cat.id]}
             </button>
           );
         })}
@@ -561,21 +674,13 @@ export function PrayerRoomView({
           </div>
           <div className="space-y-1">
             <h3 className="text-base font-bold">
-              {feedScope === 'mine'
-                ? isEn
-                  ? 'No Prayers Shared Yet'
-                  : 'Belum Ada Doa Anda'
-                : isEn
-                  ? 'Prayer Room Is Quiet'
-                  : 'Belum Ada Titipan Doa'}
+              {feedScope === 'mine' ? ext.prayerRoom.emptyMineTitle : ext.prayerRoom.emptyTitle}
             </h3>
             <p
               className="text-xs sm:text-sm max-w-sm mx-auto leading-relaxed"
               style={{ color: 'var(--nashira-text-muted)' }}
             >
-              {isEn
-                ? 'Be the first to share a sincere prayer for fellow members to say Aamiin. Tap Share Prayer below.'
-                : 'Jadilah yang pertama menitipkan doa kebaikan untuk diaminkan bersama jamaah lainnya. Ketuk tombol Titip Doa di kanan bawah.'}
+              {ext.prayerRoom.emptyDesc}
             </p>
           </div>
           <button
@@ -588,7 +693,7 @@ export function PrayerRoomView({
             }}
           >
             <PenLine className="w-4 h-4" />
-            <span>{isEn ? 'Share Prayer' : 'Titip Doa'}</span>
+            <span>{ext.prayerRoom.fabLabel}</span>
           </button>
         </div>
       ) : (
@@ -597,10 +702,9 @@ export function PrayerRoomView({
             const isMine = Boolean(currentUser && item.authorId === currentUser.userId);
             const hasAmened = amenedIds.has(item.id);
             const displayAuthor = item.isAnonymous
-              ? isEn
-                ? 'Servant of Allah'
-                : 'Hamba Allah'
+              ? ext.homeCards.hambaAllah
               : item.authorName;
+            const deceasedBadge = extractDeceasedNameFromPrayer(item);
 
             return (
               <article
@@ -662,7 +766,7 @@ export function PrayerRoomView({
                         color: 'var(--nashira-on-primary-container)',
                       }}
                     >
-                      {getPrayerCategoryLabel(item.category, language)}
+                      {ext.prayerRoom.catLabels[item.category]}
                     </span>
                     <div className="relative">
                       <button
@@ -722,6 +826,23 @@ export function PrayerRoomView({
                     </div>
                   </div>
                 </div>
+
+                {/* Deceased Name Soft Dynamic-Theme Pill for Al-Fatihah */}
+                {deceasedBadge && (
+                  <div className="flex flex-wrap items-center">
+                    <span
+                      data-deceased-pill="true"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold max-w-full"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 82%, var(--nashira-surface))',
+                        color: 'var(--nashira-primary)',
+                        border: '1px solid color-mix(in srgb, var(--nashira-primary) 26%, transparent)',
+                      }}
+                    >
+                      <span className="truncate">{deceasedBadge}</span>
+                    </span>
+                  </div>
+                )}
 
                 {/* Prayer Content */}
                 <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
@@ -803,7 +924,7 @@ export function PrayerRoomView({
             }}
           >
             <PenLine className="w-4 h-4 shrink-0" />
-            <span>{isEn ? 'Share Prayer' : 'Titip Doa'}</span>
+            <span>{ext.prayerRoom.fabLabel}</span>
           </button>,
           document.body
         )}
@@ -831,13 +952,11 @@ export function PrayerRoomView({
               <div className="w-10 h-1 rounded-full mx-auto opacity-30 bg-current" />
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-lg font-bold">
-                    {isEn ? 'Share a Prayer' : 'Titip Doa'}
-                  </h3>
+                  <h3 className="text-lg font-bold">{ext.prayerRoom.modalTitle}</h3>
                   <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-                    {isEn
-                      ? `Daily quota: ${remainingQuota}/${PRAYER_DAILY_LIMIT} remaining · No links or phone numbers`
-                      : `Kuota harian: sisa ${remainingQuota}/${PRAYER_DAILY_LIMIT} · Tanpa tautan atau nomor HP`}
+                    {isDevUnlimited
+                      ? ext.prayerRoom.quotaUnlimited
+                      : ext.prayerRoom.quotaRemaining(remainingQuota, PRAYER_DAILY_LIMIT)}
                   </p>
                 </div>
                 <button
@@ -854,9 +973,7 @@ export function PrayerRoomView({
               <form onSubmit={(e) => void handleSubmitPrayer(e)} className="space-y-4">
                 {/* Category Selector (auto-fills template on every tap) */}
                 <div className="space-y-2">
-                  <div className="text-xs font-bold">
-                    {isEn ? 'Choose Category' : 'Pilih Kategori'}
-                  </div>
+                  <div className="text-xs font-bold">{ext.prayerRoom.chooseCategory}</div>
                   <div className="flex flex-wrap gap-2">
                     {PRAYER_CATEGORY_META.map((cat) => {
                       const active = composerCategory === cat.id;
@@ -876,7 +993,7 @@ export function PrayerRoomView({
                             color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
                           }}
                         >
-                          {isEn ? cat.labelEn : cat.labelId}
+                          {ext.prayerRoom.catLabels[cat.id]}
                         </button>
                       );
                     })}
@@ -893,9 +1010,7 @@ export function PrayerRoomView({
                     }}
                   >
                     <div className="text-[11px] font-bold" style={{ color: 'var(--nashira-primary)' }}>
-                      {isEn
-                        ? 'Sync from Ahli Kubur List'
-                        : 'Sinkron dari Menu Ahli Kubur'}
+                      {ext.prayerRoom.ahliKuburSyncTitle}
                     </div>
                     {ahliKuburList.length > 0 ? (
                       <div className="flex flex-wrap gap-1.5">
@@ -927,20 +1042,16 @@ export function PrayerRoomView({
                       </div>
                     ) : (
                       <p className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                        {isEn
-                          ? 'No names saved in Ahli Kubur yet. You can type the name directly below.'
-                          : 'Belum ada nama tersimpan di menu Ahli Kubur. Anda dapat mengetik nama langsung di kolom doa.'}
+                        {ext.prayerRoom.ahliKuburEmpty}
                       </p>
                     )}
                   </div>
                 )}
 
-                {/* Prayer Textarea with 350 char counter */}
+                {/* Prayer Textarea (auto-grow, generous bottom padding, comfortable line-height) */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold">
-                      {isEn ? 'Prayer Message' : 'Isi Doa'}
-                    </span>
+                    <span className="font-bold">{ext.prayerRoom.prayerMessageLabel}</span>
                     <span
                       className="tabular-nums font-medium"
                       style={{
@@ -959,14 +1070,18 @@ export function PrayerRoomView({
                     maxLength={PRAYER_MAX_LENGTH}
                     value={composerText}
                     onChange={(e) => {
-                      setComposerText(e.target.value);
+                      const el = e.currentTarget;
+                      el.style.height = 'auto';
+                      el.style.height = `${Math.max(116, el.scrollHeight)}px`;
+                      setComposerText(el.value);
                       if (composerError) setComposerError(null);
                     }}
-                    className="w-full rounded-2xl border p-3.5 text-sm leading-relaxed resize-none focus:outline-none focus:ring-2"
+                    className="w-full rounded-2xl border px-3.5 pt-3.5 pb-3 text-sm leading-[1.6] resize-none overflow-hidden focus:outline-none focus:ring-2"
                     style={{
                       backgroundColor: 'var(--nashira-surface-container-low)',
                       borderColor: composerError ? '#DC2626' : 'var(--nashira-outline)',
                       color: 'var(--nashira-text)',
+                      minHeight: '116px',
                     }}
                   />
                   {composerError && (
@@ -974,50 +1089,87 @@ export function PrayerRoomView({
                   )}
                 </div>
 
-                {/* Anonymous Toggle */}
-                <label
-                  className="flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 cursor-pointer"
+                {/* Material 3 Expressive Anonymous Toggle Switch */}
+                <div
+                  role="switch"
+                  tabIndex={0}
+                  aria-checked={composerAnonymous}
+                  onClick={() => setComposerAnonymous((prev) => !prev)}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      setComposerAnonymous((prev) => !prev);
+                    }
+                  }}
+                  className="flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 cursor-pointer select-none"
                   style={{
                     backgroundColor: 'var(--nashira-surface-container-low)',
-                    borderColor: 'var(--nashira-outline)',
+                    borderColor: composerAnonymous
+                      ? 'color-mix(in srgb, var(--nashira-primary) 50%, var(--nashira-outline))'
+                      : 'var(--nashira-outline)',
                   }}
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold">
-                      {isEn ? 'Post anonymously (Servant of Allah)' : 'Kirim sebagai Anonim (Hamba Allah)'}
-                    </div>
+                    <div className="text-xs font-bold">{ext.prayerRoom.anonymousTitle}</div>
                     <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                      {isEn
-                        ? 'Your name & photo stay hidden on the feed.'
-                        : 'Nama & foto Anda disembunyikan di feed.'}
+                      {ext.prayerRoom.anonymousDesc}
                     </div>
                   </div>
-                  <input
-                    type="checkbox"
-                    checked={composerAnonymous}
-                    onChange={(e) => setComposerAnonymous(e.target.checked)}
-                    className="w-5 h-5 accent-[var(--nashira-primary)] shrink-0"
-                  />
-                </label>
+                  <span
+                    aria-hidden="true"
+                    className="relative inline-flex items-center w-12 h-7 rounded-full shrink-0 transition-colors duration-200"
+                    style={{
+                      backgroundColor: composerAnonymous
+                        ? 'var(--nashira-primary)'
+                        : 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)',
+                    }}
+                  >
+                    <span
+                      className="w-5 h-5 rounded-full shadow-sm transition-transform duration-200"
+                      style={{
+                        backgroundColor: composerAnonymous ? 'var(--nashira-on-primary)' : 'var(--nashira-surface)',
+                        transform: composerAnonymous ? 'translateX(24px)' : 'translateX(4px)',
+                      }}
+                    />
+                  </span>
+                </div>
+
+                {/* Clear Quota Exhausted Banner when 0/3 */}
+                {isQuotaExhausted && (
+                  <div
+                    role="status"
+                    data-quota-exhausted-banner="true"
+                    className="rounded-2xl border px-3.5 py-2.5 text-xs font-semibold leading-relaxed"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, #f59e0b 12%, var(--nashira-surface))',
+                      borderColor: 'color-mix(in srgb, #f59e0b 40%, var(--nashira-outline))',
+                      color: 'var(--nashira-text)',
+                    }}
+                  >
+                    {ext.prayerRoom.quotaExhaustedBanner}
+                  </div>
+                )}
 
                 <button
                   type="submit"
-                  disabled={composerSubmitting || remainingQuota <= 0}
-                  className="nashira-tap w-full min-h-[48px] rounded-full text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  disabled={composerSubmitting || isQuotaExhausted}
+                  className="nashira-tap w-full min-h-[48px] rounded-full text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
                   style={{
-                    backgroundColor: 'var(--nashira-primary)',
-                    color: 'var(--nashira-on-primary)',
+                    backgroundColor: isQuotaExhausted
+                      ? 'var(--nashira-surface-container-high, var(--nashira-surface-container))'
+                      : 'var(--nashira-primary)',
+                    color: isQuotaExhausted
+                      ? 'var(--nashira-text-muted)'
+                      : 'var(--nashira-on-primary)',
                   }}
                 >
                   <Send className="w-4 h-4" />
                   <span>
-                    {composerSubmitting
-                      ? isEn
-                        ? 'Posting...'
-                        : 'Mengirim...'
-                      : isEn
-                        ? 'Post Prayer'
-                        : 'Kirim Doa'}
+                    {isQuotaExhausted
+                      ? ext.prayerRoom.quotaExhaustedBtn
+                      : composerSubmitting
+                        ? ext.prayerRoom.submittingBtn
+                        : ext.prayerRoom.submitBtn}
                   </span>
                 </button>
               </form>
@@ -1048,7 +1200,7 @@ export function PrayerRoomView({
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-bold">
-                  {isEn ? 'Prayer Replies' : 'Balasan & Doa'}
+                  {ext.prayerRoom.repliesTitle}
                 </h3>
                 <button
                   type="button"
@@ -1066,9 +1218,7 @@ export function PrayerRoomView({
                     className="text-xs text-center py-6"
                     style={{ color: 'var(--nashira-text-muted)' }}
                   >
-                    {isEn
-                      ? 'No replies yet. Send a kind Aamiin or prayer below.'
-                      : 'Belum ada balasan. Kirimkan ucapan Aamiin atau doa terbaik di bawah.'}
+                    {ext.prayerRoom.repliesEmpty}
                   </p>
                 ) : (
                   comments.map((c) => {
@@ -1148,9 +1298,7 @@ export function PrayerRoomView({
                       setCommentDraft(e.target.value);
                       if (commentError) setCommentError(null);
                     }}
-                    placeholder={
-                      isEn ? 'Write Aamiin or a short prayer...' : 'Tulis Aamiin atau doa singkat...'
-                    }
+                    placeholder={ext.prayerRoom.replyPlaceholder}
                     className="flex-1 min-h-[44px] px-4 rounded-full border text-xs sm:text-sm"
                     style={{
                       backgroundColor: 'var(--nashira-surface-container-low)',
@@ -1196,7 +1344,7 @@ export function PrayerRoomView({
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold">
-                  {isEn ? 'Report Prayer' : 'Laporkan Doa'}
+                  {ext.prayerRoom.reportTitle}
                 </h3>
                 <button
                   type="button"
@@ -1210,10 +1358,10 @@ export function PrayerRoomView({
               <div className="grid grid-cols-2 gap-2">
                 {(
                   [
-                    { id: 'spam', label: isEn ? 'Spam' : 'Spam' },
-                    { id: 'promosi', label: isEn ? 'Promotion / Ads' : 'Promosi / Jualan' },
-                    { id: 'tidak-pantas', label: isEn ? 'Inappropriate' : 'Tidak Pantas' },
-                    { id: 'lainnya', label: isEn ? 'Other' : 'Lainnya' },
+                    { id: 'spam', label: ext.prayerRoom.reportReasons.spam },
+                    { id: 'promosi', label: ext.prayerRoom.reportReasons.promosi },
+                    { id: 'tidak-pantas', label: ext.prayerRoom.reportReasons['tidak-pantas'] },
+                    { id: 'lainnya', label: ext.prayerRoom.reportReasons.lainnya },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -1241,7 +1389,7 @@ export function PrayerRoomView({
                 maxLength={250}
                 value={reportNote}
                 onChange={(e) => setReportNote(e.target.value)}
-                placeholder={isEn ? 'Optional note...' : 'Catatan tambahan (opsional)...'}
+                placeholder={ext.prayerRoom.reportNotePlaceholder}
                 className="w-full rounded-2xl border p-3 text-xs resize-none"
                 style={{
                   backgroundColor: 'var(--nashira-surface-container-low)',
@@ -1257,13 +1405,7 @@ export function PrayerRoomView({
                   color: 'var(--nashira-on-primary)',
                 }}
               >
-                {reportSubmitting
-                  ? isEn
-                    ? 'Sending...'
-                    : 'Mengirim...'
-                  : isEn
-                    ? 'Submit Report'
-                    : 'Kirim Laporan'}
+                {reportSubmitting ? ext.prayerRoom.submittingBtn : ext.prayerRoom.reportSubmit}
               </button>
             </form>
           </div>,

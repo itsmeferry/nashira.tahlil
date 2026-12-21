@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   AppWindow,
+  ArrowRight,
   Bell,
   BookMarked,
   BookOpen,
@@ -14,6 +15,7 @@ import {
   ChevronRight,
   Compass,
   GripVertical,
+  HeartHandshake,
   History,
   LayoutGrid,
   ListOrdered,
@@ -23,20 +25,22 @@ import {
   Moon,
   Music4,
   Plus,
+  Quote,
   RefreshCw,
   RotateCcw,
   ScrollText,
   Search,
+  Share2,
   ShieldAlert,
   SlidersHorizontal,
-  Users,
   WifiOff,
   X,
 } from 'lucide-react';
-import { Android17ProgressBar } from '../../components/Android17Controls';
 import { DailyIbadahTrackerCard } from '../../components/DailyIbadahTrackerCard';
-import { EmptyAndErrorState } from '../../components/EmptyAndErrorState';
 import { GlobalSearchModal } from '../../components/GlobalSearchModal';
+import { showGlobalToast } from '../../components/GlobalToast';
+import { FramedAvatar } from '../../components/profile/FramedAvatar';
+import { VerifiedSealIcon } from '../../components/profile/VerifiedSealIcon';
 import { PrayerCardBackdropSvg } from '../../components/PrayerCardBackdropSvg';
 import { PrayerCountdownTicker } from '../../components/PrayerCountdownTicker';
 import { PrayerReminderModal } from '../../components/PrayerReminderPanel';
@@ -47,7 +51,16 @@ import type { ThemePaletteId } from '../../../shared/domain/models';
 import type { PrimaryNavId } from '../../components/shell/navigationConfig';
 import type { IndonesiaRegion, IndonesiaTimezone } from '../../data/indonesiaRegions';
 import { useAppStrings } from '../../data/i18n';
+import { getLocaleExt } from '../../data/localeExtensions';
+import { buildDailyInsightShareText, resolveDailyInsight } from '../../data/dailyInsights';
+import { SEED_PRAYERS } from '../../data/seedPrayers';
 import { OFFICIAL_TAGLINE, type AppLanguageCode } from '../../data/languages';
+import { loadCachedPrayers, subscribePrayerRequests } from '../../services/prayerRoomService';
+import {
+  extractDeceasedNameFromPrayer,
+  mergePrayersWithSeeds,
+  type PrayerRequestItem,
+} from '../../services/prayerRoomUtils';
 import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
 import {
   DEFAULT_MENU_UTAMA_CONFIG,
@@ -644,15 +657,11 @@ function getCompactCalendarBoxes(
   return { masehiShort, hijriShort, gregorianFull };
 }
 
-function formatDateByLang(dateISO: string, language: AppLanguageCode): string {
-  const parsed = new Date(`${dateISO}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) return dateISO;
-  const intlLocale = language === 'EN' ? 'en-US' : language === 'MS' ? 'ms-MY' : 'id-ID';
-  return new Intl.DateTimeFormat(intlLocale, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(parsed);
+function getPrayerInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'JN';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
 }
 
 export interface BerandaViewProps {
@@ -690,6 +699,8 @@ export function BerandaView({
   onNavigateRoute,
 }: BerandaViewProps) {
   const t = useAppStrings(language);
+  const ext = getLocaleExt(language);
+  const isEn = language === 'EN';
   const {
     hasConfiguredLocation,
     regionStorageError,
@@ -728,6 +739,11 @@ export function BerandaView({
   );
   const [pullOffset, setPullOffset] = useState(0);
   const [isRefreshingPull, setIsRefreshingPull] = useState(false);
+  const [homePrayers, setHomePrayers] = useState<PrayerRequestItem[]>(() =>
+    mergePrayersWithSeeds(loadCachedPrayers(), SEED_PRAYERS).slice(0, 6)
+  );
+  const [activePrayerIdx, setActivePrayerIdx] = useState(0);
+  const [prayerPaused, setPrayerPaused] = useState(false);
   const pullStartYRef = useRef<number | null>(null);
   const menuTileRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const activeMenuItemsRef = useRef<{ id: string }[]>([]);
@@ -1261,8 +1277,74 @@ export function BerandaView({
     }
   };
 
-  const { continueReading, community, recentActivities } = activeSnapshot;
+  const { recentActivities } = activeSnapshot;
   const pullProgress = Math.min(1, Math.max(0, pullOffset / 48));
+
+  // Subscribe to live Firestore prayers for stacked Titip Doa card (real prayers first, seeds fill behind)
+  useEffect(() => {
+    const unsub = subscribePrayerRequests(
+      (items) => {
+        setHomePrayers(mergePrayersWithSeeds(items, SEED_PRAYERS).slice(0, 6));
+      },
+      () => {
+        setHomePrayers((prev) =>
+          mergePrayersWithSeeds(
+            prev.filter((p) => !p.isSeed),
+            SEED_PRAYERS
+          ).slice(0, 6)
+        );
+      }
+    );
+    return () => unsub();
+  }, []);
+
+  // Auto-advance stacked Titip Doa card smoothly every 4.8s (pauses on hover/touch)
+  useEffect(() => {
+    if (prayerPaused || homePrayers.length <= 1) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setActivePrayerIdx((prev) => (prev + 1) % homePrayers.length);
+    }, 4800);
+    return () => window.clearInterval(timer);
+  }, [prayerPaused, homePrayers.length]);
+
+  const safePrayerIdx = homePrayers.length > 0 ? activePrayerIdx % homePrayers.length : 0;
+  const currentStackedPrayer = homePrayers[safePrayerIdx] ?? null;
+  const currentDeceasedLabel = currentStackedPrayer
+    ? extractDeceasedNameFromPrayer(currentStackedPrayer)
+    : null;
+
+  const dailyDateKey = `${nowClock.getFullYear()}-${nowClock.getMonth()}-${nowClock.getDate()}`;
+  const dailyInsight = useMemo(() => {
+    void dailyDateKey;
+    return resolveDailyInsight(nowClock);
+  }, [dailyDateKey, nowClock]);
+
+  const handleShareDailyInsight = useCallback(async () => {
+    const shareText = buildDailyInsightShareText(dailyInsight, language);
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({
+          title: ext.homeCards.dailyInsightTitle,
+          text: shareText,
+        });
+        return;
+      }
+    } catch {
+      // User cancelled or native share unavailable; fall back to clipboard
+    }
+    try {
+      await navigator.clipboard.writeText(shareText);
+      showGlobalToast(ext.homeCards.copiedShare);
+    } catch {
+      showGlobalToast(ext.homeCards.copiedShare);
+    }
+  }, [dailyInsight, ext.homeCards.copiedShare, ext.homeCards.dailyInsightTitle, language]);
 
   return (
     <div
@@ -2232,319 +2314,382 @@ export function BerandaView({
       />
 
       {/* ===================================================================== */}
-      {/* 3. CONTINUE READING (Al-Qur'an & Yasin/Tahlil/MC/Doa)                 */}
+      {/* 3. STACKED CARDS: TITIP DOA (Real-time + Seed fallback, auto-advance) */}
       {/* ===================================================================== */}
-      <section
-        aria-labelledby="home-section-continue-reading"
-        data-home-section="continue-reading"
-        className="rounded-3xl border p-5 sm:p-6"
-        style={{
-          backgroundColor: continueReading
-            ? resolvedDark
-              ? 'color-mix(in srgb, var(--nashira-primary-container) 34%, var(--nashira-surface))'
-              : 'color-mix(in srgb, var(--nashira-primary-container) 54%, var(--nashira-surface))'
-            : 'var(--nashira-surface)',
-          borderColor: continueReading ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-          boxShadow: 'var(--nashira-elevation-1)',
-        }}
-      >
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <h2
-              id="home-section-continue-reading"
-              className="text-base sm:text-lg font-semibold tracking-tight"
-            >
-              {t.beranda.continueReading}
-            </h2>
-          </div>
-          {continueReading?.updatedAt && (
-            <span className="text-xs tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
-              {formatShortTimestamp(continueReading.updatedAt)}
-            </span>
-          )}
-        </div>
+      {currentStackedPrayer && (
+        <section
+          aria-labelledby="home-section-titip-doa"
+          data-home-section="titip-doa"
+          onMouseEnter={() => setPrayerPaused(true)}
+          onMouseLeave={() => setPrayerPaused(false)}
+          onTouchStart={() => setPrayerPaused(true)}
+          onTouchEnd={() => setPrayerPaused(false)}
+          className="relative pb-3.5"
+        >
+          {/* Peeking back sheet layer 2 */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-6 bottom-0 h-10 rounded-3xl border pointer-events-none transition-colors duration-300"
+            style={{
+              backgroundColor: resolvedDark
+                ? 'color-mix(in srgb, var(--nashira-primary-container) 12%, var(--nashira-surface))'
+                : 'color-mix(in srgb, var(--nashira-primary-container) 24%, var(--nashira-surface))',
+              borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
+            }}
+          />
+          {/* Peeking back sheet layer 1 */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-3 bottom-1.5 h-10 rounded-3xl border pointer-events-none transition-colors duration-300"
+            style={{
+              backgroundColor: resolvedDark
+                ? 'color-mix(in srgb, var(--nashira-primary-container) 20%, var(--nashira-surface))'
+                : 'color-mix(in srgb, var(--nashira-primary-container) 38%, var(--nashira-surface))',
+              borderColor: 'color-mix(in srgb, var(--nashira-primary) 28%, var(--nashira-outline))',
+            }}
+          />
 
-        {continueReading ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-2.5 min-w-0 flex-1">
-              <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-                <span>{continueReading.categoryLabel}</span>
-                {continueReading.completedCount !== null && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">
-                      {continueReading.completedCount} {t.beranda.ofWord} {continueReading.totalCount}{' '}
-                      {continueReading.category === 'quran' ? t.beranda.ayahLabel.toLowerCase() : t.beranda.partLabel.toLowerCase()}
-                    </span>
-                  </>
-                )}
+          {/* Main active front card */}
+          <div
+            className="relative rounded-3xl border p-5 sm:p-6 overflow-hidden transition-colors duration-300"
+            style={{
+              backgroundColor: resolvedDark
+                ? 'color-mix(in srgb, var(--nashira-primary-container) 26%, var(--nashira-surface))'
+                : 'color-mix(in srgb, var(--nashira-primary-container) 46%, var(--nashira-surface))',
+              borderColor: 'color-mix(in srgb, var(--nashira-primary) 42%, var(--nashira-outline))',
+              boxShadow: 'var(--nashira-elevation-1)',
+            }}
+          >
+            {/* Header row: Title + Pagination Dots */}
+            <div className="flex items-center justify-between gap-3 mb-3.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--nashira-primary) 16%, transparent)',
+                    color: 'var(--nashira-primary)',
+                  }}
+                >
+                  <HeartHandshake className="w-4 h-4" />
+                </span>
+                <h2
+                  id="home-section-titip-doa"
+                  className="text-base sm:text-lg font-bold tracking-tight truncate"
+                >
+                  {ext.homeCards.titipDoaTitle}
+                </h2>
               </div>
 
-              <div className="text-base sm:text-lg font-bold tracking-tight leading-snug">
-                {continueReading.title}
-              </div>
-
-              {continueReading.progressPercent !== null && (
-                <div className="space-y-1.5 max-w-md">
-                  <Android17ProgressBar percent={continueReading.progressPercent} height="sm" />
-                  <div
-                    className="text-xs font-medium tabular-nums"
-                    style={{ color: 'var(--nashira-primary)' }}
-                  >
-                    {t.beranda.progressLabel} {continueReading.progressPercent}%
-                  </div>
+              {homePrayers.length > 1 && (
+                <div
+                  className="flex items-center gap-1.5 shrink-0"
+                  role="tablist"
+                  aria-label={ext.homeCards.titipDoaTitle}
+                >
+                  {homePrayers.map((p, idx) => {
+                    const isActive = idx === safePrayerIdx;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`${ext.homeCards.titipDoaTitle} ${idx + 1}`}
+                        onClick={() => setActivePrayerIdx(idx)}
+                        className="h-2 rounded-full cursor-pointer transition-all duration-300"
+                        style={{
+                          width: isActive ? 18 : 6,
+                          backgroundColor: isActive
+                            ? 'var(--nashira-primary)'
+                            : 'color-mix(in srgb, var(--nashira-primary) 30%, var(--nashira-outline))',
+                        }}
+                      />
+                    );
+                  })}
                 </div>
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (continueReading.category === 'quran' && continueReading.quranSurahNumber) {
-                  onNavigateRoute('bacaan', `Quran:${continueReading.quranSurahNumber}`);
-                } else {
-                  onNavigateRoute(
-                    'bacaan',
-                    `Lanjutkan Bacaan: ${continueReading.title} (${continueReading.categoryLabel})`
-                  );
-                }
-              }}
-              className="nashira-tap min-h-[44px] px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
-              style={{
-                backgroundColor: 'var(--nashira-primary)',
-                color: 'var(--nashira-on-primary)',
-              }}
+            {/* Smooth crossfade + slide body */}
+            <div
+              key={currentStackedPrayer.id}
+              className="nashira-stacked-fade space-y-3 min-h-[112px] flex flex-col justify-between"
             >
-              <BookOpen className="w-4 h-4 shrink-0" />
-              <span>{t.beranda.continueReading}</span>
-              <ChevronRight className="w-4 h-4 shrink-0" />
-            </button>
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <FramedAvatar
+                    frameId={currentStackedPrayer.isAnonymous ? 'none' : currentStackedPrayer.authorFrameId}
+                    src={currentStackedPrayer.isAnonymous ? undefined : currentStackedPrayer.authorPhotoUrl}
+                    alt={
+                      currentStackedPrayer.isAnonymous
+                        ? ext.homeCards.hambaAllah
+                        : currentStackedPrayer.authorName
+                    }
+                    initials={getPrayerInitials(
+                      currentStackedPrayer.isAnonymous
+                        ? ext.homeCards.hambaAllah
+                        : currentStackedPrayer.authorName
+                    )}
+                    size={36}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <span className="text-sm font-bold truncate">
+                        {currentStackedPrayer.isAnonymous
+                          ? ext.homeCards.hambaAllah
+                          : currentStackedPrayer.authorName}
+                      </span>
+                      {!currentStackedPrayer.isAnonymous && currentStackedPrayer.isVerified && (
+                        <VerifiedSealIcon size={14} />
+                      )}
+                    </div>
+                    <div
+                      className="text-[11px] font-medium truncate"
+                      style={{ color: 'var(--nashira-text-muted)' }}
+                    >
+                      {ext.prayerRoom.catLabels[currentStackedPrayer.category]}
+                      {currentStackedPrayer.locationLabel ? ` · ${currentStackedPrayer.locationLabel}` : ''}
+                    </div>
+                  </div>
+                </div>
+
+                {currentDeceasedLabel && (
+                  <div className="flex flex-wrap">
+                    <span
+                      data-deceased-pill="true"
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--nashira-primary) 16%, transparent)',
+                        color: 'var(--nashira-primary)',
+                      }}
+                    >
+                      <span>{ext.prayerRoom.deceasedBadgePrefix}:</span>
+                      <span>{currentDeceasedLabel}</span>
+                    </span>
+                  </div>
+                )}
+
+                <p
+                  className="text-xs sm:text-sm leading-relaxed line-clamp-3"
+                  style={{ color: 'var(--nashira-text)' }}
+                >
+                  {currentStackedPrayer.content}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <span
+                  className="text-xs font-semibold tabular-nums"
+                  style={{ color: 'var(--nashira-text-muted)' }}
+                >
+                  {currentStackedPrayer.amenCount.toLocaleString(isEn ? 'en-US' : 'id-ID')} {ext.prayerRoom.aamiinBtn}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigateRoute('komunitas', 'RuangDoa')}
+                  className="nashira-tap min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  <span>{ext.homeCards.doakanBtn}</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </button>
+              </div>
+            </div>
           </div>
-        ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div
-                className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+        </section>
+      )}
+
+      {/* ===================================================================== */}
+      {/* 4. DAILY ISLAMIC INSIGHT CARD (Offline-first, mosque silhouette SVG)  */}
+      {/* ===================================================================== */}
+      <section
+        aria-labelledby="home-section-daily-insight"
+        data-home-section="daily-insight"
+        className="relative rounded-3xl border p-5 sm:p-6 overflow-hidden"
+        style={{
+          backgroundColor: 'var(--nashira-surface)',
+          borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))',
+          boxShadow: 'var(--nashira-elevation-1)',
+        }}
+      >
+        {/* Subtle decorative mosque silhouette bottom-right */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 220 120"
+          className="pointer-events-none select-none absolute -bottom-1 right-0 w-44 sm:w-52 h-auto opacity-[0.08]"
+          style={{ color: 'var(--nashira-primary)' }}
+          fill="currentColor"
+        >
+          <path d="M18 120 V90 H32 V56 L36 40 L40 56 V90 H58 V74 C58 58 76 42 110 22 C144 42 162 58 162 74 V90 H180 V52 L184 36 L188 52 V90 H204 V120 Z" />
+          <path d="M107 10 H113 V24 H107 Z" />
+          <circle cx="110" cy="8" r="3" />
+          <path d="M98 120 V98 C98 90 122 90 122 98 V120 Z" opacity="0.55" />
+        </svg>
+
+        <div className="relative z-10 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
                 style={{
                   backgroundColor: 'var(--nashira-primary-container)',
                   color: 'var(--nashira-on-primary-container)',
                 }}
               >
-                <BookOpen className="w-5 h-5" />
-              </div>
-              <div className="space-y-1 min-w-0">
-                <div className="text-sm sm:text-base font-semibold">{t.beranda.noHistoryTitle}</div>
-                <p
-                  className="text-xs sm:text-sm leading-relaxed"
-                  style={{ color: 'var(--nashira-text-muted)' }}
-                >
-                  {t.beranda.noHistoryDesc}
-                </p>
-              </div>
+                <Quote className="w-4 h-4" />
+              </span>
+              <h2
+                id="home-section-daily-insight"
+                className="text-base sm:text-lg font-bold tracking-tight truncate"
+              >
+                {ext.homeCards.dailyInsightTitle}
+              </h2>
             </div>
+
+            <span
+              className="text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap"
+              style={{
+                backgroundColor: dailyInsight.isSpecialDay
+                  ? 'var(--nashira-primary-container)'
+                  : 'var(--nashira-surface-container)',
+                color: dailyInsight.isSpecialDay
+                  ? 'var(--nashira-on-primary-container)'
+                  : 'var(--nashira-text-muted)',
+              }}
+            >
+              {isEn ? dailyInsight.specialBadgeEn : dailyInsight.specialBadgeId}
+            </span>
+          </div>
+
+          <blockquote
+            className="text-sm sm:text-[15px] leading-relaxed font-medium pr-2"
+            style={{ color: 'var(--nashira-text)' }}
+          >
+            “{isEn ? dailyInsight.entry.textEn : dailyInsight.entry.textId}”
+          </blockquote>
+
+          {/* Source & bottom-right round icon-only Share button (NO "Bagikan" text) */}
+          <div className="flex items-end justify-between gap-3 pt-1">
+            <cite
+              className="not-italic text-xs font-bold tracking-tight"
+              style={{ color: 'var(--nashira-primary)' }}
+            >
+              {dailyInsight.entry.source}
+            </cite>
 
             <button
               type="button"
-              onClick={() => onNavigateRoute('bacaan')}
-              className="nashira-tap min-h-[44px] px-5 py-2.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              onClick={() => void handleShareDailyInsight()}
+              aria-label={ext.homeCards.shareAria}
+              title={ext.homeCards.shareAria}
+              data-insight-share-btn="icon-only"
+              className="nashira-tap w-10 h-10 rounded-full border flex items-center justify-center shrink-0 cursor-pointer transition-colors"
               style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
-                color: 'var(--nashira-text)',
+                backgroundColor: 'var(--nashira-primary-container)',
+                borderColor: 'color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
+                color: 'var(--nashira-on-primary-container)',
               }}
             >
-              <span>{t.beranda.openReadingBtn}</span>
-              <ChevronRight className="w-4 h-4 shrink-0" />
+              <Share2 className="w-4 h-4" />
             </button>
           </div>
-        )}
+        </div>
       </section>
 
       {/* ===================================================================== */}
-      {/* 4 & 5. MY COMMUNITY (OPTIONAL) & RECENT ACTIVITY                      */}
+      {/* 5. RECENT ACTIVITY                                                    */}
       {/* ===================================================================== */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-        {/* 4. My Community */}
-        <section
-          aria-labelledby="home-section-my-community"
-          data-home-section="my-community"
-          className="rounded-3xl border p-5 sm:p-6 flex flex-col justify-between gap-4"
-          style={{
-            backgroundColor: 'var(--nashira-surface)',
-            borderColor: 'var(--nashira-outline)',
-            boxShadow: 'var(--nashira-elevation-1)',
-          }}
-        >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <h2
-                  id="home-section-my-community"
-                  className="text-base sm:text-lg font-semibold tracking-tight"
-                >
-                  {t.beranda.myCommunityTitle}
-                </h2>
-              </div>
-              <Users className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+      <section
+        aria-labelledby="home-section-recent-activity"
+        data-home-section="recent-activity"
+        className="rounded-3xl border p-5 sm:p-6 flex flex-col justify-between gap-4"
+        style={{
+          backgroundColor: 'var(--nashira-surface)',
+          borderColor: 'var(--nashira-outline)',
+          boxShadow: 'var(--nashira-elevation-1)',
+        }}
+      >
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2
+                id="home-section-recent-activity"
+                className="text-base sm:text-lg font-semibold tracking-tight"
+              >
+                {t.beranda.recentActivityTitle}
+              </h2>
             </div>
+            <History className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+          </div>
 
-            {community ? (
-              <div className="space-y-2.5">
-                <div className="text-base font-bold leading-snug">{community.workspaceName}</div>
-                {community.roleSummary && (
-                  <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-                    {community.roleSummary}
-                  </p>
-                )}
-
-                {community.nextSchedule ? (
-                  <div
-                    className="rounded-2xl border p-3.5 space-y-1.5 text-xs"
-                    style={{
-                      backgroundColor: 'var(--nashira-surface-container-low)',
-                      borderColor: 'var(--nashira-outline)',
-                    }}
+          {recentActivities.length > 0 ? (
+            <ul className="divide-y" style={{ borderColor: 'var(--nashira-outline)' }}>
+              {recentActivities.map((act) => {
+                const formattedTime = formatShortTimestamp(act.timestamp);
+                return (
+                  <li
+                    key={act.id}
+                    className="py-2.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3"
+                    style={{ borderColor: 'var(--nashira-outline)' }}
                   >
-                    <div className="flex items-center gap-1.5 font-semibold">
-                      <Calendar className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
-                      <span>{community.nextSchedule.title}</span>
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-sm font-medium truncate">{act.title}</span>
+                      </div>
+                      <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                        {act.kind === 'worship'
+                          ? t.beranda.kindWorship
+                          : act.kind === 'schedule'
+                            ? t.beranda.kindSchedule
+                            : t.beranda.kindReading}
+                        {act.statusLabel ? ` · ${act.statusLabel}` : ''}
+                        {act.detail ? ` · ${act.detail}` : ''}
+                      </div>
                     </div>
-                    <div className="tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
-                      {formatDateByLang(community.nextSchedule.dateISO, language)} ·{' '}
-                      {community.nextSchedule.timeLocal.replace(':', '.')} WIB ·{' '}
-                      {community.nextSchedule.location}
-                    </div>
-                    <div className="tabular-nums" style={{ color: 'var(--nashira-primary)' }}>
-                      {t.beranda.assignedCount(
-                        Object.values(community.nextSchedule.assignments).filter(Boolean).length
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <EmptyAndErrorState
-                    variant="empty-schedule"
-                    onAction={() => onNavigateRoute('komunitas')}
-                  />
-                )}
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                <div className="text-sm font-semibold">{t.beranda.communityOptionalTitle}</div>
-                <p
-                  className="text-xs sm:text-sm leading-relaxed"
-                  style={{ color: 'var(--nashira-text-muted)' }}
-                >
-                  {t.beranda.communityOptionalDesc}
-                </p>
-              </div>
-            )}
-          </div>
+                    {formattedTime && (
+                      <span
+                        className="text-xs tabular-nums whitespace-nowrap shrink-0"
+                        style={{ color: 'var(--nashira-text-muted)' }}
+                      >
+                        {formattedTime}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="space-y-1.5">
+              <div className="text-sm font-semibold">{t.beranda.noActivityTitle}</div>
+              <p
+                className="text-xs sm:text-sm leading-relaxed"
+                style={{ color: 'var(--nashira-text-muted)' }}
+              >
+                {t.beranda.noActivityDesc}
+              </p>
+            </div>
+          )}
+        </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigateRoute('komunitas')}
-            className="nashira-tap self-start min-h-[44px] px-4 py-2 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
-            style={{
-              backgroundColor: 'var(--nashira-surface-container)',
-              borderColor: 'var(--nashira-outline)',
-              color: 'var(--nashira-text)',
-            }}
-          >
-            <Users className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
-            <span>{community ? t.beranda.openCommunityBtn : t.beranda.exploreCommunityBtn}</span>
-            <ChevronRight className="w-4 h-4 shrink-0" />
-          </button>
-        </section>
-
-        {/* 5. Recent Activity */}
-        <section
-          aria-labelledby="home-section-recent-activity"
-          data-home-section="recent-activity"
-          className="rounded-3xl border p-5 sm:p-6 flex flex-col justify-between gap-4"
+        <button
+          type="button"
+          onClick={() => onNavigateRoute('bacaan')}
+          className="nashira-tap self-start min-h-[44px] px-4 py-2 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
           style={{
-            backgroundColor: 'var(--nashira-surface)',
+            backgroundColor: 'var(--nashira-surface-container)',
             borderColor: 'var(--nashira-outline)',
-            boxShadow: 'var(--nashira-elevation-1)',
+            color: 'var(--nashira-text)',
           }}
         >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <h2
-                  id="home-section-recent-activity"
-                  className="text-base sm:text-lg font-semibold tracking-tight"
-                >
-                  {t.beranda.recentActivityTitle}
-                </h2>
-              </div>
-              <History className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
-            </div>
-
-            {recentActivities.length > 0 ? (
-              <ul className="divide-y" style={{ borderColor: 'var(--nashira-outline)' }}>
-                {recentActivities.map((act) => {
-                  const formattedTime = formatShortTimestamp(act.timestamp);
-                  return (
-                    <li
-                      key={act.id}
-                      className="py-2.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3"
-                      style={{ borderColor: 'var(--nashira-outline)' }}
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-sm font-medium truncate">{act.title}</span>
-                        </div>
-                        <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                          {act.kind === 'worship'
-                            ? t.beranda.kindWorship
-                            : act.kind === 'schedule'
-                              ? t.beranda.kindSchedule
-                              : t.beranda.kindReading}
-                          {act.statusLabel ? ` · ${act.statusLabel}` : ''}
-                          {act.detail ? ` · ${act.detail}` : ''}
-                        </div>
-                      </div>
-                      {formattedTime && (
-                        <span
-                          className="text-xs tabular-nums whitespace-nowrap shrink-0"
-                          style={{ color: 'var(--nashira-text-muted)' }}
-                        >
-                          {formattedTime}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <div className="space-y-1.5">
-                <div className="text-sm font-semibold">{t.beranda.noActivityTitle}</div>
-                <p
-                  className="text-xs sm:text-sm leading-relaxed"
-                  style={{ color: 'var(--nashira-text-muted)' }}
-                >
-                  {t.beranda.noActivityDesc}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onNavigateRoute('bacaan')}
-            className="nashira-tap self-start min-h-[44px] px-4 py-2 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
-            style={{
-              backgroundColor: 'var(--nashira-surface-container)',
-              borderColor: 'var(--nashira-outline)',
-              color: 'var(--nashira-text)',
-            }}
-          >
-            <BookMarked className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
-            <span>{t.beranda.startReadingActivityBtn}</span>
-            <ChevronRight className="w-4 h-4 shrink-0" />
-          </button>
-        </section>
-      </div>
+          <BookMarked className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+          <span>{t.beranda.startReadingActivityBtn}</span>
+          <ChevronRight className="w-4 h-4 shrink-0" />
+        </button>
+      </section>
 
       {/* Reused Manual/GPS Region Picker Modal */}
       <RegionPickerModal

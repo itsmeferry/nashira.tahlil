@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.0.15--rc-0E7C66?style=for-the-badge" alt="Version 1.0.15-rc" />
+  <img src="https://img.shields.io/badge/Version-1.0.16--rc-0E7C66?style=for-the-badge" alt="Version 1.0.16-rc" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -25,6 +25,13 @@
 </p>
 
 ---
+
+## Sorotan Pembaruan v1.0.16-rc
+
+- **Audit Lokalisasi 12 Bahasa Termasuk Bahasa Daerah (`src/data/localeExtensions.ts`)**: Melengkapi kamus terjemahan live untuk `ID`, `EN`, `MS`, `JV`, `SU`, `MA`, `MI`, `BJ`, `BA`, `BT`, `SA`, dan `BU` pada Header, Beranda, Al-Qur’an, Ruang Doa, `Titip Doa`, dan Kalender tanpa restart.
+- **Perbaikan Bug `Pengaturan` Al-Qur’an & Penyempurnaan `Titip Doa` (`QuranView.tsx`, `PrayerRoomView.tsx`, `prayerRoomService.ts`, `firestore.rules`)**: Drawer `Pengaturan` Al-Qur’an kini dirender via React Portal (`document.body`, backdrop `z-50`, panel `z-[60]`). Modal `Titip Doa` otomatis mendeteksi `bin`/`binti` (`Almarhum`/`Almarhumah`) + pill aksen dinamis `deceasedName`, textarea auto-grow lega, Material 3 switch anonim, banner kuota `0/3`, bypass kuota tak terbatas untuk akun pengembang terverifikasi (`@itsmefsw`), serta reset tombol `Kirim Doa` ketat di blok `finally`.
+- **Redesign Beranda & Kapsul Kanan Atas Tanpa Pembatas (`App.tsx`, `BerandaView.tsx`, `dailyInsights.ts`, `seedPrayers.ts`)**: Menambahkan tombol **Kompas Kiblat** ke dalam kapsul kanan atas bersama Notifikasi dan Mode Gelap tanpa garis vertikal pemisah. Kartu bawah kini menampilkan **Stacked Cards `Titip Doa`** (15 doa seed realistis, titik paginasi, auto-advance GPU `4,8s`, tombol `Doakan →`) serta **`Insight Islami Harian`** (75 kutipan luring, prioritas hari istimewa, siluet masjid lembut, dan tombol bagikan ikon bulat di kanan bawah).
+- **Upgrade Al-Qur’an & `CleanSelectDropdown` Seragam (`QuranView.tsx`, `CleanSelectDropdown.tsx`)**: Menghapus **Surah Yasin** dari **Surat Pilihan Harian & Majelis** dan mengubahnya menjadi carousel horizontal **9 surah pilihan** (`Al-Kahfi`, `Ar-Rahman`, `Al-Waqi'ah`, `Al-Mulk`, `Ad-Dukhan`, `Luqman`, `Yusuf`, `Maryam`, `Al-Insyirah`). Pill `Urutan Turun` diganti **`Juz Amma`** (37 surah Juz 30), opsi `Juz Amma (Juz 30)` dihapus dari dropdown Juz, dan **100% `<select>` bawaan** di seluruh aplikasi telah diganti ke popover **`CleanSelectDropdown`**.
 
 ## Sorotan Pembaruan v1.0.15-rc
 

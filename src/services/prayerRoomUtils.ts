@@ -15,6 +15,8 @@ export const PRAYER_MAX_LENGTH = 350;
 export const PRAYER_MIN_LENGTH = 8;
 export const PRAYER_COMMENT_MAX_LENGTH = 240;
 export const PRAYER_DAILY_LIMIT = 3;
+export const DEVELOPER_WHITELIST_USERNAME = 'itsmefsw';
+export const DEVELOPER_WHITELIST_EMAIL = 'fsurya1992@gmail.com';
 
 export interface PrayerRequestItem {
   id: string;
@@ -27,6 +29,7 @@ export interface PrayerRequestItem {
   isAnonymous: boolean;
   locationLabel?: string;
   category: PrayerCategoryId;
+  deceasedName?: string;
   content: string;
   amenCount: number;
   commentCount: number;
@@ -34,6 +37,101 @@ export interface PrayerRequestItem {
   dayKey: string;
   createdAtMs: number;
   updatedAtMs: number;
+  isSeed?: boolean;
+}
+
+export function isDeveloperPrayerAccount(input?: {
+  username?: string | null;
+  email?: string | null;
+  emailVerified?: boolean | null;
+} | null): boolean {
+  if (!input) return false;
+  const cleanUser = (input.username ?? '').trim().replace(/^@+/, '').toLowerCase();
+  const cleanEmail = (input.email ?? '').trim().toLowerCase();
+  if (cleanUser === DEVELOPER_WHITELIST_USERNAME) return true;
+  if (cleanEmail === DEVELOPER_WHITELIST_EMAIL && input.emailVerified !== false) return true;
+  return false;
+}
+
+/**
+ * Auto-detects Almarhum vs Almarhumah using `bin`/`binti` tokens or optional gender/relation metadata.
+ */
+export function detectDeceasedHonorific(
+  rawName: string,
+  options?: {
+    relasiBin?: 'bin' | 'binti' | string;
+    gender?: string;
+    language?: AppLanguageCode;
+  }
+): string {
+  const isEn = options?.language === 'EN';
+  const rel = (options?.relasiBin ?? '').trim().toLowerCase();
+  const gen = (options?.gender ?? '').trim().toLowerCase();
+  const text = rawName.trim();
+
+  if (/\bbinti\b/i.test(text) || rel === 'binti' || gen === 'perempuan' || gen === 'female' || gen === 'p') {
+    return isEn ? 'the late' : 'Almarhumah';
+  }
+  if (/\bbin\b/i.test(text) || rel === 'bin' || gen === 'laki-laki' || gen === 'male' || gen === 'l') {
+    return isEn ? 'the late' : 'Almarhum';
+  }
+  return isEn ? 'the late' : 'Almarhum/Almarhumah';
+}
+
+export function formatDeceasedWithHonorific(
+  rawName: string,
+  options?: {
+    relasiBin?: 'bin' | 'binti' | string;
+    gender?: string;
+    language?: AppLanguageCode;
+  }
+): string {
+  const cleaned = rawName
+    .trim()
+    .replace(/^(almarhumah|almarhum\/almarhumah|almarhum|alm\.?|the late)\s+/i, '')
+    .trim();
+  if (!cleaned) return '';
+  const honorific = detectDeceasedHonorific(cleaned, options);
+  return `${honorific} ${cleaned}`;
+}
+
+export function extractDeceasedNameFromPrayer(
+  item: Pick<PrayerRequestItem, 'category' | 'deceasedName' | 'content'>
+): string | null {
+  if (item.category !== 'al-fatihah') return null;
+  if (item.deceasedName && item.deceasedName.trim()) {
+    return item.deceasedName.trim();
+  }
+  // Fallback extraction from natural template text for legacy Firestore docs
+  const matchId = item.content.match(
+    /(?:bagi|untuk)\s+((?:Almarhumah|Almarhum\/Almarhumah|Almarhum)\s+[^.,\n]{3,90}?)(?:\.|\s+Semoga|\s+dalam\s+peringatan|,|$)/i
+  );
+  if (matchId?.[1]) return matchId[1].trim();
+  const matchEn = item.content.match(
+    /for\s+(the late\s+[^.,\n]{3,90}?)(?:\.|\s+May\s+Allah|,|$)/i
+  );
+  if (matchEn?.[1]) return matchEn[1].trim();
+  return null;
+}
+
+export function mergePrayersWithSeeds(
+  realPrayers: ReadonlyArray<PrayerRequestItem>,
+  seedPrayers: ReadonlyArray<PrayerRequestItem>
+): PrayerRequestItem[] {
+  const seen = new Set<string>();
+  const out: PrayerRequestItem[] = [];
+  const sortedReal = [...realPrayers].sort((a, b) => b.createdAtMs - a.createdAtMs);
+  for (const item of sortedReal) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    out.push(item);
+  }
+  for (const seed of seedPrayers) {
+    if (seen.has(seed.id)) continue;
+    seen.add(seed.id);
+    out.push({ ...seed, isSeed: true });
+  }
+  return out;
 }
 
 export const PRAYER_CATEGORY_META: ReadonlyArray<{
@@ -60,18 +158,23 @@ export function getPrayerCategoryLabel(
 export function buildPrayerTemplate(
   category: PrayerCategoryId,
   language: AppLanguageCode = 'ID',
-  ahliKuburName?: string
+  ahliKuburName?: string,
+  meta?: { relasiBin?: 'bin' | 'binti' | string; gender?: string }
 ): string {
   const cleanName = ahliKuburName?.trim();
   const isEn = language === 'EN';
 
   if (category === 'al-fatihah') {
     if (isEn) {
-      const target = cleanName || '[Name of deceased]';
-      return `Kindly send Surah Al-Fatihah for the late ${target}. May Allah forgive their sins, widen their grave, and grant them the best place in Jannah. Aamiin.`;
+      const target = cleanName
+        ? formatDeceasedWithHonorific(cleanName, { ...meta, language: 'EN' })
+        : 'the late [Name of deceased]';
+      return `Kindly send Surah Al-Fatihah for ${target}. May Allah forgive their sins, widen their grave, and grant them the best place in Jannah. Aamiin.`;
     }
-    const target = cleanName || '[Nama almarhum/almarhumah]';
-    return `Mohon keikhlasannya untuk membacakan Surah Al-Fatihah bagi almarhum/almarhumah ${target}. Semoga diampuni segala khilafnya, dilapangkan kuburnya, dan ditempatkan di sisi terbaik Allah SWT. Aamiin.`;
+    const target = cleanName
+      ? formatDeceasedWithHonorific(cleanName, { ...meta, language: 'ID' })
+      : 'Almarhum/Almarhumah [Nama]';
+    return `Mohon keikhlasannya untuk membacakan Surah Al-Fatihah bagi ${target}. Semoga diampuni segala khilafnya, dilapangkan kuburnya, dan ditempatkan di sisi terbaik Allah SWT. Aamiin.`;
   }
 
   if (category === 'kesembuhan') {

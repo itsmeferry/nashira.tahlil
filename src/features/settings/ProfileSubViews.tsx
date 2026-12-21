@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
+import { CleanSelectDropdown } from '../../components/ui/CleanSelectDropdown';
 import { NASHIRA_APP_ID } from '../../../shared/domain/models';
 import { Android17Switch } from '../../components/Android17Controls';
 import { useAppStrings } from '../../data/i18n';
@@ -966,20 +967,15 @@ export function MyProfileSubView({
               <label htmlFor="mp-role" className="block text-xs font-semibold pl-1">
                 {t.profile.roleLabel}
               </label>
-              <select
-                id="mp-role"
+              <CleanSelectDropdown
                 value={draft.role}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, role: e.target.value as MajelisRole }))
+                onChange={(val) =>
+                  setDraft((prev) => ({ ...prev, role: val as MajelisRole }))
                 }
-                className="nashira-profile-input w-full h-[46px] px-4 text-sm"
-              >
-                {MAJELIS_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
+                ariaLabel={t.profile.roleLabel}
+                options={MAJELIS_ROLES.map((r) => ({ value: r, label: r }))}
+                triggerClassName="nashira-profile-input !min-h-[46px] !px-4 !text-sm"
+              />
             </div>
           </section>
 

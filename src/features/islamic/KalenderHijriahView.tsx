@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { AppLanguageCode } from '../../data/languages';
 import { SlidingSegmentedPill } from '../../components/ui/SlidingSegmentedPill';
+import { CleanSelectDropdown } from '../../components/ui/CleanSelectDropdown';
 import {
   adjustQadhaDebt,
   loadKhatamFastingState,
@@ -1593,21 +1594,16 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
                   borderColor: 'var(--nashira-outline)',
                 }}
               />
-              <select
-                value={convHMonth}
-                onChange={(e) => setConvHMonth(Number(e.target.value))}
-                className="min-h-[40px] px-2 rounded-xl border text-xs"
-                style={{
-                  backgroundColor: 'var(--nashira-surface)',
-                  borderColor: 'var(--nashira-outline)',
-                }}
-              >
-                {hijriMonthNames.map((m, idx) => (
-                  <option key={m} value={idx + 1}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+              <CleanSelectDropdown
+                value={String(convHMonth)}
+                onChange={(val) => setConvHMonth(Number(val))}
+                ariaLabel="Bulan Hijriah"
+                options={hijriMonthNames.map((m, idx) => ({
+                  value: String(idx + 1),
+                  label: m,
+                }))}
+                triggerClassName="!min-h-[40px] !rounded-xl !text-xs !px-2.5"
+              />
               <input
                 type="number"
                 min={1300}

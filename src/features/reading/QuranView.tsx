@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowUpDown,
@@ -45,7 +46,6 @@ import {
 } from '../../components/shell/HeaderChrome';
 import {
   JUZ_BOUNDARIES_30,
-  URUTAN_TURUN_114,
   loadJuzContinuous,
   loadQuranLastRead,
   loadQuranSurahDetail,
@@ -77,7 +77,12 @@ import {
 } from '../../services/recitationPlayer';
 import { useKeepScreenOn } from '../../services/wakeLockService';
 
+import { CleanSelectDropdown } from '../../components/ui/CleanSelectDropdown';
+import { getLocaleExt } from '../../data/localeExtensions';
+import type { AppLanguageCode } from '../../data/languages';
+
 interface QuranViewProps {
+  language?: AppLanguageCode;
   prefs: ReadingPreferences;
   onUpdatePrefs?: (next: ReadingPreferences) => void;
   isDarkTheme?: boolean;
@@ -95,36 +100,62 @@ interface QuranViewProps {
   isActiveTab?: boolean;
 }
 
-type QuranIndexTab = 'surah' | 'juz' | 'turun';
+type QuranIndexTab = 'surah' | 'juz' | 'amma';
 
 const SURAT_PILIHAN_QUICK = [
   {
-    nomor: 36,
-    name: 'Yasin',
-    arabic: 'يس',
-    meta: '83 Ayat · Makkiyah',
-    virtue: 'Jantung Al-Qur’an · dibaca malam Jumat & majelis tahlil',
+    nomor: 18,
+    name: 'Al-Kahfi',
+    arabic: 'الكهف',
+    meta: '110 Ayat · Makkiyah',
+  },
+  {
+    nomor: 55,
+    name: 'Ar-Rahman',
+    arabic: 'الرحمن',
+    meta: '78 Ayat · Madaniyah',
   },
   {
     nomor: 56,
     name: "Al-Waqi'ah",
     arabic: 'الواقعة',
     meta: '96 Ayat · Makkiyah',
-    virtue: 'Surat kelapangan rezeki · dibaca sore / malam hari',
   },
   {
     nomor: 67,
     name: 'Al-Mulk',
     arabic: 'الملك',
     meta: '30 Ayat · Makkiyah',
-    virtue: 'Pelindung dari siksa kubur · dibaca sebelum tidur',
+  },
+  {
+    nomor: 44,
+    name: 'Ad-Dukhan',
+    arabic: 'الدخان',
+    meta: '59 Ayat · Makkiyah',
+  },
+  {
+    nomor: 31,
+    name: 'Luqman',
+    arabic: 'لقمان',
+    meta: '34 Ayat · Makkiyah',
+  },
+  {
+    nomor: 12,
+    name: 'Yusuf',
+    arabic: 'يوسف',
+    meta: '111 Ayat · Makkiyah',
+  },
+  {
+    nomor: 19,
+    name: 'Maryam',
+    arabic: 'مريم',
+    meta: '98 Ayat · Makkiyah',
   },
   {
     nomor: 94,
     name: 'Al-Insyirah',
     arabic: 'الشرح',
     meta: '8 Ayat · Makkiyah',
-    virtue: 'Ketenangan jiwa & kelapangan hati di setiap kesulitan',
   },
 ] as const;
 
@@ -231,6 +262,7 @@ function renderHighlightedVerseText(text: string, ratio: number, isArabic = fals
 }
 
 export function QuranView({
+  language = 'ID',
   prefs,
   onUpdatePrefs,
   isDarkTheme = false,
@@ -247,6 +279,7 @@ export function QuranView({
   settingsOpenSignal,
   isActiveTab = true,
 }: QuranViewProps) {
+  const ext = getLocaleExt(language);
   const [surahs, setSurahs] = useState<QuranSurahSummary[]>([]);
   const [, setListSource] = useState<ContentFetchSource>('online');
   const [, setListAttribution] = useState('Mushaf Standar Indonesia');
@@ -257,7 +290,8 @@ export function QuranView({
   const [sortAZ, setSortAZ] = useState(false);
   const [reverseOrder, setReverseOrder] = useState(false);
   const [query, setQuery] = useState('');
-  const [selectedJuzFilter, setSelectedJuzFilter] = useState<number | 'all' | 'amma'>('all');
+  const [selectedJuzFilter, setSelectedJuzFilter] = useState<number | 'all'>('all');
+  const [jumpAyahValue, setJumpAyahValue] = useState('');
   const [lastRead, setLastRead] = useState<QuranLastReadPosition | null>(() => loadQuranLastRead());
 
   // Reader mode: either a Surah OR a continuous Juz
@@ -981,10 +1015,8 @@ export function QuranView({
 
   const orderedSurahs = useMemo(() => {
     let base = [...surahs];
-    if (indexTab === 'turun') {
-      const rank = new Map<number, number>();
-      URUTAN_TURUN_114.forEach((sNo, idx) => rank.set(sNo, idx));
-      base.sort((a, b) => (rank.get(a.nomor) ?? 999) - (rank.get(b.nomor) ?? 999));
+    if (indexTab === 'amma') {
+      base = base.filter((s) => s.nomor >= 78 && s.nomor <= 114);
     }
     if (sortAZ) {
       base.sort((a, b) => a.namaLatin.localeCompare(b.namaLatin));
@@ -994,8 +1026,7 @@ export function QuranView({
     }
     const q = query.trim().toLowerCase();
     return base.filter((s) => {
-      if (selectedJuzFilter === 'amma' && !s.juzNumbers.includes(30)) return false;
-      if (typeof selectedJuzFilter === 'number' && !s.juzNumbers.includes(selectedJuzFilter))
+      if (indexTab !== 'amma' && typeof selectedJuzFilter === 'number' && !s.juzNumbers.includes(selectedJuzFilter))
         return false;
       if (!q) return true;
       return (
@@ -1196,15 +1227,18 @@ export function QuranView({
   };
 
   const renderSettingsDrawer = () => {
-    if (!settingsOpen) return null;
+    if (!settingsOpen || typeof document === 'undefined') return null;
     const currentQariId = resolveValidQariId(prefs.qariId);
-    return (
+    return createPortal(
       <div
         className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         onClick={() => setSettingsOpen(false)}
       >
         <div
-          className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl border p-5 space-y-4 max-h-[88vh] overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label={ext.quran.settingsModalTitle}
+          className="relative z-[60] w-full max-w-lg rounded-t-3xl sm:rounded-3xl border p-5 space-y-4 max-h-[88vh] overflow-y-auto"
           style={{
             backgroundColor: 'var(--nashira-surface)',
             borderColor: 'var(--nashira-outline)',
@@ -1213,11 +1247,11 @@ export function QuranView({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold">Pengaturan Tampilan &amp; Qari Al-Qur’an</h2>
+            <h2 className="text-base font-bold">{ext.quran.settingsModalTitle}</h2>
             <button
               type="button"
               onClick={() => setSettingsOpen(false)}
-              aria-label="Tutup pengaturan"
+              aria-label={ext.quran.closeSettings}
               className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
               style={{ backgroundColor: 'var(--nashira-surface-container)' }}
             >
@@ -1237,23 +1271,23 @@ export function QuranView({
             >
               <span className="flex items-center gap-2">
                 {isDarkTheme ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-                <span>Mode Gelap (Dark Mode)</span>
+                <span>{ext.quran.darkModeLabel}</span>
               </span>
-              <span>{isDarkTheme ? 'Aktif' : 'Nonaktif'}</span>
+              <span>{isDarkTheme ? ext.quran.activeLabel : ext.quran.inactiveLabel}</span>
             </button>
           )}
 
           <div className="space-y-3 text-xs">
             <div className="space-y-1.5">
               <div className="flex justify-between font-medium">
-                <span>Ukuran Huruf Arab</span>
+                <span>{ext.quran.arabicFontSize}</span>
                 <span className="tabular-nums font-bold">{arabPx}px</span>
               </div>
               <Android17Slider
                 min={22}
                 max={46}
                 value={arabPx}
-                ariaLabel="Ukuran huruf Arab Al-Qur'an"
+                ariaLabel={ext.quran.arabicFontSize}
                 onChange={(val) => onUpdatePrefs?.({ ...prefs, arabicScale: val / 28 })}
               />
             </div>
@@ -1397,7 +1431,8 @@ export function QuranView({
             <OfflineMurottalManagerPanel qariId={currentQariId} />
           </div>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   };
 
@@ -2079,33 +2114,26 @@ export function QuranView({
                   {surahDetail.juzRange}
                 </span>
 
-                <select
-                  aria-label="Pilih Ayat"
-                  defaultValue=""
-                  onChange={(e) => {
-                    const num = Number(e.target.value);
+                <CleanSelectDropdown
+                  value={jumpAyahValue}
+                  onChange={(val) => {
+                    setJumpAyahValue(val);
+                    const num = Number(val);
                     if (num >= 1) {
                       document
                         .getElementById(`quran-ayah-${surahDetail.nomor}-${num}`)
                         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                   }}
-                  className="min-h-[38px] px-3 rounded-full border text-xs font-semibold cursor-pointer"
-                  style={{
-                    backgroundColor: 'var(--nashira-surface)',
-                    borderColor: 'var(--nashira-outline)',
-                    color: 'var(--nashira-text)',
-                  }}
-                >
-                  <option value="" disabled>
-                    Pilih Ayat (1–{surahDetail.jumlahAyat})
-                  </option>
-                  {surahDetail.ayat.map((a) => (
-                    <option key={a.nomorAyat} value={a.nomorAyat}>
-                      Ayat {a.nomorAyat}
-                    </option>
-                  ))}
-                </select>
+                  options={surahDetail.ayat.map((a) => ({
+                    value: String(a.nomorAyat),
+                    label: `${ext.quran.ayahWord} ${a.nomorAyat}`,
+                  }))}
+                  placeholder={`Pilih ${ext.quran.ayahWord} (1–${surahDetail.jumlahAyat})`}
+                  ariaLabel="Pilih Ayat"
+                  className="min-w-[148px]"
+                  triggerClassName="!min-h-[38px] !rounded-full !text-xs !font-semibold !px-3.5"
+                />
               </div>
 
               {/* Prev / Next Surah links & Khatam Tracker Quick Button */}
@@ -2206,7 +2234,7 @@ export function QuranView({
   return (
     <div className="space-y-4">
       <p className="text-xs sm:text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
-        114 surah · Terjemah {translationLang}, Tafsir Wajiz &amp; Tahlili, Halaman Juz, serta murottal Qari pilihan.
+        {ext.quran.directorySubtitle.replace('{lang}', translationLang)}
       </p>
 
       {lastRead && (
@@ -2233,9 +2261,10 @@ export function QuranView({
               <BookOpen className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs opacity-85">Lanjutkan Bacaan Al-Qur’an</div>
+              <div className="text-xs opacity-85">{ext.quran.continueReadingBanner}</div>
               <div className="font-bold text-sm truncate">
-                QS. {lastRead.surahNameLatin} · Ayat {lastRead.ayahNumber} dari {lastRead.totalAyahs}
+                QS. {lastRead.surahNameLatin} · {ext.quran.ayahWord} {lastRead.ayahNumber}{' '}
+                {ext.quran.ofWord} {lastRead.totalAyahs}
               </div>
             </div>
           </div>
@@ -2243,27 +2272,30 @@ export function QuranView({
         </button>
       )}
 
-      {/* Surat Pilihan Quick Access Strip */}
+      {/* Surat Pilihan Horizontal Scroll Carousel (9 Surahs, NO Yasin) */}
       <section className="space-y-2">
         <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--nashira-text-muted)' }}>
           <BookmarkCheck className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
-          <span>Surat Pilihan Harian &amp; Majelis</span>
+          <span>{ext.quran.featuredTitle}</span>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div
+          data-quran-featured-carousel="true"
+          className="flex overflow-x-auto snap-x snap-mandatory nashira-no-scrollbar gap-2.5 pb-1 -mx-1 px-1"
+        >
           {SURAT_PILIHAN_QUICK.map((sp) => (
             <button
               key={sp.nomor}
               type="button"
               onClick={() => void openSurah(sp.nomor)}
-              className="nashira-tap rounded-2xl border p-3.5 text-left space-y-1 cursor-pointer hover:bg-[var(--nashira-surface-container-low)]"
+              className="nashira-tap snap-start shrink-0 w-[184px] sm:w-[202px] rounded-2xl border p-3.5 text-left space-y-1 cursor-pointer hover:bg-[var(--nashira-surface-container-low)]"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
                 borderColor: 'var(--nashira-outline)',
               }}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-sm">{sp.name}</span>
-                <span dir="rtl" lang="ar" className="font-arabic text-base font-bold" style={{ color: 'var(--nashira-primary)' }}>
+                <span className="font-bold text-sm truncate">{sp.name}</span>
+                <span dir="rtl" lang="ar" className="font-arabic text-base font-bold shrink-0" style={{ color: 'var(--nashira-primary)' }}>
                   {sp.arabic}
                 </span>
               </div>
@@ -2271,14 +2303,14 @@ export function QuranView({
                 QS {sp.nomor} · {sp.meta}
               </div>
               <p className="text-[11px] leading-snug line-clamp-2" style={{ color: 'var(--nashira-text-muted)' }}>
-                {sp.virtue}
+                {ext.quran.surahVirtues[sp.nomor] ?? ''}
               </p>
             </button>
           ))}
         </div>
       </section>
 
-      {/* Index Tabs: Surah | Juz | Urutan Turun + A-Z & Reverse Controls */}
+      {/* Index Tabs: Surah | Juz (30) | Juz Amma + A-Z & Reverse Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
           className="inline-flex rounded-full p-1 border"
@@ -2289,9 +2321,9 @@ export function QuranView({
         >
           {(
             [
-              { id: 'surah', label: 'Surah' },
-              { id: 'juz', label: 'Juz (30)' },
-              { id: 'turun', label: 'Urutan Turun' },
+              { id: 'surah', label: ext.quran.tabSurah },
+              { id: 'juz', label: ext.quran.tabJuz },
+              { id: 'amma', label: ext.quran.tabJuzAmma },
             ] as const
           ).map((tab) => {
             const active = indexTab === tab.id;
@@ -2325,12 +2357,12 @@ export function QuranView({
                 borderColor: sortAZ ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
               }}
             >
-              A–Z
+              {ext.quran.sortAZ}
             </button>
             <button
               type="button"
               onClick={() => setReverseOrder((r) => !r)}
-              aria-label="Balik urutan daftar surah"
+              aria-label={ext.quran.reverseBtn}
               className="min-h-[34px] px-3 rounded-full border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
               style={{
                 backgroundColor: reverseOrder
@@ -2340,16 +2372,16 @@ export function QuranView({
               }}
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
-              <span>Balik</span>
+              <span>{ext.quran.reverseBtn}</span>
             </button>
           </div>
         )}
       </div>
 
-      {/* Search & Juz Filter for Surah/Urutan Turun tabs */}
+      {/* Search & Juz Filter for Surah / Juz Amma tabs */}
       {indexTab !== 'juz' && (
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-          <div className="sm:col-span-8 relative">
+          <div className={`${indexTab === 'amma' ? 'sm:col-span-12' : 'sm:col-span-8'} relative`}>
             <Search
               className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               style={{ color: 'var(--nashira-text-muted)' }}
@@ -2358,8 +2390,8 @@ export function QuranView({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari surah (contoh: Al-Kahfi, Yasin, 36)..."
-              aria-label="Cari surah Al-Qur'an"
+              placeholder={ext.quran.searchPlaceholder}
+              aria-label={ext.quran.searchPlaceholder}
               className="w-full min-h-[44px] pl-10 pr-4 rounded-2xl border text-sm"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
@@ -2369,28 +2401,23 @@ export function QuranView({
             />
           </div>
 
-          <select
-            value={String(selectedJuzFilter)}
-            onChange={(e) => {
-              const v = e.target.value;
-              setSelectedJuzFilter(v === 'all' ? 'all' : v === 'amma' ? 'amma' : Number(v));
-            }}
-            aria-label="Filter Juz Al-Qur'an"
-            className="sm:col-span-4 min-h-[44px] px-3.5 rounded-2xl border text-sm font-medium cursor-pointer"
-            style={{
-              backgroundColor: 'var(--nashira-surface)',
-              borderColor: 'var(--nashira-outline)',
-              color: 'var(--nashira-text)',
-            }}
-          >
-            <option value="all">Semua 30 Juz (114 Surah)</option>
-            <option value="amma">Juz Amma (Juz 30)</option>
-            {Array.from({ length: 30 }, (_, idx) => idx + 1).map((j) => (
-              <option key={j} value={j}>
-                Juz {j}
-              </option>
-            ))}
-          </select>
+          {indexTab !== 'amma' && (
+            <CleanSelectDropdown
+              value={String(selectedJuzFilter)}
+              onChange={(v) => {
+                setSelectedJuzFilter(v === 'all' ? 'all' : Number(v));
+              }}
+              ariaLabel="Filter Juz Al-Qur'an"
+              className="sm:col-span-4"
+              options={[
+                { value: 'all', label: ext.quran.allJuzOption },
+                ...Array.from({ length: 30 }, (_, idx) => {
+                  const j = idx + 1;
+                  return { value: String(j), label: `${ext.quran.juzPrefix} ${j}` };
+                }),
+              ]}
+            />
+          )}
         </div>
       )}
 
