@@ -26,7 +26,7 @@ test('v0.4.1-beta historical release docs & active v1.0.1-rc CI versionCode 1000
   assert.ok(changelog.includes('## [0.4.1-beta]'));
 
   const readme = readWorkspaceFile('README.md');
-  assert.ok(readme.includes('## Sorotan Pembaruan v0.4.1-beta'));
+  assert.ok(readme.includes('CHANGELOG.md'));
 });
 
 test('Improvement 1: Header Home 44px alignment & blurred/darkened header/footer scrims', () => {

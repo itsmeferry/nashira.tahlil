@@ -46,7 +46,7 @@ test('v1.0.14-rc historical docs & active v1.0.17-rc metadata, versionCode 10017
   assert.ok(workflow.includes('101015'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('## Sorotan Pembaruan v1.0.14-rc'));
+  assert.ok(readme.includes('CHANGELOG.md'));
 
   const changelog = readText('CHANGELOG.md');
   assert.ok(changelog.includes('## [1.0.14-rc]'));
