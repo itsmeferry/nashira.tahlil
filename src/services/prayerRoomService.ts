@@ -24,6 +24,8 @@ import {
   handleFirestoreError,
 } from './firebase';
 import {
+  COMMENT_GROUP_WINDOW_MS,
+  MAX_VISIBLE_POST_REACTIONS,
   PRAYER_CATEGORY_META,
   PRAYER_COMMENT_MAX_LENGTH,
   PRAYER_DAILY_LIMIT,
@@ -37,9 +39,12 @@ import {
   extractDeceasedNameFromPrayer,
   formatDeceasedWithHonorific,
   getPrayerCategoryLabel,
+  groupConsecutiveComments,
   isDeveloperPrayerAccount,
   mergePrayersWithSeeds,
+  selectTopPostReactions,
   validatePrayerContent,
+  type GroupedCommentEntry,
   type PrayerCategoryId,
   type PrayerFilterCategory,
   type PrayerReactionCounts,
@@ -47,9 +52,12 @@ import {
   type PrayerReportReason,
   type PrayerRequestItem,
   type PrayerValidationResult,
+  type TopPostReactionsResult,
 } from './prayerRoomUtils';
 
 export {
+  COMMENT_GROUP_WINDOW_MS,
+  MAX_VISIBLE_POST_REACTIONS,
   PRAYER_CATEGORY_META,
   PRAYER_COMMENT_MAX_LENGTH,
   PRAYER_DAILY_LIMIT,
@@ -63,9 +71,12 @@ export {
   extractDeceasedNameFromPrayer,
   formatDeceasedWithHonorific,
   getPrayerCategoryLabel,
+  groupConsecutiveComments,
   isDeveloperPrayerAccount,
   mergePrayersWithSeeds,
+  selectTopPostReactions,
   validatePrayerContent,
+  type GroupedCommentEntry,
   type PrayerCategoryId,
   type PrayerFilterCategory,
   type PrayerReactionCounts,
@@ -73,6 +84,7 @@ export {
   type PrayerReportReason,
   type PrayerRequestItem,
   type PrayerValidationResult,
+  type TopPostReactionsResult,
 };
 
 export const PRAYER_CACHE_SLOT = 'nashira.ruangdoa.cache.v1';

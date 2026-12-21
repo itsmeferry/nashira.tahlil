@@ -2416,6 +2416,7 @@ export function BerandaView({
                         : currentStackedPrayer.authorName
                     )}
                     size={36}
+                    uniformFrameSlot
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1 min-w-0">
