@@ -415,3 +415,111 @@ export function buildPrayerShareText(
       : 'Dibagikan dari Ruang Doa NASHIRA — Your Islamic Companion';
   return `${header}\n\n"${item.content}"\n\n— ${footer}`;
 }
+
+export const COMMENT_GROUP_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
+export const MAX_VISIBLE_POST_REACTIONS = 3;
+
+export interface GroupedCommentEntry<T extends { authorId: string; createdAtMs: number }> {
+  comment: T;
+  isGroupStart: boolean;
+  isGroupEnd: boolean;
+  isSingleInGroup: boolean;
+  startsNewDay: boolean;
+}
+
+/**
+ * Groups consecutive comments from the same author sent within `windowMs` on the same local day.
+ * Preserves the original message order and timestamp semantics.
+ */
+export function groupConsecutiveComments<T extends { authorId: string; createdAtMs: number }>(
+  comments: ReadonlyArray<T>,
+  windowMs: number = COMMENT_GROUP_WINDOW_MS
+): GroupedCommentEntry<T>[] {
+  if (comments.length === 0) return [];
+  const entries: GroupedCommentEntry<T>[] = [];
+  for (let i = 0; i < comments.length; i += 1) {
+    const curr = comments[i];
+    const prev = i > 0 ? comments[i - 1] : null;
+    const sameAuthor = Boolean(prev && prev.authorId === curr.authorId);
+    const sameDay = Boolean(
+      prev && new Date(prev.createdAtMs).toDateString() === new Date(curr.createdAtMs).toDateString()
+    );
+    const withinWindow = Boolean(
+      prev && Math.abs(curr.createdAtMs - prev.createdAtMs) <= windowMs
+    );
+    const isGroupStart = !prev || !sameAuthor || !sameDay || !withinWindow;
+    const startsNewDay = Boolean(prev && !sameDay);
+    entries.push({
+      comment: curr,
+      isGroupStart,
+      isGroupEnd: true,
+      isSingleInGroup: isGroupStart,
+      startsNewDay,
+    });
+    if (!isGroupStart && i > 0) {
+      entries[i - 1].isGroupEnd = false;
+      entries[i - 1].isSingleInGroup = false;
+      entries[i].isSingleInGroup = false;
+    }
+  }
+  return entries;
+}
+
+export interface TopPostReactionsResult {
+  visible: Array<{ meta: PrayerReactionMetaItem; count: number }>;
+  overflowCount: number;
+  overflowTypes: number;
+  totalCount: number;
+}
+
+/**
+ * Returns at most `maxVisible` (default 3) reaction types with count > 0, sorted descending
+ * by count while preserving `PRAYER_REACTION_META` order on ties. If the current user's active
+ * reaction has count > 0 and falls outside the top 3, it replaces the last visible slot so the
+ * user always sees their own reaction directly on the post.
+ */
+export function selectTopPostReactions(
+  counts: PrayerReactionCounts,
+  userActiveReaction?: PrayerReactionType | null,
+  maxVisible: number = MAX_VISIBLE_POST_REACTIONS
+): TopPostReactionsResult {
+  const nonZero = PRAYER_REACTION_META.map((meta, idx) => ({
+    meta,
+    count: Math.max(0, counts[meta.id] ?? 0),
+    idx,
+  })).filter((item) => item.count > 0);
+
+  const totalCount = nonZero.reduce((sum, item) => sum + item.count, 0);
+  if (nonZero.length === 0 || maxVisible <= 0) {
+    return {
+      visible: [],
+      overflowCount: 0,
+      overflowTypes: 0,
+      totalCount,
+    };
+  }
+
+  nonZero.sort((a, b) => (b.count !== a.count ? b.count - a.count : a.idx - b.idx));
+
+  const chosen = nonZero.slice(0, maxVisible);
+  if (
+    userActiveReaction &&
+    !chosen.some((item) => item.meta.id === userActiveReaction)
+  ) {
+    const activeEntry = nonZero.find((item) => item.meta.id === userActiveReaction);
+    if (activeEntry) {
+      chosen[chosen.length - 1] = activeEntry;
+    }
+  }
+
+  const chosenIds = new Set(chosen.map((item) => item.meta.id));
+  const overflowItems = nonZero.filter((item) => !chosenIds.has(item.meta.id));
+  const overflowCount = overflowItems.reduce((sum, item) => sum + item.count, 0);
+
+  return {
+    visible: chosen.map(({ meta, count }) => ({ meta, count })),
+    overflowCount,
+    overflowTypes: overflowItems.length,
+    totalCount,
+  };
+}

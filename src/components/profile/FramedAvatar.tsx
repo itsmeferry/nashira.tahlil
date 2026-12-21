@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { UNIFORM_INNER_RATIO, getAvatarFrameDefinition, type AvatarFrameId } from './avatarFrames';
 
 interface FramedAvatarProps {
@@ -14,8 +15,8 @@ interface FramedAvatarProps {
 /**
  * Render avatar foto profil / inisial dengan 6 slot bingkai Islami V2
  * berbasis aset PNG transparan 512x512 RGBA (`/assets/frames/*.png`).
- * Diameter foto bulat selalu seragam (`UNIFORM_INNER_RATIO`) di seluruh 6 bingkai,
- * sementara ukuran overlay PNG diskalakan agar bukaan bingkai tepat memeluk foto.
+ * Diameter foto bulat selalu 1:1 seragam (`UNIFORM_INNER_RATIO`) tanpa distorsi,
+ * dan otomatis kembali ke inisial bila gambar gagal dimuat.
  * Saat `uniformFrameSlot={true}`, foto polos & bingkai menempati slot `size × size` yang persis sama.
  */
 export function FramedAvatar({
@@ -27,6 +28,12 @@ export function FramedAvatar({
   className = '',
   uniformFrameSlot = false,
 }: FramedAvatarProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
+
   const frameDef = getAvatarFrameDefinition(frameId);
   const frameSrc = frameDef?.assetSrc;
   const hasFrame = Boolean(frameSrc);
@@ -43,19 +50,21 @@ export function FramedAvatar({
       ? Math.round(innerSize / innerScale)
       : size;
   const fontSize = Math.max(10, Math.round(innerSize * 0.36));
+  const showImage = Boolean(src) && !imgFailed;
 
   return (
     <div
-      className={`relative inline-flex items-center justify-center shrink-0 select-none ${className}`}
+      className={`relative aspect-square inline-flex items-center justify-center shrink-0 select-none ${className}`}
       style={{ width: size, height: size }}
     >
-      {/* Inner Avatar Photo / Initials — identical diameter & center across all 6 frames */}
-      {src ? (
+      {/* Inner Avatar Photo / Initials — strict 1:1 aspect ratio, centered cleanly */}
+      {showImage ? (
         <img
           src={src}
           alt={alt}
           referrerPolicy="no-referrer"
-          className="rounded-full object-cover absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
+          onError={() => setImgFailed(true)}
+          className="aspect-square rounded-full object-cover object-center absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
           style={{
             width: innerSize,
             height: innerSize,
@@ -66,7 +75,7 @@ export function FramedAvatar({
         />
       ) : (
         <div
-          className="rounded-full flex items-center justify-center font-bold absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
+          className="aspect-square rounded-full flex items-center justify-center font-bold absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10"
           style={{
             width: innerSize,
             height: innerSize,
@@ -90,7 +99,7 @@ export function FramedAvatar({
           alt=""
           aria-hidden="true"
           draggable={false}
-          className="pointer-events-none select-none absolute left-1/2 top-1/2 max-w-none object-contain z-20"
+          className="pointer-events-none select-none aspect-square absolute left-1/2 top-1/2 max-w-none object-contain z-20"
           style={{
             width: overlaySize,
             height: overlaySize,
