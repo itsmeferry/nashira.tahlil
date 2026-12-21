@@ -569,13 +569,47 @@ export function resolveDailyInsight(date: Date = new Date()): ResolvedDailyInsig
   };
 }
 
+export const DAILY_INSIGHT_BRAND_PILL = 'Nashira Daily';
+
+/**
+ * Resolves a human-friendly theme heading for a daily insight card based on its
+ * special day status, curated scholarly tag, or citation source (QS. / HR.).
+ */
+export function resolveDailyInsightThemeLabel(
+  insight: ResolvedDailyInsight,
+  language: AppLanguageCode = 'ID'
+): string {
+  const isEn = language === 'EN';
+  const rawTag = (isEn ? insight.specialBadgeEn : insight.specialBadgeId).trim();
+  const isGenericTag =
+    !rawTag ||
+    /^insight islami harian$/i.test(rawTag) ||
+    /^daily islamic insight$/i.test(rawTag);
+
+  if (insight.isSpecialDay && !isGenericTag) {
+    return rawTag;
+  }
+
+  if (!isGenericTag) {
+    return rawTag;
+  }
+
+  const src = insight.entry.source.trim();
+  if (/(^|\b)QS\./i.test(src)) {
+    return isEn ? 'Verse of the Day' : 'Ayat Hari Ini';
+  }
+  if (/(^|\b)HR\./i.test(src)) {
+    return isEn ? 'Selected Hadith' : 'Hadits Pilihan';
+  }
+  return isEn ? 'Scholarly Wisdom' : 'Hikmah Ulama';
+}
+
 export function buildDailyInsightShareText(
   insight: ResolvedDailyInsight,
   language: AppLanguageCode = 'ID'
 ): string {
   const isEn = language === 'EN';
   const body = isEn ? insight.entry.textEn : insight.entry.textId;
-  const tag = isEn ? insight.specialBadgeEn : insight.specialBadgeId;
-  return `${tag}\n\n"${body}"\n(${insight.entry.source})\n\n— NASHIRA · Your Islamic Companion`;
+  const tag = resolveDailyInsightThemeLabel(insight, language);
+  return `${DAILY_INSIGHT_BRAND_PILL} · ${tag}\n\n"${body}"\n(${insight.entry.source})\n\n— NASHIRA · Your Islamic Companion`;
 }
-

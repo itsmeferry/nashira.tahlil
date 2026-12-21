@@ -9,7 +9,7 @@
  */
 
 export const NASHIRA_APP_ID = 'com.nashira.fsw' as const;
-export const NASHIRA_VERSION = '1.1.4' as const;
+export const NASHIRA_VERSION = '1.1.5' as const;
 
 export type OfficerRoleKey = 'mc' | 'yasin' | 'tahlil' | 'doa';
 

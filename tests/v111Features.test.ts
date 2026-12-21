@@ -19,12 +19,12 @@ function readText(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.1.4 release metadata, versionCode 101045, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.1.4');
-  assert.equal(compareAppVersions('1.1.0', 'v1.1.4'), 1);
+test('v1.1.5 release metadata, versionCode 101055, README & CHANGELOG alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.1.5');
+  assert.equal(compareAppVersions('1.1.0', 'v1.1.5'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.1.4');
+  assert.equal(pkg.version, '1.1.5');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -34,23 +34,23 @@ test('v1.1.4 release metadata, versionCode 101045, README & CHANGELOG alignment'
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.1.4');
-  assert.equal(versionJson.versionCode, 101045);
-  assert.equal(versionJson.tagName, 'v1.1.4');
+  assert.equal(versionJson.version, '1.1.5');
+  assert.equal(versionJson.versionCode, 101055);
+  assert.equal(versionJson.tagName, 'v1.1.5');
   assert.equal(versionJson.targetPackageId, 'com.nashira.fsw');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.1.4/nashira-v1.1.4.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.1.4'));
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.1.5/nashira-v1.1.5.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.1.5'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.1.4'));
-  assert.ok(workflow.includes('"1.1.4": 101045'));
+  assert.ok(workflow.includes('v1.1.5'));
+  assert.ok(workflow.includes('"1.1.5": 101055'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('Version-1.1.4'));
+  assert.ok(readme.includes('Version-1.1.5'));
   assert.ok(readme.includes('CHANGELOG.md'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.1.4]'));
+  assert.ok(changelog.includes('## [1.1.5]'));
 });
 
 test('10 NASHIRA 3D Glossy Clay emoticons exist offline (webp_96, webp_256, manifest.json) with safe token roundtrip', () => {

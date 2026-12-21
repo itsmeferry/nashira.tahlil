@@ -20,10 +20,10 @@ function readText(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.1.4 release metadata, versionCode 101045, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.1.4');
+test('v1.1.5 release metadata, versionCode 101055, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.1.5');
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.1.4');
+  assert.equal(pkg.version, '1.1.5');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -31,13 +31,13 @@ test('v1.1.4 release metadata, versionCode 101045, README, CHANGELOG & workflow 
     tagName: string;
     apkDownloadUrl: string;
   };
-  assert.equal(versionJson.version, '1.1.4');
-  assert.equal(versionJson.versionCode, 101045);
-  assert.equal(versionJson.tagName, 'v1.1.4');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.1.4/nashira-v1.1.4.apk'));
+  assert.equal(versionJson.version, '1.1.5');
+  assert.equal(versionJson.versionCode, 101055);
+  assert.equal(versionJson.tagName, 'v1.1.5');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.1.5/nashira-v1.1.5.apk'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.1.4": 101045'));
+  assert.ok(workflow.includes('"1.1.5": 101055'));
   assert.ok(workflow.includes('NashiraMediaBridge'));
   assert.ok(workflow.includes('android.permission.WRITE_EXTERNAL_STORAGE'));
   assert.ok(workflow.includes('android:maxSdkVersion="28"'));
@@ -45,10 +45,10 @@ test('v1.1.4 release metadata, versionCode 101045, README, CHANGELOG & workflow 
   assert.ok(workflow.includes('1010, 1011, 1012, 1013, 1014, 1015, 1021, 1022, 1023, 1024, 1025, 1026'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.1.4]'));
+  assert.ok(changelog.includes('## [1.1.5]'));
 });
 
-test('v1.1.4 back navigation listeners guard topmost overlays LIFO across modals and sheets', () => {
+test('v1.1.5 back navigation listeners guard topmost overlays LIFO across modals and sheets', () => {
   for (const rel of [
     'src/features/community/PrayerRoomView.tsx',
     'src/features/worship/TasbihView.tsx',
@@ -62,7 +62,7 @@ test('v1.1.4 back navigation listeners guard topmost overlays LIFO across modals
   }
 });
 
-test('v1.1.4 compact toast, Android gallery bridge, reaction picker without X, max 3 chips & profile hero', () => {
+test('v1.1.5 compact toast, Android gallery bridge, reaction picker without X, max 3 chips & profile hero', () => {
   const toast = readText('src/components/GlobalToast.tsx');
   assert.ok(toast.includes('min(78vw, 240px)'));
   assert.ok(toast.includes('text-[11.5px]'));
@@ -95,7 +95,7 @@ test('v1.1.4 compact toast, Android gallery bridge, reaction picker without X, m
   }
 });
 
-test('v1.1.4 daily insight pushes full quote of the day every morning at 07:00 for 7 consecutive days offline', () => {
+test('v1.1.5 daily insight pushes full quote of the day every morning at 07:00 for 7 consecutive days offline', () => {
   assert.equal(isNonCriticalNotification('daily-insight'), true);
 
   const regionSelection = createDefaultRegionSelection();

@@ -19,20 +19,20 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.9-rc release metadata, versionCode 100093, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.1.4');
-  assert.equal(compareAppVersions('1.0.8-rc', 'v1.1.4'), 1);
+  assert.equal(NASHIRA_VERSION, '1.1.5');
+  assert.equal(compareAppVersions('1.0.8-rc', 'v1.1.5'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.1.4');
+  assert.equal(pkg.version, '1.1.5');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
     versionCode: number;
     tagName: string;
   };
-  assert.equal(versionJson.version, '1.1.4');
-  assert.equal(versionJson.versionCode, 101045);
-  assert.equal(versionJson.tagName, 'v1.1.4');
+  assert.equal(versionJson.version, '1.1.5');
+  assert.equal(versionJson.versionCode, 101055);
+  assert.equal(versionJson.tagName, 'v1.1.5');
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('CHANGELOG.md'));

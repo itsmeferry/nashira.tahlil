@@ -1,15 +1,16 @@
 {
   "appName": "NASHIRA",
-  "version": "1.1.4",
-  "versionCode": 101045,
-  "tagName": "v1.1.4",
+  "version": "1.1.5",
+  "versionCode": 101055,
+  "tagName": "v1.1.5",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.1.4/nashira-v1.1.4.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.1.4",
-  "publishedAt": "2026-12-21T17:30:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.1.5/nashira-v1.1.5.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.1.5",
+  "publishedAt": "2026-12-21T20:30:00.000Z",
   "releaseNotes": [
-    "Desain Repeating NASHIRA Brand Pattern pada Hero Profile Card: Menggunakan aset resmi /nashira-icon-transparent.png berpola diagonal staggered 3 baris dengan gradasi emerald, hijau NASHIRA, dan lime green beserta aksen pixel kecil.",
-    "Keterbacaan & Harmoni Light/Dark Mode: Menambahkan veil keterbacaan berbasis token tema agar avatar, nama pengguna, @username, dan Verified Badge tetap tajam di layar mobile maupun desktop pada Mode Terang dan Gelap.",
-    "Terisolasi Aman (Manage Profile Tidak Berubah): Pola brand repeating hanya diterapkan pada Hero Profile Card di halaman Profil; latar bingkai pada halaman Kelola Profil (Manage Profile) tetap utuh tanpa perubahan."
+    "Beranda Lebih Bersih (Hapus Pintasan Kiblat Ganda): Menghapus tombol ikon kompas kiblat di dalam kartu jam jadwal sholat agar tidak duplikat dengan ikon di bilah atas.",
+    "Nashira Daily & Judul Tema Quotes Dinamis: Pill kanan pada kartu Insight Beranda dan Studio Bagikan Insight kini bertuliskan 'Nashira Daily', sementara judul utama otomatis menyesuaikan jenis/tema kutipan (Hadits Pilihan, Ayat Hari Ini, Hikmah Ulama, Mutiara Senin, Jumat Berkah, dll).",
+    "Personalisasi Profil Menggantikan Hero Card: Halaman Kelola Profil kini menampilkan kartu 'Personalisasi Profil' yang ringkas dan fungsional lengkap dengan pratinjau bingkai avatar, tombol Ganti Foto, Pilih Bingkai, serta Hapus Foto.",
+    "Username Pill & Pola Logo Adaptif Tema: Seluruh tampilan @username pada Profil, Kelola Profil, dan Ruang Doa kini berbentuk pill adaptif warna tema, dan pola repeating logo NASHIRA pada latar Hero Profil ikut menyesuaikan palet warna aktif aplikasi."
   ]
 }

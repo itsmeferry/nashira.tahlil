@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { FramedAvatar } from '../../components/profile/FramedAvatar';
+import { UsernamePill } from '../../components/profile/UsernamePill';
 import { VerifiedSealIcon } from '../../components/profile/VerifiedSealIcon';
 import { SlidingSegmentedPill } from '../../components/ui/SlidingSegmentedPill';
 import { showGlobalToast } from '../../components/GlobalToast';
@@ -958,18 +959,24 @@ export function PrayerRoomView({
               <span className="text-sm font-bold truncate">{identityName}</span>
               {currentUser?.isVerified && <VerifiedSealIcon size={16} />}
             </div>
-            <div
-              className="text-[11px] font-medium truncate"
-              style={{ color: 'var(--nashira-text-muted)' }}
-            >
-              {identityHandle}
-              {currentUser
-                ? isDevUnlimited
-                  ? ` · ∞`
-                  : ` · ${ext.prayerRoom.quotaRemaining(remainingQuota, PRAYER_DAILY_LIMIT).split(' · ')[0]}`
-                : isEn
-                  ? ' · Sign in to post'
-                  : ' · Masuk untuk titip doa'}
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 min-w-0">
+              <UsernamePill
+                label={identityHandle}
+                isPlaceholder={!currentUser?.username}
+                size="xs"
+              />
+              <span
+                className="text-[11px] font-medium truncate"
+                style={{ color: 'var(--nashira-text-muted)' }}
+              >
+                {currentUser
+                  ? isDevUnlimited
+                    ? '· ∞'
+                    : `· ${ext.prayerRoom.quotaRemaining(remainingQuota, PRAYER_DAILY_LIMIT).split(' · ')[0]}`
+                  : isEn
+                    ? '· Sign in to post'
+                    : '· Masuk untuk titip doa'}
+              </span>
             </div>
           </div>
         </div>
