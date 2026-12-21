@@ -2,6 +2,16 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.1.4] — 2026-12-21 (Repeating NASHIRA Brand Pattern pada Hero Profile Card)
+
+### Added & Changed
+- **Repeating NASHIRA Brand Pattern Eksklusif pada Hero Profile Card (`src/components/profile/DynamicProfileHeroBackdrop.tsx`, `src/features/settings/LainnyaView.tsx`)**:
+  - Menambahkan varian `variant="brand-pattern"` yang menampilkan **logo resmi NASHIRA `/nashira-icon-transparent.png` secara penuh** (menjaga bayangan 3D ribbon dan gradasi alami **emerald → hijau NASHIRA → lime green**) dalam pola diagonal *staggered brick* 3 baris × 7 kolom agar penuh rapi dari layar ponsel hingga desktop.
+  - Menambahkan *ambient gradient wash* emerald-to-lime serta aksen **pixel persegi kecil** di sepanjang celah diagonal motif.
+  - Menambahkan *veil* keterbacaan berbasis token tema (`var(--nashira-surface)`) agar avatar, nama pengguna, `@username`, dan `Verified Badge` tetap tajam dan nyaman dibaca di **Light Mode** maupun **Dark Mode**.
+  - Mengaktifkan `variant="brand-pattern"` **hanya** pada Hero Profile Card halaman **Profil** (`LainnyaView.tsx`). Halaman **Kelola Profil / Manage Profile** (`ProfileSubViews.tsx`) tetap memakai varian `frame` tanpa perubahan apa pun.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.1.4`** (`versionCode = 101045`).
+
 ## [1.1.3] — 2026-12-21 (Fix Back Overlay, Toast Ringkas, Simpan Galeri Native, Picker Android 17, Hero Profil Presisi & Push Insight 07:00)
 
 ### Fixed & Changed

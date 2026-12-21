@@ -2,7 +2,45 @@ import type { AvatarFrameId } from './avatarFrames';
 
 interface DynamicProfileHeroBackdropProps {
   frameId: AvatarFrameId;
+  /** Use the official repeating NASHIRA brand pattern only on the compact Profile hero card. */
+  variant?: 'frame' | 'brand-pattern';
 }
+
+interface BrandPatternRow {
+  top: string;
+  offsetX: string;
+  cols: number;
+}
+
+const BRAND_PATTERN_ROWS: readonly BrandPatternRow[] = [
+  { top: '-30px', offsetX: '-22px', cols: 7 },
+  { top: '24px', offsetX: '52px', cols: 7 },
+  { top: '76px', offsetX: '-22px', cols: 7 },
+] as const;
+
+const BRAND_PIXEL_ACCENTS: ReadonlyArray<{
+  left: string;
+  top: string;
+  size: number;
+  color: string;
+  opacity: number;
+}> = [
+  // Row 1 -> Row 2 diagonal accents
+  { left: '6%', top: '18%', size: 6, color: '#059669', opacity: 0.42 },
+  { left: '19%', top: '10%', size: 5, color: '#65D84F', opacity: 0.45 },
+  { left: '34%', top: '24%', size: 4, color: '#10B981', opacity: 0.36 },
+  { left: '53%', top: '12%', size: 6, color: '#65D84F', opacity: 0.42 },
+  { left: '67%', top: '26%', size: 5, color: '#059669', opacity: 0.44 },
+  { left: '83%', top: '14%', size: 6, color: '#10B981', opacity: 0.48 },
+  { left: '94%', top: '28%', size: 5, color: '#65D84F', opacity: 0.46 },
+  // Row 2 -> Row 3 diagonal accents
+  { left: '4%', top: '76%', size: 5, color: '#65D84F', opacity: 0.4 },
+  { left: '24%', top: '80%', size: 4, color: '#059669', opacity: 0.34 },
+  { left: '46%', top: '74%', size: 5, color: '#10B981', opacity: 0.3 },
+  { left: '72%', top: '78%', size: 6, color: '#65D84F', opacity: 0.48 },
+  { left: '88%', top: '72%', size: 5, color: '#059669', opacity: 0.46 },
+  { left: '96%', top: '56%', size: 4, color: '#10B981', opacity: 0.42 },
+] as const;
 
 /**
  * Precision-staggered brick/offset grid matching the owner's reference pattern:
@@ -54,7 +92,80 @@ function slotPositionStyle(slot: StaggeredSlot, baseSize: number) {
  * Every frame uses its own established color identity blended with the active NASHIRA theme token
  * so Light Mode, Dark Mode, and all 9 palettes remain harmonious and legible.
  */
-export function DynamicProfileHeroBackdrop({ frameId }: DynamicProfileHeroBackdropProps) {
+export function DynamicProfileHeroBackdrop({
+  frameId,
+  variant = 'frame',
+}: DynamicProfileHeroBackdropProps) {
+  if (variant === 'brand-pattern') {
+    return (
+      <div
+        aria-hidden="true"
+        data-profile-hero-motif="nashira-brand-pattern"
+        className="pointer-events-none select-none absolute inset-0 overflow-hidden"
+      >
+        {/* Subtle emerald → NASHIRA green → lime ambient gradient wash */}
+        <div
+          className="absolute inset-0 opacity-90 dark:opacity-50"
+          style={{
+            background:
+              'linear-gradient(125deg, rgba(5, 150, 105, 0.12) 0%, rgba(16, 185, 129, 0.05) 45%, rgba(101, 216, 79, 0.14) 100%)',
+          }}
+        />
+
+        {/* Repeating staggered diagonal official NASHIRA ribbon logo pattern */}
+        <div className="absolute inset-0 opacity-[0.52] dark:opacity-[0.38]">
+          {BRAND_PATTERN_ROWS.map((row, rowIdx) => (
+            <div
+              key={rowIdx}
+              className="absolute flex items-center gap-[58px] sm:gap-[62px]"
+              style={{
+                top: row.top,
+                left: row.offsetX,
+              }}
+            >
+              {Array.from({ length: row.cols }).map((_, colIdx) => (
+                <img
+                  key={colIdx}
+                  src="/nashira-icon-transparent.png"
+                  alt=""
+                  draggable={false}
+                  loading="eager"
+                  decoding="async"
+                  className="w-[88px] h-[88px] sm:w-[94px] sm:h-[94px] shrink-0 object-contain"
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+
+        {/* Crisp emerald, NASHIRA green, and lime pixel square accents along diagonals */}
+        {BRAND_PIXEL_ACCENTS.map((pixel, idx) => (
+          <span
+            key={idx}
+            className="absolute rounded-[1px]"
+            style={{
+              left: pixel.left,
+              top: pixel.top,
+              width: pixel.size,
+              height: pixel.size,
+              backgroundColor: pixel.color,
+              opacity: pixel.opacity,
+            }}
+          />
+        ))}
+
+        {/* Theme-aware center readability veil (preserves crisp avatar, name, @username & Verified badge in Light & Dark Mode) */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, color-mix(in srgb, var(--nashira-surface) 18%, transparent) 0%, color-mix(in srgb, var(--nashira-surface) 74%, transparent) 22%, color-mix(in srgb, var(--nashira-surface) 84%, transparent) 58%, color-mix(in srgb, var(--nashira-surface) 52%, transparent) 74%, color-mix(in srgb, var(--nashira-surface) 12%, transparent) 100%)',
+          }}
+        />
+      </div>
+    );
+  }
+
   if (frameId === 'none') {
     return null;
   }
