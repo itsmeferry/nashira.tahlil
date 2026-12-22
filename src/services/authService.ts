@@ -820,7 +820,7 @@ export async function syncUserProfileToFirestore(
   const path = `users/${uid}`;
   const safeAvatarUrl =
     profile.avatarUrl &&
-    /^https?:\/\//i.test(profile.avatarUrl) &&
+    (/^https?:\/\//i.test(profile.avatarUrl) || profile.avatarUrl.startsWith('/assets/avatars/')) &&
     profile.avatarUrl.length <= 600
       ? profile.avatarUrl
       : '';
@@ -831,14 +831,17 @@ export async function syncUserProfileToFirestore(
       ownerId: uid,
       fullName: profile.fullName.trim().slice(0, 120),
       username: normalizeUsername(profile.username ?? ''),
+      bio: (profile.bio ?? '').trim().slice(0, 120),
       email: profile.email.trim().slice(0, 160),
       dateOfBirth: profile.dateOfBirth.trim().slice(0, 20),
       gender: profile.gender === 'Laki-laki' || profile.gender === 'Perempuan' ? profile.gender : '',
+      phoneCountryCode: (profile.phoneCountryCode ?? '+62').trim().slice(0, 8),
       phone: profile.phone.trim().slice(0, 32),
       city: profile.city.trim().slice(0, 120),
       majelisName: (profile.majelisName ?? '').trim().slice(0, 140),
       role: profile.role,
       avatarUrl: safeAvatarUrl,
+      avatarPresetId: profile.avatarPresetId ?? '',
       avatarFrameId: isValidAvatarFrameId(profile.avatarFrameId) ? profile.avatarFrameId : 'none',
       cloudSyncEnabled,
       updatedAt: serverTimestamp(),
@@ -876,16 +879,25 @@ export async function fetchUserProfileFromFirestore(
     return {
       fullName: typeof data.fullName === 'string' ? data.fullName : undefined,
       username: typeof data.username === 'string' ? normalizeUsername(data.username) : undefined,
+      bio: typeof data.bio === 'string' ? data.bio.slice(0, 120) : undefined,
       email: typeof data.email === 'string' ? data.email : undefined,
       dateOfBirth: typeof data.dateOfBirth === 'string' ? data.dateOfBirth : undefined,
       gender:
         data.gender === 'Laki-laki' || data.gender === 'Perempuan' || data.gender === ''
           ? data.gender
           : undefined,
+      phoneCountryCode:
+        typeof data.phoneCountryCode === 'string' && data.phoneCountryCode.startsWith('+')
+          ? data.phoneCountryCode
+          : undefined,
       phone: typeof data.phone === 'string' ? data.phone : undefined,
       city: typeof data.city === 'string' ? data.city : undefined,
       majelisName: typeof data.majelisName === 'string' ? data.majelisName : undefined,
       avatarUrl: typeof data.avatarUrl === 'string' && data.avatarUrl ? data.avatarUrl : undefined,
+      avatarPresetId:
+        typeof data.avatarPresetId === 'string' && data.avatarPresetId
+          ? (data.avatarPresetId as NashiraUserProfile['avatarPresetId'])
+          : undefined,
       avatarFrameId: isValidAvatarFrameId(data.avatarFrameId) ? data.avatarFrameId : undefined,
     };
   } catch (error) {

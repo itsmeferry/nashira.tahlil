@@ -1,8 +1,10 @@
 import {
+  BIO_MAX_LENGTH,
   isValidAvatarFrameId,
+  isValidAvatarSelectionId,
+  normalizeMajelisRole,
   normalizeUsername,
   type GenderOption,
-  type MajelisRole,
   type NashiraUserProfile,
 } from '../components/profile';
 
@@ -26,25 +28,21 @@ export interface FeedbackEntry {
   createdAt: string;
 }
 
-const VALID_ROLES: MajelisRole[] = [
-  'Jamaah',
-  'Pengurus / Admin',
-  'Imam / Qari',
-  'Pembawa Acara',
-];
-
 export function createDefaultUserProfile(defaultCity = ''): NashiraUserProfile {
   return {
     fullName: '',
     username: '',
+    bio: '',
     dateOfBirth: '',
     gender: '',
+    phoneCountryCode: '+62',
     phone: '',
     email: '',
     city: defaultCity,
     majelisName: '',
     role: 'Jamaah',
     avatarUrl: undefined,
+    avatarPresetId: undefined,
     avatarFrameId: 'none',
   };
 }
@@ -54,22 +52,30 @@ export function loadUserProfile(defaultCity = ''): NashiraUserProfile {
   try {
     const raw = window.localStorage.getItem(USER_PROFILE_STORAGE_KEY);
     if (!raw) return createDefaultUserProfile(defaultCity);
-    const parsed = JSON.parse(raw) as Partial<NashiraUserProfile>;
+    const parsed = JSON.parse(raw) as Partial<NashiraUserProfile> & { role?: string };
     const gender: GenderOption | '' =
       parsed.gender === 'Laki-laki' || parsed.gender === 'Perempuan' ? parsed.gender : '';
-    const role: MajelisRole =
-      parsed.role && VALID_ROLES.includes(parsed.role) ? parsed.role : 'Jamaah';
+    const role = normalizeMajelisRole(parsed.role);
+    const avatarPresetId = isValidAvatarSelectionId(parsed.avatarPresetId)
+      ? parsed.avatarPresetId
+      : undefined;
     return {
       fullName: typeof parsed.fullName === 'string' ? parsed.fullName : '',
       username: typeof parsed.username === 'string' ? normalizeUsername(parsed.username) : '',
+      bio: typeof parsed.bio === 'string' ? parsed.bio.slice(0, BIO_MAX_LENGTH) : '',
       dateOfBirth: typeof parsed.dateOfBirth === 'string' ? parsed.dateOfBirth : '',
       gender,
+      phoneCountryCode:
+        typeof parsed.phoneCountryCode === 'string' && parsed.phoneCountryCode.startsWith('+')
+          ? parsed.phoneCountryCode
+          : '+62',
       phone: typeof parsed.phone === 'string' ? parsed.phone : '',
       email: typeof parsed.email === 'string' ? parsed.email : '',
       city: typeof parsed.city === 'string' && parsed.city.trim() ? parsed.city : defaultCity,
       majelisName: typeof parsed.majelisName === 'string' ? parsed.majelisName : '',
       role,
       avatarUrl: typeof parsed.avatarUrl === 'string' && parsed.avatarUrl ? parsed.avatarUrl : undefined,
+      avatarPresetId,
       avatarFrameId: isValidAvatarFrameId(parsed.avatarFrameId) ? parsed.avatarFrameId : 'none',
     };
   } catch {

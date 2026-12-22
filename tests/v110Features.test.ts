@@ -29,12 +29,12 @@ function walkFiles(dir: string): string[] {
   return results;
 }
 
-test('v1.1.5 release metadata, versionCode 101055, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.1.5');
-  assert.equal(compareAppVersions('1.0.17-rc', 'v1.1.5'), 1);
+test('v1.2.0 release metadata, versionCode 102005, README & CHANGELOG alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.2.0');
+  assert.equal(compareAppVersions('1.0.17-rc', 'v1.2.0'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.1.5');
+  assert.equal(pkg.version, '1.2.0');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -43,18 +43,18 @@ test('v1.1.5 release metadata, versionCode 101055, README & CHANGELOG alignment'
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.1.5');
-  assert.equal(versionJson.versionCode, 101055);
-  assert.equal(versionJson.tagName, 'v1.1.5');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.1.5/nashira-v1.1.5.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.1.5'));
+  assert.equal(versionJson.version, '1.2.0');
+  assert.equal(versionJson.versionCode, 102005);
+  assert.equal(versionJson.tagName, 'v1.2.0');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.2.0/nashira-v1.2.0.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.2.0'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.1.5'));
-  assert.ok(workflow.includes('"1.1.5": 101055'));
+  assert.ok(workflow.includes('v1.2.0'));
+  assert.ok(workflow.includes('"1.2.0": 102005'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('Version-1.1.5'));
+  assert.ok(readme.includes('Version-1.2.0'));
   assert.ok(readme.includes('CHANGELOG.md'));
 
   const changelog = readText('CHANGELOG.md');
@@ -153,8 +153,8 @@ test('v1.1.0 PrayerRoomView upgrades, uniform 48x48 avatars, trimmed bottom padd
     );
   }
 
-  const profileSubSrc = readText('src/features/settings/ProfileSubViews.tsx');
-  assert.ok(profileSubSrc.includes('data-profile-personalize-card="true"'));
+  const profileSubSrc = readText('src/features/settings/ManageProfileView.tsx');
+  assert.ok(profileSubSrc.includes('data-profile-hero-card="true"'));
   assert.equal(profileSubSrc.includes('nashira-hero-geo'), false);
 
   const lainnyaSrc = readText('src/features/settings/LainnyaView.tsx');

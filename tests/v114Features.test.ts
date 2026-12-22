@@ -8,10 +8,10 @@ function readText(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.1.5 release metadata, versionCode 101055, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.1.5');
+test('v1.2.0 release metadata, versionCode 102005, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.2.0');
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.1.5');
+  assert.equal(pkg.version, '1.2.0');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -19,24 +19,24 @@ test('v1.1.5 release metadata, versionCode 101055, README, CHANGELOG & workflow 
     tagName: string;
     apkDownloadUrl: string;
   };
-  assert.equal(versionJson.version, '1.1.5');
-  assert.equal(versionJson.versionCode, 101055);
-  assert.equal(versionJson.tagName, 'v1.1.5');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.1.5/nashira-v1.1.5.apk'));
+  assert.equal(versionJson.version, '1.2.0');
+  assert.equal(versionJson.versionCode, 102005);
+  assert.equal(versionJson.tagName, 'v1.2.0');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.2.0/nashira-v1.2.0.apk'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.1.5": 101055'));
+  assert.ok(workflow.includes('"1.2.0": 102005'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('Version-1.1.5'));
+  assert.ok(readme.includes('Version-1.2.0'));
   assert.ok(readme.includes('repeating NASHIRA brand pattern'));
 
   const changelog = readText('CHANGELOG.md');
   assert.ok(changelog.includes('## [1.1.4]'));
-  assert.ok(changelog.includes('## [1.1.5]'));
+  assert.ok(changelog.includes('## [1.2.0]'));
 });
 
-test('v1.1.5 repeating NASHIRA brand pattern applies ONLY to Profile Hero Card and Manage Profile uses Personalisasi Profil', () => {
+test('v1.2.0 repeating NASHIRA brand pattern applies ONLY to Profile Hero Card and Manage Profile uses Personalisasi Profil', () => {
   const backdrop = readText('src/components/profile/DynamicProfileHeroBackdrop.tsx');
   assert.ok(backdrop.includes("variant?: 'frame' | 'brand-pattern'"));
   assert.ok(backdrop.includes('data-profile-hero-motif="nashira-brand-pattern"'));
@@ -53,15 +53,15 @@ test('v1.1.5 repeating NASHIRA brand pattern applies ONLY to Profile Hero Card a
     'Profile Hero Card in LainnyaView must enable brand-pattern variant'
   );
 
-  const manageProfile = readText('src/features/settings/ProfileSubViews.tsx');
+  const manageProfile = readText('src/features/settings/ManageProfileView.tsx');
   assert.equal(
     manageProfile.includes('brand-pattern'),
     false,
     'Manage Profile must NOT opt into brand-pattern variant'
   );
   assert.ok(
-    manageProfile.includes('data-profile-personalize-card="true"'),
-    'Manage Profile must render Personalisasi Profil card'
+    manageProfile.includes('data-profile-hero-card="true"'),
+    'Manage Profile must render centered Hero Profile card'
   );
 
   assert.ok(fs.existsSync(path.join(process.cwd(), 'public/nashira-icon-transparent.png')));

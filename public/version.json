@@ -1,16 +1,16 @@
 {
   "appName": "NASHIRA",
-  "version": "1.1.5",
-  "versionCode": 101055,
-  "tagName": "v1.1.5",
+  "version": "1.2.0",
+  "versionCode": 102005,
+  "tagName": "v1.2.0",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.1.5/nashira-v1.1.5.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.1.5",
-  "publishedAt": "2026-12-21T20:30:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.2.0/nashira-v1.2.0.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.2.0",
+  "publishedAt": "2026-12-22T01:30:00.000Z",
   "releaseNotes": [
-    "Beranda Lebih Bersih (Hapus Pintasan Kiblat Ganda): Menghapus tombol ikon kompas kiblat di dalam kartu jam jadwal sholat agar tidak duplikat dengan ikon di bilah atas.",
-    "Nashira Daily & Judul Tema Quotes Dinamis: Pill kanan pada kartu Insight Beranda dan Studio Bagikan Insight kini bertuliskan 'Nashira Daily', sementara judul utama otomatis menyesuaikan jenis/tema kutipan (Hadits Pilihan, Ayat Hari Ini, Hikmah Ulama, Mutiara Senin, Jumat Berkah, dll).",
-    "Personalisasi Profil Menggantikan Hero Card: Halaman Kelola Profil kini menampilkan kartu 'Personalisasi Profil' yang ringkas dan fungsional lengkap dengan pratinjau bingkai avatar, tombol Ganti Foto, Pilih Bingkai, serta Hapus Foto.",
-    "Username Pill & Pola Logo Adaptif Tema: Seluruh tampilan @username pada Profil, Kelola Profil, dan Ruang Doa kini berbentuk pill adaptif warna tema, dan pola repeating logo NASHIRA pada latar Hero Profil ikut menyesuaikan palet warna aktif aplikasi."
+    "Redesign Kelola Profil & 6 Avatar Santri/Santriwati 3D Soft Clay (Offline-First): Tersedia karakter Santri Peci Hitam, Santri Kacamata, Ustadz Bersorban, Santriwati Zamrud, Santriwati Kacamata, dan Santriwati Navy, lengkap dengan filter Semua/Santri/Santriwati, Inisial Nama, Foto Sendiri, dan badge Offline-Ready.",
+    "Header Simetris & Hero Profile Card Bersih: Menghapus 3 tombol aksi duplikat serta badge teks nama bingkai pada kartu hero, menampilkan latar dinamis sesuai bingkai aktif (termasuk pola logo resmi NASHIRA acak lembut untuk Verified), avatar 94px dengan glow lembut, username dalam 1 pill solid beraksen, bio singkat italic, dan badge lokasi/majelis.",
+    "Navigasi 3 Tab Segmented Pill (Avatar Santri | Bingkai | Identitas): Pratinjau bingkai live dengan avatar aktif, form Identitas dengan Nama Pengguna/Email/Kota GPS terkunci berbadge rapi, Jenis Kelamin segmented pill dengan ikon, Bio Singkat maks. 120 karakter + Acak Bio Islami (12 kutipan), serta input WhatsApp dengan pemilih 8 kode negara & format otomatis.",
+    "Tombol Simpan Tunggal di Bawah: Satu tombol pill full-width 'Simpan Profil' yang otomatis berubah menjadi 'Simpan Perubahan Profil' dengan elevasi aksen aktif saat ada perubahan belum disimpan."
   ]
 }

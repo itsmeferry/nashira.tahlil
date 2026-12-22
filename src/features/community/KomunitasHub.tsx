@@ -23,7 +23,10 @@ import type { AppLanguageCode } from '../../data/languages';
 import type { CommunityWorkspaceStore } from '../../services/appStorageService';
 import type { NashiraAuthUser } from '../../services/authService';
 import { loadSecurityPreferences, loadUserProfile } from '../../services/profileService';
-import { getProfileVerificationStatus } from '../../components/profile/profileData';
+import {
+  getProfileVerificationStatus,
+  resolveEffectiveAvatarSrc,
+} from '../../components/profile';
 import type { PrayerAuthorContext } from '../../services/prayerRoomService';
 import { ScheduleSyncBundleModal } from '../../components/ScheduleSyncBundleModal';
 import { SlidingSegmentedPill } from '../../components/ui/SlidingSegmentedPill';
@@ -160,10 +163,11 @@ export function KomunitasHub({
     const profile = loadUserProfile(authUser.email ?? '');
     const sec = loadSecurityPreferences();
     const isGoogleLinked = authUser.provider === 'google';
+    const resolvedAvatar = resolveEffectiveAvatarSrc(profile, authUser.photoURL || undefined);
     const verification = getProfileVerificationStatus(profile, {
       isGoogleLinked,
       appPasscodeEnabled: sec.appPasscodeEnabled,
-      avatarUrl: profile.avatarUrl || authUser.photoURL || undefined,
+      avatarUrl: resolvedAvatar,
     });
     currentPrayerUser = {
       userId: authUser.uid,
@@ -171,7 +175,7 @@ export function KomunitasHub({
       username: profile.username?.trim() || undefined,
       email: authUser.email ?? undefined,
       emailVerified: Boolean(authUser.isVerifiedEmail),
-      photoUrl: profile.avatarUrl || authUser.photoURL || undefined,
+      photoUrl: resolvedAvatar,
       frameId: profile.avatarFrameId ?? 'none',
       isVerified: verification.isVerified,
       locationLabel: profile.city?.trim() || locationLabel || undefined,
