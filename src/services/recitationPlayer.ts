@@ -921,12 +921,18 @@ export interface GlobalAudioControlHandlers {
   onTogglePause?: () => void;
   onStop?: () => void;
   onJumpToPlayer?: () => void;
+  onStartIdlePlay?: () => void;
+  onRetryAudio?: () => void;
+  onClearError?: () => void;
 }
 
 export interface GlobalPlaybackSnapshot {
   active: boolean;
+  hasActiveAudio: boolean;
   isPlaying: boolean;
   isPaused: boolean;
+  isDismissed: boolean;
+  pillExpanded: boolean;
   source: 'quran' | 'reader';
   title: string;
   subtitle: string;
@@ -934,13 +940,17 @@ export interface GlobalPlaybackSnapshot {
   progressRatio: number;
   elapsedSec?: number;
   durationSec?: number;
+  errorMessage?: string | null;
   routeTarget: string;
 }
 
 const INITIAL_GLOBAL_PLAYBACK: GlobalPlaybackSnapshot = {
   active: false,
+  hasActiveAudio: false,
   isPlaying: false,
   isPaused: false,
+  isDismissed: false,
+  pillExpanded: false,
   source: 'reader',
   title: '',
   subtitle: '',
@@ -948,6 +958,7 @@ const INITIAL_GLOBAL_PLAYBACK: GlobalPlaybackSnapshot = {
   progressRatio: 0,
   elapsedSec: 0,
   durationSec: 0,
+  errorMessage: null,
   routeTarget: 'bacaan',
 };
 
@@ -983,16 +994,30 @@ export function updateGlobalPlaybackSnapshot(
   controls?: GlobalAudioControlHandlers
 ): void {
   if (controls) {
-    globalAudioControls = controls;
+    globalAudioControls = { ...globalAudioControls, ...controls };
   }
-  const next: GlobalPlaybackSnapshot = { ...globalPlaybackSnapshot, ...patch };
+  const hasActivePatch =
+    patch.hasActiveAudio !== undefined ? patch.hasActiveAudio : patch.active;
+  const next: GlobalPlaybackSnapshot = {
+    ...globalPlaybackSnapshot,
+    ...patch,
+    ...(hasActivePatch !== undefined ? { hasActiveAudio: hasActivePatch } : {}),
+  };
+  if (patch.isPlaying === true || patch.pillExpanded === true) {
+    next.isDismissed = false;
+  }
   const changed =
     next.active !== globalPlaybackSnapshot.active ||
+    next.hasActiveAudio !== globalPlaybackSnapshot.hasActiveAudio ||
     next.isPlaying !== globalPlaybackSnapshot.isPlaying ||
     next.isPaused !== globalPlaybackSnapshot.isPaused ||
+    next.isDismissed !== globalPlaybackSnapshot.isDismissed ||
+    next.pillExpanded !== globalPlaybackSnapshot.pillExpanded ||
+    next.source !== globalPlaybackSnapshot.source ||
     next.title !== globalPlaybackSnapshot.title ||
     next.subtitle !== globalPlaybackSnapshot.subtitle ||
     next.qariName !== globalPlaybackSnapshot.qariName ||
+    next.errorMessage !== globalPlaybackSnapshot.errorMessage ||
     Math.abs(next.progressRatio - globalPlaybackSnapshot.progressRatio) >= 0.008 ||
     Math.floor(next.elapsedSec ?? 0) !== Math.floor(globalPlaybackSnapshot.elapsedSec ?? 0) ||
     Math.floor(next.durationSec ?? 0) !== Math.floor(globalPlaybackSnapshot.durationSec ?? 0) ||
@@ -1003,26 +1028,176 @@ export function updateGlobalPlaybackSnapshot(
   }
 }
 
-export function clearGlobalPlayback(source?: 'quran' | 'reader'): void {
-  if (source && globalPlaybackSnapshot.active && globalPlaybackSnapshot.source !== source) {
-    return;
+export function registerIdleAudioContext(
+  ctx: { source: 'quran' | 'reader'; title: string; routeTarget: string; qariName?: string },
+  controls: Pick<GlobalAudioControlHandlers, 'onStartIdlePlay' | 'onJumpToPlayer' | 'onRetryAudio' | 'onClearError'>
+): void {
+  globalAudioControls = {
+    ...globalAudioControls,
+    onStartIdlePlay: controls.onStartIdlePlay,
+    onJumpToPlayer: controls.onJumpToPlayer ?? globalAudioControls.onJumpToPlayer,
+    onRetryAudio: controls.onRetryAudio ?? globalAudioControls.onRetryAudio,
+    onClearError: controls.onClearError ?? globalAudioControls.onClearError,
+  };
+  if (!globalPlaybackSnapshot.active) {
+    const next: GlobalPlaybackSnapshot = {
+      ...globalPlaybackSnapshot,
+      source: ctx.source,
+      title: ctx.title,
+      qariName: ctx.qariName ?? globalPlaybackSnapshot.qariName,
+      routeTarget: ctx.routeTarget,
+    };
+    if (
+      next.source !== globalPlaybackSnapshot.source ||
+      next.title !== globalPlaybackSnapshot.title ||
+      next.routeTarget !== globalPlaybackSnapshot.routeTarget ||
+      next.qariName !== globalPlaybackSnapshot.qariName
+    ) {
+      globalPlaybackSnapshot = next;
+      notifyGlobalPlaybackListeners();
+    }
   }
-  globalAudioControls = {};
-  if (!globalPlaybackSnapshot.active) return;
-  globalPlaybackSnapshot = { ...INITIAL_GLOBAL_PLAYBACK };
+}
+
+export function resetGlobalPlaybackDismiss(): void {
+  if (!globalPlaybackSnapshot.isDismissed) return;
+  globalPlaybackSnapshot = {
+    ...globalPlaybackSnapshot,
+    isDismissed: false,
+  };
   notifyGlobalPlaybackListeners();
 }
 
+export function setGlobalPillExpanded(expanded: boolean): void {
+  const nextDismissed = expanded ? false : globalPlaybackSnapshot.isDismissed;
+  if (
+    globalPlaybackSnapshot.pillExpanded === expanded &&
+    globalPlaybackSnapshot.isDismissed === nextDismissed
+  ) {
+    return;
+  }
+  globalPlaybackSnapshot = {
+    ...globalPlaybackSnapshot,
+    pillExpanded: expanded,
+    isDismissed: nextDismissed,
+  };
+  notifyGlobalPlaybackListeners();
+}
+
+export function clearGlobalPlayback(
+  source?: 'quran' | 'reader',
+  options?: { preserveDismissed?: boolean; preserveError?: boolean; preserveIdleHandlers?: boolean }
+): void {
+  if (source && globalPlaybackSnapshot.active && globalPlaybackSnapshot.source !== source) {
+    return;
+  }
+  const preserveIdle = Boolean(options?.preserveIdleHandlers);
+  globalAudioControls = preserveIdle
+    ? {
+        onStartIdlePlay: globalAudioControls.onStartIdlePlay,
+        onJumpToPlayer: globalAudioControls.onJumpToPlayer,
+        onRetryAudio: globalAudioControls.onRetryAudio,
+        onClearError: globalAudioControls.onClearError,
+      }
+    : {};
+  const nextDismissed = options?.preserveDismissed
+    ? globalPlaybackSnapshot.isDismissed
+    : false;
+  const nextError = options?.preserveError
+    ? globalPlaybackSnapshot.errorMessage
+    : null;
+  if (
+    !globalPlaybackSnapshot.active &&
+    !globalPlaybackSnapshot.hasActiveAudio &&
+    !globalPlaybackSnapshot.isPlaying &&
+    !globalPlaybackSnapshot.pillExpanded &&
+    globalPlaybackSnapshot.isDismissed === nextDismissed &&
+    globalPlaybackSnapshot.errorMessage === nextError
+  ) {
+    return;
+  }
+  globalPlaybackSnapshot = {
+    ...INITIAL_GLOBAL_PLAYBACK,
+    source: globalPlaybackSnapshot.source,
+    routeTarget: globalPlaybackSnapshot.routeTarget,
+    isDismissed: nextDismissed,
+    errorMessage: nextError,
+  };
+  notifyGlobalPlaybackListeners();
+}
+
+/**
+ * Dismisses and stops active audio immediately across ALL pages (`isDismissed = true`).
+ */
+export function dismissGlobalPlayback(): void {
+  const stopFn = globalAudioControls.onStop;
+  globalPlaybackSnapshot = {
+    ...globalPlaybackSnapshot,
+    active: false,
+    hasActiveAudio: false,
+    isPlaying: false,
+    isPaused: false,
+    isDismissed: true,
+    pillExpanded: false,
+    progressRatio: 0,
+    elapsedSec: 0,
+    durationSec: 0,
+    errorMessage: null,
+  };
+  notifyGlobalPlaybackListeners();
+  stopFn?.();
+}
+
 export function triggerGlobalPlaybackToggle(): void {
-  globalAudioControls.onTogglePause?.();
+  if (globalPlaybackSnapshot.hasActiveAudio && globalAudioControls.onTogglePause) {
+    globalAudioControls.onTogglePause();
+    return;
+  }
+  if (globalAudioControls.onStartIdlePlay) {
+    globalPlaybackSnapshot = {
+      ...globalPlaybackSnapshot,
+      isDismissed: false,
+      pillExpanded: true,
+    };
+    notifyGlobalPlaybackListeners();
+    globalAudioControls.onStartIdlePlay();
+  }
+}
+
+export function triggerGlobalIdlePlay(): void {
+  globalPlaybackSnapshot = {
+    ...globalPlaybackSnapshot,
+    isDismissed: false,
+    pillExpanded: true,
+    errorMessage: null,
+  };
+  notifyGlobalPlaybackListeners();
+  globalAudioControls.onStartIdlePlay?.();
 }
 
 export function triggerGlobalPlaybackStop(): void {
-  globalAudioControls.onStop?.();
-  clearGlobalPlayback();
+  dismissGlobalPlayback();
 }
 
 export function triggerGlobalPlaybackJump(): void {
   globalAudioControls.onJumpToPlayer?.();
 }
 
+export function triggerGlobalRetryAudio(): void {
+  globalPlaybackSnapshot = {
+    ...globalPlaybackSnapshot,
+    isDismissed: false,
+    errorMessage: null,
+  };
+  notifyGlobalPlaybackListeners();
+  globalAudioControls.onRetryAudio?.();
+}
+
+export function triggerGlobalClearError(): void {
+  globalPlaybackSnapshot = {
+    ...globalPlaybackSnapshot,
+    errorMessage: null,
+  };
+  notifyGlobalPlaybackListeners();
+  globalAudioControls.onClearError?.();
+}

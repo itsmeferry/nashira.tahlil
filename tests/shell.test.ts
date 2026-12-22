@@ -388,7 +388,7 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
   assert.ok(!bacaanHubTsx.includes('FloatingTypographyPill'));
   assert.ok(quranTsx.includes('isActiveTab = true') && quranTsx.includes('visibilitychange'));
   assert.ok(continuousReaderTsx.includes('bottom-[calc(74px+'));
-  assert.ok(quranTsx.includes('bottom-[calc(67px+'));
+  assert.ok(!quranTsx.includes('bottom-[calc(67px+'));
   assert.ok(
     continuousReaderTsx.includes('Android17Slider') &&
       continuousReaderTsx.includes('quickPrefsPointerDownRef') &&

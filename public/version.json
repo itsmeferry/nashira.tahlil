@@ -1,16 +1,15 @@
 {
   "appName": "NASHIRA",
-  "version": "1.3.0",
-  "versionCode": 103005,
-  "tagName": "v1.3.0",
+  "version": "1.3.1",
+  "versionCode": 103015,
+  "tagName": "v1.3.1",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.3.0/nashira-v1.3.0.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.3.0",
-  "publishedAt": "2026-12-22T04:20:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.3.1/nashira-v1.3.1.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.3.1",
+  "publishedAt": "2026-12-22T05:00:00.000Z",
   "releaseNotes": [
-    "Bar audio horizontal lama di atas kartu ayat dihapus; digantikan Floating Morphing Audio + Subtitle Pill (48px, via portal) yang mekar dengan animasi spring menjadi toggle Latin, kapsul waveform + cincin progres SVG, toggle Arti, dan tombol tutup.",
-    "Mini Player Beranda dan Mode Fullscreen kini memakai Dynamic Slim Mini Player Capsule (326px saat diputar, menyusut mulus menjadi 214px saat dijeda) dengan 4-bar waveform & cincin progres melingkar.",
-    "Konten Onboarding (Fitur Unggulan NASHIRA) diperbarui dan tagline resmi 'Your Islamic Companion' dikunci konsisten tanpa diterjemahkan di seluruh bahasa & halaman.",
-    "Workflow rilis GitHub kini otomatis menandai tag stabil vX.Y.Z sebagai Latest release (prerelease: false) serta menjaga retensi maksimal 10 rilis terbaru."
+    "Menyatukan Morphing 3-Orb Audio Pill dan Dynamic Mini Player Capsule ke satu host global dengan Mutual Exclusion ketat sehingga tidak pernah lagi bertumpuk antar tab.",
+    "Memperkecil tombol Play idle pada Surat Yasin & Al-Qur'an menjadi 40×40 px, menambahkan waveform real-time Web Audio API (AnalyserNode) dengan fallback aman CORS, serta auto-hide otomatis saat audio ditutup atau dijeda di luar halaman bacaan.",
+    "Merapikan halaman Pengaturan → Preferensi Audio & Bacaan ke kartu Material 3 Expressive dengan kontrol manual baru: Pill Audio di Halaman Surah, Perilaku Mini Player, dan Gelombang Suara Dinamis."
   ]
 }
