@@ -4672,6 +4672,19 @@ jobs:
                 views.setTextViewText(resId, text);
               }
             }
+
+            public static void updateThemeStyle(Context context, String themeStyle) {
+              if (themeStyle == null || themeStyle.trim().isEmpty()) return;
+              try {
+                SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+                String raw = sp.getString(KEY_JSON, "");
+                if (raw != null && !raw.isEmpty()) {
+                  JSONObject obj = new JSONObject(raw);
+                  obj.put("themeStyle", themeStyle.trim());
+                  saveStateAndUpdateAll(context, obj.toString());
+                }
+              } catch (Throwable ignored) {}
+            }
           }
           """
           (pkg_dir / "NashiraWidgetHelper.java").write_text(widget_helper_java, encoding="utf-8")
@@ -4772,15 +4785,7 @@ jobs:
               AppWidgetManager mgr = AppWidgetManager.getInstance(activity);
               if (mgr == null || !mgr.isRequestPinAppWidgetSupported()) return false;
               if (themeStyle != null && !themeStyle.trim().isEmpty()) {
-                try {
-                  SharedPreferences sp = activity.getSharedPreferences(NashiraWidgetHelper.PREFS, Context.MODE_PRIVATE);
-                  String raw = sp.getString(NashiraWidgetHelper.KEY_JSON, "");
-                  if (raw != null && !raw.isEmpty()) {
-                    JSONObject obj = new JSONObject(raw);
-                    obj.put("themeStyle", themeStyle.trim());
-                    NashiraWidgetHelper.saveStateAndUpdateAll(activity, obj.toString());
-                  }
-                } catch (Throwable ignored) {}
+                NashiraWidgetHelper.updateThemeStyle(activity, themeStyle);
               }
               String safeSize = "large";
               Class<?> provider = NashiraPrayerWidgetLargeProvider.class;
