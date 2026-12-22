@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.1.5-0E7C66?style=for-the-badge" alt="Version 1.1.5" />
+  <img src="https://img.shields.io/badge/Version-1.2.0-0E7C66?style=for-the-badge" alt="Version 1.2.0" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -32,13 +32,13 @@ Lihat riwayat perubahan lengkap di [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Fitur Utama Saat Ini (`v1.1.5`)
+## Fitur Utama Saat Ini (`v1.2.0`)
 
 - **Beranda Hidup & `Nashira Daily`**: Sapaan personal *Assalamu’alaikum*, kartu jadwal sholat Kemenag RI real-time 24 jam + 10 cuaca BMKG yang lebih bersih tanpa duplikasi ikon kiblat, **Stacked Cards `Titip Doa`**, serta **105 kutipan `Nashira Daily`** dengan judul tema dinamis (*Hadits Pilihan*, *Ayat Hari Ini*, *Hikmah Ulama*, *Mutiara Senin*, dll), notifikasi push pukul 07:00, dan **Studio Bagikan Insight PNG** (`9:16`, `4:5`, `1:1`, simpan langsung ke Galeri Android) dengan siluet masjid bertema dinamis.
 - **Al-Qur’an 30 Juz, Pustaka Bacaan & Tahlil 3 Versi**: 114 Surah, 30 Juz, pill **Juz Amma**, 9 Surat Pilihan harian, terjemah & tafsir, pencarian `surah:ayat`, 12 qari murottal luring, auto-scroll eksklusif **Al-Qur’an & Yasin**, **7 Kitab Maulid**, **180 Doa**, **93 Wirid**, **40 Shalawat**, **99 Asmaul Husna**, **Naskah Khutbah**, serta **Tahlil 3 Versi** (*Ringkas, Lengkap, Kustom*) lengkap **Auto-Injeksi Ahli Kubur** dan **Mode Sesi Majelis** (`MC → Yasin → Tahlil → Doa`).
 - **Komunitas `Ruang Doa` & `Ruang Majelis`**: Feed doa real-time terintegrasi Firestore + cache luring, paginasi 10/halaman, **FAB & modal `Titip Doa`** (kuota 3/hari, sinkron chip **Ahli Kubur**, mode anonim *Hamba Allah*), **10 Emoticon Reaksi 3D Glossy Clay** (bar tekan-tahan ala Facebook + chip Telegram), **19 Stiker Santri 3D Clay** di **Balasan & Doa** (picker 2 tab ala WhatsApp), serta **Ruang Majelis** (jadwal tahlil, rotasi 4 peran petugas, generator undangan).
 - **Alat Ibadah & Kalender Nusantara Presisi**: **Kompas Kiblat** dengan *engine* sensor native Android (`TYPE_ROTATION_VECTOR`) & panduan kalibrasi `∞`, **Kalender Hijriah & Jawa 3 Lapisan** (`NU / Kemenag` & `Umm al-Qura`, pasaran Jawa, neptu, *Ayyamul Bidh*), **Hitung Selametan 1–1000 Hari** (sinkron ke Majelis & Kalender HP), **Daftar Ahli Kubur**, **Masjid & Mushola Terdekat** GPS 5 km, **Kalkulator Zakat (8 jenis) & Waris Syafi’i**, **Ramadhan**, **Tasbih Digital**, **Panduan Sholat Wajib & Sunnah**, serta **Widget Sholat `2×1` / `4×1` / `4×2`**.
-- **Akun, Keamanan & Personalisasi Material You**: Login opsional **Google** (native Android Play Services) & **Facebook** (Firebase Auth) maupun **Mode Offline**, Hero Profile Card dengan **repeating NASHIRA brand pattern adaptif warna tema** harmonis Light/Dark Mode, **pill `@username` adaptif tema**, segel **Verified** dinamis, reservasi `@username`, kartu **`Personalisasi Profil`** (ganti/hapus foto & pintasan **Bingkai Avatar V2**), **Biometric Lock + PIN** cadangan, **Mode Tenang / Saat Majelis**, **Backup JSON / AES-GCM 256-bit**, **9 palet tema Material You** (mode Terang/Gelap/Sistem), **`CleanSelectDropdown`** seragam, **12 bahasa aktif** (termasuk bahasa daerah), serta **In-App APK Updater** dengan progress bar live.
+- **Akun, Keamanan & Personalisasi Material You**: Login opsional **Google** (native Android Play Services) & **Facebook** (Firebase Auth) maupun **Mode Offline**, Hero Profile Card dengan **repeating NASHIRA brand pattern adaptif warna tema**, redesign **Kelola Profil** 3 tab (**Avatar Santri** | **Bingkai** | **Identitas**) lengkap **6 Avatar Santri & Santriwati 3D Soft Clay** luring (`public/assets/avatars/`), Hero Card terpusat bersih dengan **pill `@username` solid beraksen** & bio singkat italic + **`Acak Bio Islami`**, **6 Bingkai Avatar V2**, field terkunci (*Username / Email Google / Kota GPS*), WhatsApp 8 kode negara auto-format, tombol simpan tunggal di bawah, **Biometric Lock + PIN**, **Mode Tenang**, **Backup JSON / AES-GCM 256-bit**, **9 palet tema Material You**, **`CleanSelectDropdown`** seragam, **12 bahasa aktif**, serta **In-App APK Updater**.
 
 ---
 

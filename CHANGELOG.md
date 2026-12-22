@@ -2,6 +2,25 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.2.0] — 2026-12-22 (Redesign Kelola Profil & 6 Avatar Santri/Santriwati 3D Soft Clay)
+
+### Added & Changed
+- **Paket Avatar Santri & Santriwati 3D Soft Clay Offline-First (`public/assets/avatars/`, `src/components/profile/avatarPresets.ts`)**:
+  - Menambahkan 6 karakter avatar WebP ringan 256px beserta `manifest.json` luring: `santri-peci-hitam`, `santri-kacamata`, `ustadz-sorban` (kategori *Santri*), serta `santriwati-zamrud`, `santriwati-krem`, `santriwati-navy` (kategori *Santriwati*).
+  - Menambahkan resolver terpusat `resolveEffectiveAvatarSrc()` agar avatar preset, foto kustom galeri, dan reset `Inisial Nama` tersinkron penuh di **Kelola Profil**, **Profil**, dan **Ruang Doa**.
+- **Header Simetris & Hero Profile Card Terpusat Bersih (`src/features/settings/ManageProfileView.tsx`, `src/components/profile/DynamicProfileHeroBackdrop.tsx`, `src/components/profile/UsernamePill.tsx`)**:
+  - Header **Kelola Profil** simetris (tombol Kembali di kiri, judul di tengah, spacer kanan tanpa tombol Simpan atas).
+  - Hero Profile Card terpusat tanpa 3 tombol aksi duplikat dan tanpa badge teks nama bingkai, menampilkan latar dinamis mengikuti bingkai aktif (`verified-seal` dengan logo resmi NASHIRA acak besar lembut `0.08–0.14` opacity adaptif tema), avatar `94px` dengan glow lembut, nama lengkap + segel **Verified**, **`UsernamePill` varian solid beraksen**, bio singkat italic, dan badge lokasi/majelis ringkas.
+- **Navigasi 3 Tab Segmented Pill (`Avatar Santri` | `Bingkai` | `Identitas`) (`src/features/settings/ManageProfileView.tsx`)**:
+  - **Avatar Santri**: Filter pill (`Semua`, `Santri`, `Santriwati`), grid 3 kolom lingkaran (6 karakter 3D Soft Clay, **Inisial Nama**, **Foto Sendiri**), serta kartu readout avatar terpilih dengan badge **`Offline-Ready`**.
+  - **Bingkai**: Grid 2 kolom 6 bingkai dengan pratinjau live menggunakan avatar aktif, ikon gembok, dan progres pembukaan.
+  - **Identitas**: 3 kartu rounded (*Detail Dasar*, *Detail Kontak*, *Info Jamaah & Lokasi*) dengan `Nama Pengguna` (`Terkunci`), `Email Akun` (`Terhubung · Google`), dan `Kota / Wilayah Sholat` (`Otomatis · GPS`) readonly berbadge rapi; `Jenis Kelamin` segmented pill tunggal berikon; `Bio Singkat` maks. 120 karakter + **`Acak Bio Islami`** (12 kutipan Islami); input WhatsApp dengan dropdown **8 kode negara** + auto-format nasional (`815-8663-2947`); serta peran majelis (`Jamaah`, `Santri`, `Pengurus Majelis`, `Imam Tahlil`).
+- **Tombol Simpan Tunggal di Bawah (`src/features/settings/ManageProfileView.tsx`)**:
+  - Satu tombol pill full-width **`Simpan Profil`** di bagian bawah yang otomatis berubah menjadi **`Simpan Perubahan Profil`** dengan elevasi aksen aktif saat ada perubahan belum disimpan.
+- **Skema & Sinkronisasi Profil (`src/services/profileService.ts`, `src/services/authService.ts`, `firestore.rules`)**:
+  - Menambahkan field opsional `bio`, `phoneCountryCode`, dan `avatarPresetId` beserta pemetaan aman peran lama ke peran baru.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.2.0`** (`versionCode = 102005`).
+
 ## [1.1.5] — 2026-12-21 (Nashira Daily Dinamis, Personalisasi Profil, Pill Username & Pola Logo Adaptif Tema)
 
 ### Added & Changed

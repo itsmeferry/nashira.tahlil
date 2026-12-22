@@ -10,20 +10,20 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.7-rc historical features & active v1.0.17-rc version metadata, versionCode 100173, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.1.5');
-  assert.equal(compareAppVersions('1.0.7-rc', 'v1.1.5'), 1);
+  assert.equal(NASHIRA_VERSION, '1.2.0');
+  assert.equal(compareAppVersions('1.0.7-rc', 'v1.2.0'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.1.5');
+  assert.equal(pkg.version, '1.2.0');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
     versionCode: number;
     tagName: string;
   };
-  assert.equal(versionJson.version, '1.1.5');
-  assert.equal(versionJson.versionCode, 101055);
-  assert.equal(versionJson.tagName, 'v1.1.5');
+  assert.equal(versionJson.version, '1.2.0');
+  assert.equal(versionJson.versionCode, 102005);
+  assert.equal(versionJson.tagName, 'v1.2.0');
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('CHANGELOG.md'));
@@ -72,9 +72,10 @@ test('Facebook Login via Firebase FacebookAuthProvider with popup + redirect fal
 });
 
 test('Verified UI adjustments: auto-hide progress card at 100% and Verified badge + text on My Profile row', () => {
+  const manageProfile = readWorkspaceFile('src/features/settings/ManageProfileView.tsx');
   const profileSubViews = readWorkspaceFile('src/features/settings/ProfileSubViews.tsx');
-  assert.ok(profileSubViews.includes('{!verification.isVerified && ('));
-  assert.equal(profileSubViews.includes('Akun Verified Aktif'), false);
+  assert.ok(manageProfile.includes('{!verification.isVerified && ('));
+  assert.equal(manageProfile.includes('Akun Verified Aktif'), false);
   assert.ok(profileSubViews.includes('Kata sandi dikelola melalui akun Facebook'));
 
   const lainnya = readWorkspaceFile('src/features/settings/LainnyaView.tsx');

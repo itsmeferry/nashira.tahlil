@@ -362,20 +362,43 @@ export function DynamicProfileHeroBackdrop({
     );
   }
 
-  // verified-seal: precision-staggered official NASHIRA logo brick pattern (matching Image 6 reference)
-  const verifiedTint = 'color-mix(in srgb, var(--nashira-primary) 88%, #0E7C66)';
+  // verified-seal: soft, large scattered official NASHIRA logo marks (0.08–0.14 opacity) adapting to active theme
+  const verifiedTint = 'var(--nashira-primary)';
+  const verifiedScatteredSlots: ReadonlyArray<{
+    left?: string;
+    right?: string;
+    top?: string;
+    bottom?: string;
+    size: number;
+    rotate: number;
+    opacity: number;
+  }> = [
+    { left: '-28px', top: '-22px', size: 112, rotate: -14, opacity: 0.11 },
+    { right: '-24px', top: '8px', size: 124, rotate: 13, opacity: 0.13 },
+    { left: '16%', bottom: '-30px', size: 96, rotate: 9, opacity: 0.09 },
+    { right: '14%', bottom: '-26px', size: 108, rotate: -11, opacity: 0.10 },
+    { left: '3%', top: '42%', size: 84, rotate: 16, opacity: 0.08 },
+    { right: '4%', top: '48%', size: 88, rotate: -15, opacity: 0.085 },
+  ];
   return (
     <div
       aria-hidden="true"
       data-profile-hero-motif="verified-seal"
       className="pointer-events-none select-none absolute inset-0 overflow-hidden"
     >
-      {STAGGERED_BRICK_SLOTS.map((slot, idx) => (
+      {verifiedScatteredSlots.map((slot, idx) => (
         <div
           key={idx}
           className="absolute"
           style={{
-            ...slotPositionStyle(slot, 70),
+            left: slot.left,
+            right: slot.right,
+            top: slot.top,
+            bottom: slot.bottom,
+            width: slot.size,
+            height: slot.size,
+            opacity: slot.opacity,
+            transform: `rotate(${slot.rotate}deg)`,
             backgroundColor: verifiedTint,
             WebkitMaskImage: 'url(/nashira-icon-transparent.png)',
             maskImage: 'url(/nashira-icon-transparent.png)',

@@ -65,7 +65,15 @@ service cloud.firestore {
     }
 
     function isValidRole(val) {
-      return val is string && val in ['Jamaah', 'Pengurus / Admin', 'Imam / Qari', 'Pembawa Acara'];
+      return val is string && val in [
+        'Jamaah',
+        'Santri',
+        'Pengurus Majelis',
+        'Imam Tahlil',
+        'Pengurus / Admin',
+        'Imam / Qari',
+        'Pembawa Acara'
+      ];
     }
 
     function currentUtcDayKey() {
@@ -87,14 +95,17 @@ service cloud.firestore {
           'ownerId',
           'fullName',
           'username',
+          'bio',
           'email',
           'dateOfBirth',
           'gender',
+          'phoneCountryCode',
           'phone',
           'city',
           'majelisName',
           'role',
           'avatarUrl',
+          'avatarPresetId',
           'avatarFrameId',
           'cloudSyncEnabled',
           'createdAt',
@@ -105,14 +116,17 @@ service cloud.firestore {
         && data.ownerId == request.auth.uid
         && data.fullName is string && data.fullName.size() <= 120
         && (!('username' in data) || (data.username is string && (data.username == '' || isValidUsername(data.username))))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 120))
         && data.email is string && data.email.size() <= 160
         && (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 20))
         && (!('gender' in data) || isValidGender(data.gender))
+        && (!('phoneCountryCode' in data) || (data.phoneCountryCode is string && data.phoneCountryCode.size() <= 8))
         && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
         && (!('city' in data) || (data.city is string && data.city.size() <= 120))
         && (!('majelisName' in data) || (data.majelisName is string && data.majelisName.size() <= 140))
         && isValidRole(data.role)
         && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 600))
+        && (!('avatarPresetId' in data) || (data.avatarPresetId is string && data.avatarPresetId.size() <= 40))
         && (!('avatarFrameId' in data) || isValidFrameId(data.avatarFrameId))
         && data.cloudSyncEnabled is bool
         && data.createdAt is timestamp
@@ -235,14 +249,17 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'fullName',
           'username',
+          'bio',
           'email',
           'dateOfBirth',
           'gender',
+          'phoneCountryCode',
           'phone',
           'city',
           'majelisName',
           'role',
           'avatarUrl',
+          'avatarPresetId',
           'avatarFrameId',
           'cloudSyncEnabled',
           'updatedAt'

@@ -19,20 +19,20 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.9-rc release metadata, versionCode 100093, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.1.5');
-  assert.equal(compareAppVersions('1.0.8-rc', 'v1.1.5'), 1);
+  assert.equal(NASHIRA_VERSION, '1.2.0');
+  assert.equal(compareAppVersions('1.0.8-rc', 'v1.2.0'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.1.5');
+  assert.equal(pkg.version, '1.2.0');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
     versionCode: number;
     tagName: string;
   };
-  assert.equal(versionJson.version, '1.1.5');
-  assert.equal(versionJson.versionCode, 101055);
-  assert.equal(versionJson.tagName, 'v1.1.5');
+  assert.equal(versionJson.version, '1.2.0');
+  assert.equal(versionJson.versionCode, 102005);
+  assert.equal(versionJson.tagName, 'v1.2.0');
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('CHANGELOG.md'));
@@ -61,15 +61,14 @@ test('VerifiedSealIcon uses dynamic theme tokens & 6 avatar frames map to existi
   }
 });
 
-test('My Profile locks username once saved without Terkunci pill, places provider pill inside email input, and uses Award heading icon', () => {
-  const profileSubViews = readWorkspaceFile('src/features/settings/ProfileSubViews.tsx');
+test('My Profile locks username once saved with Terkunci badge, Google/Facebook badge inside email row, and Bingkai Foto Profil section', () => {
+  const manageProfile = readWorkspaceFile('src/features/settings/ManageProfileView.tsx');
   const i18nSrc = readWorkspaceFile('src/data/i18n.ts');
-  assert.ok(profileSubViews.includes('const isUsernameLocked = Boolean(savedUsername)'));
-  assert.equal(profileSubViews.includes('<span>Terkunci</span>'), false);
-  assert.ok(profileSubViews.includes('t.profile.connectedGoogle') && i18nSrc.includes("connectedGoogle: 'Connected • Google'"));
-  assert.ok(profileSubViews.includes('t.profile.connectedFacebook') && i18nSrc.includes("connectedFacebook: 'Connected • Facebook'"));
-  assert.ok(profileSubViews.includes('<Award '));
-  assert.ok(profileSubViews.includes('t.profile.avatarFramesTitle') && i18nSrc.includes("avatarFramesTitle: 'Bingkai Foto Profil'"));
+  assert.ok(manageProfile.includes('const isUsernameLocked = Boolean(savedUsername)'));
+  assert.ok(manageProfile.includes('<span>Terkunci</span>'));
+  assert.ok(manageProfile.includes('Terhubung · Google'));
+  assert.ok(manageProfile.includes('t.profile.connectedFacebook') && i18nSrc.includes("connectedFacebook: 'Connected • Facebook'"));
+  assert.ok(manageProfile.includes('t.profile.avatarFramesTitle') && i18nSrc.includes("avatarFramesTitle: 'Bingkai Foto Profil'"));
 });
 
 test('2-Step Verification shows Coming soon pill, biometric uses native verification, and legacy twoFactorEnabled stays false', () => {

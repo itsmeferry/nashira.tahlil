@@ -1,20 +1,42 @@
 import type { AvatarFrameId } from './avatarFrames';
+import { resolveEffectiveAvatarSrc, type AvatarSelectionId } from './avatarPresets';
 import { validateUsername } from './usernameUtils';
 
 export type GenderOption = 'Laki-laki' | 'Perempuan';
-export type MajelisRole = 'Jamaah' | 'Pengurus / Admin' | 'Imam / Qari' | 'Pembawa Acara';
+export type MajelisRole =
+  | 'Jamaah'
+  | 'Santri'
+  | 'Pengurus Majelis'
+  | 'Imam Tahlil';
+
+export const MAJELIS_ROLE_OPTIONS: readonly MajelisRole[] = [
+  'Jamaah',
+  'Santri',
+  'Pengurus Majelis',
+  'Imam Tahlil',
+] as const;
+
+export function normalizeMajelisRole(value?: string): MajelisRole {
+  if (value === 'Santri') return 'Santri';
+  if (value === 'Pengurus Majelis' || value === 'Pengurus / Admin') return 'Pengurus Majelis';
+  if (value === 'Imam Tahlil' || value === 'Imam / Qari') return 'Imam Tahlil';
+  return 'Jamaah';
+}
 
 export interface NashiraUserProfile {
   fullName: string;
   username?: string;
+  bio?: string;
   dateOfBirth: string; // YYYY-MM-DD
   gender: GenderOption | '';
+  phoneCountryCode?: string;
   phone: string;
   email: string;
   city: string;
   majelisName?: string;
   role: MajelisRole;
   avatarUrl?: string;
+  avatarPresetId?: AvatarSelectionId;
   avatarFrameId?: AvatarFrameId;
 }
 
@@ -75,7 +97,11 @@ export function getProfileVerificationStatus(
 
   const isGoogleLinked = Boolean(context.isGoogleLinked);
   const hasPin = Boolean(context.appPasscodeEnabled);
-  const effectiveAvatar = (context.avatarUrl ?? profile.avatarUrl ?? '').trim();
+  const effectiveAvatar = (
+    context.avatarUrl !== undefined
+      ? context.avatarUrl
+      : resolveEffectiveAvatarSrc(profile) ?? ''
+  ).trim();
   const hasAvatar = effectiveAvatar.length > 0;
   const hasCompleteData = missingPersonal.length === 0;
 

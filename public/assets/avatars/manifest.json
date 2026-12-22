@@ -1,0 +1,62 @@
+{
+  "pack_name": "NASHIRA Santri & Santriwati Avatar Pack",
+  "style": "3D Soft Clay Chibi",
+  "version": "1.0.0",
+  "count": 6,
+  "avatars": [
+    {
+      "id": "santri-peci-hitam",
+      "name": "Santri Peci Hitam",
+      "category": "santri",
+      "files": {
+        "webp_256": "avatars/webp_256/santri-peci-hitam.webp",
+        "png_512": "avatars/png_512/santri-peci-hitam.png"
+      }
+    },
+    {
+      "id": "santri-kacamata",
+      "name": "Santri Kacamata",
+      "category": "santri",
+      "files": {
+        "webp_256": "avatars/webp_256/santri-kacamata.webp",
+        "png_512": "avatars/png_512/santri-kacamata.png"
+      }
+    },
+    {
+      "id": "ustadz-sorban",
+      "name": "Ustadz Bersorban",
+      "category": "santri",
+      "files": {
+        "webp_256": "avatars/webp_256/ustadz-sorban.webp",
+        "png_512": "avatars/png_512/ustadz-sorban.png"
+      }
+    },
+    {
+      "id": "santriwati-zamrud",
+      "name": "Santriwati Zamrud",
+      "category": "santriwati",
+      "files": {
+        "webp_256": "avatars/webp_256/santriwati-zamrud.webp",
+        "png_512": "avatars/png_512/santriwati-zamrud.png"
+      }
+    },
+    {
+      "id": "santriwati-krem",
+      "name": "Santriwati Kacamata",
+      "category": "santriwati",
+      "files": {
+        "webp_256": "avatars/webp_256/santriwati-krem.webp",
+        "png_512": "avatars/png_512/santriwati-krem.png"
+      }
+    },
+    {
+      "id": "santriwati-navy",
+      "name": "Santriwati Navy",
+      "category": "santriwati",
+      "files": {
+        "webp_256": "avatars/webp_256/santriwati-navy.webp",
+        "png_512": "avatars/png_512/santriwati-navy.png"
+      }
+    }
+  ]
+}

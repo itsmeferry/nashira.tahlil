@@ -1,7 +1,9 @@
 export {
   getProfileVerificationStatus,
+  MAJELIS_ROLE_OPTIONS,
   NASHIRA_FAQ_ITEMS,
   NASHIRA_PRIVACY_SECTIONS,
+  normalizeMajelisRole,
 } from './profileData';
 export type {
   FaqItem,
@@ -16,6 +18,24 @@ export { VerifiedSealIcon } from './VerifiedSealIcon';
 export { FramedAvatar } from './FramedAvatar';
 export { DynamicProfileHeroBackdrop } from './DynamicProfileHeroBackdrop';
 export { UsernamePill } from './UsernamePill';
+export {
+  BIO_MAX_LENGTH,
+  ISLAMIC_BIO_PRESETS,
+  PHONE_COUNTRY_CODES,
+  SANTRI_AVATAR_PRESETS,
+  formatNationalPhoneInput,
+  getSantriAvatarPreset,
+  isValidAvatarSelectionId,
+  resolveEffectiveAvatarSrc,
+  splitStoredPhone,
+} from './avatarPresets';
+export type {
+  AvatarCategory,
+  AvatarSelectionId,
+  PhoneCountryCodeOption,
+  SantriAvatarPreset,
+  SantriAvatarPresetId,
+} from './avatarPresets';
 export {
   AVATAR_FRAME_CATALOG,
   evaluateAvatarFrameUnlock,

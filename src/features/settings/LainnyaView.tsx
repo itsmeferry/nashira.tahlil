@@ -43,7 +43,9 @@ import {
   UsernamePill,
   VerifiedSealIcon,
   getProfileVerificationStatus,
+  normalizeMajelisRole,
   normalizeUsername,
+  resolveEffectiveAvatarSrc,
   type NashiraUserProfile,
 } from '../../components/profile';
 import { PWAInstallCard } from '../../components/PWAInstallBanner';
@@ -269,12 +271,16 @@ export function LainnyaView({
             ...prev,
             fullName: prev.fullName.trim() || remote.fullName || authUser.displayName,
             username: normalizeUsername(prev.username ?? '') || normalizeUsername(remote.username ?? ''),
+            bio: prev.bio?.trim() || remote.bio || '',
             email: prev.email.trim() || remote.email || authUser.email,
             dateOfBirth: prev.dateOfBirth || remote.dateOfBirth || '',
             gender: prev.gender || remote.gender || '',
+            phoneCountryCode: prev.phoneCountryCode || remote.phoneCountryCode || '+62',
             phone: prev.phone || remote.phone || '',
             city: prev.city.trim() || remote.city || prayerTracker.regionSelection.region.name,
             majelisName: prev.majelisName || remote.majelisName || '',
+            role: normalizeMajelisRole(prev.role || remote.role),
+            avatarPresetId: prev.avatarPresetId || remote.avatarPresetId,
             avatarUrl: prev.avatarUrl || remote.avatarUrl || authUser.photoURL,
             avatarFrameId: prev.avatarFrameId && prev.avatarFrameId !== 'none'
               ? prev.avatarFrameId
@@ -314,7 +320,7 @@ export function LainnyaView({
   const activeLanguageMeta = getLanguageOption(language);
   const installedVersion = getEffectiveInstalledVersion();
   const { quietMode, remainingLabel, activatePreset, disableQuietMode } = useQuietMode();
-  const effectiveAvatarUrl = userProfile.avatarUrl || authUser?.photoURL;
+  const effectiveAvatarUrl = resolveEffectiveAvatarSrc(userProfile, authUser?.photoURL);
   const verification = getProfileVerificationStatus(
     { ...userProfile, avatarUrl: effectiveAvatarUrl },
     {
