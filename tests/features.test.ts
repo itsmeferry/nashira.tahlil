@@ -303,7 +303,7 @@ test('0.0.7-beta features: localized countdown, atmospheric prayer scenes, and r
 });
 
 test('0.0.8-beta to 1.0.1-rc features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta/alpha APK selector & version bump', () => {
-  assert.equal(NASHIRA_VERSION, '1.2.0');
+  assert.equal(NASHIRA_VERSION, '1.2.1');
   assert.equal(QARI_OPTIONS.length, 12);
   assert.equal(resolveValidQariId('ar.minshawi'), 'ar.minshawi');
   assert.equal(resolveValidQariId('ar.hudhaify'), 'ar.hudhaify');

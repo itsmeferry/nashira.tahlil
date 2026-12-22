@@ -9,7 +9,11 @@ export interface SeedCommentEntry {
   isVerified: boolean;
   content: string;
   createdAtMs: number;
+  isDummy?: boolean;
+  seedSource?: string;
 }
+
+export const DUMMY_PRAYER_SEED_SOURCE = 'nashira-dummy';
 
 const NOW = Date.now();
 const HOUR = 60 * 60 * 1000;
@@ -48,6 +52,8 @@ function makeComment(
     isVerified,
     content,
     createdAtMs,
+    isDummy: true,
+    seedSource: DUMMY_PRAYER_SEED_SOURCE,
   };
 }
 
@@ -370,36 +376,124 @@ const RAW_SEED_PRAYERS: ReadonlyArray<RawSeedPrayer> = [
   },
 ];
 
+const EXTENDED_REACTION_KEYS = [
+  'syukur',
+  'masyaallah',
+  'alfatihah',
+  'dzikir',
+  'mantap',
+  'semangat',
+  'haru',
+] as const;
+
+function enrichSeedReactions(
+  base: PrayerReactionCounts,
+  category: PrayerRequestItem['category'],
+  index: number
+): PrayerReactionCounts {
+  const counts: PrayerReactionCounts = { ...base };
+  // Add varied, context-appropriate custom webp_96 reactions deterministically
+  const primaryExt =
+    category === 'al-fatihah'
+      ? 'alfatihah'
+      : category === 'kesembuhan'
+        ? 'semangat'
+        : category === 'keselamatan'
+          ? 'masyaallah'
+          : 'syukur';
+  const secondaryExt =
+    category === 'al-fatihah'
+      ? 'haru'
+      : EXTENDED_REACTION_KEYS[(index * 3 + 1) % EXTENDED_REACTION_KEYS.length];
+
+  counts[primaryExt] = 2 + ((index * 5) % 9);
+  if (index % 2 === 0 && secondaryExt !== primaryExt) {
+    counts[secondaryExt] = 1 + ((index * 3) % 5);
+  }
+  if (index % 3 === 0) {
+    counts.dzikir = 1 + (index % 4);
+  }
+  if (index % 4 === 1) {
+    counts.mantap = 1 + (index % 3);
+  }
+  return counts;
+}
+
 /**
- * 32 realistic, polite, diverse Nusantara seed prayers displayed below real Firestore prayers.
- * Each seed prayer's commentCount strictly matches SEED_PRAYER_COMMENTS[id].length.
+ * Deterministic generator producing 2 realistic dummy Titip Doa posts per day
+ * (morning & evening slots) with varied custom webp_96 reaction counts, comments,
+ * and showcase locked frames so the feed feels active every day offline-first.
  */
-export const SEED_PRAYERS: ReadonlyArray<PrayerRequestItem> = RAW_SEED_PRAYERS.map((raw) => {
-  const ts = NOW - raw.offsetMs;
-  const totalAmen = raw.reactions.aamiin + raw.reactions.doa + raw.reactions.berkah;
-  const realCommentCount = (SEED_PRAYER_COMMENTS[raw.id] ?? []).length;
-  return {
-    id: raw.id,
-    authorId: raw.authorId,
-    authorName: raw.authorName,
-    authorUsername: raw.authorUsername,
-    authorFrameId: raw.authorFrameId,
-    isVerified: raw.isVerified,
-    isAnonymous: raw.isAnonymous,
-    locationLabel: raw.locationLabel,
-    category: raw.category,
-    deceasedName: raw.deceasedName,
-    content: raw.content,
-    amenCount: totalAmen,
-    commentCount: realCommentCount,
-    reactionCounts: raw.reactions,
-    status: 'active',
-    dayKey: makeDayKey(ts),
-    createdAtMs: ts,
-    updatedAtMs: ts,
-    isSeed: true,
-  };
-});
+export function generateDailyDummyPrayers(
+  referenceDate: Date = new Date(),
+  days: number = 16
+): PrayerRequestItem[] {
+  const totalDays = Math.max(1, Math.floor(days));
+  const targetCount = totalDays * 2;
+  const refMs = referenceDate.getTime();
+  const DAY_MS = 24 * HOUR;
+  const startOfDay = new Date(refMs);
+  startOfDay.setHours(0, 0, 0, 0);
+  const startOfDayMs = startOfDay.getTime();
+
+  const items: PrayerRequestItem[] = [];
+  for (let i = 0; i < targetCount; i += 1) {
+    const raw = RAW_SEED_PRAYERS[i % RAW_SEED_PRAYERS.length];
+    const dayOffset = Math.floor(i / 2); // 0 = today, 1 = yesterday, ..., (days-1)
+    const isEveningSlot = i % 2 === 1;
+
+    // Morning slot ~07:15-10:40, Evening slot ~18:10-21:45 (never in the future relative to referenceDate)
+    const slotMinuteOffset = isEveningSlot
+      ? 18 * 60 + 10 + ((i * 29) % 210)
+      : 7 * 60 + 15 + ((i * 23) % 200);
+    let ts = startOfDayMs - dayOffset * DAY_MS + slotMinuteOffset * MIN;
+    if (ts > refMs - 5 * MIN) {
+      ts = refMs - ((i * 37 + 12) % 360) * MIN;
+    }
+
+    const cycle = Math.floor(i / RAW_SEED_PRAYERS.length);
+    const id = cycle === 0 ? raw.id : `${raw.id}_d${dayOffset}_${isEveningSlot ? 'pm' : 'am'}`;
+    const reactions = enrichSeedReactions(raw.reactions, raw.category, i);
+    const coreAmen = reactions.aamiin + reactions.doa + reactions.berkah;
+    const realCommentCount = (SEED_PRAYER_COMMENTS[raw.id] ?? []).length;
+
+    items.push({
+      id,
+      authorId: raw.authorId,
+      authorName: raw.authorName,
+      authorUsername: raw.authorUsername,
+      authorFrameId: raw.authorFrameId,
+      isVerified: raw.isVerified,
+      isAnonymous: raw.isAnonymous,
+      locationLabel: raw.locationLabel,
+      category: raw.category,
+      deceasedName: raw.deceasedName,
+      content: raw.content,
+      amenCount: coreAmen,
+      commentCount: realCommentCount,
+      reactionCounts: reactions,
+      status: 'active',
+      dayKey: makeDayKey(ts),
+      createdAtMs: ts,
+      updatedAtMs: ts,
+      isSeed: true,
+      isDummy: true,
+      seedSource: DUMMY_PRAYER_SEED_SOURCE,
+    });
+  }
+
+  return items;
+}
+
+/**
+ * 32 realistic, polite, diverse Nusantara seed prayers displayed below real Firestore prayers
+ * (2 posts/day spanning 16 days). Each seed prayer's commentCount strictly matches
+ * SEED_PRAYER_COMMENTS[id].length and core amenCount matches aamiin + doa + berkah.
+ */
+export const SEED_PRAYERS: ReadonlyArray<PrayerRequestItem> = generateDailyDummyPrayers(
+  new Date(NOW),
+  16
+);
 
 export function isSeedPrayerId(id: string): boolean {
   return id.startsWith('seed_doa_');

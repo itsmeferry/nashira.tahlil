@@ -2,6 +2,30 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.2.1] — 2026-12-22 (Perbaikan Menyeluruh Safe Area, Yasin/Tahlil, Profil, Notifikasi, PIN, Titip Doa & Tema Widget)
+
+### Fixed & Improved
+- **Footer / Safe Area Seragam (`src/index.css`, `src/components/shell/AppShell.tsx`, `src/features/settings/ManageProfileView.tsx`, `src/features/settings/LainnyaView.tsx`, `src/features/settings/ProfileSubViews.tsx`, `src/features/reading/BacaanHub.tsx`, `src/components/ContinuousReader.tsx`)**:
+  - Menetapkan satu token `--nashira-footer-clearance: calc(84px + env(safe-area-inset-bottom, 0px))` dan membersihkan padding bawah ganda (`pb-8`/`pb-28`/`pb-36`/`pb-2`) di seluruh halaman scrollable.
+- **Pill Audio + Subtitle Surat Yasin & Pemindahan Tawassul Ahli Kubur ke Tahlil (`src/components/ContinuousReader.tsx`, `src/features/reading/TahlilView.tsx`)**:
+  - Mengembalikan bar pill cepat Audio + Subtitle/Transliterasi (+ Arti) pada halaman **Surat Yasin**.
+  - Memindahkan kartu **Tawassul Ahli Kubur Tersemat** keluar dari **Surat Yasin** ke **Tahlil** lengkap dengan toggle **`Sisipkan ke Bacaan`** vs **`Kartu Tersemat`**.
+- **Pill Nama Bingkai Dinamis & Auto-Unlock Pengembang (`src/components/profile/avatarFrames.ts`, `src/features/settings/ManageProfileView.tsx`)**:
+  - Menampilkan 1 pill warna ringkas nama bingkai aktif pada Hero Card **Kelola Profil** (`Verified`, `Emerald Minimal`, `Cahaya Tilawah`, `Istiqomah Dzikir`, `Khatam & Majelis`; tersembunyi untuk *Tanpa Bingkai*).
+  - Akun pengembang (`fsurya1992@gmail.com` / `@itsmefsw`) otomatis membuka **`6/6 terbuka`**.
+- **Push Notifikasi `Nashira Daily` (`src/services/prayerNotificationService.ts`, `src/components/PrayerReminderPanel.tsx`, `.github/workflows/release-apk.yml`)**:
+  - Menggunakan channel khusus **`nashira_daily`** (Web/Capacitor & Android Java), judul dinamis **`Nashira Daily · <Tema>`**, label toggle baru, dan helper `notifyDailyInsightIfDue()` yang patuh Mode Tenang.
+- **Seeding Dummy `Titip Doa` 2 Post/Hari (`src/data/seedPrayers.ts`, `src/services/prayerRoomUtils.ts`, `src/services/prayerRoomService.ts`)**:
+  - Generator deterministik `generateDailyDummyPrayers()` menghasilkan 2 doa realistis per hari (pagi & sore) lengkap variasi reaksi custom `webp_96`, komentar realistis, bingkai terkunci, serta penanda `isDummy: true` dan `seedSource: 'nashira-dummy'`.
+- **Perataan Tombol `Baca Utuh` di Kumpulan Shalawat (`src/features/reading/ShalawatView.tsx`)**:
+  - Baris footer kini memakai `flex-nowrap` dengan blok `Anjuran:` `min-w-0 flex-1` dan tombol `Baca Utuh` `shrink-0` agar selalu sejajar rapi.
+- **Perbaikan Bug `Nonaktifkan PIN` (`src/services/profileService.ts`, `src/features/settings/ProfileSubViews.tsx`, `src/components/BiometricLockGate.tsx`)**:
+  - Membersihkan hash, state React, kunci lama `pinEnabled`/`pinHash`, memancarkan event sinkronisasi `nashira-security-prefs-updated` agar `BiometricLockGate` langsung terbuka, menutup editor, dan menampilkan toast konfirmasi.
+- **Tema Dinamis & Proporsi Nyata Widget Pengingat Sholat (`src/services/prayerWidgetService.ts`, `src/components/PrayerWidgetModal.tsx`, `.github/workflows/release-apk.yml`)**:
+  - Tema **`Material You`** (permukaan tonal bersih sesuai palet & mode Terang/Gelap) dan **`Gelap Elegan`** (obsidian/charcoal + siluet masjid halus) kini benar-benar **tanpa foto langit**, baik di pratinjau aplikasi maupun renderer native Android.
+  - Pratinjau aktif besar memperbarui ukuran (`2×1`, `4×1`, `4×2`) dan tema secara langsung, dengan tombol **`Pasang ke HP`** mengirim `size` + `themeStyle` ke bridge Android.
+- **Bump Versi (`shared/domain/models.ts`, `package.json`, `public/version.json`, `.github/workflows/release-apk.yml`)**: Naik ke **`v1.2.1`** (`versionCode = 102015`).
+
 ## [1.2.0] — 2026-12-22 (Redesign Kelola Profil & 6 Avatar Santri/Santriwati 3D Soft Clay)
 
 ### Added & Changed

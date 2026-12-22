@@ -156,6 +156,8 @@ export interface PrayerRequestItem {
   createdAtMs: number;
   updatedAtMs: number;
   isSeed?: boolean;
+  isDummy?: boolean;
+  seedSource?: string;
 }
 
 export function isDeveloperPrayerAccount(input?: {

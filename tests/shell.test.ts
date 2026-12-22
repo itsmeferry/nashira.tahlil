@@ -229,7 +229,8 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
 
   const appShellTsx = fs.readFileSync(path.join(ROOT, 'src/components/shell/AppShell.tsx'), 'utf8');
   assert.ok(
-    appShellTsx.includes('pb-[calc(104px+env(safe-area-inset-bottom))]'),
+    appShellTsx.includes('pb-[var(--nashira-footer-clearance)]') ||
+      appShellTsx.includes('pb-[calc(104px+env(safe-area-inset-bottom))]'),
     'AppShell must keep sufficient bottom clearance above floating rounded capsule bar'
   );
 

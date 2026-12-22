@@ -340,10 +340,10 @@ export function ShalawatView({
 
               {/* Footer Metadata & Action Controls */}
               <div
-                className="pt-3 border-t flex flex-wrap items-center justify-between gap-2"
+                className="pt-3 border-t flex items-center justify-between gap-3 flex-nowrap"
                 style={{ borderColor: 'var(--nashira-outline)' }}
               >
-                <div className="text-[11px] font-medium truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                <div className="min-w-0 flex-1 text-[11px] font-medium leading-snug" style={{ color: 'var(--nashira-text-muted)' }}>
                   {t.shalawat.recCountPrefix}: <strong style={{ color: 'var(--nashira-text)' }}>{item.recommendedCount}</strong> ·{' '}
                   {item.categories.join(' · ')} · {t.shalawat.versesCount(item.verses.length)}
                 </div>

@@ -11,6 +11,7 @@ import {
 export const USER_PROFILE_STORAGE_KEY = 'nashira_user_profile_v1';
 export const CLOUD_SYNC_STORAGE_KEY = 'nashira_cloud_sync_enabled_v1';
 export const SECURITY_PREFS_STORAGE_KEY = 'nashira_security_prefs_v1';
+export const SECURITY_PREFS_UPDATED_EVENT = 'nashira-security-prefs-updated';
 export const FEEDBACK_LOG_STORAGE_KEY = 'nashira_feedback_entries_v1';
 
 export interface SecurityPreferences {
@@ -133,10 +134,11 @@ export function loadSecurityPreferences(): SecurityPreferences {
       };
     }
     const parsed = JSON.parse(raw) as Partial<SecurityPreferences>;
+    const appPasscodeHash = typeof parsed.appPasscodeHash === 'string' ? parsed.appPasscodeHash.trim() : '';
     return {
       biometricLock: Boolean(parsed.biometricLock),
-      appPasscodeEnabled: Boolean(parsed.appPasscodeEnabled),
-      appPasscodeHash: typeof parsed.appPasscodeHash === 'string' ? parsed.appPasscodeHash : '',
+      appPasscodeEnabled: Boolean(parsed.appPasscodeEnabled && appPasscodeHash),
+      appPasscodeHash,
       twoFactorEnabled: false,
     };
   } catch {
@@ -152,11 +154,20 @@ export function loadSecurityPreferences(): SecurityPreferences {
 export function saveSecurityPreferences(prefs: SecurityPreferences): void {
   if (typeof window === 'undefined') return;
   try {
+    const cleanHash = typeof prefs.appPasscodeHash === 'string' ? prefs.appPasscodeHash.trim() : '';
+    const pinActive = Boolean(prefs.appPasscodeEnabled && cleanHash);
     const normalized: SecurityPreferences = {
-      ...prefs,
+      biometricLock: Boolean(prefs.biometricLock),
+      appPasscodeEnabled: pinActive,
+      appPasscodeHash: pinActive ? cleanHash : '',
       twoFactorEnabled: false,
     };
     window.localStorage.setItem(SECURITY_PREFS_STORAGE_KEY, JSON.stringify(normalized));
+    if (!pinActive) {
+      window.localStorage.removeItem('pinEnabled');
+      window.localStorage.removeItem('pinHash');
+    }
+    window.dispatchEvent(new CustomEvent(SECURITY_PREFS_UPDATED_EVENT, { detail: normalized }));
   } catch {
     // Ignore storage errors
   }

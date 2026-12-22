@@ -757,7 +757,7 @@ export function BacaanHub({
     const activeScrollIdx = Math.max(0, scrollSpeedOptions.indexOf(currentScrollSpeed as 0.5 | 1 | 1.5 | 2));
 
     return (
-      <div className="max-w-3xl mx-auto space-y-6 pb-28">
+      <div className="max-w-3xl mx-auto space-y-6">
         <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
           {t.bacaan.prefsSubtitle}
         </p>

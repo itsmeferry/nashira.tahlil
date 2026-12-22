@@ -88,6 +88,7 @@ interface ContinuousReaderProps {
   majelisSession?: MajelisSessionConfig | null;
   onChangeMajelisStage?: (stage: MajelisStageKey) => void;
   onExitMajelisSession?: () => void;
+  tawassulMode?: 'embedded-card' | 'inline';
 }
 
 const MAJELIS_STAGES: Array<{ key: MajelisStageKey; shortLabel: string; label: string }> = [
@@ -260,6 +261,7 @@ export function ContinuousReader({
   majelisSession = null,
   onChangeMajelisStage,
   onExitMajelisSession,
+  tawassulMode = 'embedded-card',
 }: ContinuousReaderProps) {
   const t = useAppStrings(language);
   const { quietMode, remainingLabel: quietRemainingLabel, toggleQuietMode } = useQuietMode();
@@ -941,8 +943,8 @@ export function ContinuousReader({
     <div
       className={
         fullscreen
-          ? 'max-w-3xl mx-auto w-full px-3 sm:px-4 min-h-screen space-y-3.5 pb-28'
-          : 'max-w-3xl mx-auto space-y-4 pb-36'
+          ? 'max-w-3xl mx-auto w-full px-3 sm:px-4 min-h-screen space-y-3.5 pb-24'
+          : 'max-w-3xl mx-auto space-y-4 pb-6'
       }
     >
       {/* Clean Minimalist Safe-Area Sticky Reader Header: Back + Title/Subtitle + Unified Action Pill */}
@@ -1177,6 +1179,83 @@ export function ContinuousReader({
       ) : null}
 
       {subHeaderSlot ? <div className="pt-1">{subHeaderSlot}</div> : null}
+
+      {/* Surah Yasin: Audio + Subtitle/Transliterasi Quick Control Pill Bar */}
+      {categoryKey === 'yasin' && (
+        <div
+          data-yasin-audio-subtitle-bar="true"
+          className="rounded-full border px-2 py-1.5 flex items-center justify-between gap-2 backdrop-blur-md"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--nashira-surface-container-low) 92%, transparent)',
+            borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              if (playingIdx !== null && !isPaused) {
+                setIsPaused(true);
+                pauseActionCallbackRef.current?.();
+              } else if (playingIdx !== null && isPaused) {
+                setIsPaused(false);
+                pauseResumeCallbackRef.current?.();
+              } else {
+                startPlaybackAt(pillTargetIdx);
+              }
+            }}
+            aria-label={isPlaying ? t.bacaan.pauseAudio : t.bacaan.playAudio}
+            className="nashira-tap h-8 px-3 rounded-full text-[11.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            style={{
+              backgroundColor: 'var(--nashira-primary)',
+              color: 'var(--nashira-on-primary)',
+            }}
+          >
+            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{isPlaying ? 'Jeda Audio' : 'Putar Audio'}</span>
+          </button>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto min-w-0">
+            <button
+              type="button"
+              aria-pressed={prefs.showLatin}
+              data-yasin-toggle-subtitle="true"
+              onClick={() => onUpdatePrefs({ ...prefs, showLatin: !prefs.showLatin })}
+              className="nashira-tap h-8 px-3 rounded-full border text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              style={{
+                backgroundColor: prefs.showLatin
+                  ? 'var(--nashira-primary-container)'
+                  : 'var(--nashira-surface)',
+                borderColor: prefs.showLatin ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                color: prefs.showLatin
+                  ? 'var(--nashira-on-primary-container)'
+                  : 'var(--nashira-text-muted)',
+              }}
+            >
+              Subtitle: {prefs.showLatin ? 'ON' : 'OFF'}
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={prefs.showTranslation}
+              data-yasin-toggle-translation="true"
+              onClick={() => onUpdatePrefs({ ...prefs, showTranslation: !prefs.showTranslation })}
+              className="nashira-tap h-8 px-3 rounded-full border text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              style={{
+                backgroundColor: prefs.showTranslation
+                  ? 'var(--nashira-primary-container)'
+                  : 'var(--nashira-surface)',
+                borderColor: prefs.showTranslation ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                color: prefs.showTranslation
+                  ? 'var(--nashira-on-primary-container)'
+                  : 'var(--nashira-text-muted)',
+              }}
+            >
+              Arti: {prefs.showTranslation ? 'ON' : 'OFF'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Quick Aa Typography, Layers & Qari Popup (auto-closes smoothly on scroll down) */}
       {quickPrefsOpen && (
@@ -1434,7 +1513,7 @@ export function ContinuousReader({
           const showKhususonHere =
             Boolean(khususonData || majelisSession?.ahliKuburLine) &&
             ((categoryKey === 'mc' && (item.id === 'mc_003' || idx === 2)) ||
-              ((categoryKey === 'yasin' || categoryKey === 'tahlil') && idx === 0));
+              (categoryKey === 'tahlil' && idx === 0));
 
           const displayLatin = applyMajelisTextReplacements(
             item.latin,
@@ -1552,49 +1631,102 @@ export function ContinuousReader({
                 </div>
               </div>
 
-              {/* Integrated Ahli Kubur Tawassul Banner */}
+              {/* Integrated Ahli Kubur Tawassul (Tahlil & MC only — inline flow or embedded card) */}
               {showKhususonHere && khususonData && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="rounded-2xl border p-3.5 space-y-2"
-                  style={{
-                    backgroundColor: 'var(--nashira-primary-container)',
-                    borderColor: 'var(--nashira-primary)',
-                    color: 'var(--nashira-on-primary-container)',
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold">
-                      Tawassul Ahli Kubur Tersemat
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void navigator.clipboard
-                          ?.writeText(`${khususonData.arabicHeader}\n${khususonData.latinText}`)
-                          .then(() => {
-                            setTawassulCopied(true);
-                            window.setTimeout(() => setTawassulCopied(false), 1600);
-                          })
-                          .catch(() => {});
-                      }}
-                      className="min-h-[34px] px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--nashira-primary)',
-                        color: 'var(--nashira-on-primary)',
-                      }}
+                tawassulMode === 'inline' && categoryKey === 'tahlil' ? (
+                  <div
+                    data-tahlil-tawassul="inline"
+                    onClick={(e) => e.stopPropagation()}
+                    className="border-l-2 pl-3.5 py-1 space-y-1.5"
+                    style={{ borderColor: 'var(--nashira-primary)' }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="text-[11px] font-bold tracking-wide"
+                        style={{ color: 'var(--nashira-primary)' }}
+                      >
+                        Tawassul Ahli Kubur (Disisipkan)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard
+                            ?.writeText(`${khususonData.arabicHeader}\n${khususonData.latinText}`)
+                            .then(() => {
+                              setTawassulCopied(true);
+                              window.setTimeout(() => setTawassulCopied(false), 1600);
+                            })
+                            .catch(() => {});
+                        }}
+                        className="nashira-tap h-6 px-2.5 rounded-full text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--nashira-primary-container)',
+                          color: 'var(--nashira-on-primary-container)',
+                        }}
+                      >
+                        {tawassulCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        <span>{tawassulCopied ? 'Tersalin' : 'Salin'}</span>
+                      </button>
+                    </div>
+                    <p
+                      dir="rtl"
+                      lang="ar"
+                      className="font-arabic leading-loose"
+                      style={{ fontSize: `${Math.max(18, arabicPx - 4)}px`, color: 'var(--nashira-text)' }}
                     >
-                      {tawassulCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      <span>{tawassulCopied ? 'Tersalin' : 'Salin Tawassul'}</span>
-                    </button>
+                      {khususonData.arabicHeader}
+                    </p>
+                    <p
+                      className="italic font-medium leading-relaxed"
+                      style={{ fontSize: `${Math.max(13, latinPx - 1)}px`, color: 'var(--nashira-primary)' }}
+                    >
+                      {khususonData.latinText}
+                    </p>
                   </div>
-                  <p dir="rtl" lang="ar" className="font-arabic text-base sm:text-lg leading-loose">
-                    {khususonData.arabicHeader}
-                  </p>
-                  <p className="text-xs sm:text-sm font-medium leading-relaxed">
-                    {khususonData.latinText}
-                  </p>
-                </div>
+                ) : (
+                  <div
+                    data-tahlil-tawassul="embedded-card"
+                    onClick={(e) => e.stopPropagation()}
+                    className="rounded-2xl border p-3.5 space-y-2"
+                    style={{
+                      backgroundColor: 'var(--nashira-primary-container)',
+                      borderColor: 'var(--nashira-primary)',
+                      color: 'var(--nashira-on-primary-container)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold">
+                        Tawassul Ahli Kubur Tersemat
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard
+                            ?.writeText(`${khususonData.arabicHeader}\n${khususonData.latinText}`)
+                            .then(() => {
+                              setTawassulCopied(true);
+                              window.setTimeout(() => setTawassulCopied(false), 1600);
+                            })
+                            .catch(() => {});
+                        }}
+                        className="min-h-[34px] px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--nashira-primary)',
+                          color: 'var(--nashira-on-primary)',
+                        }}
+                      >
+                        {tawassulCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        <span>{tawassulCopied ? 'Tersalin' : 'Salin Tawassul'}</span>
+                      </button>
+                    </div>
+                    <p dir="rtl" lang="ar" className="font-arabic text-base sm:text-lg leading-loose">
+                      {khususonData.arabicHeader}
+                    </p>
+                    <p className="text-xs sm:text-sm font-medium leading-relaxed">
+                      {khususonData.latinText}
+                    </p>
+                  </div>
+                )
               )}
 
               {/* Layer 1: Crisp Uthmani Arabic Script with Live Word Highlight */}

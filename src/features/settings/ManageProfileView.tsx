@@ -29,8 +29,10 @@ import {
   evaluateAvatarFrameUnlock,
   formatNationalPhoneInput,
   generateUsernameSuggestions,
+  getAvatarFrameBadgeMeta,
   getProfileVerificationStatus,
   getSantriAvatarPreset,
+  isDeveloperFrameAccount,
   normalizeMajelisRole,
   normalizeUsername,
   resolveEffectiveAvatarSrc,
@@ -191,7 +193,20 @@ export function ManageProfileView({
     source: 'local',
     message: profile.username ? `@${normalizeUsername(profile.username)} aktif.` : '',
   });
+  const [isDarkTheme, setIsDarkTheme] = useState<boolean>(() =>
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  );
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const root = document.documentElement;
+    const sync = () => setIsDarkTheme(root.classList.contains('dark'));
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => obs.disconnect();
+  }, []);
 
   const effectiveAvatar = resolveEffectiveAvatarSrc(draft, authUser?.photoURL);
   const savedUsername = normalizeUsername(profile.username ?? '');
@@ -251,6 +266,12 @@ export function ManageProfileView({
     return 'Inisial Nama';
   }, [draft.avatarPresetId, draft.avatarUrl, authUser?.photoURL]);
 
+  const isDevAccount = isDeveloperFrameAccount({
+    email: authUser?.email || draft.email,
+    username: usernameNormalized || savedUsername || profile.username,
+  });
+  const activeFrameBadge = getAvatarFrameBadgeMeta(selectedFrameId, isDarkTheme);
+
   const unlockedFramesCount = useMemo(
     () =>
       AVATAR_FRAME_CATALOG.filter(
@@ -258,9 +279,12 @@ export function ManageProfileView({
           evaluateAvatarFrameUnlock(frame.id, {
             verifiedPercent: verification.percent,
             stats: frameStats,
+            email: authUser?.email || draft.email,
+            username: usernameNormalized || savedUsername || profile.username,
+            isDeveloper: isDevAccount,
           }).unlocked
       ).length,
-    [verification.percent, frameStats]
+    [verification.percent, frameStats, authUser?.email, draft.email, usernameNormalized, savedUsername, profile.username, isDevAccount]
   );
 
   useEffect(() => {
@@ -373,6 +397,9 @@ export function ManageProfileView({
     const unlock = evaluateAvatarFrameUnlock(frameId, {
       verifiedPercent: verification.percent,
       stats: frameStats,
+      email: authUser?.email || draft.email,
+      username: usernameNormalized || savedUsername || profile.username,
+      isDeveloper: isDevAccount,
     });
     if (!unlock.unlocked) {
       onToast('Bingkai terkunci');
@@ -503,7 +530,7 @@ export function ManageProfileView({
     (!draft.avatarPresetId && !effectiveAvatar);
 
   return (
-    <div className="max-w-2xl mx-auto pb-8">
+    <div className="max-w-2xl mx-auto">
       <ProfileSubHeader
         title={t.profile.manageProfile}
         onBack={onBack}
@@ -511,7 +538,7 @@ export function ManageProfileView({
       />
 
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 pt-1" noValidate>
-        {/* CLEAN CENTERED HERO PROFILE CARD — zero duplicate buttons, zero frame text badge */}
+        {/* CLEAN CENTERED HERO PROFILE CARD — zero duplicate buttons, dynamic frame pill */}
         <section
           data-profile-hero-card="true"
           className="nashira-group-card relative overflow-hidden rounded-[30px] px-5 pt-6 pb-5 flex flex-col items-center text-center"
@@ -577,8 +604,26 @@ export function ManageProfileView({
               </p>
             )}
 
-            {/* Compact location/role badge below bio */}
+            {/* Compact frame pill + location/role badge below bio */}
             <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+              {activeFrameBadge && (
+                <span
+                  data-profile-frame-pill={selectedFrameId}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold whitespace-nowrap"
+                  style={{
+                    backgroundColor: activeFrameBadge.bgColor,
+                    borderColor: activeFrameBadge.borderColor,
+                    color: activeFrameBadge.textColor,
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: activeFrameBadge.textColor }}
+                  />
+                  <span>{activeFrameBadge.label}</span>
+                </span>
+              )}
               <span
                 data-profile-hero-location="true"
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-semibold max-w-full"
@@ -955,6 +1000,9 @@ export function ManageProfileView({
                 const unlock = evaluateAvatarFrameUnlock(frame.id, {
                   verifiedPercent: verification.percent,
                   stats: frameStats,
+                  email: authUser?.email || draft.email,
+                  username: usernameNormalized || savedUsername || profile.username,
+                  isDeveloper: isDevAccount,
                 });
                 const selected = selectedFrameId === frame.id;
 
@@ -1551,7 +1599,7 @@ export function ManageProfileView({
         )}
 
         {/* SINGLE BOTTOM SAVE BUTTON */}
-        <div className="pt-1 pb-2">
+        <div className="pt-1">
           <button
             type="submit"
             data-profile-save-btn="true"

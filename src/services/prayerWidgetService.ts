@@ -71,6 +71,12 @@ export interface NativeWidgetStatePayload {
   bgTopColor: string;
   bgMidColor: string;
   bgBotColor: string;
+  surfaceColor: string;
+  borderColor: string;
+  textColor: string;
+  mutedTextColor: string;
+  activeSlotBgColor: string;
+  activeSlotBorderColor: string;
   activeSlotTextColor: string;
   slots: NativeWidgetSlotPayload[];
   updatedAtIso: string;
@@ -211,20 +217,20 @@ export function getSkyPhaseBaseGradient(
   paletteId: ThemePaletteId = 'nashira-green'
 ): string {
   if (themeStyle === 'dark-elegant') {
-    return 'linear-gradient(158deg, #0C172B 0%, #162643 56%, #1D3156 100%)';
+    return 'linear-gradient(155deg, #090C12 0%, #121722 52%, #192130 100%)';
   }
   if (themeStyle === 'material-you') {
     const scheme = NASHIRA_PALETTES[paletteId] ?? NASHIRA_PALETTES['nashira-green'];
     if (resolvedDark) {
-      const top = mixHexColors(scheme.dark.primaryContainer, '#0E1728', 0.78);
-      const bot = mixHexColors(scheme.dark.secondaryContainer, '#14223B', 0.70);
+      const top = mixHexColors(scheme.dark.surfaceContainer, scheme.dark.primaryContainer, 0.72);
+      const bot = mixHexColors(scheme.dark.background, scheme.dark.surfaceContainer, 0.52);
       const mid = mixHexColors(top, bot, 0.5);
-      return `linear-gradient(158deg, ${top} 0%, ${mid} 54%, ${bot} 100%)`;
+      return `linear-gradient(155deg, ${top} 0%, ${mid} 54%, ${bot} 100%)`;
     }
-    const top = scheme.light.primary.toUpperCase();
-    const bot = mixHexColors(scheme.light.primary, scheme.light.secondary, 0.72);
+    const top = mixHexColors(scheme.light.primaryContainer, scheme.light.surface, 0.58);
+    const bot = mixHexColors(scheme.light.surfaceContainer, scheme.light.secondaryContainer, 0.62);
     const mid = mixHexColors(top, bot, 0.5);
-    return `linear-gradient(158deg, ${top} 0%, ${mid} 54%, ${bot} 100%)`;
+    return `linear-gradient(155deg, ${top} 0%, ${mid} 54%, ${bot} 100%)`;
   }
 
   if (resolvedDark) {
@@ -274,10 +280,17 @@ export function resolveAtmosphericWidgetColors(params: {
   bgTopColor: string;
   bgMidColor: string;
   bgBotColor: string;
+  surfaceColor: string;
+  borderColor: string;
+  textColor: string;
+  mutedTextColor: string;
+  activeSlotBgColor: string;
+  activeSlotBorderColor: string;
   activeSlotTextColor: string;
 } {
   const paletteId = params.palette ?? 'nashira-green';
   const paletteDef = NASHIRA_PALETTES[paletteId] ?? NASHIRA_PALETTES['nashira-green'];
+  const scheme = params.resolvedDark ? paletteDef.dark : paletteDef.light;
   const baseGradient = getSkyPhaseBaseGradient(
     params.phase,
     params.themeStyle,
@@ -296,18 +309,57 @@ export function resolveAtmosphericWidgetColors(params: {
         });
 
   const { bgTopColor, bgMidColor, bgBotColor } = extractGradientStopsFromCss(gradientCss);
-  const activeSlotTextColor =
-    params.themeStyle === 'dark-elegant'
-      ? '#0C172B'
-      : params.resolvedDark
-        ? paletteDef.dark.primaryContainer.toUpperCase()
-        : paletteDef.light.primary.toUpperCase();
+
+  if (params.themeStyle === 'material-you') {
+    return {
+      gradientCss,
+      bgTopColor,
+      bgMidColor,
+      bgBotColor,
+      surfaceColor: params.resolvedDark
+        ? mixHexColors(scheme.surfaceContainer, '#FFFFFF', 0.90)
+        : mixHexColors(scheme.surface, '#FFFFFF', 0.65),
+      borderColor: mixHexColors(scheme.primary, scheme.outline, 0.45),
+      textColor: scheme.onSurface.toUpperCase(),
+      mutedTextColor: scheme.onSurfaceMuted.toUpperCase(),
+      activeSlotBgColor: scheme.primary.toUpperCase(),
+      activeSlotBorderColor: scheme.primary.toUpperCase(),
+      activeSlotTextColor: scheme.onPrimary.toUpperCase(),
+    };
+  }
+
+  if (params.themeStyle === 'dark-elegant') {
+    const accent = paletteDef.dark.primary.toUpperCase();
+    return {
+      gradientCss,
+      bgTopColor,
+      bgMidColor,
+      bgBotColor,
+      surfaceColor: '#161C29',
+      borderColor: mixHexColors(accent, '#2B354A', 0.35),
+      textColor: '#F5F7FA',
+      mutedTextColor: '#A6B1C4',
+      activeSlotBgColor: accent,
+      activeSlotBorderColor: accent,
+      activeSlotTextColor: paletteDef.dark.onPrimary.toUpperCase(),
+    };
+  }
+
+  const activeSlotTextColor = params.resolvedDark
+    ? paletteDef.dark.primaryContainer.toUpperCase()
+    : paletteDef.light.primary.toUpperCase();
 
   return {
     gradientCss,
     bgTopColor,
     bgMidColor,
     bgBotColor,
+    surfaceColor: '#081024',
+    borderColor: '#FFFFFF',
+    textColor: '#FFFFFF',
+    mutedTextColor: '#E2E8F0',
+    activeSlotBgColor: '#FFFFFF',
+    activeSlotBorderColor: '#FFFFFF',
     activeSlotTextColor,
   };
 }
@@ -437,6 +489,12 @@ export function buildWidgetStatePayload(params: {
     bgTopColor: resolvedColors.bgTopColor,
     bgMidColor: resolvedColors.bgMidColor,
     bgBotColor: resolvedColors.bgBotColor,
+    surfaceColor: resolvedColors.surfaceColor,
+    borderColor: resolvedColors.borderColor,
+    textColor: resolvedColors.textColor,
+    mutedTextColor: resolvedColors.mutedTextColor,
+    activeSlotBgColor: resolvedColors.activeSlotBgColor,
+    activeSlotBorderColor: resolvedColors.activeSlotBorderColor,
     activeSlotTextColor: resolvedColors.activeSlotTextColor,
     slots: params.schedule.slots.map((slot) => ({
       key: slot.key,
@@ -451,7 +509,7 @@ export function buildWidgetStatePayload(params: {
 interface AndroidWidgetBridge {
   syncWidgetState?: (jsonPayload: string) => void;
   isPinSupported?: () => boolean;
-  requestPinWidget?: (size: PrayerWidgetSize) => boolean;
+  requestPinWidget?: (size: PrayerWidgetSize, themeStyle?: PrayerWidgetThemeStyle) => boolean;
 }
 
 function getAndroidWidgetBridge(): AndroidWidgetBridge | undefined {
@@ -482,6 +540,9 @@ export function computeWidgetSyncFingerprint(payload: NativeWidgetStatePayload):
     payload.themeStyle,
     payload.paletteId,
     payload.resolvedDark ? 1 : 0,
+    payload.bgTopColor,
+    payload.activeSlotBgColor,
+    payload.textColor,
     slotsSig,
   ].join('::');
 }
@@ -507,7 +568,10 @@ export function syncPrayerWidgetToNativeAndroid(
   }
 }
 
-export function requestPinAndroidWidget(size: PrayerWidgetSize): {
+export function requestPinAndroidWidget(
+  size: PrayerWidgetSize,
+  themeStyle?: PrayerWidgetThemeStyle
+): {
   nativeSupported: boolean;
   requested: boolean;
 } {
@@ -520,7 +584,9 @@ export function requestPinAndroidWidget(size: PrayerWidgetSize): {
     if (!supported) {
       return { nativeSupported: false, requested: false };
     }
-    const requested = Boolean(bridge.requestPinWidget(size));
+    const requested = Boolean(
+      themeStyle ? bridge.requestPinWidget(size, themeStyle) : bridge.requestPinWidget(size)
+    );
     return { nativeSupported: true, requested };
   } catch {
     return { nativeSupported: false, requested: false };

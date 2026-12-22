@@ -100,13 +100,124 @@ export function isValidAvatarFrameId(value: unknown): value is AvatarFrameId {
   );
 }
 
+export const DEVELOPER_FRAME_EMAIL = 'fsurya1992@gmail.com';
+export const DEVELOPER_FRAME_USERNAME = 'itsmefsw';
+
+export interface AvatarFrameBadgeMeta {
+  label: string;
+  bgColor: string;
+  borderColor: string;
+  textColor: string;
+}
+
+export function isDeveloperFrameAccount(input?: {
+  email?: string | null;
+  username?: string | null;
+}): boolean {
+  if (!input) return false;
+  const email = (input.email ?? '').trim().toLowerCase();
+  const username = (input.username ?? '').trim().replace(/^@+/, '').toLowerCase();
+  return email === DEVELOPER_FRAME_EMAIL || username === DEVELOPER_FRAME_USERNAME;
+}
+
+export function getAvatarFrameBadgeMeta(
+  frameId: AvatarFrameId,
+  resolvedDark = false
+): AvatarFrameBadgeMeta | null {
+  switch (frameId) {
+    case 'none':
+      return null;
+    case 'verified-seal':
+      return resolvedDark
+        ? {
+            label: 'Verified',
+            bgColor: 'rgba(6, 182, 212, 0.18)',
+            borderColor: 'rgba(45, 212, 191, 0.48)',
+            textColor: '#5EEAD4',
+          }
+        : {
+            label: 'Verified',
+            bgColor: 'rgba(8, 145, 178, 0.11)',
+            borderColor: 'rgba(13, 148, 136, 0.36)',
+            textColor: '#0F766E',
+          };
+    case 'emerald-minimal':
+      return resolvedDark
+        ? {
+            label: 'Emerald Minimal',
+            bgColor: 'rgba(16, 185, 129, 0.18)',
+            borderColor: 'rgba(52, 211, 153, 0.46)',
+            textColor: '#6EE7B7',
+          }
+        : {
+            label: 'Emerald Minimal',
+            bgColor: 'rgba(5, 150, 105, 0.11)',
+            borderColor: 'rgba(5, 150, 105, 0.34)',
+            textColor: '#047857',
+          };
+    case 'cahaya-tilawah':
+      return resolvedDark
+        ? {
+            label: 'Cahaya Tilawah',
+            bgColor: 'rgba(245, 158, 11, 0.18)',
+            borderColor: 'rgba(251, 191, 36, 0.48)',
+            textColor: '#FCD34D',
+          }
+        : {
+            label: 'Cahaya Tilawah',
+            bgColor: 'rgba(217, 119, 6, 0.11)',
+            borderColor: 'rgba(217, 119, 6, 0.36)',
+            textColor: '#B45309',
+          };
+    case 'istiqomah-dzikir':
+      return resolvedDark
+        ? {
+            label: 'Istiqomah Dzikir',
+            bgColor: 'rgba(20, 184, 166, 0.18)',
+            borderColor: 'rgba(94, 234, 212, 0.45)',
+            textColor: '#99F6E4',
+          }
+        : {
+            label: 'Istiqomah Dzikir',
+            bgColor: 'rgba(15, 118, 110, 0.11)',
+            borderColor: 'rgba(15, 118, 110, 0.34)',
+            textColor: '#115E59',
+          };
+    case 'khatam-majelis':
+      return resolvedDark
+        ? {
+            label: 'Khatam & Majelis',
+            bgColor: 'rgba(202, 138, 4, 0.2)',
+            borderColor: 'rgba(163, 230, 53, 0.38)',
+            textColor: '#FDE68A',
+          }
+        : {
+            label: 'Khatam & Majelis',
+            bgColor: 'rgba(161, 98, 7, 0.11)',
+            borderColor: 'rgba(21, 128, 61, 0.32)',
+            textColor: '#166534',
+          };
+  }
+}
+
 export function evaluateAvatarFrameUnlock(
   frameId: AvatarFrameId,
   ctx: {
     verifiedPercent: number;
     stats: AvatarFrameStats;
+    email?: string | null;
+    username?: string | null;
+    isDeveloper?: boolean;
   }
 ): AvatarFrameUnlockState {
+  if (ctx.isDeveloper || isDeveloperFrameAccount({ email: ctx.email, username: ctx.username })) {
+    return {
+      unlocked: true,
+      progressLabel: 'Terbuka',
+      progressPercent: 100,
+    };
+  }
+
   switch (frameId) {
     case 'none':
     case 'emerald-minimal':
