@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   BellOff,
   Check,
   ChevronRight,
   Copy,
+  Languages,
   List,
   Maximize2,
   Minimize2,
@@ -16,6 +18,7 @@ import {
   SkipForward,
   SlidersHorizontal,
   Star,
+  Subtitles,
   Trash2,
   Volume2,
   X,
@@ -48,6 +51,7 @@ import {
 } from '../services/recitationPlayer';
 import { useKeepScreenOn } from '../services/wakeLockService';
 import { Android17Slider } from './Android17Controls';
+import { DynamicAudioMiniCapsule } from './DynamicAudioMiniCapsule';
 import { HorizontalScrollMenu } from './HorizontalScrollMenu';
 import { HeaderActionPill, HeaderScrimLayer } from './shell/HeaderChrome';
 
@@ -343,7 +347,10 @@ export function ContinuousReader({
   // Live Recitation Audio + Synchronized Card/Verse Scroll state
   const [playingIdx, setPlayingIdx] = useState<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
+  const [isPillExpanded, setIsPillExpanded] = useState(false);
   const [karaokeProgress, setKaraokeProgress] = useState(0);
+  const [audioElapsedSec, setAudioElapsedSec] = useState(0);
+  const [audioDurationSec, setAudioDurationSec] = useState(0);
   const [audioErrorMsg, setAudioErrorMsg] = useState<string | null>(null);
   const rawAudioRate = prefs.audioSpeed ?? 1;
   const audioRate: AudioRate = AUDIO_SPEED_OPTIONS.includes(rawAudioRate as AudioRate)
@@ -598,7 +605,10 @@ export function ContinuousReader({
     revokeActiveBlobUrl();
     setPlayingIdx(null);
     setIsPaused(false);
+    setIsPillExpanded(false);
     setKaraokeProgress(0);
+    setAudioElapsedSec(0);
+    setAudioDurationSec(0);
     clearGlobalPlayback('reader');
   }, [clearPlaybackTimers, revokeActiveBlobUrl]);
 
@@ -608,16 +618,20 @@ export function ContinuousReader({
     if (playingIdx === null || !hasSyncedAudio) return;
     const item = itemsRef.current[playingIdx];
     if (!item) return;
+    const shortTitle =
+      categoryKey === 'yasin' ? `QS. Yasin · Ayat ${item.sequence}` : `${title} · ${item.title}`;
     updateGlobalPlaybackSnapshot(
       {
         active: true,
         isPlaying: !isPaused,
         isPaused,
         source: 'reader',
-        title: `${title} · ${item.title}`,
+        title: shortTitle,
         subtitle: subtitle,
         qariName: activeQari.name,
         progressRatio: karaokeProgress,
+        elapsedSec: audioElapsedSec,
+        durationSec: audioDurationSec,
         routeTarget: categoryKey,
       },
       {
@@ -633,7 +647,7 @@ export function ContinuousReader({
         onStop: () => stopPlayback(),
       }
     );
-  }, [activeQari.name, categoryKey, hasSyncedAudio, isPaused, karaokeProgress, playingIdx, stopPlayback, subtitle, title]);
+  }, [activeQari.name, audioDurationSec, audioElapsedSec, categoryKey, hasSyncedAudio, isPaused, karaokeProgress, playingIdx, stopPlayback, subtitle, title]);
 
   useEffect(() => {
     return () => {
@@ -672,7 +686,10 @@ export function ContinuousReader({
 
       setPlayingIdx(idx);
       setIsPaused(false);
+      setIsPillExpanded(true);
       setKaraokeProgress(0);
+      setAudioElapsedSec(0);
+      setAudioDurationSec(0);
       setAudioErrorMsg(null);
       onSelectIndexRef.current(idx, target);
       if (autoFollowRef.current && !(isYasinReader && autoScrollPlayingRef.current)) {
@@ -772,6 +789,8 @@ export function ContinuousReader({
                 if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
                   const segRatio = Math.min(1, Math.max(0, audio.currentTime / audio.duration));
                   setKaraokeProgress(Math.min(1, baseProgress + segRatio * spanProgress));
+                  setAudioElapsedSec(Math.max(0, audio.currentTime));
+                  setAudioDurationSec(audio.duration);
                 }
                 timerIntervalRef.current = window.requestAnimationFrame(tickProgress);
               };
@@ -1179,83 +1198,6 @@ export function ContinuousReader({
       ) : null}
 
       {subHeaderSlot ? <div className="pt-1">{subHeaderSlot}</div> : null}
-
-      {/* Surah Yasin: Audio + Subtitle/Transliterasi Quick Control Pill Bar */}
-      {categoryKey === 'yasin' && (
-        <div
-          data-yasin-audio-subtitle-bar="true"
-          className="rounded-full border px-2 py-1.5 flex items-center justify-between gap-2 backdrop-blur-md"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--nashira-surface-container-low) 92%, transparent)',
-            borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))',
-            boxShadow: 'var(--nashira-elevation-1)',
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              if (playingIdx !== null && !isPaused) {
-                setIsPaused(true);
-                pauseActionCallbackRef.current?.();
-              } else if (playingIdx !== null && isPaused) {
-                setIsPaused(false);
-                pauseResumeCallbackRef.current?.();
-              } else {
-                startPlaybackAt(pillTargetIdx);
-              }
-            }}
-            aria-label={isPlaying ? t.bacaan.pauseAudio : t.bacaan.playAudio}
-            className="nashira-tap h-8 px-3 rounded-full text-[11.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-            style={{
-              backgroundColor: 'var(--nashira-primary)',
-              color: 'var(--nashira-on-primary)',
-            }}
-          >
-            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span>{isPlaying ? 'Jeda Audio' : 'Putar Audio'}</span>
-          </button>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto min-w-0">
-            <button
-              type="button"
-              aria-pressed={prefs.showLatin}
-              data-yasin-toggle-subtitle="true"
-              onClick={() => onUpdatePrefs({ ...prefs, showLatin: !prefs.showLatin })}
-              className="nashira-tap h-8 px-3 rounded-full border text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-              style={{
-                backgroundColor: prefs.showLatin
-                  ? 'var(--nashira-primary-container)'
-                  : 'var(--nashira-surface)',
-                borderColor: prefs.showLatin ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                color: prefs.showLatin
-                  ? 'var(--nashira-on-primary-container)'
-                  : 'var(--nashira-text-muted)',
-              }}
-            >
-              Subtitle: {prefs.showLatin ? 'ON' : 'OFF'}
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={prefs.showTranslation}
-              data-yasin-toggle-translation="true"
-              onClick={() => onUpdatePrefs({ ...prefs, showTranslation: !prefs.showTranslation })}
-              className="nashira-tap h-8 px-3 rounded-full border text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-              style={{
-                backgroundColor: prefs.showTranslation
-                  ? 'var(--nashira-primary-container)'
-                  : 'var(--nashira-surface)',
-                borderColor: prefs.showTranslation ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                color: prefs.showTranslation
-                  ? 'var(--nashira-on-primary-container)'
-                  : 'var(--nashira-text-muted)',
-              }}
-            >
-              Arti: {prefs.showTranslation ? 'ON' : 'OFF'}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Quick Aa Typography, Layers & Qari Popup (auto-closes smoothly on scroll down) */}
       {quickPrefsOpen && (
@@ -1900,227 +1842,415 @@ export function ContinuousReader({
         </div>
       )}
 
-      {/* Compact Floating Navigation / Audio Mini-Capsule */}
-      <div
-        className={`${
-          fullscreen
-            ? 'fixed bottom-[max(16px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px))]'
-            : 'fixed bottom-[calc(67px+max(12px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px)))] md:bottom-6'
-        } left-1/2 -translate-x-1/2 z-25 pointer-events-none flex flex-col items-center gap-1 max-w-[92vw]`}
-      >
-        {hasSyncedAudio && audioErrorMsg && (
-          <div
-            role="status"
-            className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-2xl border backdrop-blur-xl text-[11px] font-medium max-w-xs sm:max-w-sm"
-            style={{
-              backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
-              borderColor: 'var(--nashira-primary)',
-              boxShadow: 'var(--nashira-elevation-3)',
-              color: 'var(--nashira-text)',
-            }}
-          >
-            <span className="flex-1 leading-snug">{audioErrorMsg}</span>
-            <button
-              type="button"
-              onClick={() => startPlaybackAt(pillTargetIdx)}
-              className="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 cursor-pointer nashira-tap"
-              style={{
-                backgroundColor: 'var(--nashira-primary)',
-                color: 'var(--nashira-on-primary)',
-              }}
-            >
-              Muat Ulang
-            </button>
-            <button
-              type="button"
-              onClick={() => setAudioErrorMsg(null)}
-              aria-label="Tutup pesan audio"
-              className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
-              style={{ color: 'var(--nashira-text-muted)' }}
-            >
-              <X className="w-3 h-3" />
-            </button>
-          </div>
-        )}
+      {/* Portaled Floating Audio / Navigation Controls (always viewport-fixed during scroll) */}
+      {typeof document !== 'undefined' && hasSyncedAudio && (() => {
+        const showExpanded = isPillExpanded || playingIdx !== null;
+        const progressPct = Math.max(0, Math.min(100, (karaokeProgress || 0) * 100));
+        const formattedSec = `${String(Math.floor(audioElapsedSec)).padStart(2, '0')}s`;
+        const bottomClass = fullscreen
+          ? 'bottom-[calc(20px+env(safe-area-inset-bottom,0px))]'
+          : 'bottom-[calc(74px+env(safe-area-inset-bottom,0px))] md:bottom-6';
 
-        {hasSyncedAudio && speedMenuOpen && (
+        const handleToggleCenterPlay = () => {
+          if (playingIdx !== null && !isPaused) {
+            setIsPaused(true);
+            pauseActionCallbackRef.current?.();
+          } else if (playingIdx !== null && isPaused) {
+            setIsPaused(false);
+            pauseResumeCallbackRef.current?.();
+          } else {
+            setIsPillExpanded(true);
+            startPlaybackAt(pillTargetIdx);
+          }
+        };
+
+        const handleCollapseAndStop = () => {
+          setSpeedMenuOpen(false);
+          setIsPillExpanded(false);
+          stopPlayback();
+        };
+
+        // Fullscreen Reading Mode: use Dynamic Slim Mini Player Capsule (same style as Home)
+        if (fullscreen && showExpanded) {
+          const shortTitle =
+            categoryKey === 'yasin'
+              ? `QS. Yasin · Ayat ${pillTargetItem?.sequence ?? 1}`
+              : `${title} · ${pillTargetItem?.title ?? ''}`;
+          return (
+            <>
+              {audioErrorMsg &&
+                createPortal(
+                  <div
+                    role="status"
+                    className="fixed left-1/2 -translate-x-1/2 z-40 bottom-[calc(78px+env(safe-area-inset-bottom,0px))] flex items-center gap-2 px-3 py-1.5 rounded-2xl border backdrop-blur-xl text-[11px] font-medium max-w-[calc(100vw-32px)] sm:max-w-sm"
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
+                      borderColor: 'var(--nashira-primary)',
+                      boxShadow: 'var(--nashira-elevation-3)',
+                      color: 'var(--nashira-text)',
+                    }}
+                  >
+                    <span className="flex-1 leading-snug">{audioErrorMsg}</span>
+                    <button
+                      type="button"
+                      onClick={() => startPlaybackAt(pillTargetIdx)}
+                      className="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 cursor-pointer nashira-tap"
+                      style={{
+                        backgroundColor: 'var(--nashira-primary)',
+                        color: 'var(--nashira-on-primary)',
+                      }}
+                    >
+                      Muat Ulang
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAudioErrorMsg(null)}
+                      aria-label="Tutup pesan audio"
+                      className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+                      style={{ color: 'var(--nashira-text-muted)' }}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>,
+                  document.body
+                )}
+              <DynamicAudioMiniCapsule
+                title={shortTitle}
+                qariName={activeQari.name}
+                progressRatio={karaokeProgress}
+                isPlaying={isPlaying}
+                fullscreenOffset
+                ariaLabel="Pemutar audio mode layar penuh"
+                onJumpToPlayer={() => {
+                  if (pillTargetItem) {
+                    scrollVerseIntoView(pillTargetItem.id, 'center');
+                  }
+                }}
+                onTogglePlay={handleToggleCenterPlay}
+                onClose={handleCollapseAndStop}
+              />
+            </>
+          );
+        }
+
+        // Normal Reading Mode (and Collapsed Idle in Fullscreen): Floating Morphing Audio + Subtitle Pill
+        const wave5Bars = [
+          { height: 11, duration: '0.78s', delay: '0s' },
+          { height: 19, duration: '0.62s', delay: '0.12s' },
+          { height: 22, duration: '0.86s', delay: '0.24s' },
+          { height: 17, duration: '0.68s', delay: '0.08s' },
+          { height: 12, duration: '0.82s', delay: '0.18s' },
+        ];
+
+        return createPortal(
           <div
-            className="pointer-events-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border backdrop-blur-xl nashira-view-enter"
-            style={{
-              backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
-              borderColor: 'var(--nashira-primary)',
-              boxShadow: 'var(--nashira-elevation-3)',
-            }}
+            data-floating-audio-pill="true"
+            data-audio-pill-state={showExpanded ? 'expanded' : 'collapsed'}
+            className={`fixed left-1/2 -translate-x-1/2 z-40 ${bottomClass} flex flex-col items-center gap-2 pointer-events-none`}
           >
-            {AUDIO_SPEED_OPTIONS.map((spd) => {
-              const active = audioRate === spd;
-              return (
+            {audioErrorMsg && (
+              <div
+                role="status"
+                className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-2xl border backdrop-blur-xl text-[11px] font-medium max-w-[calc(100vw-32px)] sm:max-w-sm"
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
+                  borderColor: 'var(--nashira-primary)',
+                  boxShadow: 'var(--nashira-elevation-3)',
+                  color: 'var(--nashira-text)',
+                }}
+              >
+                <span className="flex-1 leading-snug">{audioErrorMsg}</span>
                 <button
-                  key={spd}
                   type="button"
-                  onClick={() => {
-                    handleChangeAudioRate(spd);
-                    setSpeedMenuOpen(false);
-                  }}
-                  className="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums cursor-pointer nashira-tap"
+                  onClick={() => startPlaybackAt(pillTargetIdx)}
+                  className="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 cursor-pointer nashira-tap"
                   style={{
-                    backgroundColor: active ? 'var(--nashira-primary)' : 'transparent',
-                    color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
                   }}
                 >
-                  {spd}x
+                  Muat Ulang
                 </button>
-              );
-            })}
-          </div>
-        )}
+                <button
+                  type="button"
+                  onClick={() => setAudioErrorMsg(null)}
+                  aria-label="Tutup pesan audio"
+                  className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+                  style={{ color: 'var(--nashira-text-muted)' }}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
 
-        <div
-          className="pointer-events-auto relative overflow-hidden inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full border backdrop-blur-xl"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 94%, transparent)',
-            borderColor: playingIdx !== null ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-            boxShadow: 'var(--nashira-elevation-3)',
-          }}
-        >
-          <button
-            type="button"
-            disabled={pillTargetIdx <= 0}
-            onClick={() => {
-              const prevIdx = Math.max(0, pillTargetIdx - 1);
-              if (hasSyncedAudio && playingIdx !== null) {
-                startPlaybackAt(prevIdx);
-              } else {
-                const prevItem = items[prevIdx];
-                if (prevItem) {
-                  onSelectIndex(prevIdx, prevItem);
-                  scrollVerseIntoView(prevItem.id, 'center');
-                }
-              }
-            }}
-            aria-label={t.bacaan.prevPart}
-            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap disabled:opacity-35"
-            style={{
-              backgroundColor: 'var(--nashira-surface-container)',
-              color: 'var(--nashira-text)',
-            }}
-          >
-            <SkipBack className="w-3.5 h-3.5" />
-          </button>
-
-          {hasSyncedAudio && (
-            <button
-              type="button"
-              onClick={() => {
-                if (playingIdx !== null && !isPaused) {
-                  setIsPaused(true);
-                  pauseActionCallbackRef.current?.();
-                } else if (playingIdx !== null && isPaused) {
-                  setIsPaused(false);
-                  pauseResumeCallbackRef.current?.();
-                } else {
+            {!showExpanded ? (
+              /* Collapsed (Idle): Single solid accent circle 48×48 px with Play icon */
+              <button
+                type="button"
+                data-audio-pill-trigger="true"
+                onClick={() => {
+                  setIsPillExpanded(true);
                   startPlaybackAt(pillTargetIdx);
-                }
-              }}
-              aria-label={isPlaying ? t.bacaan.pauseAudio : t.bacaan.playAudio}
-              className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap shrink-0"
-              style={{
-                backgroundColor: 'var(--nashira-primary)',
-                color: 'var(--nashira-on-primary)',
-              }}
-            >
-              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
-            </button>
-          )}
-
-          <span
-            className="px-1.5 text-[11px] font-bold tabular-nums whitespace-nowrap"
-            title={hasSyncedAudio ? activeQari.name : title}
-          >
-            {pillTargetItem?.sequence ?? 1}/{items.length}
-          </span>
-
-          {hasSyncedAudio && (
-            <button
-              type="button"
-              onClick={() => setSpeedMenuOpen((prev) => !prev)}
-              aria-label={`Kecepatan audio ${audioRate}x`}
-              title="Atur kecepatan bacaan"
-              className="h-6 px-1.5 rounded-full border text-[10px] font-bold tabular-nums cursor-pointer nashira-tap shrink-0"
-              style={{
-                backgroundColor: speedMenuOpen
-                  ? 'var(--nashira-primary-container)'
-                  : 'var(--nashira-surface-container)',
-                borderColor: speedMenuOpen ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                color: speedMenuOpen
-                  ? 'var(--nashira-on-primary-container)'
-                  : 'var(--nashira-text)',
-              }}
-            >
-              {audioRate}x
-            </button>
-          )}
-
-          <button
-            type="button"
-            disabled={pillTargetIdx >= items.length - 1}
-            onClick={() => {
-              const nextIdx = Math.min(items.length - 1, pillTargetIdx + 1);
-              if (hasSyncedAudio && playingIdx !== null) {
-                startPlaybackAt(nextIdx);
-              } else {
-                const nextItem = items[nextIdx];
-                if (nextItem) {
-                  onSelectIndex(nextIdx, nextItem);
-                  scrollVerseIntoView(nextItem.id, 'center');
-                }
-              }
-            }}
-            aria-label={t.bacaan.nextPart}
-            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap disabled:opacity-35"
-            style={{
-              backgroundColor: 'var(--nashira-surface-container)',
-              color: 'var(--nashira-text)',
-            }}
-          >
-            <SkipForward className="w-3.5 h-3.5" />
-          </button>
-
-          {hasSyncedAudio && playingIdx !== null && (
-            <button
-              type="button"
-              onClick={() => {
-                setSpeedMenuOpen(false);
-                stopPlayback();
-              }}
-              aria-label="Hentikan audio"
-              className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer nashira-tap"
-              style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                color: 'var(--nashira-text-muted)',
-              }}
-            >
-              <X className="w-3 h-3" />
-            </button>
-          )}
-
-          {hasSyncedAudio && playingIdx !== null && (
-            <div
-              aria-hidden="true"
-              className="absolute bottom-0 left-3 right-3 h-[2px] rounded-full overflow-hidden"
-              style={{ backgroundColor: 'color-mix(in srgb, var(--nashira-outline) 50%, transparent)' }}
-            >
-              <div
-                className="h-full transition-all duration-100"
-                style={{
-                  width: `${Math.round(karaokeProgress * 100)}%`,
-                  backgroundColor: 'var(--nashira-primary)',
                 }}
-              />
+                aria-label={t.bacaan.playAudio}
+                title="Putar audio murottal"
+                className="pointer-events-auto nashira-tap nashira-audio-orb-enter w-[48px] h-[48px] rounded-full flex items-center justify-center cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--nashira-primary)',
+                  color: 'var(--nashira-on-primary)',
+                  boxShadow:
+                    '0 6px 20px color-mix(in srgb, var(--nashira-primary) 42%, transparent), var(--nashira-elevation-3)',
+                }}
+              >
+                <Play className="w-5 h-5 fill-current ml-0.5" />
+              </button>
+            ) : (
+              /* Expanded (Active): 3 separated elements + small close × button */
+              <div
+                role="region"
+                aria-label="Kontrol audio dan subtitle"
+                className="pointer-events-auto h-[48px] flex items-center gap-2 nashira-audio-pill-expand"
+              >
+                {/* Left (48×48 px rounded-full): Subtitle Latin toggle */}
+                <button
+                  type="button"
+                  data-yasin-toggle-subtitle="true"
+                  aria-pressed={prefs.showLatin}
+                  aria-label={prefs.showLatin ? 'Sembunyikan subtitle Latin' : 'Tampilkan subtitle Latin'}
+                  title={prefs.showLatin ? 'Subtitle Latin: Aktif' : 'Subtitle Latin: Nonaktif'}
+                  onClick={() => onUpdatePrefs({ ...prefs, showLatin: !prefs.showLatin })}
+                  className="nashira-tap w-[48px] h-[48px] rounded-full border flex items-center justify-center cursor-pointer backdrop-blur-xl"
+                  style={{
+                    backgroundColor: prefs.showLatin
+                      ? 'var(--nashira-primary)'
+                      : 'color-mix(in srgb, var(--nashira-surface-container-high, var(--nashira-surface)) 92%, transparent)',
+                    borderColor: prefs.showLatin
+                      ? 'var(--nashira-primary)'
+                      : 'color-mix(in srgb, var(--nashira-outline) 78%, transparent)',
+                    color: prefs.showLatin
+                      ? 'var(--nashira-on-primary)'
+                      : 'var(--nashira-text-muted)',
+                    boxShadow: prefs.showLatin
+                      ? '0 4px 16px color-mix(in srgb, var(--nashira-primary) 36%, transparent), var(--nashira-elevation-2)'
+                      : 'var(--nashira-elevation-2)',
+                    transition:
+                      'background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease, transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  }}
+                >
+                  <Subtitles className="w-[19px] h-[19px]" />
+                </button>
+
+                {/* Center (112×48 px capsule): Outer SVG progress ring + 5-bar waveform / paused Play+timer */}
+                <button
+                  type="button"
+                  data-audio-pill-center="true"
+                  onClick={handleToggleCenterPlay}
+                  aria-label={isPlaying ? t.bacaan.pauseAudio : t.bacaan.playAudio}
+                  className="nashira-tap relative w-[112px] h-[48px] rounded-full flex items-center justify-center cursor-pointer backdrop-blur-xl overflow-hidden"
+                  style={{
+                    backgroundColor:
+                      'color-mix(in srgb, var(--nashira-surface-container-high, var(--nashira-surface)) 95%, transparent)',
+                    boxShadow: 'var(--nashira-elevation-3)',
+                  }}
+                >
+                  {/* Exact outer perimeter SVG progress ring */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 112 48"
+                    className="absolute inset-0 w-full h-full pointer-events-none"
+                  >
+                    <rect
+                      x="1.5"
+                      y="1.5"
+                      width="109"
+                      height="45"
+                      rx="22.5"
+                      ry="22.5"
+                      fill="none"
+                      stroke="color-mix(in srgb, var(--nashira-outline) 65%, transparent)"
+                      strokeWidth="2.5"
+                    />
+                    <rect
+                      x="1.5"
+                      y="1.5"
+                      width="109"
+                      height="45"
+                      rx="22.5"
+                      ry="22.5"
+                      pathLength="100"
+                      fill="none"
+                      stroke="var(--nashira-primary)"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeDasharray="100"
+                      strokeDashoffset={100 - progressPct}
+                      style={{ transition: 'stroke-dashoffset 140ms linear' }}
+                    />
+                  </svg>
+
+                  {/* Playing: 5-bar live waveform */}
+                  <span
+                    aria-hidden={!isPlaying}
+                    className={`absolute inset-0 flex items-center justify-center gap-[4px] transition-all duration-200 ${
+                      isPlaying ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
+                    }`}
+                  >
+                    {wave5Bars.map((bar, i) => (
+                      <span
+                        key={i}
+                        className="w-[3.5px] rounded-full nashira-wave-bar"
+                        style={{
+                          height: `${bar.height}px`,
+                          backgroundColor: 'var(--nashira-primary)',
+                          animationDuration: bar.duration,
+                          animationDelay: bar.delay,
+                        }}
+                      />
+                    ))}
+                  </span>
+
+                  {/* Paused: smooth morph to Play icon + compact timer (e.g. 04s) */}
+                  <span
+                    aria-hidden={isPlaying}
+                    className={`absolute inset-0 flex items-center justify-center gap-1.5 transition-all duration-200 ${
+                      !isPlaying ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
+                    }`}
+                    style={{ color: 'var(--nashira-primary)' }}
+                  >
+                    <Play className="w-4 h-4 fill-current" />
+                    <span
+                      className="text-[12.5px] font-bold tabular-nums tracking-tight"
+                      style={{ color: 'var(--nashira-text)' }}
+                    >
+                      {formattedSec}
+                    </span>
+                  </span>
+                </button>
+
+                {/* Right (48×48 px rounded-full): Arti / Terjemahan toggle */}
+                <button
+                  type="button"
+                  data-yasin-toggle-translation="true"
+                  aria-pressed={prefs.showTranslation}
+                  aria-label={prefs.showTranslation ? 'Sembunyikan terjemahan' : 'Tampilkan terjemahan'}
+                  title={prefs.showTranslation ? 'Arti / Terjemahan: Aktif' : 'Arti / Terjemahan: Nonaktif'}
+                  onClick={() => onUpdatePrefs({ ...prefs, showTranslation: !prefs.showTranslation })}
+                  className="nashira-tap w-[48px] h-[48px] rounded-full border flex items-center justify-center cursor-pointer backdrop-blur-xl"
+                  style={{
+                    backgroundColor: prefs.showTranslation
+                      ? 'var(--nashira-primary)'
+                      : 'color-mix(in srgb, var(--nashira-surface-container-high, var(--nashira-surface)) 92%, transparent)',
+                    borderColor: prefs.showTranslation
+                      ? 'var(--nashira-primary)'
+                      : 'color-mix(in srgb, var(--nashira-outline) 78%, transparent)',
+                    color: prefs.showTranslation
+                      ? 'var(--nashira-on-primary)'
+                      : 'var(--nashira-text-muted)',
+                    boxShadow: prefs.showTranslation
+                      ? '0 4px 16px color-mix(in srgb, var(--nashira-primary) 36%, transparent), var(--nashira-elevation-2)'
+                      : 'var(--nashira-elevation-2)',
+                    transition:
+                      'background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease, transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                  }}
+                >
+                  <Languages className="w-[19px] h-[19px]" />
+                </button>
+
+                {/* Far Right (34×34 px rounded-full): Close × to pause & collapse */}
+                <button
+                  type="button"
+                  data-audio-pill-close="true"
+                  onClick={handleCollapseAndStop}
+                  aria-label="Jeda dan perkecil pemutar audio"
+                  title="Tutup pemutar"
+                  className="nashira-tap w-[34px] h-[34px] rounded-full border flex items-center justify-center cursor-pointer backdrop-blur-xl"
+                  style={{
+                    backgroundColor:
+                      'color-mix(in srgb, var(--nashira-surface-container-high, var(--nashira-surface)) 92%, transparent)',
+                    borderColor: 'color-mix(in srgb, var(--nashira-outline) 78%, transparent)',
+                    color: 'var(--nashira-text-muted)',
+                    boxShadow: 'var(--nashira-elevation-2)',
+                  }}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>,
+          document.body
+        );
+      })()}
+
+      {/* Compact Floating Navigation Capsule for non-audio readings (MC, Tahlil, Doa, Shalawat) */}
+      {typeof document !== 'undefined' && !hasSyncedAudio &&
+        createPortal(
+          <div
+            className={`${
+              fullscreen
+                ? 'fixed bottom-[calc(20px+env(safe-area-inset-bottom,0px))]'
+                : 'fixed bottom-[calc(74px+env(safe-area-inset-bottom,0px))] md:bottom-6'
+            } left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center gap-1 max-w-[92vw]`}
+          >
+            <div
+              className="pointer-events-auto relative overflow-hidden inline-flex items-center gap-0.5 px-1.5 h-[40px] rounded-full border backdrop-blur-xl"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 94%, transparent)',
+                borderColor: 'var(--nashira-outline)',
+                boxShadow: 'var(--nashira-elevation-3)',
+              }}
+            >
+              <button
+                type="button"
+                disabled={pillTargetIdx <= 0}
+                onClick={() => {
+                  const prevIdx = Math.max(0, pillTargetIdx - 1);
+                  const prevItem = items[prevIdx];
+                  if (prevItem) {
+                    onSelectIndex(prevIdx, prevItem);
+                    scrollVerseIntoView(prevItem.id, 'center');
+                  }
+                }}
+                aria-label={t.bacaan.prevPart}
+                className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap disabled:opacity-35"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  color: 'var(--nashira-text)',
+                }}
+              >
+                <SkipBack className="w-3.5 h-3.5" />
+              </button>
+
+              <span
+                className="px-2 text-[11px] font-bold tabular-nums whitespace-nowrap"
+                title={title}
+              >
+                {pillTargetItem?.sequence ?? 1}/{items.length}
+              </span>
+
+              <button
+                type="button"
+                disabled={pillTargetIdx >= items.length - 1}
+                onClick={() => {
+                  const nextIdx = Math.min(items.length - 1, pillTargetIdx + 1);
+                  const nextItem = items[nextIdx];
+                  if (nextItem) {
+                    onSelectIndex(nextIdx, nextItem);
+                    scrollVerseIntoView(nextItem.id, 'center');
+                  }
+                }}
+                aria-label={t.bacaan.nextPart}
+                className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap disabled:opacity-35"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  color: 'var(--nashira-text)',
+                }}
+              >
+                <SkipForward className="w-3.5 h-3.5" />
+              </button>
             </div>
-          )}
-        </div>
-      </div>
+          </div>,
+          document.body
+        )}
 
       {/* Table of Contents (Daftar Isi) Modal */}
       {tocOpen && (

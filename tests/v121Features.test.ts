@@ -31,12 +31,12 @@ import { resolveAtmosphericWidgetColors } from '../src/services/prayerWidgetServ
 const root = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('v1.2.1 release metadata, versionCode 102015, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.2.1');
-  assert.equal(compareAppVersions('1.2.0', 'v1.2.1'), 1);
+test('v1.3.0 release metadata, versionCode 103005, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.3.0');
+  assert.equal(compareAppVersions('1.2.0', 'v1.3.0'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.2.1');
+  assert.equal(pkg.version, '1.3.0');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -45,24 +45,24 @@ test('v1.2.1 release metadata, versionCode 102015, README, CHANGELOG & workflow 
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.2.1');
-  assert.equal(versionJson.versionCode, 102015);
-  assert.equal(versionJson.tagName, 'v1.2.1');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.2.1/nashira-v1.2.1.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.2.1'));
+  assert.equal(versionJson.version, '1.3.0');
+  assert.equal(versionJson.versionCode, 103005);
+  assert.equal(versionJson.tagName, 'v1.3.0');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.3.0/nashira-v1.3.0.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.3.0'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.2.1": 102015'));
+  assert.ok(workflow.includes('"1.3.0": 103005'));
   assert.ok(workflow.includes('nashira_daily'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('Version-1.2.1'));
+  assert.ok(readme.includes('Version-1.3.0'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.2.1]'));
+  assert.ok(changelog.includes('## [1.3.0]'));
 });
 
-test('v1.2.1 unifies footer safe area clearance token across scrollable views', () => {
+test('v1.3.0 unifies footer safe area clearance token across scrollable views', () => {
   const css = readText('src/index.css');
   assert.ok(css.includes('--nashira-footer-clearance: calc(84px + env(safe-area-inset-bottom, 0px));'));
 
@@ -76,9 +76,9 @@ test('v1.2.1 unifies footer safe area clearance token across scrollable views', 
   assert.equal(profileSubViews.includes('max-w-2xl mx-auto pb-8'), false);
 });
 
-test('v1.2.1 restores Yasin audio+subtitle bar and moves Tawassul Ahli Kubur to Tahlil with toggle', () => {
+test('v1.3.0 restores Yasin audio+subtitle bar and moves Tawassul Ahli Kubur to Tahlil with toggle', () => {
   const reader = readText('src/components/ContinuousReader.tsx');
-  assert.ok(reader.includes('data-yasin-audio-subtitle-bar="true"'));
+  assert.ok(reader.includes('data-floating-audio-pill="true"'));
   assert.ok(reader.includes("tawassulMode?: 'embedded-card' | 'inline'"));
   assert.ok(reader.includes('data-tahlil-tawassul="inline"'));
   assert.equal(reader.includes("categoryKey === 'yasin'"), true);
@@ -93,7 +93,7 @@ test('v1.2.1 restores Yasin audio+subtitle bar and moves Tawassul Ahli Kubur to 
   assert.ok(tahlilView.includes('tawassulMode={tawassulMode}'));
 });
 
-test('v1.2.1 dynamic frame pill meta & developer auto-unlock 6/6 frames', () => {
+test('v1.3.0 dynamic frame pill meta & developer auto-unlock 6/6 frames', () => {
   assert.equal(getAvatarFrameBadgeMeta('none', false), null);
   assert.equal(getAvatarFrameBadgeMeta('verified-seal', false)?.label, 'Verified');
   assert.equal(getAvatarFrameBadgeMeta('emerald-minimal', false)?.label, 'Emerald Minimal');
@@ -121,7 +121,7 @@ test('v1.2.1 dynamic frame pill meta & developer auto-unlock 6/6 frames', () => 
   }
 });
 
-test('v1.2.1 Nashira Daily notification uses dynamic title and dedicated nashira_daily channel', () => {
+test('v1.3.0 Nashira Daily notification uses dynamic title and dedicated nashira_daily channel', () => {
   assert.equal(NASHIRA_DAILY_CHANNEL_ID, 'nashira_daily');
 
   const regionSelection = createDefaultRegionSelection();
@@ -147,7 +147,7 @@ test('v1.2.1 Nashira Daily notification uses dynamic title and dedicated nashira
   assert.ok(reminderPanel.includes('Nashira Daily · Insight Islami Harian'));
 });
 
-test('v1.2.1 daily dummy Titip Doa generator seeds 2 posts/day with extended webp_96 reactions & flags', () => {
+test('v1.3.0 daily dummy Titip Doa generator seeds 2 posts/day with extended webp_96 reactions & flags', () => {
   const generated = generateDailyDummyPrayers(new Date('2026-12-22T12:00:00.000Z'), 16);
   assert.equal(generated.length, 32);
   assert.ok(SEED_PRAYERS.every((p) => p.isDummy === true && p.seedSource === DUMMY_PRAYER_SEED_SOURCE));
@@ -168,7 +168,7 @@ test('v1.2.1 daily dummy Titip Doa generator seeds 2 posts/day with extended web
   assert.ok(firstComments.every((c) => c.isDummy === true && c.seedSource === DUMMY_PRAYER_SEED_SOURCE));
 });
 
-test('v1.2.1 keeps Shalawat Baca Utuh aligned and fixes PIN disable sync event', () => {
+test('v1.3.0 keeps Shalawat Baca Utuh aligned and fixes PIN disable sync event', () => {
   const shalawat = readText('src/features/reading/ShalawatView.tsx');
   assert.ok(shalawat.includes('flex items-center justify-between gap-3 flex-nowrap'));
 
@@ -184,7 +184,7 @@ test('v1.2.1 keeps Shalawat Baca Utuh aligned and fixes PIN disable sync event',
   assert.ok(subViews.includes('data-disable-pin-button="true"'));
 });
 
-test('v1.2.1 PrayerWidget dynamic themes differentiate Material You & Dark Elegant cleanly without sky photos', () => {
+test('v1.3.0 PrayerWidget dynamic themes differentiate Material You & Dark Elegant cleanly without sky photos', () => {
   const matLight = resolveAtmosphericWidgetColors({
     period: 'siang',
     phase: 'siang-terik',

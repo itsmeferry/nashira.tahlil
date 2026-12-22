@@ -9,7 +9,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  LayoutGrid,
+  HeartHandshake,
   MapPin,
   Monitor,
   Moon,
@@ -17,7 +17,7 @@ import {
   RefreshCw,
   ShieldAlert,
   Sun,
-  Volume2,
+  UserCheck,
   X,
 } from 'lucide-react';
 import {
@@ -590,32 +590,56 @@ export function SplashAndOnboardingModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
                 {
-                  title: isEn ? 'Custom Home Menu Layout' : 'Custom Tata Letak Menu Beranda',
+                  title: isEn
+                    ? "Offline Al-Qur'an, Yasin & Tahlil"
+                    : isMs
+                      ? "Al-Qur'an Luar Talian, Yasin & Tahlil"
+                      : "Al-Qur'an Luring, Yasin & Tahlil",
                   desc: isEn
-                    ? 'Drag & reorder up to 22 favorite worship menus cleanly right from your Home grid.'
-                    : 'Seret dan atur sendiri urutan 22 menu utama favorit agar sesuai rutinitas ibadah Anda.',
-                  icon: LayoutGrid,
+                    ? "30-juz offline Al-Qur'an, Short/Complete/Custom Tahlil with integrated Tawassul, plus murottal audio & synced subtitles."
+                    : isMs
+                      ? "Al-Qur'an 30 juz luar talian, Tahlil Ringkas/Lengkap/Kustom dengan Tawassul bersepadu, serta audio murottal & sari kata selari."
+                      : "Al-Qur'an 30 juz offline, Tahlil Ringkas/Lengkap/Kustom dengan Tawassul terintegrasi, serta audio murottal & subtitle sinkron.",
+                  icon: BookOpen,
                 },
                 {
-                  title: isEn ? 'Real-Time Prayer & 3-Size Widgets' : 'Pengingat Sholat & Widget Real-Time',
+                  title: isEn
+                    ? 'Prayer Reminders & Dynamic Widgets'
+                    : isMs
+                      ? 'Peringatan Solat & Widget Dinamik'
+                      : 'Pengingat Sholat & Widget Dinamis',
                   desc: isEn
-                    ? 'Dynamic day-to-night mosque backdrop, 10-min pre-adzan alerts, and 2×1, 4×1, 4×2 Home widgets.'
-                    : 'Latar masjid dinamis pagi-malam, pengingat 10 menit sebelum sholat, adzan, & Widget 3 ukuran.',
+                    ? 'Mosque backdrop follows prayer times, adhan alerts, and 3 widget sizes (2×1, 4×1, 4×2) in Atmospheric, Material You, & Dark Elegant.'
+                    : isMs
+                      ? 'Latar masjid mengikut waktu solat, notifikasi azan, serta Widget 3 saiz (2×1, 4×1, 4×2) bertema Suasana Waktu, Material You, & Gelap Elegan.'
+                      : 'Latar masjid mengikuti waktu sholat, notifikasi adzan, serta Widget 3 ukuran (2×1, 4×1, 4×2) bertema Suasana Waktu, Material You, & Gelap Elegan.',
                   icon: CalendarClock,
                 },
                 {
-                  title: isEn ? 'Global Qari Voice Sync' : 'Suara Qari Pilihan Global',
+                  title: isEn
+                    ? 'Prayer Community & Islamic Expressions'
+                    : isMs
+                      ? 'Komuniti Titip Doa & Ekspresi Islami'
+                      : 'Komunitas Titip Doa & Ekspresi Islami',
                   desc: isEn
-                    ? 'Choose from 12 Qaris for Yasin, Tahlil, Shalawat, Dzikir, Doa & Al-Qur’an with speed control.'
-                    : 'Pilih 12 Qari asli untuk Yasin, Tahlil, Shalawat, Dzikir, Doa & Al-Qur’an lengkap pengatur kecepatan.',
-                  icon: Volume2,
+                    ? 'Pray for one another with 3D Clay emoticon reactions, 19 Santri stickers, and Daily Insight Share Studio (Nashira Daily) for WA/IG/FB.'
+                    : isMs
+                      ? 'Saling mendoakan dengan reaksi emotikon 3D Clay, 19 pelekat Santri, serta Studio Kongsi Insight Harian (Nashira Daily) ke WA/IG/FB.'
+                      : 'Saling mendoakan dengan reaksi emoticon 3D Clay, 19 stiker Santri, serta Studio Bagikan Insight Harian (Nashira Daily) ke WA/IG/FB.',
+                  icon: HeartHandshake,
                 },
                 {
-                  title: isEn ? '30-Juz Qur’an & Custom Tahlil' : 'Al-Qur’an Luring & Tahlil Kustom',
+                  title: isEn
+                    ? 'Personal Profile & Flexible Layout'
+                    : isMs
+                      ? 'Profil Peribadi & Susun Atur Bebas'
+                      : 'Profil Personal & Tata Letak Bebas',
                   desc: isEn
-                    ? '30-juz Mushaf, Ringkas/Lengkap/Custom Tahlil builder, Qibla compass, & Community Majelis.'
-                    : 'Al-Qur’an 30 juz luring, Tahlil Ringkas/Lengkap/Kustom susunan bebas, kiblat, & Mode Majelis.',
-                  icon: BookOpen,
+                    ? 'Santri & Santriwati avatars, dynamic profile frames, 4 Material You color palettes, and freely reorderable Home menus.'
+                    : isMs
+                      ? 'Pilihan avatar Santri & Santriwati, bingkai profil dinamik, 4 palet warna Material You, dan susunan menu Utama yang boleh diatur bebas.'
+                      : 'Pilihan avatar Santri & Santriwati, bingkai profil dinamis, 4 palet warna Material You, dan urutan menu Beranda yang bisa diatur bebas.',
+                  icon: UserCheck,
                 },
               ].map((item) => {
                 const Icon = item.icon;

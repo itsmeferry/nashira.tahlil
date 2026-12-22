@@ -617,7 +617,7 @@ const ID_STRINGS: AppStrings = {
     viewAll12Langs: 'Lihat 12 bahasa di Profil →',
   },
   beranda: {
-    heroBadge: 'Teman Ibadah Islami Anda',
+    heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Teman ibadah harian Anda, tenang dan terarah setiap waktu.',
     heroDesc:
@@ -1736,7 +1736,7 @@ const MS_STRINGS: AppStrings = mergeStrings({
     viewAll12Langs: 'Lihat 12 bahasa di Tetapan →',
   },
   beranda: {
-    heroBadge: 'Teman Ibadah Islami Anda',
+    heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Teman ibadah harian anda, tenang dan terarah setiap waktu.',
     heroDesc:
@@ -2007,7 +2007,7 @@ const JV_STRINGS: AppStrings = mergeStrings({
     viewAll12Langs: 'Delok 12 basa ing Setelan →',
   },
   beranda: {
-    heroBadge: 'Kanca Ibadah Islami',
+    heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Kanca ibadah saben dina, ayem lan tumata saben wektu.',
     heroDesc:
@@ -2263,7 +2263,7 @@ const SU_STRINGS: AppStrings = mergeStrings({
     viewAll12Langs: 'Tingali 12 basa di Setélan →',
   },
   beranda: {
-    heroBadge: 'Réréncangan Ibadah Islami',
+    heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Réréncangan ibadah sapopoé, tengtrem sareng kaukur unggal waktos.',
     heroDesc:
@@ -2436,7 +2436,7 @@ const MA_STRINGS: AppStrings = mergeStrings({
     viewAll12Langs: 'Ollehi 12 bhâsa è Setèlan →',
   },
   beranda: {
-    heroBadge: 'Kancana Ibâdâ Islami',
+    heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Kanca ibâdâ sabbhân arè, tennang tor tartèb sabbhân bhâkto.',
     heroDesc:
@@ -2552,7 +2552,7 @@ const MI_STRINGS: AppStrings = mergeStrings({
     viewAll12Langs: 'Liek 12 baso di Pangaturan →',
   },
   beranda: {
-    heroBadge: 'Kawan Ibadah Islami',
+    heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Kawan ibadah sahari-hari, tanang jo tararah satiok wakatu.',
     heroDesc:
@@ -2673,7 +2673,7 @@ const BJ_STRINGS: AppStrings = mergeStrings({
     viewAll12Langs: 'Itihi 12 bahasa di Setelan →',
   },
   beranda: {
-    heroBadge: 'Kawal Ibadah Islami',
+    heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Kawal ibadah saban hari, tanang wan taarah saban waktu.',
     heroDesc:
@@ -2791,7 +2791,7 @@ const BA_STRINGS: AppStrings = mergeStrings({
     viewAll12Langs: 'Cingak 12 basa ring Setélan →',
   },
   beranda: {
-    heroBadge: 'Timpal Ibadah Islami',
+    heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Timpal ibadah sarahina, degdeg miwah kaarah nyabran galah.',
     heroDesc:
@@ -2899,7 +2899,7 @@ const BT_STRINGS: AppStrings = mergeStrings({
     viewAll12Langs: 'Ida 12 hata di Pangaturan →',
   },
   beranda: {
-    heroBadge: 'Dongan Ibadah Islami',
+    heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Dongan ibadah ganup ari, sonang jala maraturan ganup tingki.',
     heroDesc:
@@ -3007,7 +3007,7 @@ const SA_STRINGS: AppStrings = mergeStrings({
     viewAll12Langs: 'Gitaq 12 basa leq Setelan →',
   },
   beranda: {
-    heroBadge: 'Batur Ibadah Islami',
+    heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Batur ibadah jelo-jelo, tenang kance terarah tiap waktu.',
     heroDesc:
@@ -3115,7 +3115,7 @@ const BU_STRINGS: AppStrings = mergeStrings({
     viewAll12Langs: 'Itai 12 basa ri Atorang →',
   },
   beranda: {
-    heroBadge: 'Sellao Ibadah Islami',
+    heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
     heroSubtitle: 'Sellao ibadah esso-esso, tennang sibawa tujuang tungke’ wettu.',
     heroDesc:

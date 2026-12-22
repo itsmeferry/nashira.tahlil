@@ -88,7 +88,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Kembali',
     next: 'Lanjutkan',
     startApp: 'Mulai Gunakan NASHIRA',
-    stage1Eyebrow: 'Pendamping Ibadah Islami',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Selamat Datang di NASHIRA',
     stage1Body: OFFICIAL_ONBOARDING_INTRO,
     stage1Tip:
@@ -116,7 +116,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Back',
     next: 'Continue',
     startApp: 'Start Using NASHIRA',
-    stage1Eyebrow: 'Daily Islamic Companion',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Welcome to NASHIRA',
     stage1Body:
       'Meet NASHIRA, a digital Islamic companion for daily devotion—offering 30-juz Al-Qur’an, prayer schedules & Qibla compass, daily dua & dhikr, digital tasbih, Yasin & tahlil, and optional community tools.',
@@ -145,7 +145,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Kembali',
     next: 'Teruskan',
     startApp: 'Mula Gunakan NASHIRA',
-    stage1Eyebrow: 'Teman Ibadah Islami',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Selamat Datang ke NASHIRA',
     stage1Body:
       'Kenali NASHIRA, teman ibadah Islami harian—merangkumi Al-Qur’an 30 juz, waktu solat & kompas kiblat, zikir, doa harian, tasbih digital, Yasin & tahlil, serta mod komuniti pilihan.',
@@ -174,7 +174,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Bali',
     next: 'Terusake',
     startApp: 'Wiwiti Nggunakake NASHIRA',
-    stage1Eyebrow: 'Kanca Ibadah Islami',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Sugeng Rawuh ing NASHIRA',
     stage1Body:
       'Kenali NASHIRA, kanca ibadah Islami saben dina—isi Al-Qur’an 30 juz, jadwal sholat & kompas kiblat, dzikir, donga padinan, tasbih digital, Yasin & tahlil, sarta mode jamaah.',
@@ -199,7 +199,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Balik',
     next: 'Teraskeun',
     startApp: 'Mimitian Nganggo NASHIRA',
-    stage1Eyebrow: 'Réréncangan Ibadah Islami',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Wilujeng Sumping di NASHIRA',
     stage1Body:
       'Wanohkeun NASHIRA, réréncangan ibadah sapopoé—Al-Qur’an 30 juz, jadwal solat & kompas kiblat, dzikir, doa sapopoé, tasbih digital, Yasin & tahlil, tur mode komunitas.',
@@ -224,7 +224,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Abâli',
     next: 'Terrosaghi',
     startApp: 'Molaè Aghunaaghi NASHIRA',
-    stage1Eyebrow: 'Kanca Ibâdâ Islami',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Salamat Dâteng è NASHIRA',
     stage1Body:
       'Kenali NASHIRA, kanca ibâdâ sabbhân arè—Al-Qur’an 30 juz, jadwal sholat & kompas kiblat, dzikir, du’a, tasbih digital, Yasin & tahlil, sareng mode komunitas.',
@@ -249,7 +249,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Kambali',
     next: 'Lanjuikkan',
     startApp: 'Mulai Mamakai NASHIRA',
-    stage1Eyebrow: 'Kawan Ibadah Islami',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Salamaik Datang di NASHIRA',
     stage1Body:
       'Kanali NASHIRA, kawan ibadah sahari-hari—Al-Qur’an 30 juz, jadwal sholat & kompas kiblat, zikir, doa harian, tasbih digital, Yasin & tahlil, sarato mode komunitas.',
@@ -274,7 +274,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Bulik',
     next: 'Tarusakan',
     startApp: 'Mulai Mamakai NASHIRA',
-    stage1Eyebrow: 'Kawal Ibadah Islami',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Salamat Datang di NASHIRA',
     stage1Body:
       'Kanali NASHIRA, kawal ibadah saban hari—Al-Qur’an 30 juz, jadwal sambahyang & kompas kiblat, zikir, dua harian, tasbih digital, Yasin & tahlil, lawan mode komunitas.',
@@ -299,7 +299,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Mawali',
     next: 'Lanturang',
     startApp: 'Ngawit Nganggén NASHIRA',
-    stage1Eyebrow: 'Timpal Ibadah Islami',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Rahajeng Rauh ring NASHIRA',
     stage1Body:
       'Uningin NASHIRA, timpal ibadah sarahina—Al-Qur’an 30 juz, jadwal sholat & kompas kiblat, dzikir, doa, tasbih digital, Yasin & tahlil, miwah mode komunitas.',
@@ -324,7 +324,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Mulak',
     next: 'Torushon',
     startApp: 'Pungka Mamangke NASHIRA',
-    stage1Eyebrow: 'Dongan Ibadah Islami',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Horas di NASHIRA',
     stage1Body:
       'Tanda ma NASHIRA, dongan ibadah ganup ari—Al-Qur’an 30 juz, jadwal sholat & kompas kiblat, dzikir, tangiang, tasbih digital, Yasin & tahlil, dohot mode komunitas.',
@@ -349,7 +349,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Uleq',
     next: 'Terusang',
     startApp: 'Mulai Nganggoq NASHIRA',
-    stage1Eyebrow: 'Batur Ibadah Islami',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Selamat Datang leq NASHIRA',
     stage1Body:
       'Kenali NASHIRA, batur ibadah jelo-jelo—Al-Qur’an 30 juz, jadwal sholat & kompas kiblat, zikir, doa jelo-jelo, tasbih digital, Yasin & tahlil, kance mode komunitas.',
@@ -374,7 +374,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     back: 'Lisu',
     next: 'Patteru’i',
     startApp: 'Mabbotting Pake NASHIRA',
-    stage1Eyebrow: 'Sellao Ibadah Islami',
+    stage1Eyebrow: OFFICIAL_TAGLINE,
     stage1Title: 'Salama’ Engka ri NASHIRA',
     stage1Body:
       'Issengngi NASHIRA, sellao ibadah esso-esso—Al-Qur’an 30 juz, jadduala sempajang & kiblat, zikir, doang, tasbih digital, Yasin & tahlil, sibawa mode komunitas.',

@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { NASHIRA_VERSION } from '../shared/domain/models';
+import { compareAppVersions } from '../src/services/apkUpdateService';
+import { OFFICIAL_TAGLINE, getOnboardingLocaleStrings } from '../src/data/languages';
+
+const root = process.cwd();
+const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
+
+test('v1.3.0 release metadata, versionCode 103005, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.3.0');
+  assert.equal(compareAppVersions('1.2.1', 'v1.3.0'), 1);
+
+  const pkg = JSON.parse(readText('package.json')) as { version: string };
+  assert.equal(pkg.version, '1.3.0');
+
+  const versionJson = JSON.parse(readText('public/version.json')) as {
+    version: string;
+    versionCode: number;
+    tagName: string;
+    apkDownloadUrl: string;
+    releaseNotesUrl: string;
+  };
+  assert.equal(versionJson.version, '1.3.0');
+  assert.equal(versionJson.versionCode, 103005);
+  assert.equal(versionJson.tagName, 'v1.3.0');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.3.0/nashira-v1.3.0.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.3.0'));
+
+  const workflow = readText('.github/workflows/release-apk.yml');
+  assert.ok(workflow.includes('"1.3.0": 103005'));
+  assert.ok(workflow.includes('prerelease: ${{ steps.release_channel.outputs.prerelease }}'));
+  assert.ok(workflow.includes('make_latest: ${{ steps.release_channel.outputs.make_latest }}'));
+  assert.ok(workflow.includes('gh release delete "$TAG" --cleanup-tag --yes'));
+  assert.ok(workflow.includes('KEEP=10'));
+
+  const readme = readText('README.md');
+  assert.ok(readme.includes('Version-1.3.0'));
+  assert.ok(readme.includes('Your Islamic Companion'));
+
+  const changelog = readText('CHANGELOG.md');
+  assert.ok(changelog.includes('## [1.3.0]'));
+
+  const versioning = readText('docs/VERSIONING.md');
+  assert.ok(versioning.includes('103005'));
+  assert.ok(versioning.includes('Latest release'));
+  assert.ok(versioning.includes('maksimal 10 rilis'));
+  assert.ok(versioning.includes('tidak boleh diterjemahkan'));
+
+  const agents = readText('AGENTS.md');
+  assert.ok(agents.includes('Your Islamic Companion'));
+});
+
+test('v1.3.0 removes legacy audio bar above verses and adds portaled Floating Morphing Pill & Dynamic Mini Capsule', () => {
+  const reader = readText('src/components/ContinuousReader.tsx');
+  assert.equal(reader.includes('data-yasin-audio-subtitle-bar="true"'), false);
+  assert.ok(reader.includes('createPortal('));
+  assert.ok(reader.includes('data-floating-audio-pill="true"'));
+  assert.ok(reader.includes('data-audio-pill-trigger="true"'));
+  assert.ok(reader.includes('data-audio-pill-center="true"'));
+  assert.ok(reader.includes('data-audio-pill-close="true"'));
+  assert.ok(reader.includes('w-[112px] h-[48px]'));
+  assert.ok(reader.includes('w-[48px] h-[48px]'));
+  assert.ok(reader.includes('w-[34px] h-[34px]'));
+  assert.ok(reader.includes('bottom-[calc(74px+env(safe-area-inset-bottom,0px))]'));
+  assert.ok(reader.includes('<DynamicAudioMiniCapsule'));
+
+  const mini = readText('src/components/DynamicAudioMiniCapsule.tsx');
+  assert.ok(mini.includes('createPortal('));
+  assert.ok(mini.includes("width: isPlaying ? '326px' : '214px'"));
+  assert.ok(mini.includes('h-[48px]'));
+  assert.ok(mini.includes('bottom-[calc(74px+env(safe-area-inset-bottom,0px))]'));
+  assert.ok(mini.includes('bottom-[calc(20px+env(safe-area-inset-bottom,0px))]'));
+  assert.ok(mini.includes('w-[36px] h-[36px]'));
+  assert.ok(mini.includes('w-[32px] h-[32px]'));
+  assert.ok(mini.includes('w-[28px] h-[28px]'));
+
+  const globalBar = readText('src/components/GlobalMiniAudioBar.tsx');
+  assert.ok(globalBar.includes('<DynamicAudioMiniCapsule'));
+});
+
+test('v1.3.0 locks official tagline Your Islamic Companion across all 12 languages and updates onboarding', () => {
+  assert.equal(OFFICIAL_TAGLINE, 'Your Islamic Companion');
+  const i18n = readText('src/data/i18n.ts');
+  assert.equal(i18n.includes('Teman Ibadah Islami Anda'), false);
+  const matches = i18n.match(/heroBadge:\s*'Your Islamic Companion'/g) ?? [];
+  assert.equal(matches.length, 12);
+
+  for (const code of ['ID', 'EN', 'MS', 'JV', 'SU', 'MA', 'MI', 'BJ', 'BA', 'BT', 'SA', 'BU'] as const) {
+    const onboarding = getOnboardingLocaleStrings(code);
+    assert.equal(onboarding.splashTagline, 'Your Islamic Companion');
+    assert.equal(onboarding.stage1Eyebrow, 'Your Islamic Companion');
+  }
+
+  const onboardingModal = readText('src/components/SplashAndOnboardingModal.tsx');
+  assert.ok(onboardingModal.includes("Al-Qur'an Luring, Yasin & Tahlil"));
+  assert.ok(onboardingModal.includes('Pengingat Sholat & Widget Dinamis'));
+  assert.ok(onboardingModal.includes('Komunitas Titip Doa & Ekspresi Islami'));
+  assert.ok(onboardingModal.includes('Profil Personal & Tata Letak Bebas'));
+});

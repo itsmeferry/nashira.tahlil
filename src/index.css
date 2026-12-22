@@ -794,6 +794,9 @@ body::-webkit-scrollbar,
   .nashira-reaction-bar-exit,
   .nashira-reaction-item-pop,
   .nashira-picker-panel-enter,
+  .nashira-wave-bar,
+  .nashira-audio-spring,
+  .nashira-audio-orb-enter,
   body {
     animation: none !important;
     transition: none !important;
@@ -935,4 +938,67 @@ body::-webkit-scrollbar,
   animation: nashiraEmojiPop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   will-change: transform;
 }
+
+/* Floating Morphing Audio Pill & Dynamic Slim Mini Player Capsule */
+@keyframes nashiraWavePulse {
+  0%, 100% {
+    transform: scaleY(0.32);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes nashiraAudioOrbEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.56);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nashiraAudioPillExpand {
+  0% {
+    opacity: 0.2;
+    transform: scale(0.68);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.nashira-wave-bar {
+  transform-origin: center center;
+  animation: nashiraWavePulse 0.92s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform, opacity;
+}
+
+.nashira-audio-spring {
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nashira-audio-orb-enter {
+  animation: nashiraAudioOrbEnter 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
+.nashira-audio-pill-expand {
+  animation: nashiraAudioPillExpand 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
 

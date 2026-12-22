@@ -2,6 +2,30 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.3.0] — 2026-12-22 (Floating Morphing Audio Pill, Dynamic Slim Mini Player, Onboarding Baru, Tagline Resmi & Retensi Rilis GitHub)
+
+### Added & Changed
+- **Hapus Bar Audio Lama di Atas Kartu Ayat (`src/components/ContinuousReader.tsx`)**:
+  - Menghapus bar horizontal lama (`Putar Audio`, `Subtitle: ON`, `Arti: ON`) di bawah header halaman bacaan agar kartu ayat tampil lebih lega dan bersih.
+- **Floating Morphing Audio + Subtitle Pill (`src/components/ContinuousReader.tsx`, `src/index.css`)**:
+  - Menggunakan `createPortal(..., document.body)` dengan `position: fixed; bottom: calc(74px + env(safe-area-inset-bottom, 0px))` dan tinggi **`48px`** agar selalu diam di tempat saat halaman di-scroll.
+  - **Mode Collapsed (Idle)**: 1 lingkaran solid aksen (`48×48 px`) berikon Play (`▶`).
+  - **Mode Expanded (Aktif)**: mekar dengan animasi spring (`cubic-bezier(0.34, 1.56, 0.64, 1)`) menjadi toggle **Subtitle Latin** (`48×48 px`), kapsul tengah **`112×48 px`** dengan garis progres SVG di tepi luar + animasi **5-bar waveform** (morph ke `▶` + timer `XXs` saat dijeda), toggle **Arti / Terjemahan** (`48×48 px`), dan tombol tutup **`×`** (`34×34 px`).
+  - Tetap menjaga highlight kata-per-kata pada teks Arab, Latin, dan Arti sinkron dengan audio murottal.
+- **Dynamic Slim Mini Player Capsule untuk Beranda & Mode Fullscreen (`src/components/DynamicAudioMiniCapsule.tsx`, `src/components/GlobalMiniAudioBar.tsx`, `src/components/ContinuousReader.tsx`)**:
+  - Komponen kapsul `48px` portaled dengan cincin progres melingkar di tombol kiri (`36×36 px`) membungkus animasi **4-bar Hz/waveform**, tombol Play/Pause bulat (`32×32 px`), dan tombol tutup **`×`** (`28×28 px`).
+  - Ukuran dinamis dengan transisi spring: **`326px`** saat diputar (judul + nama Qari) dan otomatis menyusut menjadi **`214px`** saat dijeda (menyembunyikan baris Qari).
+  - Pada **Mode Fullscreen** halaman bacaan, audio menggunakan gaya Mini Player yang sama pada `bottom: calc(20px + env(safe-area-inset-bottom, 0px))`.
+- **Pembaruan Konten Onboarding (`src/components/SplashAndOnboardingModal.tsx`)**:
+  - Menyegarkan 4 kartu fitur unggulan (`Pengenalan 2 dari 3`): *Al-Qur'an Luring, Yasin & Tahlil*, *Pengingat Sholat & Widget Dinamis*, *Komunitas Titip Doa & Ekspresi Islami*, serta *Profil Personal & Tata Letak Bebas*.
+- **Penguncian Tagline Resmi `Your Islamic Companion` (`src/data/i18n.ts`, `src/data/languages.ts`, `src/components/InsightShareStudioModal.tsx`, `AGENTS.md`, `docs/VERSIONING.md`)**:
+  - Mengganti seluruh terjemahan lama (`Teman Ibadah Islami Anda`, `Teman Ibadah Harian`, dll) menjadi **`Your Islamic Companion`** di seluruh 12 bahasa dan mengunci aturan agar tidak diterjemahkan.
+- **Perbaikan & Penguncian Aturan GitHub Releases (`.github/workflows/release-apk.yml`, `docs/VERSIONING.md`, `AGENTS.md`)**:
+  - Tag stabil `vX.Y.Z` (tanpa `-alpha`, `-beta`, `-rc`) kini otomatis dipublikasikan dengan `prerelease: false` dan `make_latest: true` (**`Latest release`**).
+  - Menambahkan langkah retensi otomatis via `gh release list` & `gh release delete --cleanup-tag --yes` agar jumlah rilis di GitHub Releases **strictly maksimal 10 rilis terbaru**.
+  - Memperbaiki status rilis stabil lama (`v1.2.1`, `v1.2.0`, `v1.1.5`) menjadi `prerelease: false` dan menghapus rilis di luar 10 terbaru.
+- **Bump Versi (`package.json`, `public/version.json`, `shared/domain/models.ts`, `.github/workflows/release-apk.yml`, `README.md`, `CHANGELOG.md`)**: Naik ke **`v1.3.0`** (`versionCode = 103005`).
+
 ## [1.2.1] — 2026-12-22 (Perbaikan Menyeluruh Safe Area, Yasin/Tahlil, Profil, Notifikasi, PIN, Titip Doa & Tema Widget)
 
 ### Fixed & Improved

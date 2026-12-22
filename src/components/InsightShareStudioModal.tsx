@@ -394,7 +394,7 @@ export function drawInsightShareCanvas(params: {
   ctx.fillStyle = p.sub;
   ctx.font = '500 23px Inter, system-ui, sans-serif';
   ctx.fillText(
-    (footerSubtitle?.trim() || `${DAILY_INSIGHT_BRAND_PILL} • Teman Ibadah Harian`),
+    (footerSubtitle?.trim() || `${DAILY_INSIGHT_BRAND_PILL} • Your Islamic Companion`),
     textX,
     footCenterY + 19
   );
@@ -443,9 +443,7 @@ export function InsightShareStudioModal({
 
   const themeLabel = resolveDailyInsightThemeLabel(insight, language);
   const badgeLabel = DAILY_INSIGHT_BRAND_PILL;
-  const footerSubtitle = isEn
-    ? `${themeLabel} • Daily Worship Companion`
-    : `${themeLabel} • Teman Ibadah Harian`;
+  const footerSubtitle = `${themeLabel} • Your Islamic Companion`;
   const quoteText = isEn ? insight.entry.textEn : insight.entry.textId;
   const sourceText = insight.entry.source;
 

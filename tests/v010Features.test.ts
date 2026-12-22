@@ -87,8 +87,8 @@ import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
 test('v1.0.1-rc release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '1.2.1');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.2.1'), 1);
+  assert.equal(NASHIRA_VERSION, '1.3.0');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.3.0'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -1170,7 +1170,7 @@ test('v0.2.0-beta 3-stage APK versioning, Tasbih-only haptics, circular Material
   assert.ok(versionDoc.includes('0.0.1-alpha'));
   assert.ok(versionDoc.includes('0.1.0-beta'));
   assert.ok(versionDoc.includes('1.0.1-rc'));
-  assert.ok(versionDoc.includes('1.2.1'));
+  assert.ok(versionDoc.includes('1.3.0'));
 
   // 2. Tasbih-only haptics: navigation shells and chrome must NOT call triggerHaptic
   for (const relPath of [
