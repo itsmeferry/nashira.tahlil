@@ -1,11 +1,12 @@
 # NASHIRA — Your Islamic Companion
 
 <p align="center">
-  <img src="public/nashira-icon-transparent.png" alt="Logo Resmi NASHIRA" width="112" />
+  <img src="docs/branding/readme/header.svg" alt="NASHIRA — Your Islamic Companion" width="100%" />
 </p>
 
 <p align="center">
-  <strong>Pendamping ibadah harian, Al-Qur’an 30 Juz &amp; Murottal Luring, Panduan Sholat, Mutaba’ah + Khatam &amp; Puasa/Qadha, Wirid &amp; Doa, Tahlil 3 Versi + Auto-Injeksi Ahli Kubur, Kompas Kiblat Native, Kalender Hijriah &amp; Jawa 3 Lapisan, Insight Islami Harian &amp; Komunitas Ruang Doa / Majelis Warga dalam Desain Android 17 Material You</strong>
+  <strong>Teman ibadah harian Muslim Nusantara dalam satu aplikasi.</strong><br />
+  <a href="docs/BRAND.md">Lihat halaman identitas resmi &amp; panduan logo NASHIRA →</a>
 </p>
 
 <p align="center">
@@ -20,17 +21,13 @@
 >
 > *Teman ibadah harian Muslim Nusantara yang tenang, terarah, dan siap luring (offline-first) — memadukan pustaka bacaan autentik, alat ibadah presisi, sinkronisasi cloud opsional, dan ruang kebersamaan umat dalam satu aplikasi modern.*
 
-<p align="center">
-  <img src="public/nashira-icon-preview.png" alt="Pratinjau Identitas Visual & Ikon Peluncur NASHIRA" width="680" />
-</p>
-
----
-
 ## Riwayat Perubahan
 
 Lihat riwayat perubahan lengkap di [CHANGELOG.md](CHANGELOG.md).
 
 ---
+
+<p align="center"><img src="docs/branding/readme/features.svg" alt="Fitur utama NASHIRA" width="100%" /></p>
 
 ## Fitur Utama Saat Ini (`v1.3.1`)
 
@@ -41,6 +38,8 @@ Lihat riwayat perubahan lengkap di [CHANGELOG.md](CHANGELOG.md).
 - **Akun, Keamanan & Personalisasi Material You**: Login opsional **Google** (native Android Play Services) & **Facebook** (Firebase Auth) maupun **Mode Offline**, Hero Profile Card dengan **repeating NASHIRA brand pattern adaptif warna tema**, redesign **Kelola Profil** 3 tab (**Avatar Santri** | **Bingkai** | **Identitas**) lengkap **6 Avatar Santri & Santriwati 3D Soft Clay** luring (`public/assets/avatars/`), Hero Card terpusat bersih dengan **pill `@username` solid beraksen** & bio singkat italic + **`Acak Bio Islami`**, **6 Bingkai Avatar V2**, field terkunci (*Username / Email Google / Kota GPS*), WhatsApp 8 kode negara auto-format, tombol simpan tunggal di bawah, **Biometric Lock + PIN**, **Mode Tenang**, **Backup JSON / AES-GCM 256-bit**, **9 palet tema Material You**, **`CleanSelectDropdown`** seragam, **12 bahasa aktif**, serta **In-App APK Updater**.
 
 ---
+
+<p align="center"><img src="docs/branding/readme/catalog.svg" alt="Menu dan modul NASHIRA" width="100%" /></p>
 
 ## Daftar Lengkap Menu Aplikasi
 
@@ -77,6 +76,8 @@ Seluruh fitur NASHIRA dikelompokkan rapi ke dalam **5 tab utama** dan **26 menu 
 
 ---
 
+<p align="center"><img src="docs/branding/readme/gallery.svg" alt="Galeri aplikasi NASHIRA" width="100%" /></p>
+
 ## Galeri Screenshot
 
 | Beranda Pagi Cerah | Beranda Sore Berawan | Semua Menu (26 Fitur) | Widget Sholat (3 Ukuran) | Pusat Notifikasi |
@@ -96,6 +97,8 @@ Seluruh fitur NASHIRA dikelompokkan rapi ke dalam **5 tab utama** dan **26 menu 
 | <img src="docs/screenshots/24-kalender-weton.png" alt="Kalender Hijriah dan Weton Neptu Jawa" width="160" /> | <img src="docs/screenshots/14-komunitas-hub.png" alt="Tab Komunitas: Ruang Majelis, Kalender & Rotasi Petugas" width="160" /> | <img src="docs/screenshots/10-theme-palettes.png" alt="9 Palet Tema Material You" width="160" /> | <img src="docs/screenshots/09-about-updater.png" alt="Tentang NASHIRA & Updater APK" width="160" /> | <img src="docs/screenshots/11-beranda-dark-theme.png" alt="Beranda Mode Gelap" width="160" /> |
 
 ---
+
+<p align="center"><img src="docs/branding/readme/technology.svg" alt="Teknologi dan arsitektur NASHIRA" width="100%" /></p>
 
 ## Teknologi & Arsitektur
 
@@ -118,6 +121,8 @@ Dokumentasi terkait:
 - Riwayat perubahan lengkap: [CHANGELOG.md](CHANGELOG.md)
 
 ---
+
+<p align="center"><img src="docs/branding/readme/structure.svg" alt="Struktur repository NASHIRA" width="100%" /></p>
 
 ## Struktur Direktori
 
@@ -147,6 +152,8 @@ Dokumentasi terkait:
 ```
 
 ---
+
+<p align="center"><img src="docs/branding/readme/development.svg" alt="Pengembangan dan rilis NASHIRA" width="100%" /></p>
 
 ## Menjalankan Secara Lokal, Build & Kontribusi
 
@@ -180,6 +187,8 @@ git push origin v1.1.6
 Unduh APK terbaru dan pantau rilis stabil di [GitHub Releases](https://github.com/itsmeferry/nashira.tahlil/releases).
 
 ---
+
+<p align="center"><img src="docs/branding/readme/credits.svg" alt="Sumber dan atribusi NASHIRA" width="100%" /></p>
 
 ## Sumber Konten, Atribusi & Lisensi
 
