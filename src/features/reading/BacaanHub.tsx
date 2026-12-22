@@ -121,6 +121,7 @@ interface BacaanHubProps {
   onToggleDarkTheme?: () => void;
   onRegisterBackHandler?: (fn: (() => boolean) | null) => void;
   onContinuousReaderActiveChange?: (active: boolean) => void;
+  onQuranReaderActiveChange?: (active: boolean) => void;
   onSubTitleChange?: (title: string | null) => void;
   quranSettingsSignal?: number;
   isActiveTab?: boolean;
@@ -149,6 +150,7 @@ export function BacaanHub({
   onToggleDarkTheme,
   onRegisterBackHandler,
   onContinuousReaderActiveChange,
+  onQuranReaderActiveChange,
   onSubTitleChange,
   quranSettingsSignal,
   isActiveTab = true,
@@ -161,6 +163,12 @@ export function BacaanHub({
   const [maulidReaderActive, setMaulidReaderActive] = useState(false);
   const [tahlilReaderActive, setTahlilReaderActive] = useState(false);
   const [quranReaderActive, setQuranReaderActive] = useState(false);
+
+  useEffect(() => {
+    const isOpen = subView.type === 'quran' && quranReaderActive;
+    onQuranReaderActiveChange?.(isOpen);
+    return () => onQuranReaderActiveChange?.(false);
+  }, [onQuranReaderActiveChange, quranReaderActive, subView.type]);
 
   useEffect(() => {
     const active =
@@ -739,7 +747,7 @@ export function BacaanHub({
     );
   }
 
-  // Reading & Audio Preferences View (SCR-011)
+  // Reading & Audio Preferences View (SCR-011) — Material 3 Expressive Grouped Cards
   if (subView.type === 'preferences') {
     const toggleKey = (key: 'showArabic' | 'showLatin' | 'showTranslation') => {
       onUpdatePrefs({ ...prefs, [key]: !prefs[key] });
@@ -752,60 +760,227 @@ export function BacaanHub({
     const currentScrollSpeed = prefs.scrollSpeed ?? 1;
     const currentAutoFollow = prefs.autoFollow !== false;
     const currentAutoScroll = Boolean(prefs.autoScrollEnabled);
+    const currentShowSurahPill = prefs.showSurahAudioPill !== false;
+    const currentMiniPlayerBehavior = prefs.miniPlayerBehavior ?? 'playing-only';
+    const currentDynamicWaveform = prefs.dynamicWaveformEnabled !== false;
     const currentQariId = resolveValidQariId(prefs.qariId);
     const scrollSpeedOptions = [0.5, 1, 1.5, 2] as const;
     const activeScrollIdx = Math.max(0, scrollSpeedOptions.indexOf(currentScrollSpeed as 0.5 | 1 | 1.5 | 2));
 
+    const miniPlayerOptions: Array<{
+      value: 'playing-only' | 'always-active' | 'off';
+      label: string;
+      desc: string;
+    }> = [
+      {
+        value: 'playing-only',
+        label: 'Saat Diputar (Auto-Hide)',
+        desc: 'Otomatis sembunyi saat audio dijeda atau keluar halaman bacaan',
+      },
+      {
+        value: 'always-active',
+        label: 'Selalu Saat Aktif',
+        desc: 'Tetap tampil selama sesi audio belum ditutup dengan tombol ×',
+      },
+      {
+        value: 'off',
+        label: 'Nonaktif',
+        desc: 'Sembunyikan Mini Player di luar halaman Surat Yasin & Al-Qur’an',
+      },
+    ];
+
     return (
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="max-w-3xl mx-auto space-y-5 pb-8">
         <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
           {t.bacaan.prefsSubtitle}
         </p>
 
-        <div
-          className="rounded-3xl border p-5 sm:p-6 space-y-6"
+        {/* Grup 1: Pemutar & Pill Audio */}
+        <section
+          aria-labelledby="prefs-group-player"
+          className="rounded-3xl border p-5 sm:p-6 space-y-5"
           style={{
             backgroundColor: 'var(--nashira-surface)',
             borderColor: 'var(--nashira-outline)',
             boxShadow: 'var(--nashira-elevation-1)',
           }}
         >
-          <div className="space-y-3">
-            <h2 className="text-sm font-semibold">{t.bacaan.prefsLayersHeading}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {[
-                { key: 'showArabic' as const, label: t.bacaan.prefsArabicLayer },
-                { key: 'showLatin' as const, label: t.bacaan.prefsLatinLayer },
-                { key: 'showTranslation' as const, label: t.bacaan.prefsTranslationLayer },
-              ].map((item) => {
-                const active = prefs[item.key];
+          <div className="space-y-0.5">
+            <h2 id="prefs-group-player" className="text-sm font-bold tracking-tight">
+              Pemutar &amp; Pill Audio
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
+              Atur tampilan floating pill di halaman bacaan dan perilaku Mini Player global.
+            </p>
+          </div>
+
+          <div
+            className="rounded-2xl border divide-y overflow-hidden"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container-low)',
+              borderColor: 'var(--nashira-outline)',
+            }}
+          >
+            <div
+              className="px-4 py-3.5 flex items-center justify-between gap-3"
+              style={{ borderColor: 'var(--nashira-outline)' }}
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-semibold">Pill Audio di Halaman Surah</div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Tampilkan floating pill di Surat Yasin &amp; Al-Qur’an
+                </div>
+              </div>
+              <Android17Switch
+                checked={currentShowSurahPill}
+                ariaLabel="Pill Audio di Halaman Surah"
+                onChange={(next) => onUpdatePrefs({ ...prefs, showSurahAudioPill: next })}
+              />
+            </div>
+
+            <div
+              className="px-4 py-3.5 flex items-center justify-between gap-3"
+              style={{ borderColor: 'var(--nashira-outline)' }}
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-semibold">Gelombang Suara Dinamis</div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Animasi bar waveform mengikuti suara bacaan Qari secara real-time
+                </div>
+              </div>
+              <Android17Switch
+                checked={currentDynamicWaveform}
+                ariaLabel="Gelombang Suara Dinamis"
+                onChange={(next) => onUpdatePrefs({ ...prefs, dynamicWaveformEnabled: next })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="text-xs font-semibold" style={{ color: 'var(--nashira-text)' }}>
+              Perilaku Mini Player
+            </div>
+            <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="Perilaku Mini Player">
+              {miniPlayerOptions.map((opt) => {
+                const selected = currentMiniPlayerBehavior === opt.value;
                 return (
                   <button
-                    key={item.key}
+                    key={opt.value}
                     type="button"
-                    onClick={() => toggleKey(item.key)}
-                    aria-pressed={active}
-                    className="nashira-tap min-h-[46px] px-4 py-2 rounded-full border text-sm font-medium flex items-center justify-between gap-2 cursor-pointer"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => onUpdatePrefs({ ...prefs, miniPlayerBehavior: opt.value })}
+                    className="nashira-tap w-full rounded-2xl border px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer transition-colors"
                     style={{
-                      backgroundColor: active
+                      backgroundColor: selected
                         ? 'var(--nashira-primary-container)'
-                        : 'var(--nashira-surface-container)',
-                      borderColor: active ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                      color: active ? 'var(--nashira-on-primary-container)' : 'var(--nashira-text)',
+                        : 'var(--nashira-surface-container-low)',
+                      borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                      color: selected
+                        ? 'var(--nashira-on-primary-container)'
+                        : 'var(--nashira-text)',
                     }}
                   >
-                    <span className="truncate">{item.label}</span>
-                    <span className="text-xs font-bold shrink-0">
-                      {active ? t.bacaan.prefsActive : t.bacaan.prefsHidden}
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-sm font-bold leading-snug">{opt.label}</div>
+                      <div
+                        className="text-[11px] leading-snug mt-0.5"
+                        style={{
+                          color: selected
+                            ? 'var(--nashira-on-primary-container)'
+                            : 'var(--nashira-text-muted)',
+                          opacity: selected ? 0.85 : 1,
+                        }}
+                      >
+                        {opt.desc}
+                      </div>
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shrink-0"
+                      style={{
+                        borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                      }}
+                    >
+                      {selected && (
+                        <span
+                          className="w-2.5 h-2.5 rounded-full"
+                          style={{ backgroundColor: 'var(--nashira-primary)' }}
+                        />
+                      )}
                     </span>
                   </button>
                 );
               })}
             </div>
           </div>
+        </section>
 
-          <div className="space-y-4 pt-2 border-t" style={{ borderColor: 'var(--nashira-outline)' }}>
-            <h2 className="text-sm font-semibold">{t.bacaan.prefsFontHeading}</h2>
+        {/* Grup 2: Tampilan Bacaan & Subtitle */}
+        <section
+          aria-labelledby="prefs-group-reading"
+          className="rounded-3xl border p-5 sm:p-6 space-y-5"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <div className="space-y-0.5">
+            <h2 id="prefs-group-reading" className="text-sm font-bold tracking-tight">
+              Tampilan Bacaan &amp; Subtitle
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
+              Atur lapisan teks default, ukuran huruf, dan pratinjau langsung.
+            </p>
+          </div>
+
+          <div
+            className="rounded-2xl border divide-y overflow-hidden"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container-low)',
+              borderColor: 'var(--nashira-outline)',
+            }}
+          >
+            {[
+              {
+                key: 'showArabic' as const,
+                label: t.bacaan.prefsArabicLayer,
+                desc: 'Tampilkan teks Arab Utsmani (RTL)',
+              },
+              {
+                key: 'showLatin' as const,
+                label: 'Transliterasi Latin',
+                desc: 'Default tampilan subtitle Latin di seluruh bacaan',
+              },
+              {
+                key: 'showTranslation' as const,
+                label: 'Arti / Terjemahan',
+                desc: 'Default tampilan arti ayat di seluruh bacaan',
+              },
+            ].map((item) => (
+              <div
+                key={item.key}
+                className="px-4 py-3.5 flex items-center justify-between gap-3"
+                style={{ borderColor: 'var(--nashira-outline)' }}
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold">{item.label}</div>
+                  <div className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {item.desc}
+                  </div>
+                </div>
+                <Android17Switch
+                  checked={prefs[item.key]}
+                  ariaLabel={item.label}
+                  onChange={() => toggleKey(item.key)}
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-4 pt-1">
+            <h3 className="text-xs font-semibold">{t.bacaan.prefsFontHeading}</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between font-medium">
@@ -863,208 +1038,8 @@ export function BacaanHub({
             </div>
           </div>
 
-          {/* Auto-Scroll Bacaan Card (Android 17 Switch + Segmented Pill Speed) */}
           <div
-            className="rounded-2xl border p-4 space-y-4"
-            style={{
-              backgroundColor: 'var(--nashira-surface-container-low)',
-              borderColor: 'var(--nashira-outline)',
-            }}
-          >
-            <div className="w-full flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-bold">{t.bacaan.prefsAutoScrollTitle}</div>
-                <div className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {t.bacaan.prefsAutoScrollSwitch}
-                </div>
-              </div>
-              <Android17Switch
-                checked={currentAutoScroll}
-                ariaLabel={t.bacaan.prefsAutoScrollTitle}
-                onChange={(next) => onUpdatePrefs({ ...prefs, autoScrollEnabled: next })}
-              />
-            </div>
-
-            <div className="space-y-2 pt-2 border-t text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
-              <div className="font-semibold">{t.bacaan.prefsScrollSpeed}</div>
-              <div
-                className="relative grid grid-cols-4 rounded-full p-1 border overflow-hidden"
-                style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  borderColor: 'var(--nashira-outline)',
-                }}
-              >
-                <div
-                  aria-hidden="true"
-                  className="absolute top-1 bottom-1 rounded-full transition-all duration-200 ease-out"
-                  style={{
-                    left: '4px',
-                    width: 'calc((100% - 8px) / 4)',
-                    transform: `translateX(${activeScrollIdx * 100}%)`,
-                    backgroundColor: 'var(--nashira-primary)',
-                  }}
-                />
-                {scrollSpeedOptions.map((spd) => (
-                  <button
-                    key={spd}
-                    type="button"
-                    onClick={() => onUpdatePrefs({ ...prefs, scrollSpeed: spd })}
-                    className="relative z-10 min-h-[36px] rounded-full font-semibold tabular-nums cursor-pointer text-center transition-colors"
-                    style={{
-                      color:
-                        currentScrollSpeed === spd
-                          ? 'var(--nashira-on-primary)'
-                          : 'var(--nashira-text)',
-                    }}
-                  >
-                    {spd}x
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Active Audio Recitation & Qira'ah Settings */}
-          <div className="space-y-4 pt-2 border-t" style={{ borderColor: 'var(--nashira-outline)' }}>
-            <h2 className="text-sm font-semibold">{t.bacaan.prefsAudioHeading}</h2>
-
-            {/* Selectable Qira'ah / Qari Options with Live Voice Preview */}
-            <div className="space-y-2 text-xs">
-              <div className="font-medium">{t.bacaan.qariHeading}</div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {QARI_OPTIONS.map((qari) => {
-                  const selected = currentQariId === qari.id;
-                  const isPreviewing = previewingQariId === qari.id;
-                  return (
-                    <div
-                      key={qari.id}
-                      className="rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition-colors"
-                      style={{
-                        backgroundColor: selected
-                          ? 'var(--nashira-primary-container)'
-                          : 'var(--nashira-surface-container)',
-                        borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                        color: selected
-                          ? 'var(--nashira-on-primary-container)'
-                          : 'var(--nashira-text)',
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onUpdatePrefs({ ...prefs, qariId: qari.id })}
-                        className="min-w-0 flex-1 text-left cursor-pointer"
-                      >
-                        <div className="font-bold text-xs truncate">{qari.name}</div>
-                        <div className="text-[11px] opacity-80 truncate">
-                          {qari.style} · {qari.origin}
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleQariPreview(qari.id)}
-                        aria-label={isPreviewing ? `Hentikan contoh suara ${qari.name}` : `Dengarkan contoh suara ${qari.name}`}
-                        title={isPreviewing ? 'Hentikan pratinjau' : 'Dengarkan suara Qari ini'}
-                        className="w-8 h-8 rounded-full border flex items-center justify-center shrink-0 cursor-pointer nashira-tap"
-                        style={{
-                          backgroundColor: isPreviewing
-                            ? 'var(--nashira-primary)'
-                            : 'var(--nashira-surface)',
-                          borderColor: isPreviewing
-                            ? 'var(--nashira-primary)'
-                            : 'var(--nashira-outline)',
-                          color: isPreviewing
-                            ? 'var(--nashira-on-primary)'
-                            : 'var(--nashira-primary)',
-                        }}
-                      >
-                        {isPreviewing ? (
-                          <Square className="w-3.5 h-3.5 fill-current" />
-                        ) : (
-                          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-2 text-xs">
-              <div className="font-medium">{t.bacaan.prefsAudioSpeed}</div>
-              <div className="grid grid-cols-5 gap-1.5">
-                {[0.5, 0.75, 1, 1.25, 1.5].map((spd) => (
-                  <button
-                    key={spd}
-                    type="button"
-                    onClick={() => onUpdatePrefs({ ...prefs, audioSpeed: spd })}
-                    className="min-h-[40px] rounded-full border font-semibold tabular-nums cursor-pointer nashira-tap"
-                    style={{
-                      backgroundColor:
-                        currentAudioSpeed === spd
-                          ? 'var(--nashira-primary)'
-                          : 'var(--nashira-surface-container)',
-                      borderColor:
-                        currentAudioSpeed === spd ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                      color:
-                        currentAudioSpeed === spd ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
-                    }}
-                  >
-                    {spd}x
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="w-full flex items-center justify-between gap-3 pt-1">
-              <span className="text-xs font-medium">{t.bacaan.prefsAutoFollow}</span>
-              <Android17Switch
-                checked={currentAutoFollow}
-                ariaLabel={t.bacaan.prefsAutoFollow}
-                onChange={(next) => onUpdatePrefs({ ...prefs, autoFollow: next })}
-              />
-            </div>
-
-            <div className="w-full flex items-center justify-between gap-3 pt-1">
-              <div>
-                <div className="text-xs font-medium">Layar Tetap Menyala Saat Membaca</div>
-                <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Mencegah layar mati otomatis saat membaca Al-Qur’an, Yasin, dan Tahlil
-                </div>
-              </div>
-              <Android17Switch
-                checked={prefs.keepScreenOn !== false}
-                ariaLabel="Layar Tetap Menyala Saat Membaca"
-                onChange={(next) => onUpdatePrefs({ ...prefs, keepScreenOn: next })}
-              />
-            </div>
-
-            <div className="w-full flex items-center justify-between gap-3 pt-1">
-              <div>
-                <div className="text-xs font-medium">Mode Ramah Lansia / Baca Bersama</div>
-                <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                  Perbesar huruf Arab (≥36px), Latin &amp; Terjemahan dengan bingkai kontras tinggi
-                </div>
-              </div>
-              <Android17Switch
-                checked={Boolean(prefs.elderMode)}
-                ariaLabel="Mode Ramah Lansia"
-                onChange={(nextElder) => {
-                  onUpdatePrefs({
-                    ...prefs,
-                    elderMode: nextElder,
-                    arabicScale: nextElder ? Math.max(prefs.arabicScale, 1.32) : prefs.arabicScale,
-                    latinScale: nextElder ? Math.max(prefs.latinScale, 1.15) : prefs.latinScale,
-                    translationScale: nextElder ? Math.max(prefs.translationScale, 1.2) : prefs.translationScale,
-                  });
-                }}
-              />
-            </div>
-          </div>
-
-          <OfflineMurottalManagerPanel qariId={currentQariId} />
-
-          <div
-            className="rounded-3xl border p-5 space-y-3 text-center"
+            className="rounded-2xl border p-4 sm:p-5 space-y-2.5 text-center"
             style={{
               backgroundColor: 'var(--nashira-surface-container)',
               borderColor: 'var(--nashira-outline)',
@@ -1104,7 +1079,253 @@ export function BacaanHub({
               </p>
             )}
           </div>
-        </div>
+
+          <div
+            className="rounded-2xl border divide-y overflow-hidden"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container-low)',
+              borderColor: 'var(--nashira-outline)',
+            }}
+          >
+            <div
+              className="px-4 py-3.5 flex items-center justify-between gap-3"
+              style={{ borderColor: 'var(--nashira-outline)' }}
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-semibold">{t.bacaan.prefsAutoFollow}</div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Ikuti ayat yang sedang dibacakan secara otomatis
+                </div>
+              </div>
+              <Android17Switch
+                checked={currentAutoFollow}
+                ariaLabel={t.bacaan.prefsAutoFollow}
+                onChange={(next) => onUpdatePrefs({ ...prefs, autoFollow: next })}
+              />
+            </div>
+
+            <div
+              className="px-4 py-3.5 flex items-center justify-between gap-3"
+              style={{ borderColor: 'var(--nashira-outline)' }}
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-semibold">Layar Tetap Menyala Saat Membaca</div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Mencegah layar mati otomatis saat membaca Al-Qur’an, Yasin, dan Tahlil
+                </div>
+              </div>
+              <Android17Switch
+                checked={prefs.keepScreenOn !== false}
+                ariaLabel="Layar Tetap Menyala Saat Membaca"
+                onChange={(next) => onUpdatePrefs({ ...prefs, keepScreenOn: next })}
+              />
+            </div>
+
+            <div
+              className="px-4 py-3.5 flex items-center justify-between gap-3"
+              style={{ borderColor: 'var(--nashira-outline)' }}
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-semibold">Mode Ramah Lansia / Baca Bersama</div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                  Perbesar huruf Arab (≥36px), Latin &amp; Terjemahan dengan bingkai kontras tinggi
+                </div>
+              </div>
+              <Android17Switch
+                checked={Boolean(prefs.elderMode)}
+                ariaLabel="Mode Ramah Lansia"
+                onChange={(nextElder) => {
+                  onUpdatePrefs({
+                    ...prefs,
+                    elderMode: nextElder,
+                    arabicScale: nextElder ? Math.max(prefs.arabicScale, 1.32) : prefs.arabicScale,
+                    latinScale: nextElder ? Math.max(prefs.latinScale, 1.15) : prefs.latinScale,
+                    translationScale: nextElder ? Math.max(prefs.translationScale, 1.2) : prefs.translationScale,
+                  });
+                }}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Grup 3: Qari Global, Kecepatan Putar & Auto-Scroll */}
+        <section
+          aria-labelledby="prefs-group-qari"
+          className="rounded-3xl border p-5 sm:p-6 space-y-5"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <div className="space-y-0.5">
+            <h2 id="prefs-group-qari" className="text-sm font-bold tracking-tight">
+              Qari Global &amp; Kecepatan Putar
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
+              Pilihan Qari dan tempo bacaan berlaku langsung pada Al-Qur’an &amp; Surat Yasin.
+            </p>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <div className="font-semibold">Qari Global</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {QARI_OPTIONS.map((qari) => {
+                const selected = currentQariId === qari.id;
+                const isPreviewing = previewingQariId === qari.id;
+                return (
+                  <div
+                    key={qari.id}
+                    className="rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-2.5 transition-colors"
+                    style={{
+                      backgroundColor: selected
+                        ? 'var(--nashira-primary-container)'
+                        : 'var(--nashira-surface-container-low)',
+                      borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                      color: selected
+                        ? 'var(--nashira-on-primary-container)'
+                        : 'var(--nashira-text)',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onUpdatePrefs({ ...prefs, qariId: qari.id })}
+                      className="min-w-0 flex-1 text-left cursor-pointer"
+                    >
+                      <div className="font-bold text-xs sm:text-[13px] truncate">{qari.name}</div>
+                      <div className="text-[11px] opacity-80 truncate mt-0.5">
+                        {qari.style} · {qari.origin}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleQariPreview(qari.id)}
+                      aria-label={isPreviewing ? `Hentikan contoh suara ${qari.name}` : `Dengarkan contoh suara ${qari.name}`}
+                      title={isPreviewing ? 'Hentikan pratinjau' : 'Dengarkan suara Qari ini'}
+                      className="w-8 h-8 rounded-full border flex items-center justify-center shrink-0 cursor-pointer nashira-tap"
+                      style={{
+                        backgroundColor: isPreviewing
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-surface)',
+                        borderColor: isPreviewing
+                          ? 'var(--nashira-primary)'
+                          : 'var(--nashira-outline)',
+                        color: isPreviewing
+                          ? 'var(--nashira-on-primary)'
+                          : 'var(--nashira-primary)',
+                      }}
+                    >
+                      {isPreviewing ? (
+                        <Square className="w-3.5 h-3.5 fill-current" />
+                      ) : (
+                        <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2.5 text-xs pt-1">
+            <div className="font-semibold">Kecepatan Putar</div>
+            <div className="grid grid-cols-5 gap-2">
+              {[0.5, 0.75, 1, 1.25, 1.5].map((spd) => (
+                <button
+                  key={spd}
+                  type="button"
+                  onClick={() => onUpdatePrefs({ ...prefs, audioSpeed: spd })}
+                  className="min-h-[42px] rounded-full border font-semibold tabular-nums cursor-pointer nashira-tap"
+                  style={{
+                    backgroundColor:
+                      currentAudioSpeed === spd
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-surface-container-low)',
+                    borderColor:
+                      currentAudioSpeed === spd ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+                    color:
+                      currentAudioSpeed === spd ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                  }}
+                >
+                  {spd}x
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Auto-Scroll Bacaan Card */}
+          <div
+            className="rounded-2xl border p-4 space-y-4"
+            style={{
+              backgroundColor: 'var(--nashira-surface-container-low)',
+              borderColor: 'var(--nashira-outline)',
+            }}
+          >
+            <div className="w-full flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold">{t.bacaan.prefsAutoScrollTitle}</div>
+                <div className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.bacaan.prefsAutoScrollSwitch}
+                </div>
+              </div>
+              <Android17Switch
+                checked={currentAutoScroll}
+                ariaLabel={t.bacaan.prefsAutoScrollTitle}
+                onChange={(next) => onUpdatePrefs({ ...prefs, autoScrollEnabled: next })}
+              />
+            </div>
+
+            <div className="space-y-2 pt-3 border-t text-xs" style={{ borderColor: 'var(--nashira-outline)' }}>
+              <div className="font-semibold">{t.bacaan.prefsScrollSpeed}</div>
+              <div
+                className="relative grid grid-cols-4 rounded-full p-1 border overflow-hidden"
+                style={{
+                  backgroundColor: 'var(--nashira-surface-container)',
+                  borderColor: 'var(--nashira-outline)',
+                }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="absolute top-1 bottom-1 rounded-full transition-all duration-200 ease-out"
+                  style={{
+                    left: '4px',
+                    width: 'calc((100% - 8px) / 4)',
+                    transform: `translateX(${activeScrollIdx * 100}%)`,
+                    backgroundColor: 'var(--nashira-primary)',
+                  }}
+                />
+                {scrollSpeedOptions.map((spd) => (
+                  <button
+                    key={spd}
+                    type="button"
+                    onClick={() => onUpdatePrefs({ ...prefs, scrollSpeed: spd })}
+                    className="relative z-10 min-h-[36px] rounded-full font-semibold tabular-nums cursor-pointer text-center transition-colors"
+                    style={{
+                      color:
+                        currentScrollSpeed === spd
+                          ? 'var(--nashira-on-primary)'
+                          : 'var(--nashira-text)',
+                    }}
+                  >
+                    {spd}x
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Grup 4: Unduhan Murottal Luring */}
+        <section
+          className="rounded-3xl border p-5 sm:p-6"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'var(--nashira-outline)',
+            boxShadow: 'var(--nashira-elevation-1)',
+          }}
+        >
+          <OfflineMurottalManagerPanel qariId={currentQariId} />
+        </section>
       </div>
     );
   }

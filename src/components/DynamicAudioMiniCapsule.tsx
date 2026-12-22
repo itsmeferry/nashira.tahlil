@@ -10,6 +10,12 @@ export interface DynamicAudioMiniCapsuleProps {
   progressRatio: number;
   /** Whether audio is actively playing (true = 326px wide, false = 214px compact) */
   isPlaying: boolean;
+  /** Normalized real-time Web Audio API levels (0.18..1.0) for 4 bars */
+  barLevels?: number[];
+  /** True when AnalyserNode receives non-zero audio data */
+  hasLiveEnergy?: boolean;
+  /** Respect user preference "Gelombang Suara Dinamis" */
+  dynamicWaveformEnabled?: boolean;
   /** Use fullscreen bottom offset (20px) instead of navbar-cleared offset (74px) */
   fullscreenOffset?: boolean;
   /** Accessible label */
@@ -23,17 +29,14 @@ export interface DynamicAudioMiniCapsuleProps {
 }
 
 const WAVE_4_BARS = [
-  { height: 14, duration: '0.78s', delay: '0s', idleScale: 0.48 },
-  { height: 18, duration: '0.64s', delay: '0.14s', idleScale: 0.72 },
-  { height: 16, duration: '0.86s', delay: '0.28s', idleScale: 0.56 },
-  { height: 12, duration: '0.72s', delay: '0.08s', idleScale: 0.38 },
+  { height: 14, duration: '0.78s', delay: '0s', idleScale: 0.42 },
+  { height: 18, duration: '0.64s', delay: '0.14s', idleScale: 0.68 },
+  { height: 16, duration: '0.86s', delay: '0.28s', idleScale: 0.52 },
+  { height: 12, duration: '0.72s', delay: '0.08s', idleScale: 0.36 },
 ] as const;
 
 /**
- * Dynamic Slim Mini Player Capsule shared between:
- * 1. Home / Global Mini Player (`GlobalMiniAudioBar`) at `bottom: calc(74px + env(safe-area-inset-bottom))`
- * 2. Fullscreen Reading Mode (`ContinuousReader`) at `bottom: calc(20px + env(safe-area-inset-bottom))`
- *
+ * Dynamic Slim Mini Player Capsule shared across GlobalMiniAudioBar and fullscreen mode.
  * Always portaled into `document.body` so `position: fixed` never drifts during scroll.
  */
 export function DynamicAudioMiniCapsule({
@@ -41,6 +44,9 @@ export function DynamicAudioMiniCapsule({
   qariName,
   progressRatio,
   isPlaying,
+  barLevels,
+  hasLiveEnergy = false,
+  dynamicWaveformEnabled = true,
   fullscreenOffset = false,
   ariaLabel = 'Pemutar audio aktif',
   onJumpToPlayer,
@@ -56,6 +62,8 @@ export function DynamicAudioMiniCapsule({
   const circumference = 2 * Math.PI * ringRadius;
   const strokeDashoffset = circumference * (1 - clamped);
   const compactQari = (qariName || 'Qari Terpilih').replace(/^Syekh\s+/i, '');
+  const useLiveLevels = isPlaying && dynamicWaveformEnabled && hasLiveEnergy && (barLevels?.length ?? 0) >= 4;
+  const useFallbackCss = isPlaying && dynamicWaveformEnabled && !useLiveLevels;
 
   const bottomClass = fullscreenOffset
     ? 'bottom-[calc(20px+env(safe-area-inset-bottom,0px))]'
@@ -68,6 +76,7 @@ export function DynamicAudioMiniCapsule({
       data-dynamic-mini-player="true"
       data-mini-player-state={isPlaying ? 'playing' : 'paused'}
       data-mini-player-mode={fullscreenOffset ? 'fullscreen' : 'normal'}
+      data-waveform-source={useLiveLevels ? 'analyser' : useFallbackCss ? 'fallback' : 'idle'}
       className={`fixed left-1/2 -translate-x-1/2 z-40 ${bottomClass} h-[48px] max-w-[calc(100vw-32px)] rounded-full border backdrop-blur-xl flex items-center pl-1.5 pr-2 gap-2 overflow-hidden nashira-audio-spring nashira-audio-pill-expand`}
       style={{
         width: isPlaying ? '326px' : '214px',
@@ -81,7 +90,7 @@ export function DynamicAudioMiniCapsule({
         boxShadow: 'var(--nashira-elevation-3)',
       }}
     >
-      {/* Left: 36×36 px circular progress ring wrapping 4-bar wide Hz/waveform */}
+      {/* Left: 36×36 px circular progress ring wrapping 4-bar audio-reactive waveform */}
       <button
         type="button"
         onClick={onJumpToPlayer}
@@ -123,21 +132,28 @@ export function DynamicAudioMiniCapsule({
           aria-hidden="true"
           className="relative z-10 flex items-center justify-center gap-[2.5px] h-[18px]"
         >
-          {WAVE_4_BARS.map((bar, idx) => (
-            <span
-              key={idx}
-              className={`w-[3px] rounded-full ${isPlaying ? 'nashira-wave-bar' : ''}`}
-              style={{
-                height: `${bar.height}px`,
-                backgroundColor: 'var(--nashira-primary)',
-                animationDuration: isPlaying ? bar.duration : undefined,
-                animationDelay: isPlaying ? bar.delay : undefined,
-                transform: isPlaying ? undefined : `scaleY(${bar.idleScale})`,
-                opacity: isPlaying ? 1 : 0.72,
-                transition: 'transform 220ms ease, opacity 220ms ease',
-              }}
-            />
-          ))}
+          {WAVE_4_BARS.map((bar, idx) => {
+            const liveScale = useLiveLevels ? Math.max(0.2, Math.min(1, barLevels?.[idx] ?? 0.2)) : undefined;
+            return (
+              <span
+                key={idx}
+                className={`w-[3px] rounded-full ${useFallbackCss ? 'nashira-wave-bar' : ''}`}
+                style={{
+                  height: `${bar.height}px`,
+                  backgroundColor: 'var(--nashira-primary)',
+                  animationDuration: useFallbackCss ? bar.duration : undefined,
+                  animationDelay: useFallbackCss ? bar.delay : undefined,
+                  transform: useLiveLevels
+                    ? `scaleY(${liveScale})`
+                    : useFallbackCss
+                      ? undefined
+                      : `scaleY(${isPlaying ? bar.idleScale : 0.26})`,
+                  opacity: isPlaying ? 1 : 0.65,
+                  transition: useLiveLevels ? 'transform 70ms linear' : 'transform 220ms ease, opacity 220ms ease',
+                }}
+              />
+            );
+          })}
         </span>
       </button>
 

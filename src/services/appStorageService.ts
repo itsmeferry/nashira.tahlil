@@ -145,6 +145,9 @@ export const DEFAULT_READING_PREFS: ReadingPreferences = {
   autoScrollEnabled: false,
   keepScreenOn: true,
   qariId: 'ar.alafasy',
+  showSurahAudioPill: true,
+  miniPlayerBehavior: 'playing-only',
+  dynamicWaveformEnabled: true,
 };
 
 export const DEFAULT_READING_INDICES: Record<ContentCategory, number> = {

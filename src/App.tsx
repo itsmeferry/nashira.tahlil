@@ -208,6 +208,7 @@ export default function App() {
   const [readingPrefs, setReadingPrefs] = useState(loadReadingPreferences);
   const [readingFullscreen, setReadingFullscreen] = useState(false);
   const [continuousReaderActive, setContinuousReaderActive] = useState(false);
+  const [quranReaderActive, setQuranReaderActive] = useState(false);
   const [majelisSession, setMajelisSession] = useState<MajelisSessionConfig | null>(null);
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(loadBookmarks);
   const [shalawatList, setShalawatList] = useState<ShalawatItem[]>(loadMergedShalawatList);
@@ -2095,6 +2096,7 @@ export default function App() {
                 onToggleDarkTheme={() => setMode(resolvedDark ? 'light' : 'dark')}
                 onRegisterBackHandler={registerNestedBackHandler}
                 onContinuousReaderActiveChange={setContinuousReaderActive}
+                onQuranReaderActiveChange={setQuranReaderActive}
                 onSubTitleChange={setBacaanSubTitle}
                 quranSettingsSignal={quranSettingsSignal}
                 isActiveTab={activeNav === 'bacaan'}
@@ -2287,7 +2289,26 @@ export default function App() {
       )}
 
       <GlobalMiniAudioBar
-        hidden={activeNav === 'bacaan' && (readingFullscreen || continuousReaderActive)}
+        isSurahReaderRoute={
+          activeNav === 'bacaan' &&
+          ((readingSubView.type === 'reader' && readingSubView.category === 'yasin') ||
+            (readingSubView.type === 'quran' && quranReaderActive))
+        }
+        fullscreen={readingFullscreen}
+        showSurahAudioPill={readingPrefs.showSurahAudioPill !== false}
+        miniPlayerBehavior={readingPrefs.miniPlayerBehavior ?? 'playing-only'}
+        dynamicWaveformEnabled={readingPrefs.dynamicWaveformEnabled !== false}
+        showLatin={readingPrefs.showLatin}
+        showTranslation={readingPrefs.showTranslation}
+        onToggleLatin={() =>
+          handleUpdateReadingPrefs({ ...readingPrefs, showLatin: !readingPrefs.showLatin })
+        }
+        onToggleTranslation={() =>
+          handleUpdateReadingPrefs({
+            ...readingPrefs,
+            showTranslation: !readingPrefs.showTranslation,
+          })
+        }
         onNavigateToPlayer={(routeTarget) => {
           if (routeTarget.startsWith('quran:')) {
             const parts = routeTarget.slice('quran:'.length).split(':');

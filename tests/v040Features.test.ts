@@ -73,15 +73,15 @@ function withMockBrowser(fn: () => void) {
 }
 
 test('v1.0.1-rc version bump, CI versionCode 100013, & DECISIONS alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.3.0');
-  assert.equal(compareAppVersions('0.4.1-beta', '1.3.0'), 1);
+  assert.equal(NASHIRA_VERSION, '1.3.1');
+  assert.equal(compareAppVersions('0.4.1-beta', '1.3.1'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.3.0');
+  assert.equal(pkg.version, '1.3.1');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.3.0'));
-  assert.ok(workflow.includes('103005'));
+  assert.ok(workflow.includes('v1.3.1'));
+  assert.ok(workflow.includes('103015'));
 
   const decisions = readWorkspaceFile('docs/DECISIONS.md');
   assert.ok(decisions.includes('1.0.1-rc'));
@@ -96,8 +96,9 @@ test('Bug Fix 1 & 2: TopAppBar Home alignment & GlobalMiniAudioBar suppressed in
 
   const appSrc = readWorkspaceFile('src/App.tsx');
   assert.ok(
-    appSrc.includes('hidden={activeNav === \'bacaan\' && (readingFullscreen || continuousReaderActive)}'),
-    'GlobalMiniAudioBar must hide whenever inside active continuous reader or fullscreen mode'
+    appSrc.includes('isSurahReaderRoute={') &&
+      appSrc.includes('miniPlayerBehavior={'),
+    'GlobalMiniAudioBar must enforce strict mutual exclusion across reading routes'
   );
 });
 

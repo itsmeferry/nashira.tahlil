@@ -2,6 +2,21 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.3.1] — 2026-12-22 (Host Audio Global Anti-Overlap, Idle Orb 40px, Waveform Real-Time Web Audio API, Auto-Hide & Redesign Preferensi Audio)
+
+### Fixed & Changed
+- **Mutual Exclusion Host Audio Global (`src/components/GlobalMiniAudioBar.tsx`, `src/components/ContinuousReader.tsx`, `src/features/reading/QuranView.tsx`, `src/features/reading/BacaanHub.tsx`, `src/App.tsx`)**:
+  - Memindahkan seluruh rendering **Morphing 3-Orb Audio Pill** dan **Dynamic Slim Mini Player Capsule** ke satu host global di luar wrapper tab tersembunyi (`hidden`) dengan `if / else if` ketat (`resolveAudioOverlayMode`).
+  - **Morphing 3-Orb Audio Pill** hanya dirender pada halaman **Surat Yasin** atau **Al-Qur’an** (mode normal), sedangkan **Mini Player Capsule** hanya dirender di luar halaman bacaan tersebut atau saat mode **Fullscreen**. Tidak mungkin lagi muncul bersamaan/bertumpuk.
+  - Menghapus bar audio lama milik `QuranView` sehingga Surat Yasin & Al-Qur’an memakai pengalaman Morphing Pill yang seragam.
+- **Lingkaran Play Idle `40×40 px`, Waveform Real-Time & Auto-Hide (`src/services/audioAnalyser.ts`, `src/services/recitationPlayer.ts`, `src/components/DynamicAudioMiniCapsule.tsx`)**:
+  - Memperkecil lingkaran Play idle (`▶`) pada Surat Yasin & Al-Qur’an dari `48×48 px` menjadi **`40×40 px`**.
+  - Menghubungkan 5-bar waveform Morphing Pill dan 4-bar waveform Mini Player ke Web Audio API `AnalyserNode` (`getByteFrequencyData`) agar bergerak mengikuti suara Qari secara real-time, diam rata saat jeda/hening, serta tetap aman dengan fallback CSS lembut apabila stream remote diblokir CORS.
+  - Mengetuk `×` atau menghentikan audio langsung menyetel `hasActiveAudio = false`, `isPlaying = false`, `isDismissed = true` sehingga seluruh pill hilang seketika di semua halaman. Keluar dari halaman bacaan saat audio belum diputar/dijeda otomatis menyembunyikan Mini Player secara default (`Saat Diputar (Auto-Hide)`).
+- **Redesign `Preferensi Audio & Bacaan` (`src/features/reading/BacaanHub.tsx`, `shared/domain/models.ts`, `src/services/appStorageService.ts`)**:
+  - Mengelompokkan pengaturan ke kartu rapi bergaya **Material 3 Expressive**: **Pemutar & Pill Audio** (toggle *Pill Audio di Halaman Surah*, pilihan *Perilaku Mini Player*, toggle *Gelombang Suara Dinamis*), **Tampilan Bacaan & Subtitle**, **Qari Global & Kecepatan Putar** (+ Auto-Scroll), serta **Murottal Luring**.
+- **Bump Versi (`package.json`, `public/version.json`, `shared/domain/models.ts`, `.github/workflows/release-apk.yml`, `README.md`, `CHANGELOG.md`, `docs/VERSIONING.md`)**: Naik ke **`v1.3.1`** (`versionCode = 103015`).
+
 ## [1.3.0] — 2026-12-22 (Floating Morphing Audio Pill, Dynamic Slim Mini Player, Onboarding Baru, Tagline Resmi & Retensi Rilis GitHub)
 
 ### Added & Changed

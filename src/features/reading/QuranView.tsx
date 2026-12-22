@@ -18,13 +18,9 @@ import {
   RefreshCw,
   Search,
   Share2,
-  SkipBack,
-  SkipForward,
   SlidersHorizontal,
   Square,
   Sun,
-  Volume2,
-  VolumeX,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -67,10 +63,18 @@ import { recordReadingSession } from '../../services/frameProgressService';
 import { resolvePlayableMurottalUrl } from '../../services/offlineMurottalService';
 import { OfflineMurottalManagerPanel } from '../../components/OfflineMurottalManagerPanel';
 import {
+  bindActiveAudioElement,
+  clearActiveAudioElement,
+  markOriginNonCors,
+  shouldUseCorsAnonymous,
+} from '../../services/audioAnalyser';
+import {
   QARI_OPTIONS,
   applyAudioPlaybackRate,
   buildMurottalTrackForSurahAyah,
   clearGlobalPlayback,
+  registerIdleAudioContext,
+  resetGlobalPlaybackDismiss,
   resolveValidQariId,
   updateGlobalPlaybackSnapshot,
   type QariId,
@@ -168,7 +172,6 @@ const QURAN_LANG_OPTIONS: { code: QuranTranslationLanguage; label: string }[] = 
   { code: 'TR', label: 'Türkçe' },
 ];
 
-const AUDIO_RATES = [0.5, 0.75, 1, 1.25, 1.5] as const;
 
 /**
  * Colorizes subtle Arabic tajwid hints (Allah/shaddah/tanwin/madd) when Tajwid toggle is ON,
@@ -207,13 +210,6 @@ function renderTajwidArabic(text: string, tajwidEnabled: boolean, isyaratMode: b
     }
     return tok;
   });
-}
-
-function formatAudioSeconds(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) return '0:00';
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 function renderHighlightedVerseText(text: string, ratio: number, isArabic = false) {
@@ -343,6 +339,7 @@ export function QuranView({
   const [audioDurationSec, setAudioDurationSec] = useState(0);
   const [audioStatusNote, setAudioStatusNote] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCorsReadableRef = useRef(false);
   const audioTickerRef = useRef<number | null>(null);
   const audioSessionRef = useRef(0);
   const activeBlobUrlRef = useRef<string | null>(null);
@@ -564,13 +561,14 @@ export function QuranView({
     void fetchList();
   }, [fetchList]);
 
-  const stopAudio = useCallback(() => {
+  const stopAudio = useCallback((options?: { preserveDismissed?: boolean; preserveError?: boolean }) => {
     audioSessionRef.current += 1;
     if (audioTickerRef.current !== null) {
       cancelAnimationFrame(audioTickerRef.current);
       audioTickerRef.current = null;
     }
     if (audioRef.current) {
+      clearActiveAudioElement(audioRef.current);
       audioRef.current.onended = null;
       audioRef.current.onerror = null;
       audioRef.current.ontimeupdate = null;
@@ -590,7 +588,11 @@ export function QuranView({
     setIsPaused(false);
     setAudioCurrentSec(0);
     setAudioDurationSec(0);
-    clearGlobalPlayback('quran');
+    clearGlobalPlayback('quran', {
+      preserveDismissed: options?.preserveDismissed,
+      preserveError: options?.preserveError,
+      preserveIdleHandlers: true,
+    });
   }, []);
 
   useEffect(() => {
@@ -601,19 +603,26 @@ export function QuranView({
     updateGlobalPlaybackSnapshot(
       {
         active: true,
+        hasActiveAudio: true,
         isPlaying: !isPaused,
         isPaused,
+        isDismissed: false,
+        pillExpanded: true,
         source: 'quran',
         title: surahMeta ? `QS. ${surahMeta.namaLatin} · Ayat ${playingTrack.ayah}` : `Surah ${playingTrack.surah}:${playingTrack.ayah}`,
         subtitle: `Al-Qur'an`,
         qariName: activeQariOpt?.name ?? 'Qari Terpilih',
         progressRatio: ratio,
+        elapsedSec: audioCurrentSec,
+        durationSec: audioDurationSec,
+        errorMessage: audioStatusNote,
         routeTarget: `quran:${playingTrack.surah}:${playingTrack.ayah}`,
       },
       {
         onTogglePause: () => {
           if (!audioRef.current) return;
           if (audioRef.current.paused) {
+            bindActiveAudioElement(audioRef.current, { corsReadable: audioCorsReadableRef.current });
             void audioRef.current.play();
             setIsPaused(false);
           } else {
@@ -621,10 +630,17 @@ export function QuranView({
             setIsPaused(true);
           }
         },
-        onStop: () => stopAudio(),
+        onStop: () => stopAudio({ preserveDismissed: true }),
       }
     );
-  }, [audioCurrentSec, audioDurationSec, isPaused, playingTrack, prefs.qariId, stopAudio, surahs]);
+  }, [audioCurrentSec, audioDurationSec, audioStatusNote, isPaused, playingTrack, prefs.qariId, stopAudio, surahs]);
+
+  // Reset dismiss flag when freshly entering a Surah/Juz view
+  useEffect(() => {
+    if (isActiveTab && quranReaderActive) {
+      resetGlobalPlaybackDismiss();
+    }
+  }, [activeJuzNumber, activeSurahNumber, isActiveTab, quranReaderActive]);
 
   useEffect(() => {
     return () => {
@@ -880,12 +896,14 @@ export function QuranView({
         }, 100);
       }
 
-      const startTier = (tierIdx: number) => {
+      const startTier = (tierIdx: number, disableCorsRetry = false) => {
         if (audioSessionRef.current !== session) return;
         const url = candidateUrls[tierIdx];
         if (!url) {
-          stopAudio();
-          setAudioStatusNote('Audio murottal tidak tersedia saat luring atau koneksi terganggu.');
+          const msg = 'Audio murottal tidak tersedia saat luring atau koneksi terganggu.';
+          setAudioStatusNote(msg);
+          updateGlobalPlaybackSnapshot({ errorMessage: msg });
+          stopAudio({ preserveError: true });
           return;
         }
         void resolvePlayableMurottalUrl(url).then(({ url: playableUrl, isBlob }) => {
@@ -910,7 +928,14 @@ export function QuranView({
           if (isBlob) {
             activeBlobUrlRef.current = playableUrl;
           }
-          const audio = new Audio(playableUrl);
+          const tryCors = !disableCorsRetry && shouldUseCorsAnonymous(playableUrl, isBlob);
+          const corsReadable = isBlob || tryCors;
+          audioCorsReadableRef.current = corsReadable;
+          const audio = new Audio();
+          if (tryCors) {
+            audio.crossOrigin = 'anonymous';
+          }
+          audio.src = playableUrl;
           applyAudioPlaybackRate(audio, audioSpeedRef.current);
           audio.muted = isMuted;
           audioRef.current = audio;
@@ -943,6 +968,7 @@ export function QuranView({
           audio.onplay = () => {
             if (audioSessionRef.current !== session) return;
             applyAudioPlaybackRate(audio, audioSpeedRef.current);
+            bindActiveAudioElement(audio, { corsReadable });
             startTicker();
           };
 
@@ -952,6 +978,7 @@ export function QuranView({
               cancelAnimationFrame(audioTickerRef.current);
               audioTickerRef.current = null;
             }
+            clearActiveAudioElement(audio);
             const ctx = audioListContextRef.current;
             if (ctx) {
               const curIdx = ctx.ayahs.findIndex((a) => a.nomorAyat === ayahNum);
@@ -970,11 +997,23 @@ export function QuranView({
               cancelAnimationFrame(audioTickerRef.current);
               audioTickerRef.current = null;
             }
+            clearActiveAudioElement(audio);
+            if (tryCors) {
+              markOriginNonCors(playableUrl);
+              startTier(tierIdx, true);
+              return;
+            }
             startTier(tierIdx + 1);
           };
 
           void audio.play().catch(() => {
             if (audioSessionRef.current !== session) return;
+            clearActiveAudioElement(audio);
+            if (tryCors) {
+              markOriginNonCors(playableUrl);
+              startTier(tierIdx, true);
+              return;
+            }
             startTier(tierIdx + 1);
           });
         });
@@ -1074,157 +1113,51 @@ export function QuranView({
     return 0;
   }, [audioCurrentSec, audioDurationSec, playingTrack]);
 
-  const renderFloatingAudioBar = () => {
-    if (!playingTrack) return null;
-    const activeQari = QARI_OPTIONS.find((q) => q.id === resolveValidQariId(prefs.qariId));
-    const ctx = audioListContextRef.current;
-    const curIdx = ctx ? ctx.ayahs.findIndex((a) => a.nomorAyat === playingTrack.ayah) : -1;
-    const hasPrev = Boolean(ctx && curIdx > 0);
-    const hasNext = Boolean(ctx && curIdx >= 0 && curIdx + 1 < ctx.ayahs.length);
+  // Register idle play / jump / retry callbacks with single Global Audio Overlay Host
+  useEffect(() => {
+    if (!isActiveTab || !quranReaderActive) return;
+    const activeQariOpt = QARI_OPTIONS.find((q) => q.id === resolveValidQariId(prefs.qariId));
 
-    return (
-      <div className="fixed bottom-[calc(67px+max(12px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px)))] md:bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none flex flex-col items-center max-w-[92vw]">
-        <div
-          className="pointer-events-auto relative overflow-hidden inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full border backdrop-blur-xl"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 95%, transparent)',
-            borderColor: 'var(--nashira-primary)',
-            boxShadow: 'var(--nashira-elevation-3)',
-          }}
-        >
-          <button
-            type="button"
-            disabled={!hasPrev}
-            onClick={() => {
-              if (!ctx || curIdx <= 0) return;
-              const prevA = ctx.ayahs[curIdx - 1];
-              handlePlayAyah(
-                ctx.surah,
-                prevA.nomorAyat,
-                prevA.audioUrl,
-                ctx.ayahs,
-                resolveValidQariId(prefs.qariId)
-              );
-            }}
-            aria-label="Ayat sebelumnya"
-            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-35"
-            style={{ backgroundColor: 'var(--nashira-surface-container)' }}
-          >
-            <SkipBack className="w-3 h-3" />
-          </button>
+    const playTarget = () => {
+      if (surahDetail && surahDetail.ayat.length > 0) {
+        const firstA = surahDetail.ayat[0];
+        handlePlayAyah(surahDetail.nomor, firstA.nomorAyat, firstA.audioUrl, surahDetail.ayat);
+        return;
+      }
+      if (juzSlices.length > 0 && juzSlices[0].ayahs.length > 0) {
+        const firstSlice = juzSlices[0];
+        const firstA = firstSlice.ayahs[0];
+        handlePlayAyah(firstSlice.surah.nomor, firstA.nomorAyat, firstA.audioUrl, firstSlice.ayahs);
+      }
+    };
 
-          <button
-            type="button"
-            onClick={() => {
-              if (!audioRef.current) return;
-              if (audioRef.current.paused) {
-                void audioRef.current.play();
-                setIsPaused(false);
-              } else {
-                audioRef.current.pause();
-                setIsPaused(true);
-              }
-            }}
-            aria-label={isPaused ? 'Lanjutkan murottal' : 'Jeda murottal'}
-            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer shrink-0"
-            style={{
-              backgroundColor: 'var(--nashira-primary)',
-              color: 'var(--nashira-on-primary)',
-            }}
-          >
-            {isPaused ? <Play className="w-3.5 h-3.5 fill-current ml-0.5" /> : <Pause className="w-3.5 h-3.5 fill-current" />}
-          </button>
+    const targetSurahNo = playingTrack?.surah ?? surahDetail?.nomor ?? juzSlices[0]?.surah.nomor ?? 1;
+    const targetAyahNo = playingTrack?.ayah ?? 1;
+    const titleLabel = surahDetail
+      ? `QS. ${surahDetail.namaLatin} · Ayat ${targetAyahNo}`
+      : activeJuzNumber
+        ? `Juz ${activeJuzNumber}`
+        : `Al-Qur'an`;
 
-          <span
-            className="px-1.5 text-[11px] font-bold tabular-nums whitespace-nowrap"
-            title={activeQari?.name ?? 'Qari'}
-          >
-            {playingTrack.surah}:{playingTrack.ayah} · {formatAudioSeconds(audioCurrentSec)}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => {
-              const idx = AUDIO_RATES.indexOf(audioSpeed as 0.5 | 0.75 | 1 | 1.25 | 1.5);
-              const nextRate = AUDIO_RATES[(idx + 1) % AUDIO_RATES.length];
-              onUpdatePrefs?.({ ...prefs, audioSpeed: nextRate });
-            }}
-            aria-label="Ubah kecepatan audio"
-            className="h-6 px-1.5 rounded-full border text-[10px] font-bold tabular-nums cursor-pointer"
-            style={{
-              backgroundColor: 'var(--nashira-surface-container)',
-              borderColor: 'var(--nashira-outline)',
-            }}
-          >
-            {audioSpeed}x
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsMuted((m) => !m)}
-            aria-label={isMuted ? 'Nyalakan suara' : 'Matikan suara'}
-            className="w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer"
-            style={{
-              backgroundColor: isMuted
-                ? 'var(--nashira-primary-container)'
-                : 'var(--nashira-surface-container)',
-              borderColor: isMuted ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-            }}
-          >
-            {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-          </button>
-
-          <button
-            type="button"
-            disabled={!hasNext}
-            onClick={() => {
-              if (!ctx || curIdx < 0 || curIdx + 1 >= ctx.ayahs.length) return;
-              const nextA = ctx.ayahs[curIdx + 1];
-              handlePlayAyah(
-                ctx.surah,
-                nextA.nomorAyat,
-                nextA.audioUrl,
-                ctx.ayahs,
-                resolveValidQariId(prefs.qariId)
-              );
-            }}
-            aria-label="Ayat berikutnya"
-            className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer disabled:opacity-35"
-            style={{ backgroundColor: 'var(--nashira-surface-container)' }}
-          >
-            <SkipForward className="w-3 h-3" />
-          </button>
-
-          <button
-            type="button"
-            onClick={stopAudio}
-            aria-label="Tutup pemutar audio"
-            className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer"
-            style={{
-              backgroundColor: 'var(--nashira-surface-container)',
-              color: 'var(--nashira-text-muted)',
-            }}
-          >
-            <X className="w-3 h-3" />
-          </button>
-
-          <div
-            aria-hidden="true"
-            className="absolute bottom-0 left-3 right-3 h-[2px] rounded-full overflow-hidden"
-            style={{ backgroundColor: 'color-mix(in srgb, var(--nashira-outline) 50%, transparent)' }}
-          >
-            <div
-              className="h-full transition-all duration-100"
-              style={{
-                width: `${Math.round(activeAudioRatio * 100)}%`,
-                backgroundColor: 'var(--nashira-primary)',
-              }}
-            />
-          </div>
-        </div>
-      </div>
+    registerIdleAudioContext(
+      {
+        source: 'quran',
+        title: titleLabel,
+        qariName: activeQariOpt?.name ?? 'Qari Terpilih',
+        routeTarget: `quran:${targetSurahNo}:${targetAyahNo}`,
+      },
+      {
+        onStartIdlePlay: playTarget,
+        onRetryAudio: playTarget,
+        onClearError: () => setAudioStatusNote(null),
+        onJumpToPlayer: () => {
+          document
+            .getElementById(`quran-ayah-${targetSurahNo}-${targetAyahNo}`)
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        },
+      }
     );
-  };
+  }, [activeJuzNumber, handlePlayAyah, isActiveTab, juzSlices, playingTrack, prefs.qariId, quranReaderActive, surahDetail]);
 
   const renderSettingsDrawer = () => {
     if (!settingsOpen || typeof document === 'undefined') return null;
@@ -1906,7 +1839,6 @@ export function QuranView({
             </div>
           ))}
 
-        {renderFloatingAudioBar()}
         {renderSettingsDrawer()}
       </div>
     );
@@ -2224,7 +2156,6 @@ export function QuranView({
           </>
         )}
 
-        {renderFloatingAudioBar()}
         {renderSettingsDrawer()}
       </div>
     );

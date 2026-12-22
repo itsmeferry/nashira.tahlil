@@ -19,11 +19,11 @@ function readText(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.3.0 release metadata, versionCode 103005, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.3.0');
+test('v1.3.1 release metadata, versionCode 103015, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.3.1');
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.3.0');
+  assert.equal(pkg.version, '1.3.1');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -32,22 +32,22 @@ test('v1.3.0 release metadata, versionCode 103005, README, CHANGELOG & workflow 
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.3.0');
-  assert.equal(versionJson.versionCode, 103005);
-  assert.equal(versionJson.tagName, 'v1.3.0');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.3.0/nashira-v1.3.0.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.3.0'));
+  assert.equal(versionJson.version, '1.3.1');
+  assert.equal(versionJson.versionCode, 103015);
+  assert.equal(versionJson.tagName, 'v1.3.1');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.3.1/nashira-v1.3.1.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.3.1'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.3.0": 103005'));
-  assert.ok(workflow.includes('v1.3.0'));
+  assert.ok(workflow.includes('"1.3.1": 103015'));
+  assert.ok(workflow.includes('v1.3.1'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('Version-1.3.0'));
+  assert.ok(readme.includes('Version-1.3.1'));
   assert.ok(readme.includes('Avatar Santri'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.3.0]'));
+  assert.ok(changelog.includes('## [1.3.1]'));
 });
 
 test('v1.2.0 offline Santri & Santriwati avatar pack & manifest are complete', () => {
