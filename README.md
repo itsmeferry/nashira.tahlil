@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.2.1-0E7C66?style=for-the-badge" alt="Version 1.2.1" />
+  <img src="https://img.shields.io/badge/Version-1.3.0-0E7C66?style=for-the-badge" alt="Version 1.3.0" />
   <img src="https://img.shields.io/badge/Platform-Android%20APK%20%7C%20PWA-0F766E?style=for-the-badge" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/Design-Material%20You-4A635D?style=for-the-badge" alt="Material You" />
   <img src="https://img.shields.io/badge/Languages-12%20Active-1B6B52?style=for-the-badge" alt="12 Languages Active" />
@@ -32,7 +32,7 @@ Lihat riwayat perubahan lengkap di [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Fitur Utama Saat Ini (`v1.2.1`)
+## Fitur Utama Saat Ini (`v1.3.0`)
 
 - **Beranda Hidup & `Nashira Daily`**: Sapaan personal *Assalamu’alaikum*, kartu jadwal sholat Kemenag RI real-time 24 jam + 10 cuaca BMKG yang lebih bersih tanpa duplikasi ikon kiblat, **Stacked Cards `Titip Doa`**, serta **105 kutipan `Nashira Daily`** dengan judul tema dinamis (*Hadits Pilihan*, *Ayat Hari Ini*, *Hikmah Ulama*, *Mutiara Senin*, dll), notifikasi push pukul 07:00, dan **Studio Bagikan Insight PNG** (`9:16`, `4:5`, `1:1`, simpan langsung ke Galeri Android) dengan siluet masjid bertema dinamis.
 - **Al-Qur’an 30 Juz, Pustaka Bacaan & Tahlil 3 Versi**: 114 Surah, 30 Juz, pill **Juz Amma**, 9 Surat Pilihan harian, terjemah & tafsir, pencarian `surah:ayat`, 12 qari murottal luring, auto-scroll eksklusif **Al-Qur’an & Yasin**, **7 Kitab Maulid**, **180 Doa**, **93 Wirid**, **40 Shalawat**, **99 Asmaul Husna**, **Naskah Khutbah**, serta **Tahlil 3 Versi** (*Ringkas, Lengkap, Kustom*) lengkap **Auto-Injeksi Ahli Kubur** dan **Mode Sesi Majelis** (`MC → Yasin → Tahlil → Doa`).

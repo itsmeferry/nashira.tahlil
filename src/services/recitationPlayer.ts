@@ -932,6 +932,8 @@ export interface GlobalPlaybackSnapshot {
   subtitle: string;
   qariName: string;
   progressRatio: number;
+  elapsedSec?: number;
+  durationSec?: number;
   routeTarget: string;
 }
 
@@ -944,6 +946,8 @@ const INITIAL_GLOBAL_PLAYBACK: GlobalPlaybackSnapshot = {
   subtitle: '',
   qariName: '',
   progressRatio: 0,
+  elapsedSec: 0,
+  durationSec: 0,
   routeTarget: 'bacaan',
 };
 
@@ -989,7 +993,9 @@ export function updateGlobalPlaybackSnapshot(
     next.title !== globalPlaybackSnapshot.title ||
     next.subtitle !== globalPlaybackSnapshot.subtitle ||
     next.qariName !== globalPlaybackSnapshot.qariName ||
-    Math.abs(next.progressRatio - globalPlaybackSnapshot.progressRatio) >= 0.01 ||
+    Math.abs(next.progressRatio - globalPlaybackSnapshot.progressRatio) >= 0.008 ||
+    Math.floor(next.elapsedSec ?? 0) !== Math.floor(globalPlaybackSnapshot.elapsedSec ?? 0) ||
+    Math.floor(next.durationSec ?? 0) !== Math.floor(globalPlaybackSnapshot.durationSec ?? 0) ||
     next.routeTarget !== globalPlaybackSnapshot.routeTarget;
   globalPlaybackSnapshot = next;
   if (changed) {

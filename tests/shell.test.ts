@@ -387,7 +387,7 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
   const bacaanHubTsx = fs.readFileSync(path.join(ROOT, 'src/features/reading/BacaanHub.tsx'), 'utf8');
   assert.ok(!bacaanHubTsx.includes('FloatingTypographyPill'));
   assert.ok(quranTsx.includes('isActiveTab = true') && quranTsx.includes('visibilitychange'));
-  assert.ok(continuousReaderTsx.includes('bottom-[calc(67px+'));
+  assert.ok(continuousReaderTsx.includes('bottom-[calc(74px+'));
   assert.ok(quranTsx.includes('bottom-[calc(67px+'));
   assert.ok(
     continuousReaderTsx.includes('Android17Slider') &&
