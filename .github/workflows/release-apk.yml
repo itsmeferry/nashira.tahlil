@@ -796,6 +796,17 @@ jobs:
                 general.enableVibration(true);
                 nm.createNotificationChannel(general);
               }
+
+              if (nm.getNotificationChannel("nashira_daily") == null) {
+                NotificationChannel daily = new NotificationChannel(
+                    "nashira_daily",
+                    "Nashira Daily",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                );
+                daily.setDescription("Kutipan Hadits, Ayat Pilihan, dan Hikmah Harian setiap pagi pukul 07:00");
+                daily.enableVibration(true);
+                nm.createNotificationChannel(daily);
+              }
             }
 
             private static void createAdzanChannel(
@@ -1207,10 +1218,13 @@ jobs:
                   long triggerAt = obj.optLong("triggerAtMs", 0L);
                   if (triggerAt <= System.currentTimeMillis() + 1000L) continue;
 
-                  String itemChannel = (id >= 1001 && id <= 1005) ? channelId : "nashira_general";
+                  String prayerKeyVal = obj.optString("prayerKey", "subuh");
+                  String itemChannel = (id >= 1001 && id <= 1005)
+                      ? channelId
+                      : ("daily-insight".equals(prayerKeyVal) ? "nashira_daily" : "nashira_general");
                   Intent alarmIntent = new Intent(activity, NashiraPrayerAlarmReceiver.class);
                   alarmIntent.putExtra("notifId", id);
-                  alarmIntent.putExtra("prayerKey", obj.optString("prayerKey", "subuh"));
+                  alarmIntent.putExtra("prayerKey", prayerKeyVal);
                   alarmIntent.putExtra("routeTarget", obj.optString("routeTarget", "ibadah"));
                   alarmIntent.putExtra("title", obj.optString("title", "Pengingat Sholat"));
                   alarmIntent.putExtra("body", obj.optString("body", ""));
@@ -4134,8 +4148,12 @@ jobs:
               Canvas c = new Canvas(bmp);
               c.save();
 
+              boolean isMaterialYou = "material-you".equals(themeStyle);
+              boolean isDarkElegant = "dark-elegant".equals(themeStyle);
+              boolean useSkyPhoto = !isMaterialYou && !isDarkElegant;
+
               String hh = String.format(Locale.US, "%02d", Math.max(0, Math.min(23, hourOfDay)));
-              Bitmap photoBmp = decodeAssetBitmap(context, "public/backdrops/jam_" + hh + ".webp", 2);
+              Bitmap photoBmp = useSkyPhoto ? decodeAssetBitmap(context, "public/backdrops/jam_" + hh + ".webp", 2) : null;
               boolean hasHourlyPhoto = photoBmp != null;
               String weather = (weatherCondition == null || weatherCondition.isEmpty()) ? "clear" : weatherCondition;
 
@@ -4143,24 +4161,6 @@ jobs:
                 Paint photoPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
                 drawCenterCroppedBitmap(c, photoBmp, w, h, photoPaint);
                 try { photoBmp.recycle(); } catch (Throwable ignored) {}
-
-                if ("dark-elegant".equals(themeStyle) || "material-you".equals(themeStyle)) {
-                  int defTop = "material-you".equals(themeStyle) ? Color.parseColor("#176B55") : Color.parseColor("#0C172B");
-                  int defMid = "material-you".equals(themeStyle) ? Color.parseColor("#135C49") : Color.parseColor("#162643");
-                  int defBot = "material-you".equals(themeStyle) ? Color.parseColor("#0F4D3D") : Color.parseColor("#1D3156");
-                  int tTop = safeParseColor(customTopHex, defTop);
-                  int tMid = safeParseColor(customMidHex, defMid);
-                  int tBot = safeParseColor(customBotHex, defBot);
-                  Paint themeOverlay = new Paint(Paint.ANTI_ALIAS_FLAG);
-                  themeOverlay.setAlpha(110);
-                  themeOverlay.setShader(new LinearGradient(
-                      0f, 0f, w * 0.35f, h,
-                      new int[]{tTop, tMid, tBot},
-                      new float[]{0f, 0.55f, 1f},
-                      Shader.TileMode.CLAMP
-                  ));
-                  c.drawRect(0f, 0f, w, h, themeOverlay);
-                }
 
                 if ("storm".equals(weather)) {
                   Paint tint = new Paint(); tint.setColor(Color.argb(92, 10, 18, 36)); c.drawRect(0f, 0f, w, h, tint);
@@ -4184,14 +4184,14 @@ jobs:
                 int cMid = Color.parseColor("#15284D");
                 int cBot = Color.parseColor("#1C3059");
 
-                if ("dark-elegant".equals(themeStyle)) {
-                  cTop = Color.parseColor("#0C172B");
-                  cMid = Color.parseColor("#162643");
-                  cBot = Color.parseColor("#1D3156");
-                } else if ("material-you".equals(themeStyle)) {
-                  cTop = Color.parseColor("#176B55");
-                  cMid = Color.parseColor("#135C49");
-                  cBot = Color.parseColor("#0F4D3D");
+                if (isDarkElegant) {
+                  cTop = Color.parseColor("#090C12");
+                  cMid = Color.parseColor("#121722");
+                  cBot = Color.parseColor("#192130");
+                } else if (isMaterialYou) {
+                  cTop = Color.parseColor("#DCECE6");
+                  cMid = Color.parseColor("#CFE4DD");
+                  cBot = Color.parseColor("#C2DDD4");
                 } else if ("pagi".equals(skyPeriod)) {
                   cTop = Color.parseColor("#126CA1"); cMid = Color.parseColor("#2692AB"); cBot = Color.parseColor("#DE9245");
                 } else if ("siang".equals(skyPeriod)) {
@@ -4208,23 +4208,39 @@ jobs:
                 bgPaint.setShader(new LinearGradient(0f, 0f, w * 0.35f, h, new int[]{cTop, cMid, cBot}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
                 c.drawRect(0f, 0f, w, h, bgPaint);
 
-                int glowColor = ("malam".equals(skyPeriod)) ? Color.argb(62, 129, 140, 248) : Color.argb(85, 253, 186, 116);
-                Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                glowPaint.setShader(new RadialGradient(w * 0.5f, h * 0.84f, Math.max(w, h) * 0.58f, glowColor, Color.TRANSPARENT, Shader.TileMode.CLAMP));
-                c.drawRect(0f, 0f, w, h, glowPaint);
+                if (isDarkElegant) {
+                  // Subtle mosque dome & minaret silhouette watermark
+                  Paint silPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  silPaint.setColor(Color.argb(26, 255, 255, 255));
+                  Path mp = new Path();
+                  float baseY = h * 0.98f;
+                  mp.moveTo(w * 0.56f, baseY);
+                  mp.lineTo(w * 0.56f, h * 0.66f);
+                  mp.quadTo(w * 0.68f, h * 0.32f, w * 0.80f, h * 0.66f);
+                  mp.lineTo(w * 0.80f, baseY);
+                  mp.close();
+                  c.drawPath(mp, silPaint);
+                  c.drawRect(w * 0.86f, h * 0.38f, w * 0.90f, baseY, silPaint);
+                  c.drawCircle(w * 0.88f, h * 0.36f, w * 0.025f, silPaint);
+                } else if (!isMaterialYou) {
+                  int glowColor = ("malam".equals(skyPeriod)) ? Color.argb(62, 129, 140, 248) : Color.argb(85, 253, 186, 116);
+                  Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  glowPaint.setShader(new RadialGradient(w * 0.5f, h * 0.84f, Math.max(w, h) * 0.58f, glowColor, Color.TRANSPARENT, Shader.TileMode.CLAMP));
+                  c.drawRect(0f, 0f, w, h, glowPaint);
+                }
               }
 
-              // Static lightweight weather layer (all 10 BMKG weather states)
-              boolean isStorm = "storm".equals(weather);
-              boolean isHeavyRain = "heavy-rain".equals(weather);
-              boolean isModerateRain = "moderate-rain".equals(weather) || "rain".equals(weather);
-              boolean isLightRain = "light-rain".equals(weather);
+              // Static lightweight weather layer ONLY for realtime-sky mode
+              boolean isStorm = useSkyPhoto && "storm".equals(weather);
+              boolean isHeavyRain = useSkyPhoto && "heavy-rain".equals(weather);
+              boolean isModerateRain = useSkyPhoto && ("moderate-rain".equals(weather) || "rain".equals(weather));
+              boolean isLightRain = useSkyPhoto && "light-rain".equals(weather);
               boolean isAnyRain = isStorm || isHeavyRain || isModerateRain || isLightRain;
-              boolean isOvercast = "overcast".equals(weather);
-              boolean isCloudy = "cloudy".equals(weather);
-              boolean isPartlyCloudy = "partly-cloudy".equals(weather);
-              boolean isWindy = "windy".equals(weather);
-              boolean isMist = "mist".equals(weather);
+              boolean isOvercast = useSkyPhoto && "overcast".equals(weather);
+              boolean isCloudy = useSkyPhoto && "cloudy".equals(weather);
+              boolean isPartlyCloudy = useSkyPhoto && "partly-cloudy".equals(weather);
+              boolean isWindy = useSkyPhoto && "windy".equals(weather);
+              boolean isMist = useSkyPhoto && "mist".equals(weather);
 
               Bitmap cloud1 = null;
               Bitmap cloud2 = null;
@@ -4435,6 +4451,9 @@ jobs:
               String bgTopColor = "";
               String bgMidColor = "";
               String bgBotColor = "";
+              String textColorHex = "#FFFFFF";
+              String mutedTextColorHex = "#E6FFFFFF";
+              String activeSlotBgColorHex = "#FFFFFF";
               String activeSlotTextColor = "#0B4B3A";
               JSONArray slots = new JSONArray();
 
@@ -4455,6 +4474,9 @@ jobs:
                   bgTopColor = obj.optString("bgTopColor", "");
                   bgMidColor = obj.optString("bgMidColor", "");
                   bgBotColor = obj.optString("bgBotColor", "");
+                  textColorHex = obj.optString("textColor", textColorHex);
+                  mutedTextColorHex = obj.optString("mutedTextColor", mutedTextColorHex);
+                  activeSlotBgColorHex = obj.optString("activeSlotBgColor", activeSlotBgColorHex);
                   activeSlotTextColor = obj.optString("activeSlotTextColor", activeSlotTextColor);
                   JSONArray parsedSlots = obj.optJSONArray("slots");
                   if (parsedSlots != null) slots = parsedSlots;
@@ -4588,7 +4610,27 @@ jobs:
 
               int normalBg = context.getResources().getIdentifier("widget_slot_bg", "drawable", context.getPackageName());
               int activeBg = context.getResources().getIdentifier("widget_slot_active_bg", "drawable", context.getPackageName());
+              int primaryTxtColor = safeParseColor(textColorHex, Color.parseColor("#FFFFFF"));
+              int mutedTxtColor = safeParseColor(mutedTextColorHex, Color.parseColor("#E6FFFFFF"));
+              int activeSlotBgInt = safeParseColor(activeSlotBgColorHex, Color.parseColor("#FFFFFF"));
               int activeTxtColor = safeParseColor(activeSlotTextColor, Color.parseColor("#0B4B3A"));
+
+              if ("material-you".equals(themeStyle) || "dark-elegant".equals(themeStyle)) {
+                int cityId = context.getResources().getIdentifier("widget_city", "id", context.getPackageName());
+                int clkId = context.getResources().getIdentifier("widget_clock", "id", context.getPackageName());
+                int badgeId = context.getResources().getIdentifier("widget_badge", "id", context.getPackageName());
+                int nxtLblId = context.getResources().getIdentifier("widget_next_label", "id", context.getPackageName());
+                int nxtSumId = context.getResources().getIdentifier("widget_next_summary", "id", context.getPackageName());
+                int masId = context.getResources().getIdentifier("widget_masehi", "id", context.getPackageName());
+                int hijId = context.getResources().getIdentifier("widget_hijri", "id", context.getPackageName());
+                if (cityId != 0) views.setTextColor(cityId, primaryTxtColor);
+                if (clkId != 0) views.setTextColor(clkId, primaryTxtColor);
+                if (badgeId != 0) views.setTextColor(badgeId, mutedTxtColor);
+                if (nxtLblId != 0) views.setTextColor(nxtLblId, primaryTxtColor);
+                if (nxtSumId != 0) views.setTextColor(nxtSumId, primaryTxtColor);
+                if (masId != 0) views.setTextColor(masId, mutedTxtColor);
+                if (hijId != 0) views.setTextColor(hijId, mutedTxtColor);
+              }
 
               String[] defLabels = new String[]{"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
               String[] defTimes = new String[]{"04:30", "11:55", "15:18", "18:01", "19:10"};
@@ -4611,9 +4653,14 @@ jobs:
                 int boxId = context.getResources().getIdentifier("slot_box_" + i, "id", context.getPackageName());
                 int lblId = context.getResources().getIdentifier("slot_label_" + i, "id", context.getPackageName());
                 int tmId = context.getResources().getIdentifier("slot_time_" + i, "id", context.getPackageName());
-                if (boxId != 0) views.setInt(boxId, "setBackgroundResource", isNext ? activeBg : normalBg);
-                if (lblId != 0) views.setTextColor(lblId, isNext ? activeTxtColor : Color.parseColor("#E6FFFFFF"));
-                if (tmId != 0) views.setTextColor(tmId, isNext ? activeTxtColor : Color.parseColor("#FFFFFF"));
+                if (boxId != 0) {
+                  views.setInt(boxId, "setBackgroundResource", isNext ? activeBg : normalBg);
+                  if (isNext && ("material-you".equals(themeStyle) || "dark-elegant".equals(themeStyle))) {
+                    views.setInt(boxId, "setBackgroundColor", activeSlotBgInt);
+                  }
+                }
+                if (lblId != 0) views.setTextColor(lblId, isNext ? activeTxtColor : mutedTxtColor);
+                if (tmId != 0) views.setTextColor(tmId, isNext ? activeTxtColor : primaryTxtColor);
               }
               applyDynamicLayoutMetrics(context, views, sizeKind, optMinW, optMinH, nextLabel, nextTime);
               return views;
@@ -4716,9 +4763,25 @@ jobs:
 
             @JavascriptInterface
             public boolean requestPinWidget(String size) {
+              return requestPinWidget(size, "");
+            }
+
+            @JavascriptInterface
+            public boolean requestPinWidget(String size, String themeStyle) {
               if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false;
               AppWidgetManager mgr = AppWidgetManager.getInstance(activity);
               if (mgr == null || !mgr.isRequestPinAppWidgetSupported()) return false;
+              if (themeStyle != null && !themeStyle.trim().isEmpty()) {
+                try {
+                  SharedPreferences sp = activity.getSharedPreferences(NashiraWidgetHelper.PREFS, Context.MODE_PRIVATE);
+                  String raw = sp.getString(NashiraWidgetHelper.KEY_JSON, "");
+                  if (raw != null && !raw.isEmpty()) {
+                    JSONObject obj = new JSONObject(raw);
+                    obj.put("themeStyle", themeStyle.trim());
+                    NashiraWidgetHelper.saveStateAndUpdateAll(activity, obj.toString());
+                  }
+                } catch (Throwable ignored) {}
+              }
               String safeSize = "large";
               Class<?> provider = NashiraPrayerWidgetLargeProvider.class;
               if ("compact".equals(size)) {
@@ -5012,7 +5075,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.2.0}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.2.1}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -5044,9 +5107,10 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v1.2.0"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v1.2.1"
           clean_ver = tag.lstrip("v")
           version_code_overrides = {
+              "1.2.1": 102015,
               "1.2.0": 102005,
               "1.1.5": 101055,
               "1.1.4": 101045,
@@ -5074,7 +5138,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 102005
+              version_code = 102015
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -5124,7 +5188,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.2.0}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.2.1}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -5140,7 +5204,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v1.2.0").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v1.2.1").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

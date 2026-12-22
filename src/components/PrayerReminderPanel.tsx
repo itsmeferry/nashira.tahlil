@@ -809,11 +809,11 @@ export function PrayerReminderPanel({
             </div>
             <div className="min-w-0">
               <div className="text-sm font-semibold leading-snug">
-                {isEn ? 'Daily Islamic Insight' : 'Insight Islami Harian'}
+                {isEn ? 'Nashira Daily · Islamic Insight' : 'Nashira Daily · Insight Islami Harian'}
               </div>
               <div className="text-xs leading-snug mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
                 {isEn
-                  ? 'Receive the day’s full quote pushed to your phone every morning (muted in Quiet Mode).'
+                  ? 'Receive the day’s full quote pushed to your phone every morning at 07:00 (muted in Quiet Mode).'
                   : 'Terima notifikasi kutipan hari tersebut setiap pagi pukul 07:00 (patuh Mode Tenang).'}
               </div>
               <div className="text-[11px] font-medium mt-1" style={{ color: 'var(--nashira-primary)' }}>

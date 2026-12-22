@@ -161,6 +161,15 @@ export function TahlilView({
   const [ownLatin, setOwnLatin] = useState('');
   const [ownTrans, setOwnTrans] = useState('');
   const [ownRepeatDraft, setOwnRepeatDraft] = useState('1');
+  const [tawassulMode, setTawassulMode] = useState<'embedded-card' | 'inline'>(() => {
+    if (typeof window === 'undefined') return 'embedded-card';
+    try {
+      const saved = window.localStorage.getItem('nashira.tahlil.tawassulMode.v1');
+      return saved === 'inline' ? 'inline' : 'embedded-card';
+    } catch {
+      return 'embedded-card';
+    }
+  });
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -171,6 +180,16 @@ export function TahlilView({
       }
     }
   }, [version]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('nashira.tahlil.tawassulMode.v1', tawassulMode);
+      } catch {
+        // Ignore
+      }
+    }
+  }, [tawassulMode]);
 
   useEffect(() => {
     if (!tahlilToast || typeof window === 'undefined') return;
@@ -721,40 +740,92 @@ export function TahlilView({
   };
 
   const versionSwitcher = (
-    <div
-      className="grid grid-cols-3 rounded-full p-1 border gap-1"
-      style={{
-        backgroundColor: 'var(--nashira-surface-container)',
-        borderColor: 'var(--nashira-outline)',
-      }}
-    >
-      {(
-        [
-          { id: 'ringkas', label: 'Ringkas (7)' },
-          { id: 'lengkap', label: 'Lengkap (16)' },
-          { id: 'kustom', label: `Kustom (${templates.length})` },
-        ] as const
-      ).map((opt) => {
-        const active = version === opt.id;
-        return (
+    <div className="space-y-2.5">
+      <div
+        className="grid grid-cols-3 rounded-full p-1 border gap-1"
+        style={{
+          backgroundColor: 'var(--nashira-surface-container)',
+          borderColor: 'var(--nashira-outline)',
+        }}
+      >
+        {(
+          [
+            { id: 'ringkas', label: 'Ringkas (7)' },
+            { id: 'lengkap', label: 'Lengkap (16)' },
+            { id: 'kustom', label: `Kustom (${templates.length})` },
+          ] as const
+        ).map((opt) => {
+          const active = version === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                setVersion(opt.id);
+                setEditingTemplateId(null);
+                setReadingTemplateId(null);
+              }}
+              className="min-h-[34px] px-2 rounded-full text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors truncate"
+              style={{
+                backgroundColor: active ? 'var(--nashira-primary)' : 'transparent',
+                color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+              }}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Interactive Tawassul Ahli Kubur Display Toggle (Tahlil only) */}
+      <div
+        data-tahlil-tawassul-toggle="true"
+        className="rounded-2xl border px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+        style={{
+          backgroundColor: 'var(--nashira-surface-container-low)',
+          borderColor: 'color-mix(in srgb, var(--nashira-outline) 72%, transparent)',
+        }}
+      >
+        <span className="text-[11px] font-bold" style={{ color: 'var(--nashira-text-muted)' }}>
+          Tampilan Tawassul Ahli Kubur
+        </span>
+        <div
+          role="group"
+          aria-label="Mode tampilan Tawassul Ahli Kubur"
+          className="inline-flex items-center rounded-full p-0.5 border gap-0.5 shrink-0"
+          style={{
+            backgroundColor: 'var(--nashira-surface)',
+            borderColor: 'color-mix(in srgb, var(--nashira-outline) 75%, transparent)',
+          }}
+        >
           <button
-            key={opt.id}
             type="button"
-            onClick={() => {
-              setVersion(opt.id);
-              setEditingTemplateId(null);
-              setReadingTemplateId(null);
-            }}
-            className="min-h-[34px] px-2 rounded-full text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors truncate"
+            aria-pressed={tawassulMode === 'inline'}
+            data-tahlil-tawassul-mode="inline"
+            onClick={() => setTawassulMode('inline')}
+            className="nashira-tap h-7 px-2.5 rounded-full text-[10.5px] font-bold whitespace-nowrap cursor-pointer transition-colors"
             style={{
-              backgroundColor: active ? 'var(--nashira-primary)' : 'transparent',
-              color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+              backgroundColor: tawassulMode === 'inline' ? 'var(--nashira-primary)' : 'transparent',
+              color: tawassulMode === 'inline' ? 'var(--nashira-on-primary)' : 'var(--nashira-text-muted)',
             }}
           >
-            {opt.label}
+            Sisipkan ke Bacaan
           </button>
-        );
-      })}
+          <button
+            type="button"
+            aria-pressed={tawassulMode === 'embedded-card'}
+            data-tahlil-tawassul-mode="embedded-card"
+            onClick={() => setTawassulMode('embedded-card')}
+            className="nashira-tap h-7 px-2.5 rounded-full text-[10.5px] font-bold whitespace-nowrap cursor-pointer transition-colors"
+            style={{
+              backgroundColor: tawassulMode === 'embedded-card' ? 'var(--nashira-primary)' : 'transparent',
+              color: tawassulMode === 'embedded-card' ? 'var(--nashira-on-primary)' : 'var(--nashira-text-muted)',
+            }}
+          >
+            Kartu Tersemat
+          </button>
+        </div>
+      </div>
     </div>
   );
 
@@ -962,6 +1033,7 @@ export function TahlilView({
           majelisSession={majelisSession}
           onChangeMajelisStage={onChangeMajelisStage}
           onExitMajelisSession={onExitMajelisSession}
+          tawassulMode={tawassulMode}
           onBack={() => {
             onToggleFullscreen(false);
             if (majelisSession && onExitMajelisSession) {
@@ -1944,6 +2016,7 @@ export function TahlilView({
         majelisSession={majelisSession}
         onChangeMajelisStage={onChangeMajelisStage}
         onExitMajelisSession={onExitMajelisSession}
+        tawassulMode={tawassulMode}
         onBack={() => {
           onToggleFullscreen(false);
           if (majelisSession && onExitMajelisSession) {

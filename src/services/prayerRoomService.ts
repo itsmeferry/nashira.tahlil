@@ -103,6 +103,8 @@ export interface PrayerCommentItem {
   isVerified: boolean;
   content: string;
   createdAtMs: number;
+  isDummy?: boolean;
+  seedSource?: string;
 }
 
 export interface PrayerAuthorContext {

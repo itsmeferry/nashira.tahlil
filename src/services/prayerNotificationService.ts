@@ -1,4 +1,8 @@
-import { resolveDailyInsight } from '../data/dailyInsights';
+import {
+  DAILY_INSIGHT_BRAND_PILL,
+  resolveDailyInsight,
+  resolveDailyInsightThemeLabel,
+} from '../data/dailyInsights';
 import {
   ADZAN_TONE_OPTIONS,
   PRAYER_LABELS,
@@ -19,6 +23,8 @@ import {
 export type BrowserNotificationPermission = NotificationPermission | 'unsupported';
 
 const DISPATCHED_KEY = 'nashira_prayer_notified_v1';
+export const DAILY_INSIGHT_SENT_DATE_KEY = 'nashira_daily_insight_last_sent_v1';
+export const NASHIRA_DAILY_CHANNEL_ID = 'nashira_daily';
 export const QUIET_MODE_STORAGE_KEY = 'nashira_quiet_mode_v1';
 export type QuietModePreset = 'manual' | '1h' | '2h';
 
@@ -338,6 +344,14 @@ export async function ensureAndroidNotificationChannels(): Promise<void> {
       name: 'Notifikasi NASHIRA',
       description: 'Pengingat tahlil, pembaruan APK, dan notifikasi senyap saat adzan in-app aktif',
       importance: 4,
+      vibration: true,
+      visibility: 1,
+    });
+    await plugin.createChannel({
+      id: NASHIRA_DAILY_CHANNEL_ID,
+      name: 'Nashira Daily',
+      description: 'Kutipan Hadits, Ayat Pilihan, dan Hikmah Harian setiap pagi pukul 07:00',
+      importance: 3,
       vibration: true,
       visibility: 1,
     });
@@ -1002,7 +1016,11 @@ export async function dispatchPrayerNotification(
 
   // 1. Direct Native Android NotificationManagerCompat push (instantaneous, single channel audio — never dual-audio)
   const useAdzanChannel = Boolean(payload.adzanEnabled);
-  const targetChannelId = useAdzanChannel ? adzanChannelIdForTone(tone) : 'nashira_general';
+  const targetChannelId = useAdzanChannel
+    ? adzanChannelIdForTone(tone)
+    : payload.prayerKey === 'daily-insight'
+      ? NASHIRA_DAILY_CHANNEL_ID
+      : 'nashira_general';
   const isTestTag = payload.tag.startsWith('nashira-test-');
   const mappedPrayerId =
     !isTestTag && payload.prayerKey === 'apk-update'
@@ -1372,7 +1390,7 @@ export function buildUpcomingReminderItems(
         prayerKey: 'daily-insight',
         kind: 'insight',
         routeTarget: 'daily-insight',
-        title: `Insight Harian NASHIRA · ${insight.specialBadgeId}`,
+        title: `${DAILY_INSIGHT_BRAND_PILL} · ${resolveDailyInsightThemeLabel(insight, 'ID')}`,
         body: `"${fullQuote}" — ${insight.entry.source}`,
         image: '/notif-scenes/wirid-pagi.png',
         triggerAtMs: insightTriggerMs,
@@ -1502,7 +1520,13 @@ export async function syncRemindersToNativeAndroid(
 
     const toSchedule = futureItems.map((item) => {
       const isMainPrayer = item.id >= 1001 && item.id <= 1005;
-      const itemChannel = isMainPrayer && settings.adzanEnabled ? channelId : 'nashira_general';
+      const isDailyInsight = item.prayerKey === 'daily-insight';
+      const itemChannel =
+        isMainPrayer && settings.adzanEnabled
+          ? channelId
+          : isDailyInsight
+            ? NASHIRA_DAILY_CHANNEL_ID
+            : 'nashira_general';
       const itemSound =
         isMainPrayer && settings.adzanEnabled ? adzanRawSoundForTone(settings.adzanTone) : undefined;
       return {
@@ -1610,4 +1634,47 @@ export async function checkAndFireDuePrayerReminders(
       });
     }
   }
+}
+
+/**
+ * Dispatches today's Nashira Daily insight notification at most once per calendar day
+ * when enabled, outside Quiet Mode, and local clock is at or past 07:00.
+ */
+export async function notifyDailyInsightIfDue(
+  settings: PrayerReminderSettings,
+  nowDate: Date = new Date()
+): Promise<boolean> {
+  if (!settings.masterEnabled || settings.dailyInsightEnabled === false) return false;
+  if (isQuietModeActive(nowDate.getTime())) return false;
+  if (nowDate.getHours() < 7) return false;
+
+  const perm = getNotificationPermissionState();
+  if (perm !== 'granted') return false;
+
+  const dateStamp = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`;
+  if (typeof window !== 'undefined') {
+    try {
+      if (window.localStorage.getItem(DAILY_INSIGHT_SENT_DATE_KEY) === dateStamp) {
+        return false;
+      }
+      window.localStorage.setItem(DAILY_INSIGHT_SENT_DATE_KEY, dateStamp);
+    } catch {
+      return false;
+    }
+  }
+
+  const insight = resolveDailyInsight(nowDate);
+  const res = await dispatchPrayerNotification({
+    title: `${DAILY_INSIGHT_BRAND_PILL} · ${resolveDailyInsightThemeLabel(insight, 'ID')}`,
+    body: `"${insight.entry.textId.trim()}" — ${insight.entry.source}`,
+    tag: `${dateStamp}:daily-insight`,
+    prayerKey: 'daily-insight',
+    routeTarget: 'daily-insight',
+    image: '/notif-scenes/wirid-pagi.png',
+    adzanEnabled: false,
+    sound: settings.soundEnabled,
+    vibrate: settings.vibrateEnabled,
+    emitInAppBanner: true,
+  });
+  return res.delivered;
 }

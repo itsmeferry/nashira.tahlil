@@ -38,10 +38,15 @@ export type {
 } from './avatarPresets';
 export {
   AVATAR_FRAME_CATALOG,
+  DEVELOPER_FRAME_EMAIL,
+  DEVELOPER_FRAME_USERNAME,
   evaluateAvatarFrameUnlock,
+  getAvatarFrameBadgeMeta,
+  isDeveloperFrameAccount,
   isValidAvatarFrameId,
 } from './avatarFrames';
 export type {
+  AvatarFrameBadgeMeta,
   AvatarFrameDefinition,
   AvatarFrameId,
   AvatarFrameUnlockState,

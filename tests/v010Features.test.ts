@@ -87,8 +87,8 @@ import { PANDUAN_SHOLAT_ITEMS } from '../src/data/panduanSholatData.ts';
 import { ALL_APPROVED_MENUS } from '../src/components/SemuaMenuModal.tsx';
 
 test('v1.0.1-rc release metadata, Jakarta Pusat default sync & PNG notification scene parity', () => {
-  assert.equal(NASHIRA_VERSION, '1.2.0');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.2.0'), 1);
+  assert.equal(NASHIRA_VERSION, '1.2.1');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.2.1'), 1);
 
   const defRegion = createDefaultRegionSelection();
   assert.equal(defRegion.mode, 'manual');
@@ -824,7 +824,7 @@ test('v0.1.7-alpha widget parity, clean Indonesian release notes, notification r
     resolvedDark: false,
   });
   assert.notEqual(samudraColors.bgTopColor, greenColors.bgTopColor);
-  assert.notEqual(samudraColors.activeSlotTextColor, greenColors.activeSlotTextColor);
+  assert.notEqual(samudraColors.activeSlotBgColor, greenColors.activeSlotBgColor);
 
   const widgetPayload = buildWidgetStatePayload({
     schedule: noonSchedule,
@@ -835,8 +835,8 @@ test('v0.1.7-alpha widget parity, clean Indonesian release notes, notification r
     resolvedDark: true,
   });
   assert.equal(widgetPayload.paletteId, 'samudra-blue');
-  assert.equal(widgetPayload.activeSlotTextColor, '#0C172B');
-  assert.match(widgetPayload.bgTopColor, /^#[0-9A-F]{6}$/);
+  assert.equal(widgetPayload.bgTopColor, '#090C12');
+  assert.match(widgetPayload.activeSlotTextColor, /^#[0-9A-F]{6}$/);
 
   // 4. Native Android workflow + web runtime guarantees
   const workflowSrc = fs.readFileSync(
@@ -1170,7 +1170,7 @@ test('v0.2.0-beta 3-stage APK versioning, Tasbih-only haptics, circular Material
   assert.ok(versionDoc.includes('0.0.1-alpha'));
   assert.ok(versionDoc.includes('0.1.0-beta'));
   assert.ok(versionDoc.includes('1.0.1-rc'));
-  assert.ok(versionDoc.includes('1.2.0'));
+  assert.ok(versionDoc.includes('1.2.1'));
 
   // 2. Tasbih-only haptics: navigation shells and chrome must NOT call triggerHaptic
   for (const relPath of [

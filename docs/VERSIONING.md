@@ -27,18 +27,18 @@ Berbeda dengan `versionName` yang dibaca manusia, `versionCode` adalah bilangan 
 4. **Pemetaan Otomatis CI/CD NASHIRA**:
    - Formula: `versionCode = major * 100000 + minor * 1000 + patch * 10 + stageOffset`
    - Nilai `stageOffset`: `alpha = 1`, `beta = 2`, `rc = 3`, `stable = 5`.
-   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, **`1.1.2`** = `101025`, **`1.1.3`** = `101035`, **`1.1.4`** = `101045`, **`1.1.5`** = `101055`, dan **`1.2.0`** = **`102005`**.
+   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, **`1.1.2`** = `101025`, **`1.1.3`** = `101035`, **`1.1.4`** = `101045`, **`1.1.5`** = `101055`, **`1.2.0`** = `102005`, dan **`1.2.1`** = **`102015`**.
 
 ## 3. Aturan Pasca-Rilis (`1.1.1` ke atas)
 
-Setelah aplikasi berada pada rilis stabil resmi **`1.2.0`** (`versionCode = 102005`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
+Setelah aplikasi berada pada rilis stabil resmi **`1.2.1`** (`versionCode = 102015`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
 
-- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.2.1`, `1.2.2`, dst. (tanpa fitur besar baru).
+- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.2.2`, `1.2.3`, dst. (tanpa fitur besar baru).
 - **Penambahan Fitur Baru (`+0.1.0`):** `1.3.0`, `1.4.0`, `1.5.0`, dst.
 - **Rombak Besar / Generasi v2 (`+1.0.0`):** siklus besar menuju **`2.0.0` / `2.1.0`**.
 - **Suffix `-rc` (Release Candidate):** hanya digunakan saat fitur sudah dibekukan (*feature freeze*) untuk pengujian akhir sebelum rilis stabil berikutnya (mis. `1.3.0-rc` → `1.3.0`).
 
-> **Catatan `versionCode` rilis `v1.2.0`:** APK resmi `nashira-v1.2.0.apk` menggunakan **`versionCode = 102005`** (`1 * 100000 + 2 * 1000 + 0 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 102005`.
+> **Catatan `versionCode` rilis `v1.2.1`:** APK resmi `nashira-v1.2.1.apk` menggunakan **`versionCode = 102015`** (`1 * 100000 + 2 * 1000 + 1 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 102015`.
 
 ## 4. Konvensi Tag Git & Changelog
 
@@ -63,6 +63,7 @@ Sebelum melakukan bump versi dan membuat tag baru, catat perubahan lengkap di `C
 - **`1.1.3` *(Rilis Stabil `versionCode = 101035`)***: Fix tombol Back berurutan di semua overlay/modal, toast lebih ringkas & pendek, simpan PNG Studio Insight langsung ke Galeri Android (`MediaStore`), redesign picker reaksi Android 17 tanpa tombol `X` (terkunci maks. 3 ikon langsung), tombol ganti foto profil ikon bulat di sudut kanan atas frame + latar watermark *staggered* presisi untuk semua bingkai aktif, serta push notifikasi **Insight Harian** pukul **`07:00`** dengan kutipan lengkap hari tersebut (7 hari offline).
 - **`1.1.4` *(Rilis Stabil `versionCode = 101045`)***: Repeating **NASHIRA brand pattern** eksklusif pada Hero Profile Card halaman **Profil** menggunakan aset resmi `/nashira-icon-transparent.png` berpola diagonal *staggered brick* dengan *veil* keterbacaan Light/Dark Mode.
 - **`1.1.5` *(Rilis Stabil `versionCode = 101055`)***: Menghapus pintasan kiblat ganda pada kartu jam jadwal sholat Beranda, pill **`Nashira Daily`** dengan judul tema kutipan dinamis (*Hadits Pilihan*, *Ayat Hari Ini*, *Hikmah Ulama*, *Mutiara Senin*, dll) pada Beranda & Studio Bagikan Insight, kartu **`Personalisasi Profil`** pengganti hero card di Kelola Profil (ganti/hapus foto & pilih bingkai), **pill `@username`** adaptif tema pada Profil/Kelola Profil/Ruang Doa, serta pola repeating logo **NASHIRA** adaptif warna tema via CSS `mask-image`.
-- **`1.2.0` *(Rilis Stabil Aktif `versionCode = 102005`)***: Redesign **Kelola Profil** 3 tab (**Avatar Santri** | **Bingkai** | **Identitas**) dengan **6 Avatar Santri & Santriwati 3D Soft Clay** offline-first (`public/assets/avatars/`), Hero Profile Card bersih dengan pill `@username` solid beraksen & bio singkat italic + **`Acak Bio Islami`**, field terkunci berbadge, dropdown 8 kode negara WhatsApp auto-format, dan tombol simpan tunggal di bawah.
+- **`1.2.0` *(Rilis Stabil `versionCode = 102005`)***: Redesign **Kelola Profil** 3 tab (**Avatar Santri** | **Bingkai** | **Identitas**) dengan **6 Avatar Santri & Santriwati 3D Soft Clay** offline-first (`public/assets/avatars/`), Hero Profile Card bersih dengan pill `@username` solid beraksen & bio singkat italic + **`Acak Bio Islami`**, field terkunci berbadge, dropdown 8 kode negara WhatsApp auto-format, dan tombol simpan tunggal di bawah.
+- **`1.2.1` *(Rilis Stabil Aktif `versionCode = 102015`)***: Penyelarasan safe-area footer seragam, pill Audio + Subtitle Surat Yasin & pemindahan Tawassul Ahli Kubur ke Tahlil (toggle *Sisipkan ke Bacaan* / *Kartu Tersemat*), pill nama bingkai dinamis di Kelola Profil & auto-unlock 6/6 akun pengembang, channel push **`nashira_daily`**, seeding dummy Titip Doa 2/hari + reaksi `webp_96`, perataan tombol `Baca Utuh` Shalawat, perbaikan menyeluruh **`Nonaktifkan PIN`**, serta tema dinamis bersih Widget Sholat (`Material You` & `Gelap Elegan` tanpa foto langit).
 
 > Rincian perubahan lengkap per versi tercatat di [CHANGELOG.md](../CHANGELOG.md).

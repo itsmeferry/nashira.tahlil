@@ -154,8 +154,30 @@ export function SecuritySubView({
     onToast('PIN disimpan');
   };
 
+  const pinActive = Boolean(prefs.appPasscodeEnabled && prefs.appPasscodeHash);
+
+  const handleDisablePin = () => {
+    const nextPrefs: SecurityPreferences = {
+      ...prefs,
+      appPasscodeEnabled: false,
+      appPasscodeHash: '',
+    };
+    onUpdatePrefs(nextPrefs);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem('pinEnabled');
+        window.localStorage.removeItem('pinHash');
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    setPinDraft('');
+    setPinEditorOpen(false);
+    onToast('PIN dinonaktifkan');
+  };
+
   return (
-    <div className="max-w-2xl mx-auto pb-8">
+    <div className="max-w-2xl mx-auto">
       <ProfileSubHeader title={t.profile.passwordSecurity} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-5 pt-1">
@@ -194,7 +216,7 @@ export function SecuritySubView({
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px] font-medium">{t.profile.appPasscode}</span>
                 <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {prefs.appPasscodeEnabled ? t.profile.passcodeActive : t.profile.passcodeUnset}
+                  {pinActive ? t.profile.passcodeActive : t.profile.passcodeUnset}
                 </span>
               </span>
               <ChevronRight className="nashira-profile-chevron" />
@@ -230,14 +252,11 @@ export function SecuritySubView({
                     {t.profile.savePin}
                   </button>
                 </div>
-                {prefs.appPasscodeEnabled && (
+                {pinActive && (
                   <button
                     type="button"
-                    onClick={() => {
-                      onUpdatePrefs({ ...prefs, appPasscodeEnabled: false, appPasscodeHash: '' });
-                      setPinEditorOpen(false);
-                      onToast('PIN nonaktif');
-                    }}
+                    data-disable-pin-button="true"
+                    onClick={handleDisablePin}
                     className="text-xs font-semibold cursor-pointer"
                     style={{ color: 'var(--nashira-danger)' }}
                   >
@@ -349,7 +368,7 @@ export function FaqSubView({ language = 'ID', onBack }: { language?: AppLanguage
   const [openId, setOpenId] = useState<string | null>(NASHIRA_FAQ_ITEMS[0]?.id ?? null);
 
   return (
-    <div className="max-w-2xl mx-auto pb-8">
+    <div className="max-w-2xl mx-auto">
       <ProfileSubHeader title={t.profile.faq} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-3 pt-1">
@@ -402,7 +421,7 @@ export function FaqSubView({ language = 'ID', onBack }: { language?: AppLanguage
 export function PrivacyPolicySubView({ language = 'ID', onBack }: { language?: AppLanguageCode; onBack: () => void }) {
   const t = useAppStrings(language);
   return (
-    <div className="max-w-2xl mx-auto pb-8">
+    <div className="max-w-2xl mx-auto">
       <ProfileSubHeader title={t.profile.privacyPolicy} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-3.5 pt-1">
@@ -452,7 +471,7 @@ export function HelpSupportSubView({
 }) {
   const t = useAppStrings(language);
   return (
-    <div className="max-w-2xl mx-auto pb-8">
+    <div className="max-w-2xl mx-auto">
       <ProfileSubHeader title={t.profile.helpSupport} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-5 pt-1">
@@ -580,7 +599,7 @@ export function FeedbackSubView({
   };
 
   return (
-    <div className="max-w-2xl mx-auto pb-8">
+    <div className="max-w-2xl mx-auto">
       <ProfileSubHeader title={t.profile.feedback} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="pt-1">

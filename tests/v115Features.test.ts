@@ -14,10 +14,10 @@ function readText(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.2.0 release metadata, versionCode 102005, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.2.0');
+test('v1.2.1 release metadata, versionCode 102015, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.2.1');
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.2.0');
+  assert.equal(pkg.version, '1.2.1');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -25,24 +25,24 @@ test('v1.2.0 release metadata, versionCode 102005, README, CHANGELOG & workflow 
     tagName: string;
     apkDownloadUrl: string;
   };
-  assert.equal(versionJson.version, '1.2.0');
-  assert.equal(versionJson.versionCode, 102005);
-  assert.equal(versionJson.tagName, 'v1.2.0');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.2.0/nashira-v1.2.0.apk'));
+  assert.equal(versionJson.version, '1.2.1');
+  assert.equal(versionJson.versionCode, 102015);
+  assert.equal(versionJson.tagName, 'v1.2.1');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.2.1/nashira-v1.2.1.apk'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.2.0": 102005'));
+  assert.ok(workflow.includes('"1.2.1": 102015'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('Version-1.2.0'));
+  assert.ok(readme.includes('Version-1.2.1'));
   assert.ok(readme.includes('Nashira Daily'));
   assert.ok(readme.includes('Kelola Profil'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.2.0]'));
+  assert.ok(changelog.includes('## [1.2.1]'));
 });
 
-test('v1.2.0 removes duplicate Qibla button from prayer clock card and uses Nashira Daily + dynamic quote themes', () => {
+test('v1.2.1 removes duplicate Qibla button from prayer clock card and uses Nashira Daily + dynamic quote themes', () => {
   const beranda = readText('src/features/dashboard/BerandaView.tsx');
   assert.equal(
     beranda.includes('onOpenQibla='),
@@ -118,7 +118,7 @@ test('v1.2.0 removes duplicate Qibla button from prayer clock card and uses Nash
   assert.equal(resolveDailyInsightThemeLabel(mondayInsight, 'EN'), 'Monday Wisdom');
 });
 
-test('v1.2.0 replaces Manage Profile hero card with Personalisasi Profil, adds theme-adaptive UsernamePill & brand-pattern mask', () => {
+test('v1.2.1 replaces Manage Profile hero card with Personalisasi Profil, adds theme-adaptive UsernamePill & brand-pattern mask', () => {
   const manageProfile = readText('src/features/settings/ManageProfileView.tsx');
   assert.ok(manageProfile.includes('data-profile-hero-card="true"'));
   assert.ok(manageProfile.includes('id="mp-avatar-frames"'));

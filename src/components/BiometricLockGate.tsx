@@ -5,7 +5,10 @@ import {
   isWithinBiometricGracePeriod,
   verifyBiometricIdentity,
 } from '../services/biometricService';
-import { loadSecurityPreferences } from '../services/profileService';
+import {
+  SECURITY_PREFS_UPDATED_EVENT,
+  loadSecurityPreferences,
+} from '../services/profileService';
 
 export interface BiometricLockGateProps {
   /** Skip locking while onboarding or auth modal is visible. */
@@ -90,6 +93,27 @@ export function BiometricLockGate({ suppressed = false }: BiometricLockGateProps
     initialCheckedRef.current = true;
     evaluateLockState(true);
   }, [evaluateLockState, suppressed]);
+
+  // Immediately clear or sync lock flags when security prefs change in-app
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleSecuritySync = () => {
+      const prefs = loadSecurityPreferences();
+      const bioActive = Boolean(prefs.biometricLock);
+      const pinActive = Boolean(prefs.appPasscodeEnabled && prefs.appPasscodeHash);
+      setHasBiometric(bioActive);
+      setHasPin(pinActive);
+      setPinHash(prefs.appPasscodeHash || '');
+      if (!bioActive && !pinActive) {
+        setLocked(false);
+        setPinInput('');
+        setStatusMessage('');
+        setUsePinMode(false);
+      }
+    };
+    window.addEventListener(SECURITY_PREFS_UPDATED_EVENT, handleSecuritySync);
+    return () => window.removeEventListener(SECURITY_PREFS_UPDATED_EVENT, handleSecuritySync);
+  }, []);
 
   // Re-lock on background -> foreground transitions (with grace window for OAuth/camera)
   useEffect(() => {

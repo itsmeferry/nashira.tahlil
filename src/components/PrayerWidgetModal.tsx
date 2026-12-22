@@ -67,29 +67,52 @@ interface PrayerWidgetModalProps {
 function WidgetCelestialBadgeIcon({
   weather,
   skyPeriod,
+  tintClass,
 }: {
   weather: RealtimeWeatherCondition;
   skyPeriod: SkyPeriod;
+  tintClass?: string;
 }) {
-  if (weather === 'storm') return <CloudLightning className="w-4 h-4 text-amber-200" />;
+  const c = tintClass ? `w-4 h-4 ${tintClass}` : 'w-4 h-4';
+  if (weather === 'storm') return <CloudLightning className={tintClass ? c : 'w-4 h-4 text-amber-200'} />;
   if (weather === 'heavy-rain' || weather === 'moderate-rain') {
-    return <CloudRain className="w-4 h-4 text-sky-200" />;
+    return <CloudRain className={tintClass ? c : 'w-4 h-4 text-sky-200'} />;
   }
-  if (weather === 'light-rain') return <CloudDrizzle className="w-4 h-4 text-sky-200" />;
-  if (weather === 'windy') return <Wind className="w-4 h-4 text-cyan-100" />;
+  if (weather === 'light-rain') return <CloudDrizzle className={tintClass ? c : 'w-4 h-4 text-sky-200'} />;
+  if (weather === 'windy') return <Wind className={tintClass ? c : 'w-4 h-4 text-cyan-100'} />;
   if (weather === 'partly-cloudy') {
     return skyPeriod === 'malam' ? (
-      <Cloud className="w-4 h-4 text-amber-100" />
+      <Cloud className={tintClass ? c : 'w-4 h-4 text-amber-100'} />
     ) : (
-      <CloudSun className="w-4 h-4 text-amber-100" />
+      <CloudSun className={tintClass ? c : 'w-4 h-4 text-amber-100'} />
     );
   }
   if (weather === 'cloudy' || weather === 'overcast') {
-    return <Cloud className="w-4 h-4 text-slate-100" />;
+    return <Cloud className={tintClass ? c : 'w-4 h-4 text-slate-100'} />;
   }
-  if (weather === 'mist') return <CloudFog className="w-4 h-4 text-slate-100" />;
-  if (skyPeriod === 'malam') return <Moon className="w-4 h-4 text-amber-200" />;
-  return <Sun className="w-4 h-4 text-amber-200" />;
+  if (weather === 'mist') return <CloudFog className={tintClass ? c : 'w-4 h-4 text-slate-100'} />;
+  if (skyPeriod === 'malam') return <Moon className={tintClass ? c : 'w-4 h-4 text-amber-200'} />;
+  return <Sun className={tintClass ? c : 'w-4 h-4 text-amber-200'} />;
+}
+
+function DarkElegantMosqueWatermark() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 240 120"
+      className="pointer-events-none absolute right-2 bottom-0 w-40 h-20 opacity-[0.09]"
+      fill="currentColor"
+    >
+      <path d="M92 120V74c0-18 14-34 32-44 18 10 32 26 32 44v46H92Z" />
+      <rect x="122" y="14" width="4" height="18" rx="2" />
+      <circle cx="124" cy="12" r="4" />
+      <rect x="172" y="42" width="12" height="78" rx="2" />
+      <path d="M170 42c0-7 8-14 8-14s8 7 8 14h-16Z" />
+      <rect x="64" y="64" width="10" height="56" rx="2" />
+      <path d="M62 64c0-5 7-11 7-11s7 6 7 11H62Z" />
+      <rect x="44" y="96" width="156" height="24" rx="2" />
+    </svg>
+  );
 }
 
 export function PrayerWidgetModal({
@@ -219,14 +242,44 @@ export function PrayerWidgetModal({
     { id: 'dark-elegant', label: isEn ? 'Night Slate' : 'Gelap Elegan' },
   ];
 
+  const isRealtimeSky = prefs.themeStyle === 'realtime-sky';
+  const isMaterialYou = prefs.themeStyle === 'material-you';
+  const isDarkElegant = prefs.themeStyle === 'dark-elegant';
+  const cardBorderColor = isRealtimeSky
+    ? 'rgba(255,255,255,0.24)'
+    : payload.borderColor;
+  const chipBg = isRealtimeSky
+    ? 'rgba(8, 16, 36, 0.38)'
+    : isMaterialYou
+      ? resolvedDark
+        ? 'rgba(255,255,255,0.08)'
+        : 'rgba(255,255,255,0.68)'
+      : 'rgba(255,255,255,0.07)';
+  const chipBorder = isRealtimeSky
+    ? 'rgba(255,255,255,0.16)'
+    : isMaterialYou
+      ? resolvedDark
+        ? 'rgba(255,255,255,0.12)'
+        : 'rgba(15,23,42,0.09)'
+      : 'rgba(255,255,255,0.12)';
+  const inactiveSlotBg = isRealtimeSky
+    ? 'rgba(8, 16, 36, 0.42)'
+    : isMaterialYou
+      ? resolvedDark
+        ? 'rgba(255,255,255,0.07)'
+        : 'rgba(255,255,255,0.72)'
+      : 'rgba(255,255,255,0.06)';
+  const activeSizeMeta = sizeOptions.find((opt) => opt.id === prefs.homeSize) ?? sizeOptions[2];
+  const activeThemeMeta = themeOptions.find((t) => t.id === prefs.themeStyle) ?? themeOptions[0];
+
   const handlePinWidget = (size: PrayerWidgetSize, dimLabel: string) => {
-    syncPrayerWidgetToNativeAndroid(payload);
-    const res = requestPinAndroidWidget(size);
+    syncPrayerWidgetToNativeAndroid(payload, true);
+    const res = requestPinAndroidWidget(size, prefs.themeStyle);
     if (res.nativeSupported && res.requested) {
       setPinMessage(
         isEn
-          ? `Pin request for ${dimLabel} Prayer Widget sent to your Android Launcher.`
-          : `Permintaan pemasangan Widget Sholat ${dimLabel} dikirim ke Layar Utama HP Anda.`
+          ? `Pin request for ${dimLabel} (${activeThemeMeta.label}) Prayer Widget sent to your Android Launcher.`
+          : `Permintaan pemasangan Widget Sholat ${dimLabel} tema ${activeThemeMeta.label} dikirim ke Layar Utama HP Anda.`
       );
       return;
     }
@@ -236,8 +289,8 @@ export function PrayerWidgetModal({
           ? `Touch and hold your phone Home Screen → Widgets → NASHIRA → pick Prayer Widget (${dimLabel}).`
           : `Tekan lama layar utama HP Anda → pilih Widget → cari NASHIRA → pilih Widget Sholat (${dimLabel}).`
         : isEn
-          ? `Home layout updated! In the Android APK app you can also pin the ${dimLabel} widget directly to your phone Home Screen.`
-          : `Tampilan widget Beranda diperbarui! Pada APK Android, ketuk lama layar utama HP → Widget → NASHIRA (${dimLabel}) untuk menempelkannya di homescreen.`
+          ? `Home layout updated! In the Android APK app you can also pin the ${dimLabel} (${activeThemeMeta.label}) widget directly to your phone Home Screen.`
+          : `Tampilan widget Beranda (${dimLabel} · ${activeThemeMeta.label}) diperbarui! Pada APK Android, ketuk lama layar utama HP → Widget → NASHIRA.`
     );
   };
 
@@ -255,7 +308,256 @@ export function PrayerWidgetModal({
         localizedPrayerNames,
         palette,
         resolvedDark,
-      })
+      }),
+      true
+    );
+  };
+
+  const renderBackdropLayer = (idPrefix: string) => {
+    if (isRealtimeSky) {
+      return (
+        <>
+          <PrayerCardBackdropSvg
+            skyPeriod={payload.skyPeriod}
+            skyPhase={payload.skyPhase}
+            weatherCondition={payload.weatherCondition}
+            timezone={regionSelection.region.timezone}
+            hourlyIndex={payload.hourlyIndex}
+            idPrefix={idPrefix}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/22 via-transparent to-black/38"
+          />
+        </>
+      );
+    }
+    if (isDarkElegant) {
+      return (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
+            style={{ backgroundColor: payload.activeSlotBgColor, opacity: 0.65 }}
+          />
+          <DarkElegantMosqueWatermark />
+        </>
+      );
+    }
+    return null;
+  };
+
+  const renderWidgetFace = (size: PrayerWidgetSize, idPrefix: string, dataAttr: boolean) => {
+    const commonProps = dataAttr
+      ? { 'data-widget-preview': size }
+      : { 'data-widget-featured-preview': size };
+
+    if (size === 'compact') {
+      return (
+        <div
+          {...commonProps}
+          data-widget-theme={prefs.themeStyle}
+          data-weather-condition={payload.weatherCondition}
+          className="relative overflow-hidden rounded-[22px] p-3 border w-full max-w-[260px]"
+          style={{
+            background: cardBackground,
+            borderColor: cardBorderColor,
+            color: payload.textColor,
+            boxShadow: isMaterialYou ? 'var(--nashira-elevation-1)' : 'var(--nashira-elevation-2)',
+            aspectRatio: '2 / 1',
+          }}
+        >
+          {renderBackdropLayer(idPrefix)}
+          <div className="relative z-10 h-full flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold truncate max-w-[170px] border"
+                style={{ backgroundColor: chipBg, borderColor: chipBorder }}
+              >
+                <MapPin className="w-2.5 h-2.5 shrink-0" />
+                <span className="truncate">{payload.cityName}</span>
+              </span>
+              <div
+                className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border"
+                style={{ backgroundColor: chipBg, borderColor: chipBorder }}
+              >
+                <WidgetCelestialBadgeIcon
+                  weather={payload.weatherCondition}
+                  skyPeriod={payload.skyPeriod}
+                  tintClass={isMaterialYou ? 'opacity-90' : undefined}
+                />
+              </div>
+            </div>
+            <div className="flex items-end justify-between gap-2">
+              <div className="flex items-baseline gap-1 min-w-0">
+                <span className="font-display-clock text-[1.45rem] font-extrabold tabular-nums leading-none">
+                  {liveClockHHMM}
+                </span>
+                <span className="text-[10px] font-semibold" style={{ color: payload.mutedTextColor }}>
+                  {payload.timezone}
+                </span>
+              </div>
+              <div className="text-right shrink-0">
+                <div className="text-[10px] font-medium leading-tight" style={{ color: payload.mutedTextColor }}>
+                  {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel}
+                </div>
+                <div className="font-display-clock text-sm font-extrabold tabular-nums leading-tight">
+                  {payload.nextPrayerTime}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (size === 'medium') {
+      return (
+        <div
+          {...commonProps}
+          data-widget-theme={prefs.themeStyle}
+          data-weather-condition={payload.weatherCondition}
+          className="relative overflow-hidden rounded-[22px] p-3 border w-full"
+          style={{
+            background: cardBackground,
+            borderColor: cardBorderColor,
+            color: payload.textColor,
+            boxShadow: isMaterialYou ? 'var(--nashira-elevation-1)' : 'var(--nashira-elevation-2)',
+            minHeight: '104px',
+          }}
+        >
+          {renderBackdropLayer(idPrefix)}
+          <div className="relative z-10 flex flex-col justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span
+                className="font-semibold flex items-center gap-1 px-2.5 py-0.5 rounded-full truncate border"
+                style={{ backgroundColor: chipBg, borderColor: chipBorder }}
+              >
+                <MapPin className="w-3 h-3 shrink-0" />
+                <span className="truncate">
+                  {payload.cityName} · {payload.timezone}
+                </span>
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="font-display-clock text-sm font-extrabold tabular-nums">
+                  {liveClockHHMM}
+                </span>
+                <span
+                  className="px-2 py-0.5 rounded-full font-bold border"
+                  style={{ backgroundColor: chipBg, borderColor: chipBorder }}
+                >
+                  {payload.nextPrayerLabel} {payload.nextPrayerTime}
+                </span>
+              </div>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5 text-center">
+              {payload.slots.map((slot) => (
+                <div
+                  key={slot.key}
+                  className="rounded-xl py-1.5 px-1 border"
+                  style={{
+                    backgroundColor: slot.isNext ? payload.activeSlotBgColor : inactiveSlotBg,
+                    borderColor: slot.isNext ? payload.activeSlotBorderColor : chipBorder,
+                    color: slot.isNext ? payload.activeSlotTextColor : payload.textColor,
+                  }}
+                >
+                  <div className="text-[10px] font-medium truncate opacity-85">{slot.label}</div>
+                  <div className="text-[11px] font-bold tabular-nums">{slot.time}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        {...commonProps}
+        data-widget-theme={prefs.themeStyle}
+        data-weather-condition={payload.weatherCondition}
+        className="relative overflow-hidden rounded-[24px] p-4 border w-full"
+        style={{
+          background: cardBackground,
+          borderColor: cardBorderColor,
+          color: payload.textColor,
+          boxShadow: isMaterialYou ? 'var(--nashira-elevation-1)' : 'var(--nashira-elevation-2)',
+          minHeight: '188px',
+        }}
+      >
+        {renderBackdropLayer(idPrefix)}
+        <div className="relative z-10 h-full flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold truncate max-w-[80%] border"
+              style={{ backgroundColor: chipBg, borderColor: chipBorder }}
+            >
+              <MapPin className="w-3 h-3 shrink-0" />
+              <span className="truncate">
+                {payload.cityName} · {payload.timezone}
+              </span>
+            </div>
+            <div
+              className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border"
+              style={{ backgroundColor: chipBg, borderColor: chipBorder }}
+            >
+              <WidgetCelestialBadgeIcon
+                weather={payload.weatherCondition}
+                skyPeriod={payload.skyPeriod}
+                tintClass={isMaterialYou ? 'opacity-90' : undefined}
+              />
+            </div>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-display-clock text-[1.9rem] font-extrabold tabular-nums leading-none">
+                {liveClockHHMM}
+              </span>
+              <span className="text-[11px] font-semibold" style={{ color: payload.mutedTextColor }}>
+                {payload.timezone}
+              </span>
+            </div>
+            <div
+              className="px-2.5 py-1 rounded-xl border text-xs font-bold truncate"
+              style={{ backgroundColor: chipBg, borderColor: chipBorder }}
+            >
+              {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel} · {payload.nextPrayerTime}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-[11px]">
+            <div
+              className="rounded-xl border px-2.5 py-1.5 flex items-center gap-1.5 truncate"
+              style={{ backgroundColor: chipBg, borderColor: chipBorder }}
+            >
+              <Calendar className="w-3.5 h-3.5 shrink-0 opacity-80" />
+              <span className="truncate font-semibold">{payload.masehiDate}</span>
+            </div>
+            <div
+              className="rounded-xl border px-2.5 py-1.5 flex items-center gap-1.5 truncate"
+              style={{ backgroundColor: chipBg, borderColor: chipBorder }}
+            >
+              <Moon className="w-3.5 h-3.5 shrink-0 opacity-80" />
+              <span className="truncate font-semibold">{payload.hijriDate}</span>
+            </div>
+          </div>
+          <div className="grid grid-cols-5 gap-1.5 text-center">
+            {payload.slots.map((slot) => (
+              <div
+                key={slot.key}
+                className="rounded-xl border py-1.5 px-1"
+                style={{
+                  backgroundColor: slot.isNext ? payload.activeSlotBgColor : inactiveSlotBg,
+                  borderColor: slot.isNext ? payload.activeSlotBorderColor : chipBorder,
+                  color: slot.isNext ? payload.activeSlotTextColor : payload.textColor,
+                }}
+              >
+                <div className="text-[10px] font-medium truncate opacity-85">{slot.label}</div>
+                <div className="text-[11px] font-bold tabular-nums">{slot.time}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     );
   };
 
@@ -414,31 +716,70 @@ export function PrayerWidgetModal({
             </div>
           )}
 
-          {/* Live Previews of All 3 Atmospheric Widget Sizes + Pin to Android Home Screen */}
+          {/* Featured Live Preview Matching Selected Size & Theme */}
           <section className="space-y-3.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--nashira-primary)' }}>
-              {isEn ? 'Live Multi-Size Widget Previews' : 'Pratinjau Langsung 3 Ukuran Widget'}
-            </h3>
-
-            {/* 1. Compact 2x1 — Atmospheric Mosque + Clock + Next Prayer */}
             <div
-              className="rounded-3xl border p-3.5 space-y-2.5"
+              className="rounded-3xl border p-4 space-y-3"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
                 borderColor: 'var(--nashira-outline)',
               }}
             >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--nashira-primary)' }}>
+                    {isEn ? 'Active Live Preview' : 'Pratinjau Aktif'} · {activeSizeMeta.dim}
+                  </div>
+                  <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {activeSizeMeta.title} · {activeThemeMeta.label}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-widget-featured-pin="true"
+                  onClick={() => handlePinWidget(prefs.homeSize, activeSizeMeta.dim)}
+                  className="nashira-tap min-h-[38px] px-4 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary)',
+                    color: 'var(--nashira-on-primary)',
+                  }}
+                >
+                  <PlusSquare className="w-3.5 h-3.5" />
+                  <span>{isEn ? `Add ${activeSizeMeta.dim} to Home` : `Pasang ${activeSizeMeta.dim} ke HP`}</span>
+                </button>
+              </div>
+              <div className="flex justify-center pt-1">
+                {renderWidgetFace(prefs.homeSize, 'widget-featured', false)}
+              </div>
+            </div>
+
+            <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--nashira-primary)' }}>
+              {isEn ? 'All 3 Size Proportions' : 'Perbandingan 3 Ukuran Widget'}
+            </h3>
+
+            {/* 1. Compact 2x1 */}
+            <div
+              className="rounded-3xl border p-3.5 space-y-2.5"
+              style={{
+                backgroundColor: 'var(--nashira-surface)',
+                borderColor: prefs.homeSize === 'compact' ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
+              }}
+            >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => handleUpdatePrefs({ homeSize: 'compact' })}
+                  className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
+                >
                   <Smartphone className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
                   <span className="text-xs font-bold">
                     {isEn ? 'Compact Prayer Widget (2×1)' : 'Widget Ringkas (2×1)'}
                   </span>
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={() => handlePinWidget('compact', '2×1')}
-                  className="nashira-tap min-h-[34px] px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="nashira-tap min-h-[34px] px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   style={{
                     backgroundColor: 'var(--nashira-primary-container)',
                     color: 'var(--nashira-on-primary-container)',
@@ -448,88 +789,34 @@ export function PrayerWidgetModal({
                   <span>{isEn ? 'Add to Home' : 'Pasang ke HP'}</span>
                 </button>
               </div>
-
-              <div className="max-w-[270px]">
-                <div
-                  data-widget-preview="compact"
-                  data-weather-condition={payload.weatherCondition}
-                  className="relative overflow-hidden rounded-[22px] p-3 text-white border"
-                  style={{
-                    background: cardBackground,
-                    borderColor: 'rgba(255,255,255,0.24)',
-                    boxShadow: 'var(--nashira-elevation-2)',
-                  }}
-                >
-                  <PrayerCardBackdropSvg
-                    skyPeriod={payload.skyPeriod}
-                    skyPhase={payload.skyPhase}
-                    weatherCondition={payload.weatherCondition}
-                    timezone={regionSelection.region.timezone}
-                    hourlyIndex={payload.hourlyIndex}
-                    idPrefix="widget-compact"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/38"
-                  />
-
-                  <div className="relative z-10 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold truncate max-w-[180px]"
-                        style={{ backgroundColor: 'rgba(8, 16, 36, 0.38)' }}
-                      >
-                        <MapPin className="w-2.5 h-2.5 shrink-0" />
-                        <span className="truncate">{payload.cityName}</span>
-                      </span>
-                      <div className="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-                        <WidgetCelestialBadgeIcon
-                          weather={payload.weatherCondition}
-                          skyPeriod={payload.skyPeriod}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-end justify-between gap-2 pt-0.5">
-                      <div className="flex items-baseline gap-1 min-w-0">
-                        <span className="font-display-clock text-[1.45rem] font-extrabold tabular-nums leading-none">
-                          {liveClockHHMM}
-                        </span>
-                        <span className="text-[10px] font-semibold text-white/80">{payload.timezone}</span>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-[10px] font-medium text-white/80 leading-tight">
-                          {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel}
-                        </div>
-                        <div className="font-display-clock text-sm font-extrabold tabular-nums leading-tight">
-                          {payload.nextPrayerTime}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              <div data-widget-preview="compact">
+                {renderWidgetFace('compact', 'widget-compact', false)}
               </div>
             </div>
 
-            {/* 2. Medium 4x1 — Atmospheric Sky + Live Clock + 5 Prayer Strip */}
+            {/* 2. Medium 4x1 */}
             <div
               className="rounded-3xl border p-3.5 space-y-2.5"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
-                borderColor: 'var(--nashira-outline)',
+                borderColor: prefs.homeSize === 'medium' ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
               }}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => handleUpdatePrefs({ homeSize: 'medium' })}
+                  className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
+                >
                   <Clock className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
                   <span className="text-xs font-bold">
                     {isEn ? 'Medium 5-Prayer Strip (4×1)' : 'Widget 5 Waktu Sedang (4×1)'}
                   </span>
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={() => handlePinWidget('medium', '4×1')}
-                  className="nashira-tap min-h-[34px] px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="nashira-tap min-h-[34px] px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   style={{
                     backgroundColor: 'var(--nashira-primary-container)',
                     color: 'var(--nashira-on-primary-container)',
@@ -539,95 +826,34 @@ export function PrayerWidgetModal({
                   <span>{isEn ? 'Add to Home' : 'Pasang ke HP'}</span>
                 </button>
               </div>
-
-              <div
-                data-widget-preview="medium"
-                data-weather-condition={payload.weatherCondition}
-                className="relative overflow-hidden rounded-[24px] p-3.5 text-white border"
-                style={{
-                  background: cardBackground,
-                  borderColor: 'rgba(255,255,255,0.24)',
-                  boxShadow: 'var(--nashira-elevation-2)',
-                }}
-              >
-                <PrayerCardBackdropSvg
-                  skyPeriod={payload.skyPeriod}
-                  skyPhase={payload.skyPhase}
-                  weatherCondition={payload.weatherCondition}
-                  timezone={regionSelection.region.timezone}
-                  hourlyIndex={payload.hourlyIndex}
-                  idPrefix="widget-medium"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/38"
-                />
-
-                <div className="relative z-10 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span
-                      className="font-semibold flex items-center gap-1 px-2.5 py-0.5 rounded-full truncate"
-                      style={{ backgroundColor: 'rgba(8, 16, 36, 0.36)' }}
-                    >
-                      <MapPin className="w-3 h-3 shrink-0" />
-                      <span className="truncate">
-                        {payload.cityName} · {payload.timezone}
-                      </span>
-                    </span>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="font-display-clock text-sm font-extrabold tabular-nums">
-                        {liveClockHHMM}
-                      </span>
-                      <span
-                        className="px-2 py-0.5 rounded-full font-bold"
-                        style={{ backgroundColor: 'rgba(8, 16, 36, 0.42)' }}
-                      >
-                        {payload.nextPrayerLabel} {payload.nextPrayerTime}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-5 gap-1.5 text-center">
-                    {payload.slots.map((slot) => (
-                      <div
-                        key={slot.key}
-                        className="rounded-xl py-1.5 px-1 border"
-                        style={{
-                          backgroundColor: slot.isNext
-                            ? 'rgba(255,255,255,0.95)'
-                            : 'rgba(8, 16, 36, 0.42)',
-                          borderColor: slot.isNext ? '#FFFFFF' : 'rgba(255,255,255,0.18)',
-                          color: slot.isNext ? payload.activeSlotTextColor : '#FFFFFF',
-                        }}
-                      >
-                        <div className="text-[10px] font-medium truncate opacity-85">{slot.label}</div>
-                        <div className="text-[11px] font-bold tabular-nums">{slot.time}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+              <div data-widget-preview="medium">
+                {renderWidgetFace('medium', 'widget-medium', false)}
               </div>
             </div>
 
-            {/* 3. Large 4x2 — Full Prayer Card Edition */}
+            {/* 3. Large 4x2 */}
             <div
               className="rounded-3xl border p-3.5 space-y-2.5"
               style={{
                 backgroundColor: 'var(--nashira-surface)',
-                borderColor: 'var(--nashira-outline)',
+                borderColor: prefs.homeSize === 'large' ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
               }}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => handleUpdatePrefs({ homeSize: 'large' })}
+                  className="flex items-center gap-2 min-w-0 text-left cursor-pointer"
+                >
                   <LayoutDashboard className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
                   <span className="text-xs font-bold">
                     {isEn ? 'Full Prayer Card Widget (4×2)' : 'Widget Kartu Sholat Lengkap (4×2)'}
                   </span>
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={() => handlePinWidget('large', '4×2')}
-                  className="nashira-tap min-h-[34px] px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="nashira-tap min-h-[34px] px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   style={{
                     backgroundColor: 'var(--nashira-primary)',
                     color: 'var(--nashira-on-primary)',
@@ -637,105 +863,8 @@ export function PrayerWidgetModal({
                   <span>{isEn ? 'Add to Home' : 'Pasang ke HP'}</span>
                 </button>
               </div>
-
-              <div
-                data-widget-preview="large"
-                data-weather-condition={payload.weatherCondition}
-                className="relative overflow-hidden rounded-[24px] p-4 text-white border"
-                style={{
-                  background: cardBackground,
-                  borderColor: 'rgba(255,255,255,0.24)',
-                  boxShadow: 'var(--nashira-elevation-2)',
-                }}
-              >
-                <PrayerCardBackdropSvg
-                  skyPeriod={payload.skyPeriod}
-                  skyPhase={payload.skyPhase}
-                  weatherCondition={payload.weatherCondition}
-                  timezone={regionSelection.region.timezone}
-                  hourlyIndex={payload.hourlyIndex}
-                  idPrefix="widget-large"
-                />
-
-                <div className="relative z-10 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold truncate max-w-[80%]"
-                      style={{ backgroundColor: 'rgba(8, 16, 36, 0.36)' }}
-                    >
-                      <MapPin className="w-3 h-3 shrink-0" />
-                      <span className="truncate">
-                        {payload.cityName} · {payload.timezone}
-                      </span>
-                    </div>
-                    <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-                      <WidgetCelestialBadgeIcon
-                        weather={payload.weatherCondition}
-                        skyPeriod={payload.skyPeriod}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex items-baseline justify-between gap-3">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-display-clock text-[1.9rem] font-extrabold tabular-nums leading-none">
-                        {liveClockHHMM}
-                      </span>
-                      <span className="text-[11px] font-semibold text-white/80">{payload.timezone}</span>
-                    </div>
-                    <div
-                      className="px-2.5 py-1 rounded-xl border text-xs font-bold truncate"
-                      style={{
-                        backgroundColor: 'rgba(8, 16, 36, 0.36)',
-                        borderColor: 'rgba(255,255,255,0.16)',
-                      }}
-                    >
-                      {isEn ? 'Next:' : 'Menuju'} {payload.nextPrayerLabel} · {payload.nextPrayerTime}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
-                    <div
-                      className="rounded-xl border px-2.5 py-1.5 flex items-center gap-1.5 truncate"
-                      style={{
-                        backgroundColor: 'rgba(8, 16, 36, 0.36)',
-                        borderColor: 'rgba(255,255,255,0.14)',
-                      }}
-                    >
-                      <Calendar className="w-3.5 h-3.5 shrink-0 text-white/80" />
-                      <span className="truncate font-semibold">{payload.masehiDate}</span>
-                    </div>
-                    <div
-                      className="rounded-xl border px-2.5 py-1.5 flex items-center gap-1.5 truncate"
-                      style={{
-                        backgroundColor: 'rgba(8, 16, 36, 0.36)',
-                        borderColor: 'rgba(255,255,255,0.14)',
-                      }}
-                    >
-                      <Moon className="w-3.5 h-3.5 shrink-0 text-white/80" />
-                      <span className="truncate font-semibold">{payload.hijriDate}</span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-5 gap-1.5 text-center">
-                    {payload.slots.map((slot) => (
-                      <div
-                        key={slot.key}
-                        className="rounded-xl border py-1.5 px-1"
-                        style={{
-                          backgroundColor: slot.isNext
-                            ? 'rgba(255,255,255,0.95)'
-                            : 'rgba(8, 16, 36, 0.42)',
-                          borderColor: slot.isNext ? '#FFFFFF' : 'rgba(255,255,255,0.18)',
-                          color: slot.isNext ? payload.activeSlotTextColor : '#FFFFFF',
-                        }}
-                      >
-                        <div className="text-[10px] font-medium truncate opacity-85">{slot.label}</div>
-                        <div className="text-[11px] font-bold tabular-nums">{slot.time}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+              <div data-widget-preview="large">
+                {renderWidgetFace('large', 'widget-large', false)}
               </div>
             </div>
 

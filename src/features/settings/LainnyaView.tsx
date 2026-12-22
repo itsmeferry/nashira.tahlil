@@ -447,7 +447,7 @@ export function LainnyaView({
   // Sub-page: Prayer Time Notifications & Location (back -> Profile)
   if (subView === 'prayer-notifications') {
     return (
-      <div className="max-w-2xl mx-auto pb-8">
+      <div className="max-w-2xl mx-auto">
         <ProfileSubHeader
           title={t.profile.prayerReminders}
           onBack={() => onChangeSubView('menu')}
@@ -667,7 +667,7 @@ export function LainnyaView({
     );
 
     return (
-      <div className="max-w-2xl mx-auto pb-8">
+      <div className="max-w-2xl mx-auto">
         <ProfileSubHeader
           title={t.profile.language}
           onBack={() => onChangeSubView('menu')}
@@ -710,7 +710,7 @@ export function LainnyaView({
           : t.settings.themeSystem;
 
     return (
-      <div className="max-w-4xl mx-auto pb-8">
+      <div className="max-w-4xl mx-auto">
         <ProfileSubHeader
           title={t.profile.themeDisplay}
           onBack={() => onChangeSubView('menu')}
@@ -929,7 +929,7 @@ export function LainnyaView({
   // Sub-page: Data & Backup (back -> settings)
   if (subView === 'backup') {
     return (
-      <div className="max-w-3xl mx-auto pb-8">
+      <div className="max-w-3xl mx-auto">
         <ProfileSubHeader
           title={t.profile.dataBackup}
           onBack={() => onChangeSubView('menu')}
@@ -1285,7 +1285,7 @@ export function LainnyaView({
     const isUpdateAvailable = checkResult.status === 'update-available' && Boolean(release);
 
     return (
-      <div className="max-w-2xl mx-auto pb-8">
+      <div className="max-w-2xl mx-auto">
         <ProfileSubHeader
           title={t.profile.aboutNashira}
           onBack={() => onChangeSubView('menu')}
@@ -1588,7 +1588,7 @@ export function LainnyaView({
       : t.profile.prayerBadgePaused;
 
   return (
-    <div className="max-w-2xl mx-auto pb-8">
+    <div className="max-w-2xl mx-auto">
       <ProfileSubHeader title={t.profile.title} />
 
       <div className="space-y-5 pt-1">

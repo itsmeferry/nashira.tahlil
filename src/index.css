@@ -32,6 +32,7 @@ body::-webkit-scrollbar,
 :root {
   --nashira-safe-top: 0px;
   --nashira-safe-bottom: 0px;
+  --nashira-footer-clearance: calc(84px + env(safe-area-inset-bottom, 0px));
 }
 
 @layer base {

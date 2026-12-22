@@ -77,7 +77,7 @@ export function AppShell({
 
   const mainBottomPadding =
     isBottomBar && !layout.keyboardOpen
-      ? 'pb-[calc(104px+env(safe-area-inset-bottom))]'
+      ? 'pb-[var(--nashira-footer-clearance)]'
       : 'pb-[max(24px,env(safe-area-inset-bottom),var(--nashira-safe-bottom,0px))]';
 
   const mainTopPadding = hideTopBar ? 'pt-0' : 'pt-4';
