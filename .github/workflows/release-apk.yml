@@ -103,7 +103,33 @@ jobs:
               cp -f "docs/android-widget-previews/widget_preview_${sz}.png" "android/app/src/main/res/drawable/widget_preview_${sz}.png"
             fi
           done
-          ls -lh android/app/src/main/res/raw/ android/app/src/main/res/drawable/notif_scene_*.png android/app/src/main/res/drawable/widget_preview_*.png dist/audio/
+
+          # Copy monochrome transparent notification smallIcon & 10 dynamic theme icons (notif largeIcon + launcher aliases)
+          if [ -f "public/nashira-icon-monochrome.png" ]; then
+            cp -f "public/nashira-icon-monochrome.png" "android/app/src/main/res/drawable/ic_stat_nashira.png"
+          fi
+          mkdir -p android/app/src/main/res/mipmap-xxhdpi
+          for entry in \
+            "01-nashira-green:nashira_green" \
+            "02-mint-lavender:mint_lavender" \
+            "03-samudra-blue:samudra_blue" \
+            "04-lavender-violet:lavender_violet" \
+            "05-lime-citrus:lime_citrus" \
+            "06-krem-hangat:krem_hangat" \
+            "07-terracotta-coral:terracotta_coral" \
+            "08-rose-quartz:rose_quartz" \
+            "09-slate-monochrome:slate_monochrome" \
+            "10-burgundy:burgundy"; do
+            dir_name="${entry%%:*}"
+            slug="${entry##*:}"
+            if [ -f "public/assets/brand-icons/themes/${dir_name}/round-512.png" ]; then
+              cp -f "public/assets/brand-icons/themes/${dir_name}/round-512.png" "android/app/src/main/res/drawable/ic_notif_theme_${slug}.png"
+            fi
+            if [ -f "public/assets/brand-icons/themes/${dir_name}/squircle-512.png" ]; then
+              cp -f "public/assets/brand-icons/themes/${dir_name}/squircle-512.png" "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_theme_${slug}.png"
+            fi
+          done
+          ls -lh android/app/src/main/res/raw/ android/app/src/main/res/drawable/notif_scene_*.png android/app/src/main/res/drawable/widget_preview_*.png android/app/src/main/res/drawable/ic_stat_nashira.png dist/audio/
 
           python3 - << 'PYEOF'
           import os, re
@@ -274,6 +300,49 @@ jobs:
                   '                android:resource="@xml/shortcuts" />\n'
               )
               manifest = manifest.replace("</activity>", shortcut_meta + "        </activity>", 1)
+
+          # Dynamic Launcher Icons: 10 <activity-alias> entries targeting .MainActivity
+          if "MainActivityAlias_nashira_green" not in manifest and "</application>" in manifest:
+              launcher_filter_re = re.compile(
+                  r'\s*<intent-filter>\s*<action android:name="android\.intent\.action\.MAIN"\s*/>\s*<category android:name="android\.intent\.category\.LAUNCHER"\s*/>\s*</intent-filter>',
+                  re.MULTILINE,
+              )
+              if launcher_filter_re.search(manifest):
+                  manifest = launcher_filter_re.sub("", manifest, count=1)
+                  alias_slugs = [
+                      ("nashira_green", True),
+                      ("mint_lavender", False),
+                      ("samudra_blue", False),
+                      ("lavender_violet", False),
+                      ("lime_citrus", False),
+                      ("krem_hangat", False),
+                      ("terracotta_coral", False),
+                      ("rose_quartz", False),
+                      ("slate_monochrome", False),
+                      ("burgundy", False),
+                  ]
+                  alias_blocks = []
+                  for slug, is_default in alias_slugs:
+                      enabled_val = "true" if is_default else "false"
+                      alias_blocks.append(
+                          f'        <activity-alias\n'
+                          f'            android:name=".MainActivityAlias_{slug}"\n'
+                          f'            android:targetActivity=".MainActivity"\n'
+                          f'            android:enabled="{enabled_val}"\n'
+                          f'            android:exported="true"\n'
+                          f'            android:icon="@mipmap/ic_launcher_theme_{slug}"\n'
+                          f'            android:roundIcon="@drawable/ic_notif_theme_{slug}"\n'
+                          f'            android:label="@string/app_name">\n'
+                          f'            <intent-filter>\n'
+                          f'                <action android:name="android.intent.action.MAIN" />\n'
+                          f'                <category android:name="android.intent.category.LAUNCHER" />\n'
+                          f'            </intent-filter>\n'
+                          f'            <meta-data\n'
+                          f'                android:name="android.app.shortcuts"\n'
+                          f'                android:resource="@xml/shortcuts" />\n'
+                          f'        </activity-alias>\n'
+                      )
+                  manifest = manifest.replace("</application>", "".join(alias_blocks) + "    </application>", 1)
 
           manifest_path.write_text(manifest, encoding="utf-8")
 
@@ -1007,21 +1076,41 @@ jobs:
               int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
               PendingIntent contentIntent = PendingIntent.getActivity(context, notifId, openApp, piFlags);
 
-              int iconRes = context.getResources().getIdentifier("ic_launcher", "mipmap", context.getPackageName());
-              if (iconRes == 0) iconRes = android.R.drawable.ic_lock_idle_alarm;
+              int fallbackIconRes = context.getResources().getIdentifier("ic_launcher", "mipmap", context.getPackageName());
+              if (fallbackIconRes == 0) fallbackIconRes = android.R.drawable.ic_lock_idle_alarm;
+
+              int smallIconRes = context.getResources().getIdentifier("ic_stat_nashira", "drawable", context.getPackageName());
+              if (smallIconRes == 0) smallIconRes = fallbackIconRes;
+
+              SharedPreferences themePrefs = context.getSharedPreferences("nashira_theme_prefs", Context.MODE_PRIVATE);
+              String activePaletteSlug = themePrefs.getString("active_palette_slug", "nashira_green");
+              String activePrimaryHex = themePrefs.getString("active_primary_hex", "#176B55");
+              int accentColor = Color.parseColor("#176B55");
+              try {
+                if (activePrimaryHex != null && activePrimaryHex.startsWith("#")) {
+                  accentColor = Color.parseColor(activePrimaryHex);
+                }
+              } catch (Throwable ignored) {}
+
+              int themeLargeIconRes = context.getResources().getIdentifier(
+                  "ic_notif_theme_" + activePaletteSlug,
+                  "drawable",
+                  context.getPackageName()
+              );
+              if (themeLargeIconRes == 0) themeLargeIconRes = fallbackIconRes;
 
               Bitmap appIconBitmap = null;
-              if (iconRes != 0) {
+              if (themeLargeIconRes != 0) {
                 try {
-                  appIconBitmap = BitmapFactory.decodeResource(context.getResources(), iconRes);
+                  appIconBitmap = BitmapFactory.decodeResource(context.getResources(), themeLargeIconRes);
                 } catch (Throwable ignored) {}
               }
 
               boolean isApkUpdate = "apk-update".equals(prayerKey) || "apk-update".equals(routeTarget);
               boolean isDailyInsight = "daily-insight".equals(prayerKey) || "daily-insight".equals(routeTarget);
               NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
-                  .setSmallIcon(iconRes)
-                  .setColor(Color.parseColor("#176B55"))
+                  .setSmallIcon(smallIconRes)
+                  .setColor(accentColor)
                   .setContentTitle(title)
                   .setContentText(body)
                   .setPriority(isDailyInsight ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_MAX)
@@ -1090,16 +1179,27 @@ jobs:
                   return false;
                 }
 
-                // Prevent AlarmManager + foreground WebView from posting the exact same prayer notification & Adzan twice
+                // Deterministic idempotent dedupe guard: prevent duplicate/looping notifications
+                SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                java.text.SimpleDateFormat isoFmt = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+                String dateKey = isoFmt.format(new java.util.Date());
+                String safeKey = (prayerKey != null && !prayerKey.isEmpty()) ? prayerKey : "general";
+                String dedupeKey = safeKey + "_" + (routeTarget != null ? routeTarget : "app") + "_" + dateKey;
+                String lastNotifiedKey = prefs.getString("lastNotifiedKey_" + notifId, "");
+                String stampKey = "last_posted_" + notifId;
+                long lastAt = prefs.getLong(stampKey, 0L);
+                long now = System.currentTimeMillis();
                 if (notifId >= 1001 && notifId <= 1050) {
-                  SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-                  String stampKey = "last_posted_" + notifId;
-                  long lastAt = prefs.getLong(stampKey, 0L);
-                  long now = System.currentTimeMillis();
+                  if (dedupeKey.equals(lastNotifiedKey) && (now - lastAt < 180_000L)) {
+                    return true;
+                  }
                   if (now - lastAt < 90_000L) {
                     return true;
                   }
-                  prefs.edit().putLong(stampKey, now).apply();
+                  prefs.edit()
+                      .putString("lastNotifiedKey_" + notifId, dedupeKey)
+                      .putLong(stampKey, now)
+                      .apply();
                 }
 
                 if (channelId != null && channelId.startsWith("nashira_adzan_")) {
@@ -1219,16 +1319,25 @@ jobs:
                   if (triggerAt <= System.currentTimeMillis() + 1000L) continue;
 
                   String prayerKeyVal = obj.optString("prayerKey", "subuh");
+                  String routeTargetVal = obj.optString("routeTarget", "ibadah");
                   String itemChannel = (id >= 1001 && id <= 1005)
                       ? channelId
                       : ("daily-insight".equals(prayerKeyVal) ? "nashira_daily" : "nashira_general");
                   Intent alarmIntent = new Intent(activity, NashiraPrayerAlarmReceiver.class);
                   alarmIntent.putExtra("notifId", id);
                   alarmIntent.putExtra("prayerKey", prayerKeyVal);
-                  alarmIntent.putExtra("routeTarget", obj.optString("routeTarget", "ibadah"));
+                  alarmIntent.putExtra("routeTarget", routeTargetVal);
                   alarmIntent.putExtra("title", obj.optString("title", "Pengingat Sholat"));
                   alarmIntent.putExtra("body", obj.optString("body", ""));
                   alarmIntent.putExtra("channelId", itemChannel);
+                  // Cancel any stale alarm with matching deterministic ID before rescheduling
+                  PendingIntent existingPi = PendingIntent.getBroadcast(
+                      activity,
+                      id,
+                      new Intent(activity, NashiraPrayerAlarmReceiver.class),
+                      piFlags
+                  );
+                  am.cancel(existingPi);
                   PendingIntent pi = PendingIntent.getBroadcast(activity, id, alarmIntent, piFlags);
 
                   boolean canExact = true;
@@ -1657,14 +1766,41 @@ jobs:
           import android.app.Activity;
           import android.graphics.Color;
           import android.os.Build;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.graphics.Bitmap;
+          import android.graphics.Canvas;
+          import android.graphics.Paint;
+          import android.graphics.drawable.Drawable;
           import android.view.Window;
           import android.webkit.JavascriptInterface;
           import androidx.core.content.ContextCompat;
+          import androidx.core.content.pm.ShortcutInfoCompat;
+          import androidx.core.content.pm.ShortcutManagerCompat;
+          import androidx.core.graphics.drawable.IconCompat;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsControllerCompat;
+          import java.util.ArrayList;
+          import java.util.List;
           import java.util.Locale;
 
           public class NashiraThemeBridge {
+            private static final String PREFS_THEME = "nashira_theme_prefs";
+            private static final String[] ALIAS_SLUGS = new String[]{
+                "nashira_green",
+                "mint_lavender",
+                "samudra_blue",
+                "lavender_violet",
+                "lime_citrus",
+                "krem_hangat",
+                "terracotta_coral",
+                "rose_quartz",
+                "slate_monochrome",
+                "burgundy"
+            };
             private final Activity activity;
 
             public NashiraThemeBridge(Activity activity) {
@@ -1679,6 +1815,107 @@ jobs:
             private String hex(int colorRes) {
               int c = ContextCompat.getColor(activity, colorRes);
               return String.format(Locale.US, "#%06X", (0xFFFFFF & c));
+            }
+
+            private String toSafeSlug(String paletteId) {
+              if (paletteId == null) return "nashira_green";
+              String norm = paletteId.trim().toLowerCase(Locale.US).replace("-", "_");
+              for (String slug : ALIAS_SLUGS) {
+                if (slug.equals(norm)) return slug;
+              }
+              return "nashira_green";
+            }
+
+            private Bitmap renderThemedShortcutIcon(String drawableName, int accentColor) {
+              int size = 144;
+              Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+              Canvas canvas = new Canvas(bmp);
+              Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+              bgPaint.setColor(accentColor);
+              canvas.drawCircle(size / 2f, size / 2f, size / 2f, bgPaint);
+              int resId = activity.getResources().getIdentifier(drawableName, "drawable", activity.getPackageName());
+              if (resId != 0) {
+                Drawable d = ContextCompat.getDrawable(activity, resId);
+                if (d != null) {
+                  Drawable mutated = d.mutate();
+                  mutated.setBounds(24, 24, size - 24, size - 24);
+                  mutated.draw(canvas);
+                }
+              }
+              return bmp;
+            }
+
+            private void refreshDynamicShortcuts(int accentColor) {
+              try {
+                String[][] defs = new String[][]{
+                    {"nashira_quran", "Al-Qur'an", "Baca Al-Qur'an", "ic_shortcut_quran", "quran"},
+                    {"nashira_kiblat", "Kiblat", "Arah Kiblat", "ic_shortcut_kiblat", "kiblat"},
+                    {"nashira_tasbih", "Tasbih", "Tasbih Digital", "ic_shortcut_tasbih", "tasbih"},
+                    {"nashira_jadwal", "Jadwal", "Jadwal Sholat", "ic_shortcut_jadwal", "jadwal"}
+                };
+                List<ShortcutInfoCompat> list = new ArrayList<>();
+                for (String[] def : defs) {
+                  Intent i = new Intent(activity, MainActivity.class);
+                  i.setAction(Intent.ACTION_VIEW);
+                  i.putExtra("routeTarget", def[4]);
+                  i.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  Bitmap iconBmp = renderThemedShortcutIcon(def[3], accentColor);
+                  ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(activity, def[0])
+                      .setShortLabel(def[1])
+                      .setLongLabel(def[2])
+                      .setIcon(IconCompat.createWithBitmap(iconBmp))
+                      .setIntent(i)
+                      .build();
+                  list.add(info);
+                }
+                ShortcutManagerCompat.setDynamicShortcuts(activity, list);
+              } catch (Throwable ignored) {}
+            }
+
+            private void switchLauncherAliasIfChanged(String targetSlug) {
+              try {
+                PackageManager pm = activity.getPackageManager();
+                String pkg = activity.getPackageName();
+                String targetClass = pkg + ".MainActivityAlias_" + targetSlug;
+                ComponentName targetCn = new ComponentName(pkg, targetClass);
+                if (pm.getComponentEnabledSetting(targetCn) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+                  return;
+                }
+                for (String slug : ALIAS_SLUGS) {
+                  ComponentName cn = new ComponentName(pkg, pkg + ".MainActivityAlias_" + slug);
+                  int state = slug.equals(targetSlug)
+                      ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                      : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+                  pm.setComponentEnabledSetting(cn, state, PackageManager.DONT_KILL_APP);
+                }
+              } catch (Throwable ignored) {}
+            }
+
+            @JavascriptInterface
+            public void syncThemeAppearance(final String paletteId, final String primaryHex, final boolean isDark) {
+              try {
+                final String slug = toSafeSlug(paletteId);
+                final String safeHex = (primaryHex != null && primaryHex.trim().startsWith("#"))
+                    ? primaryHex.trim()
+                    : "#176B55";
+                SharedPreferences prefs = activity.getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE);
+                String prevSlug = prefs.getString("active_palette_slug", "");
+                String prevHex = prefs.getString("active_primary_hex", "");
+                prefs.edit()
+                    .putString("active_palette_slug", slug)
+                    .putString("active_primary_hex", safeHex)
+                    .putBoolean("active_is_dark", isDark)
+                    .apply();
+
+                if (!slug.equals(prevSlug) || !safeHex.equalsIgnoreCase(prevHex)) {
+                  int accent = Color.parseColor("#176B55");
+                  try {
+                    accent = Color.parseColor(safeHex);
+                  } catch (Throwable ignored) {}
+                  switchLauncherAliasIfChanged(slug);
+                  refreshDynamicShortcuts(accent);
+                }
+              } catch (Throwable ignored) {}
             }
 
             @JavascriptInterface
@@ -1743,7 +1980,7 @@ jobs:
                 try {
                   Window window = activity.getWindow();
                   if (window == null) return;
-                  int parsedBg = Color.parseColor(isDark ? "#0E1C17" : "#F5F8F5");
+                  int parsedBg = Color.parseColor(isDark ? "#0E1C17" : "#F1F5F3");
                   if (bgHex != null && !bgHex.trim().isEmpty()) {
                     try {
                       parsedBg = Color.parseColor(bgHex.trim());
@@ -2868,7 +3105,7 @@ jobs:
           ''',
               "widget_slot_bg.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <corners android:radius="14dp" />
+              <corners android:radius="16dp" />
               <solid android:color="#6B081024" />
           </shape>
           ''',
@@ -3023,7 +3260,10 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
                   android:orientation="vertical"
-                  android:padding="11dp">
+                  android:paddingStart="10dp"
+                  android:paddingTop="8dp"
+                  android:paddingEnd="10dp"
+                  android:paddingBottom="8dp">
 
                   <LinearLayout
                       android:layout_width="match_parent"
@@ -3395,9 +3635,9 @@ jobs:
                   android:gravity="center_vertical"
                   android:orientation="vertical"
                   android:paddingStart="12dp"
-                  android:paddingTop="12dp"
+                  android:paddingTop="10dp"
                   android:paddingEnd="12dp"
-                  android:paddingBottom="12dp">
+                  android:paddingBottom="10dp">
 
                   <LinearLayout
                       android:layout_width="match_parent"
@@ -3466,7 +3706,7 @@ jobs:
                               android:format12Hour="HH:mm"
                               android:format24Hour="HH:mm"
                               android:textColor="#FFFFFF"
-                              android:textSize="25sp"
+                              android:textSize="28sp"
                               android:textStyle="bold" />
                           <TextView
                               android:id="@+id/widget_badge"
@@ -4471,12 +4711,12 @@ jobs:
                 boolean isTight = (minW > 0 && minW < 150) || (minH > 0 && minH < 64);
                 boolean isLarge = minW >= 230 || minH >= 105;
                 if (contentId != 0) {
-                  int pH = dpToPx(context, isTight ? 8 : (isLarge ? 14 : 11));
-                  int pV = dpToPx(context, isTight ? 6 : (isLarge ? 11 : 9));
+                  int pH = dpToPx(context, isTight ? 8 : (isLarge ? 12 : 10));
+                  int pV = dpToPx(context, isTight ? 6 : (isLarge ? 10 : 8));
                   views.setViewPadding(contentId, pH, pV, pH, pV);
                 }
                 setTextSizeSp(context, views, "widget_city", isTight ? 8.5f : (isLarge ? 11f : 9.5f));
-                setTextSizeSp(context, views, "widget_clock", isTight ? 17f : (isLarge ? 25f : 20f));
+                setTextSizeSp(context, views, "widget_clock", isTight ? 18f : (isLarge ? 26f : 21f));
                 setTextSizeSp(context, views, "widget_badge", isTight ? 8.5f : (isLarge ? 11f : 9.5f));
                 setTextSizeSp(context, views, "widget_next_label", isTight ? 8.5f : (isLarge ? 11f : 9.5f));
                 setTextSizeSp(context, views, "widget_next_time", isTight ? 12f : (isLarge ? 16f : 13.5f));
@@ -4492,12 +4732,12 @@ jobs:
                   views.setViewVisibility(slotsId, isShort ? View.GONE : View.VISIBLE);
                 }
                 if (contentId != 0) {
-                  int pH = dpToPx(context, isNarrow ? 8 : (isTall ? 14 : 11));
-                  int pV = dpToPx(context, isShort ? 6 : (isTall ? 11 : 8));
+                  int pH = dpToPx(context, isNarrow ? 8 : (isTall ? 12 : 10));
+                  int pV = dpToPx(context, isShort ? 6 : (isTall ? 9 : 8));
                   views.setViewPadding(contentId, pH, pV, pH, pV);
                 }
                 setTextSizeSp(context, views, "widget_city", isNarrow ? 9f : (isTall ? 11f : 10f));
-                setTextSizeSp(context, views, "widget_clock", isNarrow ? 12f : (isTall ? 16f : 13f));
+                setTextSizeSp(context, views, "widget_clock", isNarrow ? 12f : (isTall ? 16f : 13.5f));
                 setTextSizeSp(context, views, "widget_next_summary", isNarrow ? 9f : (isTall ? 11f : 10f));
                 float sLbl = isNarrow ? 8.5f : (isTall ? 10.5f : 9.5f);
                 float sTime = isNarrow ? 9.5f : (isTall ? 12f : 10.5f);
@@ -4517,7 +4757,7 @@ jobs:
                 return;
               }
 
-              // large (4x2 & freely resizable)
+              // large (4x2 & freely resizable) — tight balanced proportions, 52-56dp slot feel, 28-32sp clock
               boolean hideDates = minH > 0 && minH < 104;
               boolean isNarrow = minW > 0 && minW < 225;
               boolean isExpanded = minW >= 320 && minH >= 165;
@@ -4526,22 +4766,22 @@ jobs:
                 views.setViewVisibility(dateRowId, hideDates ? View.GONE : View.VISIBLE);
               }
               if (contentId != 0) {
-                int pH = dpToPx(context, isNarrow ? 9 : (isExpanded ? 14 : 12));
-                int pV = dpToPx(context, hideDates ? 8 : (isExpanded ? 13 : 12));
+                int pH = dpToPx(context, isNarrow ? 9 : (isExpanded ? 12 : 11));
+                int pV = dpToPx(context, hideDates ? 8 : (isExpanded ? 11 : 10));
                 views.setViewPadding(contentId, pH, pV, pH, pV);
               }
               if (isNarrow) {
                 setTextByName(context, views, "widget_next_label", nextLabel + " · " + nextTime);
               }
               setTextSizeSp(context, views, "widget_city", isNarrow ? 9.5f : (isExpanded ? 11.5f : 10.5f));
-              setTextSizeSp(context, views, "widget_clock", isNarrow ? 20f : (isExpanded ? 28f : 24f));
+              setTextSizeSp(context, views, "widget_clock", isNarrow ? 22f : (isExpanded ? 32f : 28f));
               setTextSizeSp(context, views, "widget_badge", isNarrow ? 9.5f : (isExpanded ? 11.5f : 10.5f));
               setTextSizeSp(context, views, "widget_next_label", isNarrow ? 9.5f : (isExpanded ? 12f : 11f));
               setTextSizeSp(context, views, "widget_masehi", isExpanded ? 11f : 10f);
               setTextSizeSp(context, views, "widget_hijri", isExpanded ? 11f : 10f);
               float sLbl = isNarrow ? 8.5f : (isExpanded ? 10.5f : 9.5f);
               float sTime = isNarrow ? 9.5f : (isExpanded ? 12f : 10.5f);
-              int slotPadV = dpToPx(context, isExpanded ? 8 : 7);
+              int slotPadV = dpToPx(context, isExpanded ? 11 : 9);
               int slotPadH = dpToPx(context, isNarrow ? 2 : 3);
               for (int i = 0; i < 5; i++) {
                 setTextSizeSp(context, views, "slot_label_" + i, sLbl);
@@ -5234,7 +5474,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.2}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.3}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -5266,9 +5506,10 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v1.4.2"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v1.4.3"
           clean_ver = tag.lstrip("v")
           version_code_overrides = {
+              "1.4.3": 104035,
               "1.4.2": 104025,
               "1.4.1": 104015,
               "1.4.0": 104005,
@@ -5302,7 +5543,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 104025
+              version_code = 104035
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -5352,7 +5593,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.2}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.3}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -5368,7 +5609,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v1.4.2").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v1.4.3").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

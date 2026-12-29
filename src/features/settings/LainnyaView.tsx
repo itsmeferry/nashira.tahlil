@@ -873,13 +873,20 @@ export function LainnyaView({
                   >
                     <div className="nashira-palette-card-header">
                       <span className="font-bold text-xs sm:text-[13px] truncate">{p.label}</span>
-                      {isBurgundy ? (
-                        <span className="nashira-badge-new" data-palette-badge="new">
-                          BARU
-                        </span>
-                      ) : isSelected ? (
-                        <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
-                      ) : null}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isBurgundy && (
+                          <span className="nashira-badge-new" data-palette-badge="new">
+                            BARU
+                          </span>
+                        )}
+                        {isSelected && (
+                          <CheckCircle2
+                            className="w-[18px] h-[18px] shrink-0"
+                            strokeWidth={1.75}
+                            style={{ color: 'var(--primary)' }}
+                          />
+                        )}
+                      </div>
                     </div>
                     <div
                       aria-hidden="true"

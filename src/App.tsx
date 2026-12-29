@@ -1611,6 +1611,16 @@ export default function App() {
     [notifReadIds]
   );
 
+  const handleMarkNotificationUnread = useCallback(
+    (item: NotificationFeedItem) => {
+      if (!notifReadIds.includes(item.id)) return;
+      const nextRead = notifReadIds.filter((id) => id !== item.id);
+      setNotifReadIds(nextRead);
+      saveStringArrayStorage(NOTIF_READ_IDS_KEY, nextRead);
+    },
+    [notifReadIds]
+  );
+
   const handleMarkAllNotificationsRead = useCallback(
     (itemsToMark: NotificationFeedItem[]) => {
       const merged = Array.from(new Set([...notifReadIds, ...itemsToMark.map((n) => n.id)]));
@@ -2376,6 +2386,7 @@ export default function App() {
         onArchiveNotification={handleArchiveNotification}
         onUnarchiveNotification={handleUnarchiveNotification}
         onMarkOneRead={handleMarkNotificationRead}
+        onMarkOneUnread={handleMarkNotificationUnread}
         onMarkAllRead={handleMarkAllNotificationsRead}
         onClearAll={(itemsToClear) => {
           const batch = itemsToClear && itemsToClear.length > 0 ? itemsToClear : notifications;

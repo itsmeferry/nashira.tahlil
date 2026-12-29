@@ -12,15 +12,15 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v0.4.1-beta historical release docs & active v1.0.1-rc CI versionCode 100013', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.2');
-  assert.equal(compareAppVersions('0.4.1-beta', '1.4.2'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.3');
+  assert.equal(compareAppVersions('0.4.1-beta', '1.4.3'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.2');
+  assert.equal(pkg.version, '1.4.3');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.4.2'));
-  assert.ok(workflow.includes('104025'));
+  assert.ok(workflow.includes('v1.4.3'));
+  assert.ok(workflow.includes('104035'));
 
   const changelog = readWorkspaceFile('CHANGELOG.md');
   assert.ok(changelog.includes('docs/branding/docs/changelog.svg') || changelog.includes('## [0.4.1-beta]'));
@@ -31,7 +31,7 @@ test('v0.4.1-beta historical release docs & active v1.0.1-rc CI versionCode 1000
 
 test('Improvement 1: Header Home 44px alignment & blurred/darkened header/footer scrims', () => {
   const topAppBar = readWorkspaceFile('src/components/shell/TopAppBar.tsx');
-  assert.ok(topAppBar.includes('size={44}'));
+  assert.ok(topAppBar.includes('size={38}') && topAppBar.includes('variant="circle"'));
   assert.ok(topAppBar.includes('text-[20px] sm:text-[22px] font-semibold tracking-tight leading-none'));
 
   const headerChrome = readWorkspaceFile('src/components/shell/HeaderChrome.tsx');

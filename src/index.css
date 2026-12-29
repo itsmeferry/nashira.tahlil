@@ -154,11 +154,38 @@ body::-webkit-scrollbar,
 }
 
 .nashira-action-pill {
-  background-color: color-mix(in srgb, var(--nashira-surface-container) 90%, transparent);
+  background-color: color-mix(in srgb, var(--nashira-surface-container) 92%, transparent);
   border: none;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--good-shadow-sm);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
+}
+
+/* Circular Adaptive Beranda Logo Wrapper (Light/Dark + Good Shadow, zero border) */
+.nashira-brand-circle {
+  width: 38px;
+  height: 38px;
+  padding: 6px;
+  border-radius: 999px;
+  border: none;
+  background-color: var(--surface-1);
+  box-shadow: var(--good-shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.dark .nashira-brand-circle {
+  background-color: color-mix(in srgb, var(--primary) 16%, var(--surface-1));
+  box-shadow: var(--good-shadow-sm);
+}
+
+/* Global Borderless Tonal Polish (keeps keyboard :focus-visible intact) */
+.nashira-borderless-card {
+  border: none !important;
+  box-shadow: var(--good-shadow-sm);
 }
 
 .nashira-scroll-card {
@@ -173,18 +200,42 @@ body::-webkit-scrollbar,
   overscroll-behavior-x: contain;
 }
 
-/* Material 3 Tactile Interaction Feel */
+/* Ibadah Pill Scroller — Zero-Bounce Smooth Material 3 Easing */
+.ibadah-pill-scroller {
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ibadah-pill-indicator {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1),
+    width 220ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 180ms ease;
+}
+
+.ibadah-pill-item {
+  border: none !important;
+  box-shadow: none;
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    color 180ms cubic-bezier(0.2, 0, 0, 1),
+    transform 110ms ease-out;
+}
+
+.ibadah-pill-item:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Material 3 Expressive Tactile Interaction Feel */
 .nashira-tap {
   touch-action: manipulation;
-  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1),
+  transition: transform 110ms ease-out,
     background-color 160ms ease,
-    border-color 160ms ease,
     box-shadow 160ms ease,
     opacity 150ms ease;
 }
 
 .nashira-tap:active:not(:disabled) {
-  transform: scale(0.972);
+  transform: scale(0.97);
 }
 
 @keyframes nashiraViewEnter {

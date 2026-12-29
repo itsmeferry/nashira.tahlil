@@ -315,10 +315,10 @@ export function IbadahHub({
 
         <div
           ref={tabBarRef}
-          className="grid grid-cols-4 sm:inline-flex rounded-full p-1 border gap-1 self-stretch lg:self-auto overflow-x-auto"
+          className="ibadah-pill-scroller grid grid-cols-4 sm:inline-flex rounded-full p-1 border-0 gap-1 self-stretch lg:self-auto overflow-x-auto"
           style={{
             backgroundColor: 'var(--nashira-surface-container)',
-            borderColor: 'var(--nashira-outline)',
+            boxShadow: 'var(--good-shadow-sm)',
           }}
         >
           {(
@@ -339,7 +339,7 @@ export function IbadahHub({
                 onClick={() => {
                   onChangeTab(tab.id);
                 }}
-                className="nashira-tap min-h-[36px] px-2 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                className="ibadah-pill-item min-h-[36px] px-2 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                 style={{
                   backgroundColor: active ? 'var(--nashira-primary)' : 'transparent',
                   color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
@@ -377,15 +377,15 @@ export function IbadahHub({
               onClick={() => {
                 onChangeTab(item.id);
               }}
-              className="nashira-tap min-h-[36px] px-3.5 py-1.5 rounded-full border text-[11.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors whitespace-nowrap"
+              className="ibadah-pill-item min-h-[36px] px-3.5 py-1.5 rounded-full border-0 text-[11.5px] font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
               style={{
                 backgroundColor: active
                   ? 'var(--nashira-primary-container)'
                   : 'var(--nashira-surface)',
-                borderColor: active ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
                 color: active
                   ? 'var(--nashira-on-primary-container)'
                   : 'var(--nashira-text)',
+                boxShadow: active ? 'none' : 'var(--good-shadow-sm)',
               }}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
@@ -398,11 +398,11 @@ export function IbadahHub({
       {statusMessage && (
         <div
           role="status"
-          className="rounded-2xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-3"
+          className="rounded-2xl border-0 px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-3"
           style={{
             backgroundColor: 'var(--nashira-primary-container)',
-            borderColor: 'var(--nashira-primary)',
             color: 'var(--nashira-on-primary-container)',
+            boxShadow: 'var(--good-shadow-sm)',
           }}
         >
           <span>{statusMessage}</span>

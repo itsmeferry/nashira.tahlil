@@ -1348,7 +1348,7 @@ export function BerandaView({
           aria-live="polite"
           aria-label={isRefreshingPull ? 'Menyegarkan data beranda' : 'Tarik ke bawah untuk menyegarkan'}
           data-pull-refresh="material-circle"
-          className="flex items-center justify-center overflow-hidden pointer-events-none transition-[height,opacity] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+          className="flex items-center justify-center overflow-hidden pointer-events-none transition-[height,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
           style={{
             height: isRefreshingPull ? 44 : Math.min(44, Math.max(0, Math.round(pullOffset * 0.72))),
             marginBottom: -12,
@@ -1356,13 +1356,11 @@ export function BerandaView({
           }}
         >
           <div
-            className="w-9 h-9 rounded-full flex items-center justify-center border shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
+            className="w-9 h-9 rounded-full flex items-center justify-center border-0 shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.2,0,0,1)]"
             style={{
               backgroundColor: 'var(--nashira-primary-container)',
-              borderColor: 'color-mix(in srgb, var(--nashira-primary) 42%, transparent)',
               color: 'var(--nashira-primary)',
-              boxShadow:
-                '0 4px 14px color-mix(in srgb, var(--nashira-primary) 26%, transparent), var(--nashira-elevation-2)',
+              boxShadow: 'var(--good-shadow-sm)',
               transform: `scale(${isRefreshingPull ? 1 : 0.74 + pullProgress * 0.26})`,
             }}
           >

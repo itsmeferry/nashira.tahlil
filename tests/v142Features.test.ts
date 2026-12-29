@@ -15,41 +15,42 @@ const root = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const exists = (rel: string) => fs.existsSync(path.join(root, rel));
 
-test('v1.4.2 release metadata, versionCode 104025, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.2');
-  assert.equal(compareAppVersions('1.4.1', 'v1.4.2'), 1);
+test('v1.4.3 release metadata, versionCode 104035, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.3');
+  assert.equal(compareAppVersions('1.4.1', 'v1.4.3'), 1);
 
   const pkg = JSON.parse(readText('package.json'));
-  assert.equal(pkg.version, '1.4.2');
+  assert.equal(pkg.version, '1.4.3');
 
   const versionJson = JSON.parse(readText('public/version.json'));
-  assert.equal(versionJson.version, '1.4.2');
-  assert.equal(versionJson.versionCode, 104025);
-  assert.equal(versionJson.tagName, 'v1.4.2');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.2/nashira-v1.4.2.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.2'));
+  assert.equal(versionJson.version, '1.4.3');
+  assert.equal(versionJson.versionCode, 104035);
+  assert.equal(versionJson.tagName, 'v1.4.3');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.3/nashira-v1.4.3.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.3'));
   assert.equal(versionJson.highlights.length, 4);
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.2": 104025'));
-  assert.ok(workflow.includes('v1.4.2'));
+  assert.ok(workflow.includes('"1.4.3": 104035'));
+  assert.ok(workflow.includes('v1.4.3'));
   assert.ok(workflow.includes('docs/android-launcher-pack/res'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('v1.4.2'));
+  assert.ok(changelog.includes('v1.4.3'));
   assert.ok(changelog.includes('v1.4.1'));
   assert.ok(changelog.includes('v1.4.0'));
   assert.ok(changelog.includes('docs/branding/docs/changelog.svg'));
   assert.ok(changelog.includes('docs/branding/readme/footer.svg'));
   assert.ok(changelog.includes('<details>'));
 
-  // Verify workflow regex extracts v1.4.2 bullets from Package 4 CHANGELOG format
-  const match = changelog.match(/^### `v1\.4\.2`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
-  assert.ok(match && match[1].includes('Nashira Icon Launcher Pack v2'));
+  // Verify workflow regex extracts v1.4.3 bullets from Package 4 CHANGELOG format
+  const match = changelog.match(/^### `v1\.4\.3`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
+  assert.ok(match && match[1].includes('BARU'));
+  assert.ok(changelog.includes('Nashira Icon Launcher Pack v2'));
 
   const versioning = readText('docs/VERSIONING.md');
-  assert.ok(versioning.includes('104025'));
-  assert.ok(versioning.includes('1.4.2'));
+  assert.ok(versioning.includes('104035'));
+  assert.ok(versioning.includes('1.4.3'));
 });
 
 test('Icon Launcher Pack v2: master HD logo, 10 dynamic theme icons, PWA icons & Android mipmaps', () => {
@@ -82,7 +83,7 @@ test('Icon Launcher Pack v2: master HD logo, 10 dynamic theme icons, PWA icons &
   assert.ok(exists('docs/android-launcher-pack/res/mipmap-anydpi-v26/ic_launcher.xml'));
 
   const brandMark = readText('src/components/NashiraBrandMark.tsx');
-  assert.ok(brandMark.includes("getBrandIconUrl(theme.palette, 'squircle')"));
+  assert.ok(brandMark.includes("getBrandIconUrl(theme.palette, isCircle ? 'transparent' : 'squircle')"));
   const themeEngine = readText('src/design-system/themeEngine.ts');
   assert.ok(themeEngine.includes("getBrandIconUrl(palette, 'squircle')"));
 });
@@ -122,7 +123,7 @@ test('Official branding & GitHub README/Docs Nashira Green SVG packs', () => {
   assert.ok(indexHtml.includes('favicon-64x64.png'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('VERSION-V1.4.2'));
+  assert.ok(readme.includes('VERSION-V1.4.3'));
   assert.ok(readme.includes('docs/branding/readme/header.svg'));
   assert.ok(readme.includes('docs/branding/readme/footer.svg'));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));

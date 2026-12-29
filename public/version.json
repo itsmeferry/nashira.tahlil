@@ -1,34 +1,34 @@
 {
   "appName": "NASHIRA",
-  "version": "1.4.2",
-  "versionCode": 104025,
-  "tagName": "v1.4.2",
+  "version": "1.4.3",
+  "versionCode": 104035,
+  "tagName": "v1.4.3",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.2/nashira-v1.4.2.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.2",
-  "publishedAt": "2026-12-28T19:45:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.3/nashira-v1.4.3.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.3",
+  "publishedAt": "2026-12-29T05:35:00.000Z",
   "highlights": [
     {
-      "title": "Ikon Launcher v2",
-      "description": "Logo master HD 600 DPI transparan, 10 ikon tema dinamis, monochrome Android 13+, dan ikon PWA terbaru."
+      "title": "Borderless & Good Shadow",
+      "description": "Audit Global Borderless dengan sistem elevasi Good Shadow lembut, penyatuan micro-pill BARU/NEW, dan rekalibrasi Light Mode 10 palet."
     },
     {
-      "title": "Onboarding v4",
-      "description": "Tampilan Global No-Border & Good Shadow dengan 6 pill fitur, grid palet 2×5 simetris, dan 5 kartu fitur unggulan."
+      "title": "Notifikasi Bersih & Swipe Halus",
+      "description": "Kartu notifikasi lebih ringkas dengan swipe GPU 60/120Hz (kanan baca/belum, kiri arsip/hapus) serta dedupe alarm anti-duplikat."
     },
     {
-      "title": "Branding Resmi",
-      "description": "Deskripsi resmi NASHIRA diseragamkan di aplikasi, metadata, dan dokumen dengan tagline terkunci Your Islamic Companion."
+      "title": "Ikon Dinamis & Shortcuts",
+      "description": "Logo Beranda melingkar adaptif, 10 alias ikon launcher dinamis mengikuti tema, ikon notifikasi monokrom, dan shortcut bertema."
     },
     {
-      "title": "README & Docs",
-      "description": "Pembaruan README GitHub dan 6 dokumen resmi lengkap banner SVG bertema Nashira Green."
+      "title": "Widget & Bingkai Profil",
+      "description": "Proporsi widget sholat 2×1/4×1/4×2 lebih rapat dan seimbang, scroller Ibadah tanpa bounce, dan centang tipis di pojok kartu bingkai."
     }
   ],
   "releaseNotes": [
-    "Memasang Nashira Icon Launcher Pack v2 (logo HD 600 DPI transparan, 10 ikon tema dinamis Material You, monochrome Android 13+, serta favicon/PWA terbaru).",
-    "Menerapkan Onboarding Redesign v4 bergaya Global No-Border & Good Shadow dengan 6 pill fitur, grid palet 2×5 simetris, badge BARU serasi pada Burgundy, dan 5 kartu fitur.",
-    "Menyeragamkan branding resmi NASHIRA (deskripsi pendek & panjang resmi serta tagline terkunci Your Islamic Companion) di seluruh aplikasi, metadata, index.html, vite.config.ts, dan docs/BRAND.md.",
-    "Memperbarui README GitHub dan 6 dokumen resmi (LICENSE, COPYRIGHT, NOTICE, SECURITY, CONTRIBUTING, CHANGELOG) lengkap banner SVG Nashira Green."
+    "Menyatukan tampilan micro-pill BARU/NEW ke standar Onboarding v4 serta menghapus garis border kasar dengan sistem elevasi Good Shadow dan rekalibrasi Light Mode di 10 palet warna.",
+    "Merapikan halaman Notifikasi (hapus tombol aksi berlebih, sisakan Tandai semua dibaca), menambahkan swipe GPU 60/120Hz (kanan baca/belum, kiri arsip/hapus), serta memperbaiki dedupe notifikasi Android agar tidak duplikat.",
+    "Menambahkan logo Beranda melingkar adaptif, 10 activity-alias ikon launcher dinamis mengikuti tema, smallIcon monokrom transparan, largeIcon notifikasi bertema, dan app shortcuts dinamis.",
+    "Memperbaiki proporsi widget sholat 2×1/4×1/4×2, menghilangkan efek bounce pada pill scroller Ibadah, dan memindahkan centang tipis CheckCircle2 bingkai profil ke pojok kanan atas kartu."
   ]
 }
