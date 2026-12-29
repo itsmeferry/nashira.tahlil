@@ -67,9 +67,10 @@ import type { useApkUpdater } from '../../hooks/useApkUpdater';
 import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
 import { useQuietMode } from '../../hooks/useQuietMode';
 import {
-  extractReleaseFeatureBullets,
   formatBytesMb,
   getEffectiveInstalledVersion,
+  resolveReleaseHighlights,
+  type ApkUpdateHighlight,
 } from '../../services/apkUpdateService';
 import type { QuietModePreset } from '../../services/prayerNotificationService';
 import {
@@ -227,7 +228,26 @@ export function LainnyaView({
   const [regionPickerOpen, setRegionPickerOpen] = useState(false);
   const [widgetModalOpen, setWidgetModalOpen] = useState(false);
   const [widgetPrefs, setWidgetPrefs] = useState<PrayerWidgetPreferences>(loadPrayerWidgetPrefs);
+  const [manifestHighlights, setManifestHighlights] = useState<ApkUpdateHighlight[] | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (subView !== 'about' && subView !== 'apk-update') return;
+    let active = true;
+    fetch('/version.json', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { highlights?: ApkUpdateHighlight[] } | null) => {
+        if (active && data && Array.isArray(data.highlights) && data.highlights.length > 0) {
+          setManifestHighlights(data.highlights.slice(0, 4));
+        }
+      })
+      .catch(() => {
+        // Offline fallback handled cleanly by resolveReleaseHighlights
+      });
+    return () => {
+      active = false;
+    };
+  }, [subView]);
 
   // Auth, Profile, Cloud Sync & Security state
   const authUser = authUserProp !== undefined ? authUserProp : loadStoredAuthUser();
@@ -600,12 +620,11 @@ export function LainnyaView({
     const renderLanguageGroup = (title: string, items: typeof PRIMARY_LANGUAGES) => (
       <section className="space-y-2.5">
         <h2 className="nashira-section-label">{title}</h2>
-        <div className="nashira-group-card">
-          {items.map((item, idx) => {
+        <div className="nashira-group-card nashira-menu-group">
+          {items.map((item) => {
             const selected = language === item.code;
             return (
               <div key={item.code}>
-                {idx > 0 && <div className="nashira-row-divider" />}
                 <button
                   type="button"
                   onClick={() => onChangeLanguage(item.code)}
@@ -852,20 +871,15 @@ export function LainnyaView({
                       isSelected ? 'nashira-palette-card--active' : ''
                     }`}
                   >
-                    {isBurgundy && (
-                      <span
-                        className="nashira-badge-new nashira-badge-new--card-corner"
-                        data-palette-badge="new"
-                      >
-                        <span className="nashira-badge-new-dot" aria-hidden="true" />
-                        <span>BARU</span>
-                      </span>
-                    )}
-                    <div className="flex items-center justify-between gap-1.5 min-w-0">
+                    <div className="nashira-palette-card-header">
                       <span className="font-bold text-xs sm:text-[13px] truncate">{p.label}</span>
-                      {isSelected && (
+                      {isBurgundy ? (
+                        <span className="nashira-badge-new" data-palette-badge="new">
+                          BARU
+                        </span>
+                      ) : isSelected ? (
                         <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
-                      )}
+                      ) : null}
                     </div>
                     <div
                       aria-hidden="true"
@@ -1279,28 +1293,25 @@ export function LainnyaView({
           </div>
 
           {/* App Metadata Group Card */}
-          <div className="nashira-group-card">
+          <div className="nashira-group-card nashira-menu-group">
             <div className="nashira-row-item">
               <span className="flex-1 text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
                 {t.profile.packageIdLabel}
               </span>
               <span className="text-xs font-semibold font-mono">{NASHIRA_APP_ID}</span>
             </div>
-            <div className="nashira-row-divider" style={{ marginLeft: 16 }} />
             <div className="nashira-row-item">
               <span className="flex-1 text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
                 {t.profile.designSystemLabel}
               </span>
               <span className="text-xs font-semibold">Android 17 Material You</span>
             </div>
-            <div className="nashira-row-divider" style={{ marginLeft: 16 }} />
             <div className="nashira-row-item">
               <span className="flex-1 text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
                 {t.profile.dataModeLabel}
               </span>
               <span className="text-xs font-semibold">Offline-First + Cloud Sync</span>
             </div>
-            <div className="nashira-row-divider" style={{ marginLeft: 16 }} />
             <a
               href={REPO_URL}
               target="_blank"
@@ -1318,7 +1329,6 @@ export function LainnyaView({
                 <ExternalLink className="w-3.5 h-3.5" />
               </span>
             </a>
-            <div className="nashira-row-divider" style={{ marginLeft: 16 }} />
             <a
               href={DEVELOPER_PORTFOLIO_URL}
               target="_blank"
@@ -1339,12 +1349,7 @@ export function LainnyaView({
           </div>
 
           {/* Embedded APK Updater Card */}
-          <div
-            className="nashira-group-card p-5 space-y-4"
-            style={{
-              borderColor: isUpdateAvailable ? 'var(--nashira-primary)' : undefined,
-            }}
-          >
+          <div className="nashira-group-card p-5 space-y-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
                 <div
@@ -1361,135 +1366,136 @@ export function LainnyaView({
                   <div className="text-xs font-medium tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
                     {t.profile.installedVersionPrefix}: <span style={{ color: 'var(--nashira-text)' }}>v{installedVersion}</span>
                   </div>
-                  <div className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                    {t.apkUpdate.lastCheckedPrefix}: {formatCheckedAt(checkResult.checkedAt)}
-                  </div>
                 </div>
               </div>
               <span
-                className="px-3 py-1 rounded-full text-[11px] font-bold shrink-0"
-                style={{
-                  backgroundColor: isUpdateAvailable ? 'var(--nashira-primary)' : 'var(--nashira-primary-container)',
-                  color: isUpdateAvailable ? 'var(--nashira-on-primary)' : 'var(--nashira-on-primary-container)',
-                }}
+                className={`nashira-update-status-pill ${
+                  isUpdateAvailable ? 'nashira-update-status-pill--available' : ''
+                }`}
               >
                 {isUpdateAvailable ? t.apkUpdate.availableLabel : t.apkUpdate.upToDateLabel}
               </span>
             </div>
 
-            {isUpdateAvailable && release ? (
-              <div
-                className="rounded-2xl border p-4 space-y-3"
-                style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  borderColor: 'var(--nashira-primary)',
-                }}
-              >
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-bold" style={{ color: 'var(--nashira-primary)' }}>
-                    {release.title} (v{release.version})
-                  </span>
-                  <span className="tabular-nums font-semibold">
+            <div className="nashira-update-meta-row">
+              <span>{t.apkUpdate.lastCheckedPrefix}</span>
+              <span className="tabular-nums font-medium">{formatCheckedAt(checkResult.checkedAt)}</span>
+            </div>
+
+            <div className="nashira-update-whats-new" data-whats-new-card="true">
+              <div className="nashira-update-whats-new-header">
+                <span className="nashira-update-badge">BARU</span>
+                <h3 className="nashira-update-whats-new-title">
+                  Apa yang Baru (v{isUpdateAvailable && release ? release.version : installedVersion})
+                </h3>
+                {isUpdateAvailable && release && (
+                  <span className="ml-auto text-[11px] font-semibold tabular-nums" style={{ color: 'var(--nashira-text-muted)' }}>
                     {release.apkSizeBytes > 0 ? formatBytesMb(release.apkSizeBytes) : 'APK Android'}
                   </span>
-                </div>
-                <ul className="space-y-1.5 text-xs leading-relaxed">
-                  {extractReleaseFeatureBullets(release.releaseNotes, release.version).map((bullet, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--nashira-primary)' }} />
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-                {downloadProgress.phase !== 'error' && (
-                  <ApkDownloadProgressCard
-                    progress={downloadProgress}
-                    fallbackTotalBytes={release.apkSizeBytes}
-                    compact
-                  />
                 )}
-                {downloadProgress.phase === 'error' && (
-                  <p className="text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
-                    {downloadProgress.errorMessage ||
-                      'Koneksi terganggu saat mengunduh APK. Silakan coba lagi.'}
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2.5 pt-1">
-                  {downloadProgress.phase === 'ready' ? (
-                    <button
-                      type="button"
-                      onClick={apkUpdater.installDownloadedApk}
-                      className="nashira-tap flex-1 min-h-[42px] px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--nashira-primary)',
-                        color: 'var(--nashira-on-primary)',
-                      }}
-                    >
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Pasang Sekarang</span>
-                    </button>
-                  ) : downloadProgress.phase === 'installing' ? (
-                    <button
-                      type="button"
-                      disabled
-                      className="flex-1 min-h-[42px] px-4 rounded-full border text-xs font-semibold flex items-center justify-center gap-2 opacity-90 cursor-wait"
-                      style={{
-                        backgroundColor: 'var(--nashira-primary-container)',
-                        borderColor: 'var(--nashira-primary)',
-                        color: 'var(--nashira-on-primary-container)',
-                      }}
-                    >
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Membuka pemasang…</span>
-                    </button>
-                  ) : downloadProgress.phase === 'downloading' || downloadProgress.phase === 'idle' ? (
-                    <button
-                      type="button"
-                      disabled
-                      className="flex-1 min-h-[42px] px-4 rounded-full border text-xs font-semibold flex items-center justify-center gap-2 opacity-85 cursor-wait tabular-nums"
-                      style={{
-                        backgroundColor: 'var(--nashira-surface)',
-                        borderColor: 'var(--nashira-outline)',
-                      }}
-                    >
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>
-                        {downloadProgress.phase === 'downloading' && downloadProgress.percent > 0
-                          ? `Mengunduh APK… (${Math.round(downloadProgress.percent)}%)`
-                          : 'Menyiapkan pembaruan…'}
-                      </span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => void apkUpdater.retryBackgroundDownload()}
-                      className="nashira-tap flex-1 min-h-[42px] px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--nashira-primary)',
-                        color: 'var(--nashira-on-primary)',
-                      }}
-                    >
-                      <RefreshCw className="w-4 h-4" />
-                      <span>Coba Lagi</span>
-                    </button>
-                  )}
-                </div>
               </div>
-            ) : (
-              <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-                {checkResult.errorMessage || `Terpasang NASHIRA v${installedVersion}.`}
-              </p>
-            )}
+
+              <ol className="nashira-update-list">
+                {resolveReleaseHighlights(release, manifestHighlights).map((item, idx) => (
+                  <li key={`${idx}-${item.title || item.description}`} className="nashira-update-item">
+                    <span className="nashira-update-num" aria-hidden="true">
+                      {idx + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      {item.title ? (
+                        <>
+                          <strong className="nashira-update-item-title">{item.title}: </strong>
+                          {item.description}
+                        </>
+                      ) : (
+                        item.description
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+
+              {isUpdateAvailable && release && (
+                <>
+                  {downloadProgress.phase !== 'error' && (
+                    <ApkDownloadProgressCard
+                      progress={downloadProgress}
+                      fallbackTotalBytes={release.apkSizeBytes}
+                      compact
+                    />
+                  )}
+                  {downloadProgress.phase === 'error' && (
+                    <p className="text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
+                      {downloadProgress.errorMessage ||
+                        'Koneksi terganggu saat mengunduh APK. Silakan coba lagi.'}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    {downloadProgress.phase === 'ready' ? (
+                      <button
+                        type="button"
+                        onClick={apkUpdater.installDownloadedApk}
+                        className="nashira-tap nashira-update-cta flex-1"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Pasang Sekarang</span>
+                      </button>
+                    ) : downloadProgress.phase === 'installing' ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="nashira-update-cta flex-1 opacity-90 cursor-wait"
+                        style={{
+                          backgroundColor: 'var(--nashira-primary-container)',
+                          color: 'var(--nashira-on-primary-container)',
+                        }}
+                      >
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Membuka pemasang…</span>
+                      </button>
+                    ) : downloadProgress.phase === 'downloading' || downloadProgress.phase === 'idle' ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="nashira-update-cta flex-1 opacity-85 cursor-wait tabular-nums"
+                        style={{
+                          backgroundColor: 'var(--nashira-surface)',
+                          color: 'var(--nashira-text)',
+                        }}
+                      >
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>
+                          {downloadProgress.phase === 'downloading' && downloadProgress.percent > 0
+                            ? `Mengunduh APK… (${Math.round(downloadProgress.percent)}%)`
+                            : 'Menyiapkan pembaruan…'}
+                        </span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void apkUpdater.retryBackgroundDownload()}
+                        className="nashira-tap nashira-update-cta flex-1"
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                        <span>Coba Lagi</span>
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {!isUpdateAvailable && checkResult.errorMessage && (
+                <p className="text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {checkResult.errorMessage}
+                </p>
+              )}
+            </div>
 
             <button
               type="button"
               disabled={checking}
               onClick={() => void apkUpdater.manualCheckForUpdates()}
-              className="nashira-tap w-full min-h-[44px] px-5 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-              style={{
-                backgroundColor: 'var(--nashira-primary)',
-                color: 'var(--nashira-on-primary)',
-              }}
+              className="nashira-tap nashira-update-cta"
             >
               <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />
               <span>{checking ? t.apkUpdate.checkingLabel : t.apkUpdate.checkBtn}</span>
@@ -1586,7 +1592,7 @@ export function LainnyaView({
         {/* Group: Account */}
         <section>
           <h2 className="nashira-section-label">{t.profile.groupAccount}</h2>
-          <div className="nashira-group-card">
+          <div className="nashira-group-card nashira-menu-group">
             <button
               type="button"
               onClick={() => onChangeSubView('my-profile')}
@@ -1635,8 +1641,6 @@ export function LainnyaView({
               <ChevronRight className="nashira-profile-chevron" />
             </button>
 
-            <div className="nashira-row-divider" />
-
             <div className="nashira-row-item">
               <span className="nashira-icon-badge">
                 <Cloud className="w-[18px] h-[18px]" />
@@ -1661,7 +1665,7 @@ export function LainnyaView({
         {/* Group: Preferences */}
         <section>
           <h2 className="nashira-section-label">{t.profile.groupPreferences}</h2>
-          <div className="nashira-group-card">
+          <div className="nashira-group-card nashira-menu-group">
             <button
               type="button"
               onClick={() => onChangeSubView('prayer-notifications')}
@@ -1692,8 +1696,6 @@ export function LainnyaView({
               <ChevronRight className="nashira-profile-chevron" />
             </button>
 
-            <div className="nashira-row-divider" />
-
             <button
               type="button"
               onClick={() => setWidgetModalOpen(true)}
@@ -1714,8 +1716,6 @@ export function LainnyaView({
               <ChevronRight className="nashira-profile-chevron" />
             </button>
 
-            <div className="nashira-row-divider" />
-
             <button
               type="button"
               onClick={() => onChangeSubView('theme')}
@@ -1731,13 +1731,10 @@ export function LainnyaView({
                 </span>
               </span>
               <span className="nashira-badge-new" data-menu-badge="theme-new">
-                <span className="nashira-badge-new-dot" aria-hidden="true" />
-                <span>BARU</span>
+                BARU
               </span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
-
-            <div className="nashira-row-divider" />
 
             <button
               type="button"
@@ -1755,8 +1752,6 @@ export function LainnyaView({
               </span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
-
-            <div className="nashira-row-divider" />
 
             <button
               type="button"
@@ -1777,8 +1772,6 @@ export function LainnyaView({
               </span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
-
-            <div className="nashira-row-divider" />
 
             <div className="nashira-row-item">
               <span className="nashira-icon-badge">
@@ -1812,7 +1805,7 @@ export function LainnyaView({
         {/* Group: Security & Data */}
         <section>
           <h2 className="nashira-section-label">{t.profile.groupSecurityData}</h2>
-          <div className="nashira-group-card">
+          <div className="nashira-group-card nashira-menu-group">
             <button
               type="button"
               onClick={() => onChangeSubView('security')}
@@ -1829,8 +1822,6 @@ export function LainnyaView({
               </span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
-
-            <div className="nashira-row-divider" />
 
             <button
               type="button"
@@ -1854,7 +1845,7 @@ export function LainnyaView({
         {/* Group: Support & Info */}
         <section>
           <h2 className="nashira-section-label">{t.profile.groupSupportInfo}</h2>
-          <div className="nashira-group-card">
+          <div className="nashira-group-card nashira-menu-group">
             <button
               type="button"
               onClick={() => onChangeSubView('faq')}
@@ -1866,8 +1857,6 @@ export function LainnyaView({
               <span className="flex-1 text-[14px] font-medium">{t.profile.faq}</span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
-
-            <div className="nashira-row-divider" />
 
             <button
               type="button"
@@ -1881,8 +1870,6 @@ export function LainnyaView({
               <ChevronRight className="nashira-profile-chevron" />
             </button>
 
-            <div className="nashira-row-divider" />
-
             <button
               type="button"
               onClick={() => onChangeSubView('help')}
@@ -1895,8 +1882,6 @@ export function LainnyaView({
               <ChevronRight className="nashira-profile-chevron" />
             </button>
 
-            <div className="nashira-row-divider" />
-
             <button
               type="button"
               onClick={() => onChangeSubView('feedback')}
@@ -1908,8 +1893,6 @@ export function LainnyaView({
               <span className="flex-1 text-[14px] font-medium">{t.profile.feedback}</span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
-
-            <div className="nashira-row-divider" />
 
             <button
               type="button"
@@ -1928,8 +1911,6 @@ export function LainnyaView({
               </span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
-
-            <div className="nashira-row-divider" />
 
             {authUser ? (
               <button

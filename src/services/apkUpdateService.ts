@@ -25,6 +25,11 @@ export interface GitHubReleasePayload {
 
 export const APK_UPDATE_CACHE_KEY = 'nashira_apk_update_check_v1';
 
+export interface ApkUpdateHighlight {
+  title: string;
+  description: string;
+}
+
 export interface ApkUpdateManifest {
   appName?: string;
   version?: string;
@@ -35,6 +40,7 @@ export interface ApkUpdateManifest {
   releaseNotesUrl?: string;
   publishedAt?: string;
   releaseNotes?: string | string[];
+  highlights?: ApkUpdateHighlight[];
 }
 
 export interface ApkReleaseInfo {
@@ -43,6 +49,7 @@ export interface ApkReleaseInfo {
   tagName: string;
   title: string;
   releaseNotes: string;
+  highlights?: ApkUpdateHighlight[];
   publishedAt: string;
   htmlUrl: string;
   apkName: string;
@@ -116,11 +123,67 @@ export function normalizeVersionTag(raw: string): string {
   return raw.trim().replace(/^v/i, '');
 }
 
-const DEFAULT_RELEASE_HIGHLIGHTS = [
-  'Mode Sesi Majelis sekali ketuk (MC → Yasin → Tahlil → Doa) dengan injeksi otomatis tuan rumah, ahli kubur, & petugas dari Jadwal dan Selametan.',
-  'Mode Tenang / Saat Majelis (Sampai Dimatikan, 1 Jam, 2 Jam) meredam suara & popup non-kritis sambil tetap menjaga Adzan sholat wajib.',
-  'Perbaikan keseimbangan logo & judul Home di header atas, penyembunyian mini audio bertumpuk di pembaca, kecepatan qiraah alami, serta sinkronisasi highlight + Auto-Scroll audio.',
+export const LOCAL_RELEASE_HIGHLIGHTS: ApkUpdateHighlight[] = [
+  {
+    title: 'Palet Burgundy',
+    description: 'Tambahan tema ke-10 (grid 2×5) dengan badge BARU yang rapi.',
+  },
+  {
+    title: 'Global No-Border',
+    description: 'Seluruh kartu, menu, dan ikon kini bersih tanpa garis border.',
+  },
+  {
+    title: 'Title Pill Rapi',
+    description: 'Header Menu Profil & sub-menu tanpa titik di ujung teks.',
+  },
+  {
+    title: 'Widget 4×2 Halus',
+    description: 'Sudut jadwal sholat lebih membulat dan proporsional tanpa border.',
+  },
 ];
+
+const DEFAULT_RELEASE_HIGHLIGHTS = LOCAL_RELEASE_HIGHLIGHTS.map(
+  (h) => `${h.title}: ${h.description}`
+);
+
+/**
+ * Parses any bullet string ("Judul: Deskripsi" or plain sentence) into a clean title + description pair.
+ */
+export function splitHighlightBullet(raw: string): ApkUpdateHighlight {
+  const clean = raw.replace(/^[-*•\d.)]+\s*/, '').trim();
+  const colonIdx = clean.indexOf(':');
+  if (colonIdx > 1 && colonIdx <= 36) {
+    return {
+      title: clean.slice(0, colonIdx).trim(),
+      description: clean.slice(colonIdx + 1).trim(),
+    };
+  }
+  return { title: '', description: clean };
+}
+
+/**
+ * Resolves structured numbered highlights for the "Apa yang Baru" card, preferring
+ * manifest `highlights`, then parsed release notes, and always falling back to local highlights
+ * so the list stays visible offline or when already on the latest version.
+ */
+export function resolveReleaseHighlights(
+  release?: Partial<ApkReleaseInfo> | null,
+  manifestHighlights?: ApkUpdateHighlight[] | null
+): ApkUpdateHighlight[] {
+  if (Array.isArray(release?.highlights) && release.highlights.length > 0) {
+    return release.highlights.slice(0, 4);
+  }
+  if (Array.isArray(manifestHighlights) && manifestHighlights.length > 0) {
+    return manifestHighlights.slice(0, 4);
+  }
+  if (release?.releaseNotes && release.releaseNotes.trim().length > 0) {
+    const bullets = extractReleaseFeatureBullets(release.releaseNotes, release.version);
+    if (bullets.length > 0) {
+      return bullets.slice(0, 4).map(splitHighlightBullet);
+    }
+  }
+  return LOCAL_RELEASE_HIGHLIGHTS;
+}
 
 /**
  * Extracts crisp, human-friendly feature bullet points from raw GitHub release notes
@@ -389,10 +452,18 @@ export function mergeReleaseWithManifest(
   manifest: ApkUpdateManifest | null
 ): ApkReleaseInfo {
   if (!manifest) return release;
+  const manifestHighlights =
+    Array.isArray(manifest.highlights) && manifest.highlights.length > 0
+      ? manifest.highlights.slice(0, 4)
+      : undefined;
   return {
     ...release,
     versionCode: release.versionCode ?? manifest.versionCode,
     targetPackageId: release.targetPackageId ?? manifest.targetPackageId,
+    highlights:
+      manifestHighlights && normalizeVersionTag(manifest.version ?? '') === normalizeVersionTag(release.version)
+        ? manifestHighlights
+        : release.highlights,
   };
 }
 

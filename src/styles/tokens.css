@@ -26,6 +26,15 @@
   --nashira-surface-container-low: color-mix(in srgb, var(--nashira-surface) 62%, var(--nashira-surface-container));
 
   /* Global Borderless Layered Tonal Tokens (Light default) */
+  --app-border: transparent;
+  --app-border-subtle: transparent;
+  --card-border: 0px solid transparent;
+  --app-surface-0: var(--nashira-bg);
+  --app-surface-1: var(--nashira-surface);
+  --app-surface-2: var(--nashira-surface-container);
+  --app-surface-3: var(--nashira-surface-high);
+  --app-primary: var(--nashira-primary);
+  --app-primary-soft: color-mix(in srgb, var(--nashira-primary) 11%, transparent);
   --nashira-surface-2: var(--nashira-surface-container);
   --nashira-surface-3: var(--nashira-surface-high);
   --nashira-pill-bg: rgba(255, 255, 255, 0.84);
@@ -45,6 +54,7 @@
   --nashira-elevation-3: 0 8px 24px rgba(0, 0, 0, 0.44);
 
   /* Global Borderless Layered Tonal Tokens (Dark default) */
+  --app-primary-soft: color-mix(in srgb, var(--nashira-primary) 16%, transparent);
   --nashira-pill-bg: color-mix(in srgb, var(--nashira-surface) 78%, transparent);
   --nashira-primary-soft: color-mix(in srgb, var(--nashira-primary) 16%, transparent);
   --nashira-primary-glow: color-mix(in srgb, var(--nashira-primary) 28%, transparent);

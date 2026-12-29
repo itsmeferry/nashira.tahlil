@@ -105,11 +105,11 @@
   border: none;
   border-radius: 999px;
   height: 38px;
-  padding: 0 16px 0 10px;
+  padding: 0 18px 0 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 9px;
   max-width: calc(100% - 96px);
   min-width: 0;
   background-color: var(--nashira-pill-bg);
@@ -139,15 +139,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.nashira-profile-title-pill-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  flex-shrink: 0;
-  background-color: var(--nashira-primary);
-  box-shadow: 0 0 8px var(--nashira-primary), 0 0 12px var(--nashira-primary-glow);
 }
 
 .nashira-profile-back-btn {
@@ -204,6 +195,13 @@
   contain: layout style paint;
 }
 
+.nashira-menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+}
+
 .nashira-profile-hero-card {
   background: var(--nashira-hero-gradient);
   border: none;
@@ -217,9 +215,10 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 13px 16px;
+  padding: 13px 12px;
   width: 100%;
   border: none;
+  border-radius: 20px;
   background-color: transparent;
   text-align: left;
   transition: background-color 160ms ease, transform 120ms ease;
@@ -235,17 +234,16 @@
 }
 
 .nashira-row-divider {
-  height: 1px;
-  margin-left: 62px;
-  margin-right: 16px;
-  background-color: var(--nashira-row-divider-color);
+  display: none;
+  height: 0;
+  margin: 0;
   border: none;
 }
 
 .nashira-icon-badge {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
   border: none;
   display: inline-flex;
   align-items: center;
@@ -452,21 +450,30 @@
   position: relative;
   border: none;
   border-radius: 20px;
-  padding: 12px;
+  padding: 14px;
   text-align: left;
   background-color: var(--nashira-surface);
   box-shadow: var(--nashira-elevation-soft);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
   cursor: pointer;
   overflow: visible;
   contain: layout style paint;
   transition: background-color 180ms ease, box-shadow 180ms ease, transform 140ms ease;
 }
 
+.nashira-palette-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+}
+
 .nashira-palette-card--active {
-  background-color: color-mix(in srgb, var(--nashira-primary-soft) 100%, var(--nashira-surface));
+  background-color: var(--nashira-primary-soft);
   box-shadow: 0 10px 24px -6px var(--nashira-primary-glow), 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
@@ -558,60 +565,162 @@
 }
 
 /* ============================================================================
- * 5. Badge Pill "BARU" (Borderless Gradient + Pulsing White Dot)
+ * 5. Badge Pill "BARU" (Inline Flex Header, Borderless Gradient, Clean)
  * ============================================================================ */
-
-@keyframes nashiraNewDotPulse {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(0.72);
-  }
-}
 
 .nashira-badge-new {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
   border: none;
   border-radius: 999px;
-  padding: 4px 7px;
-  background: linear-gradient(135deg, #f06288, #b8174e);
+  padding: 3px 9px;
+  background: linear-gradient(135deg, #f47299, #c2185b);
   color: #ffffff;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
   line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(240, 98, 136, 0.42);
+  box-shadow: 0 4px 12px rgba(244, 114, 153, 0.35);
 }
 
-.nashira-badge-new--card-corner {
-  position: absolute;
-  top: -7px;
-  right: 10px;
-  z-index: 3;
-  pointer-events: none;
+/* ============================================================================
+ * 6. App Updates "Apa yang Baru" Inner Tonal Card (Borderless)
+ * ============================================================================ */
+
+.nashira-update-whats-new {
+  border: none;
+  border-radius: 20px;
+  background-color: var(--app-surface-2, var(--nashira-surface-container));
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.nashira-badge-new-dot {
-  width: 4px;
-  height: 4px;
+.nashira-update-whats-new-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nashira-update-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
   border-radius: 999px;
-  background-color: #ffffff;
+  padding: 3px 9px;
+  background-color: var(--app-primary-soft, var(--nashira-primary-soft));
+  color: var(--app-primary, var(--nashira-primary));
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
   flex-shrink: 0;
-  animation: nashiraNewDotPulse 1.6s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .nashira-badge-new-dot {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
+.nashira-update-whats-new-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--nashira-text);
+  line-height: 1.25;
+  margin: 0;
+}
+
+.nashira-update-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nashira-update-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--nashira-text-muted);
+}
+
+.nashira-update-num {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 999px;
+  background-color: var(--app-primary-soft, var(--nashira-primary-soft));
+  color: var(--app-primary, var(--nashira-primary));
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.nashira-update-item-title {
+  font-weight: 700;
+  color: var(--nashira-text);
+}
+
+.nashira-update-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--nashira-text-muted);
+  border: none;
+}
+
+.nashira-update-cta {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 999px;
+  background-color: var(--nashira-primary);
+  color: var(--nashira-on-primary);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px -6px var(--nashira-primary-glow);
+}
+
+.nashira-update-cta:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.nashira-update-status-pill {
+  border: none;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background-color: var(--nashira-primary-container);
+  color: var(--nashira-on-primary-container);
+}
+
+.nashira-update-status-pill--available {
+  background-color: var(--nashira-primary);
+  color: var(--nashira-on-primary);
 }

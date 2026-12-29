@@ -53,7 +53,6 @@ export function ProfileHeaderPill({
             <Icon className="w-[13px] h-[13px]" strokeWidth={2.25} aria-hidden />
           </span>
           <span className="nashira-profile-title-pill-text">{title}</span>
-          <span className="nashira-profile-title-pill-dot" aria-hidden="true" />
         </div>
 
         {rightSlot ? (

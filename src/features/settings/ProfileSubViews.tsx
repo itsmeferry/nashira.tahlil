@@ -172,7 +172,7 @@ export function SecuritySubView({
       <div className="space-y-5 pt-1">
         <section>
           <h2 className="nashira-section-label">{t.profile.appProtection}</h2>
-          <div className="nashira-group-card">
+          <div className="nashira-group-card nashira-menu-group">
             <div className="nashira-row-item">
               <span className="nashira-icon-badge">
                 <Fingerprint className="w-[18px] h-[18px]" />
@@ -191,8 +191,6 @@ export function SecuritySubView({
                 }}
               />
             </div>
-
-            <div className="nashira-row-divider" />
 
             <button
               type="button"
@@ -254,8 +252,6 @@ export function SecuritySubView({
               </div>
             )}
 
-            <div className="nashira-row-divider" />
-
             <button
               type="button"
               onClick={() => onToast(`${t.profile.twoStepTitle} — ${t.profile.comingSoon}`)}
@@ -280,7 +276,7 @@ export function SecuritySubView({
 
         <section>
           <h2 className="nashira-section-label">{t.profile.accountDevices}</h2>
-          <div className="nashira-group-card">
+          <div className="nashira-group-card nashira-menu-group">
             <button
               type="button"
               onClick={() =>
@@ -313,8 +309,6 @@ export function SecuritySubView({
               </span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
-
-            <div className="nashira-row-divider" />
 
             <div className="nashira-row-item">
               <span className="nashira-icon-badge">
@@ -417,8 +411,7 @@ export function PrivacyPolicySubView({ language = 'ID', onBack }: { language?: A
             <span style={{ color: 'var(--nashira-text-muted)' }}>Package ID</span>
             <span className="font-mono font-semibold">{NASHIRA_APP_ID}</span>
           </div>
-          <div className="nashira-row-divider" style={{ marginLeft: 0, marginRight: 0 }} />
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 pt-1">
             <span style={{ color: 'var(--nashira-text-muted)' }}>Kontak Privasi</span>
             <a
               href={`mailto:${DEVELOPER_EMAIL}`}
@@ -451,7 +444,7 @@ export function HelpSupportSubView({
       <div className="space-y-5 pt-1">
         <section>
           <h2 className="nashira-section-label">{t.profile.contactChannels}</h2>
-          <div className="nashira-group-card">
+          <div className="nashira-group-card nashira-menu-group">
             <a
               href={`mailto:${DEVELOPER_EMAIL}?subject=Dukungan%20NASHIRA%20(${NASHIRA_APP_ID})`}
               className="nashira-row-item cursor-pointer"
@@ -467,8 +460,6 @@ export function HelpSupportSubView({
               </span>
               <ExternalLink className="nashira-profile-chevron" />
             </a>
-
-            <div className="nashira-row-divider" />
 
             <button
               type="button"
@@ -486,8 +477,6 @@ export function HelpSupportSubView({
               </span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
-
-            <div className="nashira-row-divider" />
 
             <a
               href={REPO_ISSUES_URL}
@@ -518,14 +507,12 @@ export function HelpSupportSubView({
                 Pastikan izin notifikasi aktif, Quiet Mode tidak menyala, dan kecualikan NASHIRA ({NASHIRA_APP_ID}) dari Battery Optimization di Pengaturan Android.
               </p>
             </div>
-            <div className="nashira-row-divider" style={{ marginLeft: 0, marginRight: 0 }} />
             <div>
               <div className="font-bold mb-0.5">Kompas kiblat kurang akurat</div>
               <p style={{ color: 'var(--nashira-text-muted)' }}>
                 Jauhkan perangkat dari casing magnetik, lalu gerakkan ponsel membentuk angka 8 untuk mengkalibrasi ulang sensor magnetometer.
               </p>
             </div>
-            <div className="nashira-row-divider" style={{ marginLeft: 0, marginRight: 0 }} />
             <div>
               <div className="font-bold mb-0.5">Widget sholat belum memperbarui</div>
               <p style={{ color: 'var(--nashira-text-muted)' }}>
