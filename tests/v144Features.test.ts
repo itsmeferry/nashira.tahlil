@@ -8,41 +8,41 @@ import { getScopedProfileStorageKey } from '../src/services/profileService';
 
 const read = (rel: string) => fs.readFileSync(rel, 'utf8');
 
-test('v1.4.4 release metadata, versionCode 104045, README, CHANGELOG, VERSIONING & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.4');
-  assert.equal(compareAppVersions('1.4.3', 'v1.4.4'), 1);
+test('v1.4.4 / v1.4.5 release metadata, versionCode 104055, README, CHANGELOG, VERSIONING & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.5');
+  assert.equal(compareAppVersions('1.4.4', 'v1.4.5'), 1);
 
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.4.4');
+  assert.equal(pkg.version, '1.4.5');
 
   const versionJson = JSON.parse(read('public/version.json'));
-  assert.equal(versionJson.version, '1.4.4');
-  assert.equal(versionJson.versionCode, 104045);
-  assert.equal(versionJson.tagName, 'v1.4.4');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.4/nashira-v1.4.4.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.4'));
+  assert.equal(versionJson.version, '1.4.5');
+  assert.equal(versionJson.versionCode, 104055);
+  assert.equal(versionJson.tagName, 'v1.4.5');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.5/nashira-v1.4.5.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.5'));
   assert.equal(versionJson.highlights.length, 4);
 
   const workflow = read('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.4": 104045'));
-  assert.ok(workflow.includes('v1.4.4'));
+  assert.ok(workflow.includes('"1.4.5": 104055'));
+  assert.ok(workflow.includes('v1.4.5'));
 
   const readme = read('README.md');
-  assert.ok(readme.includes('VERSION-V1.4.4'));
+  assert.ok(readme.includes('VERSION-V1.4.5'));
   assert.ok(readme.includes('Your Islamic Companion'));
 
   const changelog = read('CHANGELOG.md');
+  assert.ok(changelog.includes('### `v1.4.5`'));
   assert.ok(changelog.includes('### `v1.4.4`'));
   assert.ok(changelog.includes('### `v1.4.3`'));
-  assert.ok(changelog.includes('### `v1.4.2`'));
   assert.ok(changelog.includes('<details>'));
 
   const versioning = read('docs/VERSIONING.md');
-  assert.ok(versioning.includes('104045'));
-  assert.ok(versioning.includes('1.4.4'));
+  assert.ok(versioning.includes('104055'));
+  assert.ok(versioning.includes('1.4.5'));
 });
 
-test('v1.4.4 Dynamic Splash Screen v5, anti-flash cold start & flat onboarding swatches', () => {
+test('v1.4.4 Dynamic Splash Screen v5 (moved to cold-start launch in v1.4.5), anti-flash & flat onboarding swatches', () => {
   const indexHtml = read('index.html');
   assert.ok(indexHtml.includes("nashira.theme.palette.v1"));
   assert.ok(indexHtml.includes("nashira.theme.mode.v1"));
@@ -50,13 +50,16 @@ test('v1.4.4 Dynamic Splash Screen v5, anti-flash cold start & flat onboarding s
   assert.ok(indexHtml.includes("'burgundy': '#FCF4F6'"));
 
   const css = read('src/styles/profile-settings.css');
-  assert.ok(css.includes('.nashira-onb-root--splash-v5'));
+  assert.ok(css.includes('.nashira-launch-splash-v5'));
   assert.ok(css.includes('@keyframes nashiraSplashEchoPulse'));
   assert.ok(css.includes('border-radius: 10px'));
 
+  const launchSplash = read('src/components/DynamicLaunchSplash.tsx');
+  assert.ok(launchSplash.includes('nashira-launch-splash-v5'));
+  assert.ok(launchSplash.includes('nashira-splash-v5-echo'));
+
   const modal = read('src/components/SplashAndOnboardingModal.tsx');
-  assert.ok(modal.includes('nashira-onb-root--splash-v5'));
-  assert.ok(modal.includes('nashira-splash-v5-echo'));
+  assert.ok(!modal.includes('nashira-splash-v5-echo'));
   assert.ok(modal.includes('copy.splashTagline'));
 
   const workflow = read('.github/workflows/release-apk.yml');
@@ -65,14 +68,11 @@ test('v1.4.4 Dynamic Splash Screen v5, anti-flash cold start & flat onboarding s
   assert.ok(workflow.includes('webView.setBackgroundColor(savedBgColor)'));
 });
 
-test('v1.4.4 dynamic color shortcuts across 10 palettes (no hardcoded #0B4B3A circle)', () => {
+test('v1.4.4 / v1.4.5 dynamic color shortcuts across 10 palettes via Canvas 108x108 bitmap', () => {
   const workflow = read('.github/workflows/release-apk.yml');
-  const start = workflow.indexOf('"ic_shortcut_quran.xml"');
-  const end = workflow.indexOf('for name, content in widget_drawables.items():');
-  assert.ok(start > 0 && end > start);
-  const shortcutBlock = workflow.slice(start, end);
-  assert.ok(!shortcutBlock.includes('#0B4B3A'), 'Shortcut XMLs must not bake hardcoded #0B4B3A circle');
-  assert.ok(workflow.includes('DrawableCompat.setTint(wrapped, primaryColor)'));
+  assert.ok(workflow.includes('int size = 108;'));
+  assert.ok(workflow.includes('Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)'));
+  assert.ok(workflow.includes('removeAllDynamicShortcuts'));
   assert.ok(workflow.includes('syncThemeAppearanceFull'));
   assert.ok(workflow.includes('applySavedShortcuts(this)'));
   assert.ok(workflow.includes('case "burgundy": return isDark ? "#591B2C" : "#F4DAE2";'));

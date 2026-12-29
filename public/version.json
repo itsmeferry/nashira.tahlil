@@ -1,34 +1,34 @@
 {
   "appName": "NASHIRA",
-  "version": "1.4.4",
-  "versionCode": 104045,
-  "tagName": "v1.4.4",
+  "version": "1.4.5",
+  "versionCode": 104055,
+  "tagName": "v1.4.5",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.4/nashira-v1.4.4.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.4",
-  "publishedAt": "2026-12-29T07:30:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.5/nashira-v1.4.5.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.5",
+  "publishedAt": "2026-12-29T09:50:00.000Z",
   "highlights": [
     {
-      "title": "Splash Dinamis v5 & Anti-Flash",
-      "description": "Splash Screen v5 solid tanpa lingkaran, animasi rack-focus + echo pulse, serta latar cold start Android serasi dengan tema aktif tanpa kedip putih."
+      "title": "Splash Screen v5 di Layar Launch",
+      "description": "Animasi blur & echo pulse v5 dipindahkan khusus ke layar launch cold start dengan latar solid, sementara halaman 1 Onboarding kembali bersih dan statis."
     },
     {
-      "title": "Shortcut 10 Tema & Header Solid",
-      "description": "App shortcuts tekan-tahan kini dinamis di seluruh 10 palet (termasuk Burgundy), dan Floating Header Title Pill tampil solid opaque tanpa bocor teks."
+      "title": "Notifikasi Sholat Anti-Dobel",
+      "description": "1 notification ID deterministik per waktu sholat dan tanggal sehingga notifikasi masuk waktu otomatis menggantikan pengingat 10 menit sebelumnya."
     },
     {
-      "title": "Notifikasi, Mutaba’ah & Doa",
-      "description": "Swipe kanan hapus di tab Sudah Dibaca, tab Belum Dibaca kosong tetap bisa dibuka, lingkaran cek 22px Mutaba’ah, dan seed Titip Doa terus bertumbuh."
+      "title": "1 Ikon Dinamis di Sebelah Kiri",
+      "description": "Layout notifikasi kustom menampilkan 1 ikon bulat dinamis bertema aktif di sisi kiri tanpa ikon ganda hijau bawaan maupun ikon di kanan."
     },
     {
-      "title": "Daftar Akun, Audio & Sinkronisasi",
-      "description": "Redesign Buat akun lengkap dengan saran @username & kekuatan sandi, pill audio ramping + sinkronisasi kata real-time, dan simpan profil Firestore utama."
+      "title": "App Shortcuts Tajam 10 Tema",
+      "description": "Ikon shortcut tekan-tahan Al-Qur’an, Kompas Kiblat, Tasbih Digital, dan Jadwal Sholat kini dirender 108×108 solid bertema aktif bebas kotak putih kosong."
     }
   ],
   "releaseNotes": [
-    "Menghadirkan Dynamic Splash Screen v5 dengan latar solid tanpa lingkaran/pill, transisi rack-focus + 3 lapis echo pulse, swatch warna onboarding datar, dan sinkronisasi latar cold start Android anti-flash.",
-    "Memperbaiki ikon long-press app shortcuts (Al-Qur'an, Kiblat, Tasbih, Jadwal) agar benar-benar dinamis mengikuti 10 palet warna termasuk Burgundy, serta mengubah Floating Header Title Pill menjadi solid opacity 1.",
-    "Menambahkan swipe kanan Hapus pada tab Sudah Dibaca, membiarkan tab Belum Dibaca kosong tetap bisa dibuka, merapikan lingkaran indikator 22px & ikon Sunrise/Sunset di Mutaba’ah, menghapus border pill Almarhum/ah, dan membuat seed Titip Doa tumbuh kumulatif +2/hari.",
-    "Mendesain ulang form Buat akun (Nama panggilan, @username + acak + saran Islami, indikator kekuatan sandi & konfirmasi), merampingkan morphing audio pill (tombol tutup di atas tengah) + highlight kata real-time, serta menjadikan Firestore sumber utama sinkronisasi profil per UID."
+    "Memindahkan animasi Dynamic Splash Screen v5 (latar solid, murni logo, rack-focus blur 1.05s, dan 3 echo pulse 6.0s) ke layar launch cold start dan mengembalikan halaman 1 Onboarding menjadi bersih serta statis.",
+    "Menggunakan 1 notification ID deterministik per waktu sholat dan tanggal sehingga notifikasi masuk waktu sholat otomatis menggantikan pengingat 10 menit sebelumnya tanpa menumpuk 2 kartu.",
+    "Menghapus setLargeIcon di sisi kanan dan beralih ke RemoteViews kustom agar hanya tampil 1 ikon bulat dinamis bertema aktif di sebelah kiri (smallIcon status bar tetap monokrom transparan bertinta tema).",
+    "Menghapus meta-data shortcut statis yang bentrok di One UI dan merender ulang dynamic app shortcuts sebagai bitmap 108×108 solid bertema aktif dengan ikon vektor putih kontras tinggi tepat di tengah."
   ]
 }

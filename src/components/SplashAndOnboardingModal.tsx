@@ -88,11 +88,9 @@ export function SplashAndOnboardingModal({
   );
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [requestingNotif, setRequestingNotif] = useState(false);
-  const [splashSettled, setSplashSettled] = useState(false);
   const autoNativePromptFiredRef = useRef(false);
   const autoStage3PromptFiredRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const splashTimerRef = useRef<number | null>(null);
 
   const gpsGranted =
     locationPermission === 'granted' || gpsStatus.state === 'success';
@@ -108,22 +106,6 @@ export function SplashAndOnboardingModal({
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
-  }, [stage]);
-
-  useEffect(() => {
-    if (stage !== 0) return;
-    setSplashSettled(false);
-    const raf = window.requestAnimationFrame(() => {
-      const t = window.setTimeout(() => setSplashSettled(true), 80);
-      splashTimerRef.current = t;
-    });
-    return () => {
-      window.cancelAnimationFrame(raf);
-      if (splashTimerRef.current !== null) {
-        window.clearTimeout(splashTimerRef.current);
-        splashTimerRef.current = null;
-      }
-    };
   }, [stage]);
 
   useEffect(() => {
@@ -323,20 +305,17 @@ export function SplashAndOnboardingModal({
       role="dialog"
       aria-modal="true"
       aria-label="Layar Pembuka dan Pengenalan NASHIRA"
-      className={`nashira-onb-root ${isSplash ? 'nashira-onb-root--splash-v5' : ''}`}
+      className="nashira-onb-root"
       data-onboarding-version="v4"
-      data-splash-version={isSplash ? 'v5' : undefined}
     >
-      {/* Ambient Radial Glow only on Onboarding slides 1-3; Splash v5 stays 100% solid single color */}
-      {!isSplash && (
-        <div
-          aria-hidden="true"
-          className="nashira-onb-ambient"
-          style={{
-            background: `radial-gradient(circle at 50% 24%, color-mix(in srgb, ${modeTokens.primary} ${resolvedDark ? '18%' : '12%'}, transparent), transparent 54%)`,
-          }}
-        />
-      )}
+      {/* Ambient Radial Glow matching active palette */}
+      <div
+        aria-hidden="true"
+        className="nashira-onb-ambient"
+        style={{
+          background: `radial-gradient(circle at 50% 24%, color-mix(in srgb, ${modeTokens.primary} ${resolvedDark ? '18%' : '12%'}, transparent), transparent 54%)`,
+        }}
+      />
 
       {/* Slide 2-4 Soft Header Fade + Floating Borderless Pills */}
       {!isSplash && (
@@ -429,89 +408,55 @@ export function SplashAndOnboardingModal({
         ref={scrollRef}
         className={`nashira-onb-scroll ${isSplash ? 'nashira-onb-scroll--splash' : ''}`}
       >
-        {/* Slide 1: Dynamic Splash Screen v5 (LOCKED) */}
+        {/* Slide 1: Static Clean Welcome Slide (Splash v5 lives strictly on cold-start launch screen) */}
         {isSplash && (
           <section
-            className="nashira-onb-slide nashira-onb-splash nashira-splash-v5-stage"
+            className="nashira-onb-slide nashira-onb-splash"
             data-onboarding-slide="0"
-            data-splash-stage={splashSettled ? '2' : '1'}
           >
-            <div className="nashira-splash-v5-logo-wrap">
-              {/* Soft rack-focus atmospheric blur behind logo */}
-              <img
-                src={dynamicLogoSrc}
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-                className={`nashira-splash-v5-blur ${splashSettled ? 'nashira-splash-v5-blur--settled' : ''}`}
-              />
-              {/* 3 slow Logo Echo Pulse silhouette layers (6.0s cycle, 1s/3s/5s delay) */}
-              <img
-                src={dynamicLogoSrc}
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-                className="nashira-splash-v5-echo nashira-splash-v5-echo--1"
-              />
-              <img
-                src={dynamicLogoSrc}
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-                className="nashira-splash-v5-echo nashira-splash-v5-echo--2"
-              />
-              <img
-                src={dynamicLogoSrc}
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-                className="nashira-splash-v5-echo nashira-splash-v5-echo--3"
-              />
-              {/* Pure logo without circle/pill container */}
+            <div className="nashira-onb-logo-halo">
               <img
                 src={dynamicLogoSrc}
                 onError={(ev) => {
                   ev.currentTarget.src = '/nashira-icon-transparent.png';
                 }}
                 alt="Logo Resmi NASHIRA"
-                className={`nashira-splash-v5-logo ${splashSettled ? 'nashira-splash-v5-logo--settled' : ''}`}
+                className="nashira-onb-logo-img"
                 draggable={false}
               />
             </div>
 
-            <div className={`nashira-splash-v5-copy ${splashSettled ? 'nashira-splash-v5-copy--visible' : ''}`}>
-              <h1 className="nashira-onb-brand-title">NASHIRA</h1>
-              <div className="nashira-onb-brand-line" />
+            <h1 className="nashira-onb-brand-title">NASHIRA</h1>
+            <div className="nashira-onb-brand-line" />
 
-              <div className="nashira-onb-meta-row">
-                <span className="nashira-onb-tagline-pill">{copy.splashTagline}</span>
-                <span className="nashira-onb-ver-pill">v{NASHIRA_VERSION}</span>
-              </div>
+            <div className="nashira-onb-meta-row">
+              <span className="nashira-onb-tagline-pill">{copy.splashTagline}</span>
+              <span className="nashira-onb-ver-pill">v{NASHIRA_VERSION}</span>
+            </div>
 
-              <p className="nashira-onb-splash-desc">
-                {isEn ? (
-                  <>
-                    A <span className="nashira-onb-splash-hl">calm</span>,{' '}
-                    <span className="nashira-onb-splash-hl">complete</span> daily worship companion
-                    ready to accompany you <span className="nashira-onb-splash-hl">offline</span>.
-                  </>
-                ) : (
-                  <>
-                    Pendamping ibadah harian yang{' '}
-                    <span className="nashira-onb-splash-hl">tenang</span>,{' '}
-                    <span className="nashira-onb-splash-hl">lengkap</span>,<br />
-                    dan siap menemani <span className="nashira-onb-splash-hl">tanpa koneksi</span>.
-                  </>
-                )}
-              </p>
+            <p className="nashira-onb-splash-desc">
+              {isEn ? (
+                <>
+                  A <span className="nashira-onb-splash-hl">calm</span>,{' '}
+                  <span className="nashira-onb-splash-hl">complete</span> daily worship companion
+                  ready to accompany you <span className="nashira-onb-splash-hl">offline</span>.
+                </>
+              ) : (
+                <>
+                  Pendamping ibadah harian yang{' '}
+                  <span className="nashira-onb-splash-hl">tenang</span>,{' '}
+                  <span className="nashira-onb-splash-hl">lengkap</span>,<br />
+                  dan siap menemani <span className="nashira-onb-splash-hl">tanpa koneksi</span>.
+                </>
+              )}
+            </p>
 
-              <div className="nashira-onb-quick-pills" data-splash-feature-pills="6">
-                {splashQuickPills.map((label) => (
-                  <span key={label} className="nashira-onb-mini-chip">
-                    {label}
-                  </span>
-                ))}
-              </div>
+            <div className="nashira-onb-quick-pills" data-splash-feature-pills="6">
+              {splashQuickPills.map((label) => (
+                <span key={label} className="nashira-onb-mini-chip">
+                  {label}
+                </span>
+              ))}
             </div>
 
             {autoActive && (

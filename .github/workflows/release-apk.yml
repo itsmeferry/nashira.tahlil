@@ -293,15 +293,8 @@ jobs:
               )
               manifest = manifest.replace("</application>", widget_alarm_decl + "    </application>", 1)
 
-          if "android.app.shortcuts" not in manifest and "</activity>" in manifest:
-              shortcut_meta = (
-                  '            <meta-data\n'
-                  '                android:name="android.app.shortcuts"\n'
-                  '                android:resource="@xml/shortcuts" />\n'
-              )
-              manifest = manifest.replace("</activity>", shortcut_meta + "        </activity>", 1)
-
           # Dynamic Launcher Icons: 10 <activity-alias> entries targeting .MainActivity
+          # Note: Do NOT attach static android.app.shortcuts XML because static IDs block dynamic themed icon updates on One UI.
           if "MainActivityAlias_nashira_green" not in manifest and "</application>" in manifest:
               launcher_filter_re = re.compile(
                   r'\s*<intent-filter>\s*<action android:name="android\.intent\.action\.MAIN"\s*/>\s*<category android:name="android\.intent\.category\.LAUNCHER"\s*/>\s*</intent-filter>',
@@ -337,9 +330,6 @@ jobs:
                           f'                <action android:name="android.intent.action.MAIN" />\n'
                           f'                <category android:name="android.intent.category.LAUNCHER" />\n'
                           f'            </intent-filter>\n'
-                          f'            <meta-data\n'
-                          f'                android:name="android.app.shortcuts"\n'
-                          f'                android:resource="@xml/shortcuts" />\n'
                           f'        </activity-alias>\n'
                       )
                   manifest = manifest.replace("</application>", "".join(alias_blocks) + "    </application>", 1)
@@ -775,14 +765,19 @@ jobs:
               String prayerKey = intent.getStringExtra("prayerKey");
               String routeTarget = intent.getStringExtra("routeTarget");
               int notifId = intent.getIntExtra("notifId", 1001);
+              int displayNotifId = intent.getIntExtra("displayNotifId", 0);
+              String dateKey = intent.getStringExtra("dateKey");
               if (title == null || title.isEmpty()) title = "Pengingat Sholat NASHIRA";
               if (body == null) body = "";
               if (channelId == null || channelId.isEmpty()) channelId = "nashira_general";
               if (prayerKey == null || prayerKey.isEmpty()) prayerKey = "subuh";
               if (routeTarget == null || routeTarget.isEmpty()) routeTarget = "ibadah";
 
+              int resolvedId = displayNotifId > 0
+                  ? displayNotifId
+                  : NashiraNotificationBridge.resolveDisplayNotifId(prayerKey, dateKey, notifId);
               NashiraNotificationBridge.ensureAllChannels(context);
-              NashiraNotificationBridge.postNotification(context, title, body, channelId, prayerKey, notifId, routeTarget);
+              NashiraNotificationBridge.postNotification(context, title, body, channelId, prayerKey, resolvedId, routeTarget);
             }
           }
           """
@@ -811,11 +806,16 @@ jobs:
           import android.os.Build;
           import android.os.PowerManager;
           import android.provider.Settings;
+          import android.view.View;
           import android.webkit.JavascriptInterface;
+          import android.widget.RemoteViews;
           import androidx.core.app.ActivityCompat;
           import androidx.core.app.NotificationCompat;
           import androidx.core.app.NotificationManagerCompat;
           import androidx.core.content.ContextCompat;
+          import java.text.SimpleDateFormat;
+          import java.util.Date;
+          import java.util.Locale;
           import org.json.JSONArray;
           import org.json.JSONObject;
 
@@ -1057,6 +1057,40 @@ jobs:
               }
             }
 
+            public static int resolveDisplayNotifId(String prayerKey, String dateKey, int fallbackId) {
+              String pk = (prayerKey != null) ? prayerKey.trim().toLowerCase(Locale.US) : "";
+              boolean isPrayer = "subuh".equals(pk) || "dzuhur".equals(pk) || "ashar".equals(pk)
+                  || "maghrib".equals(pk) || "isya".equals(pk)
+                  || "wirid-pagi".equals(pk) || "wirid-sore".equals(pk);
+              if (!isPrayer) return fallbackId;
+              String dk = (dateKey != null && !dateKey.trim().isEmpty())
+                  ? dateKey.trim()
+                  : new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+              int h = ("prayer_" + pk + "_" + dk).hashCode();
+              return (Math.abs(h) % 800000) + 20000;
+            }
+
+            private static Bitmap renderCircularIconBitmap(Bitmap src, int sizePx, int fallbackColor) {
+              Bitmap out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+              Canvas canvas = new Canvas(out);
+              Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+              float r = sizePx / 2f;
+              if (src != null) {
+                Bitmap scaled = Bitmap.createScaledBitmap(src, sizePx, sizePx, true);
+                android.graphics.BitmapShader shader = new android.graphics.BitmapShader(
+                    scaled,
+                    android.graphics.Shader.TileMode.CLAMP,
+                    android.graphics.Shader.TileMode.CLAMP
+                );
+                paint.setShader(shader);
+                canvas.drawCircle(r, r, r, paint);
+              } else {
+                paint.setColor(fallbackColor);
+                canvas.drawCircle(r, r, r, paint);
+              }
+              return out;
+            }
+
             public static android.app.Notification buildStyledNotification(
                 Context context,
                 String title,
@@ -1092,49 +1126,18 @@ jobs:
                 }
               } catch (Throwable ignored) {}
 
-              int themeLargeIconRes = context.getResources().getIdentifier(
+              int themeIconRes = context.getResources().getIdentifier(
                   "ic_notif_theme_" + activePaletteSlug,
                   "drawable",
                   context.getPackageName()
               );
-              if (themeLargeIconRes == 0) themeLargeIconRes = fallbackIconRes;
+              if (themeIconRes == 0) themeIconRes = fallbackIconRes;
 
-              Bitmap appIconBitmap = null;
-              if (themeLargeIconRes != 0) {
-                try {
-                  appIconBitmap = BitmapFactory.decodeResource(context.getResources(), themeLargeIconRes);
-                } catch (Throwable ignored) {}
-              }
-
-              boolean isApkUpdate = "apk-update".equals(prayerKey) || "apk-update".equals(routeTarget);
-              boolean isDailyInsight = "daily-insight".equals(prayerKey) || "daily-insight".equals(routeTarget);
-              NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
-                  .setSmallIcon(smallIconRes)
-                  .setColor(accentColor)
-                  .setContentTitle(title)
-                  .setContentText(body)
-                  .setPriority(isDailyInsight ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_MAX)
-                  .setCategory(
-                      isApkUpdate
-                          ? NotificationCompat.CATEGORY_RECOMMENDATION
-                          : isDailyInsight
-                              ? NotificationCompat.CATEGORY_REMINDER
-                              : NotificationCompat.CATEGORY_ALARM
-                  )
-                  .setAutoCancel(true)
-                  .setOnlyAlertOnce(onlyAlertOnce)
-                  .setContentIntent(contentIntent);
-
-              if (appIconBitmap != null) {
-                builder.setLargeIcon(appIconBitmap);
-              }
-
-              if (includeStopAdzanAction) {
-                Intent stopIntent = new Intent(context, NashiraAdzanService.class);
-                stopIntent.setAction(NashiraAdzanService.ACTION_STOP_ADZAN);
-                PendingIntent stopPi = PendingIntent.getService(context, notifId + 500, stopIntent, piFlags);
-                builder.addAction(android.R.drawable.ic_media_pause, "Hentikan Adzan", stopPi);
-              }
+              Bitmap leftIconBitmap = null;
+              try {
+                Bitmap rawTheme = BitmapFactory.decodeResource(context.getResources(), themeIconRes);
+                leftIconBitmap = renderCircularIconBitmap(rawTheme, 128, accentColor);
+              } catch (Throwable ignored) {}
 
               String sceneName = resolveSceneDrawableName(prayerKey);
               Bitmap sceneBitmap = null;
@@ -1156,15 +1159,84 @@ jobs:
                 }
               }
 
-              if (sceneBitmap != null) {
-                builder.setStyle(
-                    new NotificationCompat.BigPictureStyle()
-                        .bigPicture(sceneBitmap)
-                        .bigLargeIcon(appIconBitmap)
-                        .setBigContentTitle(title)
-                        .setSummaryText(body)
-                );
+              boolean isApkUpdate = "apk-update".equals(prayerKey) || "apk-update".equals(routeTarget);
+              boolean isDailyInsight = "daily-insight".equals(prayerKey) || "daily-insight".equals(routeTarget);
+
+              // Custom RemoteViews: strictly ONE dynamic circular themed icon on the LEFT (no right setLargeIcon, no duplicate default green icon)
+              int collapsedLayoutId = context.getResources().getIdentifier("notif_custom_collapsed", "layout", context.getPackageName());
+              int expandedLayoutId = context.getResources().getIdentifier("notif_custom_expanded", "layout", context.getPackageName());
+              String timeLabel = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+
+              NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
+                  .setSmallIcon(smallIconRes)
+                  .setColor(accentColor)
+                  .setContentTitle(title)
+                  .setContentText(body)
+                  .setPriority(isDailyInsight ? NotificationCompat.PRIORITY_HIGH : NotificationCompat.PRIORITY_MAX)
+                  .setCategory(
+                      isApkUpdate
+                          ? NotificationCompat.CATEGORY_RECOMMENDATION
+                          : isDailyInsight
+                              ? NotificationCompat.CATEGORY_REMINDER
+                              : NotificationCompat.CATEGORY_ALARM
+                  )
+                  .setAutoCancel(true)
+                  .setOnlyAlertOnce(onlyAlertOnce)
+                  .setContentIntent(contentIntent);
+
+              if (collapsedLayoutId != 0 && expandedLayoutId != 0) {
+                RemoteViews collapsedRv = new RemoteViews(context.getPackageName(), collapsedLayoutId);
+                RemoteViews expandedRv = new RemoteViews(context.getPackageName(), expandedLayoutId);
+
+                int iconViewId = context.getResources().getIdentifier("notif_left_icon", "id", context.getPackageName());
+                int titleViewId = context.getResources().getIdentifier("notif_title", "id", context.getPackageName());
+                int bodyViewId = context.getResources().getIdentifier("notif_body", "id", context.getPackageName());
+                int timeViewId = context.getResources().getIdentifier("notif_time", "id", context.getPackageName());
+                int sceneViewId = context.getResources().getIdentifier("notif_scene_image", "id", context.getPackageName());
+                int stopBtnId = context.getResources().getIdentifier("notif_stop_btn", "id", context.getPackageName());
+
+                if (leftIconBitmap != null) {
+                  collapsedRv.setImageViewBitmap(iconViewId, leftIconBitmap);
+                  expandedRv.setImageViewBitmap(iconViewId, leftIconBitmap);
+                } else {
+                  collapsedRv.setImageViewResource(iconViewId, themeIconRes);
+                  expandedRv.setImageViewResource(iconViewId, themeIconRes);
+                }
+                collapsedRv.setTextViewText(titleViewId, title);
+                collapsedRv.setTextViewText(bodyViewId, body);
+                collapsedRv.setTextViewText(timeViewId, timeLabel);
+
+                expandedRv.setTextViewText(titleViewId, title);
+                expandedRv.setTextViewText(bodyViewId, body);
+                expandedRv.setTextViewText(timeViewId, timeLabel);
+
+                if (sceneBitmap != null) {
+                  expandedRv.setViewVisibility(sceneViewId, View.VISIBLE);
+                  expandedRv.setImageViewBitmap(sceneViewId, sceneBitmap);
+                } else {
+                  expandedRv.setViewVisibility(sceneViewId, View.GONE);
+                }
+
+                if (includeStopAdzanAction && stopBtnId != 0) {
+                  Intent stopIntent = new Intent(context, NashiraAdzanService.class);
+                  stopIntent.setAction(NashiraAdzanService.ACTION_STOP_ADZAN);
+                  PendingIntent stopPi = PendingIntent.getService(context, notifId + 500, stopIntent, piFlags);
+                  expandedRv.setViewVisibility(stopBtnId, View.VISIBLE);
+                  expandedRv.setOnClickPendingIntent(stopBtnId, stopPi);
+                } else if (stopBtnId != 0) {
+                  expandedRv.setViewVisibility(stopBtnId, View.GONE);
+                }
+
+                builder.setCustomContentView(collapsedRv);
+                builder.setCustomBigContentView(expandedRv);
+                builder.setCustomHeadsUpContentView(collapsedRv);
               } else {
+                if (includeStopAdzanAction) {
+                  Intent stopIntent = new Intent(context, NashiraAdzanService.class);
+                  stopIntent.setAction(NashiraAdzanService.ACTION_STOP_ADZAN);
+                  PendingIntent stopPi = PendingIntent.getService(context, notifId + 500, stopIntent, piFlags);
+                  builder.addAction(android.R.drawable.ic_media_pause, "Hentikan Adzan", stopPi);
+                }
                 builder.setStyle(new NotificationCompat.BigTextStyle().bigText(body));
               }
 
@@ -1179,28 +1251,25 @@ jobs:
                   return false;
                 }
 
-                // Deterministic idempotent dedupe guard: prevent duplicate/looping notifications
                 SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-                java.text.SimpleDateFormat isoFmt = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
-                String dateKey = isoFmt.format(new java.util.Date());
+                String dateKey = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+                int displayNotifId = resolveDisplayNotifId(prayerKey, dateKey, notifId);
+
+                // Dedupe exact same title+prayer+date within 120s, while ALLOWING at-time prayer to replace 10m reminder!
                 String safeKey = (prayerKey != null && !prayerKey.isEmpty()) ? prayerKey : "general";
-                String dedupeKey = safeKey + "_" + (routeTarget != null ? routeTarget : "app") + "_" + dateKey;
-                String lastNotifiedKey = prefs.getString("lastNotifiedKey_" + notifId, "");
-                String stampKey = "last_posted_" + notifId;
+                int titleHash = (title != null ? title : "").hashCode();
+                String dedupeKey = safeKey + "_" + dateKey + "_" + titleHash;
+                String lastNotifiedKey = prefs.getString("lastNotifiedKey_" + displayNotifId, "");
+                String stampKey = "last_posted_" + displayNotifId;
                 long lastAt = prefs.getLong(stampKey, 0L);
                 long now = System.currentTimeMillis();
-                if (notifId >= 1001 && notifId <= 1050) {
-                  if (dedupeKey.equals(lastNotifiedKey) && (now - lastAt < 180_000L)) {
-                    return true;
-                  }
-                  if (now - lastAt < 90_000L) {
-                    return true;
-                  }
-                  prefs.edit()
-                      .putString("lastNotifiedKey_" + notifId, dedupeKey)
-                      .putLong(stampKey, now)
-                      .apply();
+                if (dedupeKey.equals(lastNotifiedKey) && (now - lastAt < 120_000L)) {
+                  return true;
                 }
+                prefs.edit()
+                    .putString("lastNotifiedKey_" + displayNotifId, dedupeKey)
+                    .putLong(stampKey, now)
+                    .apply();
 
                 if (channelId != null && channelId.startsWith("nashira_adzan_")) {
                   try {
@@ -1210,7 +1279,7 @@ jobs:
                     svcIntent.putExtra("body", body);
                     svcIntent.putExtra("rawName", resolveRawAdzanName(channelId));
                     svcIntent.putExtra("prayerKey", prayerKey);
-                    svcIntent.putExtra("notifId", notifId);
+                    svcIntent.putExtra("notifId", displayNotifId);
                     svcIntent.putExtra("routeTarget", routeTarget);
                     ContextCompat.startForegroundService(context, svcIntent);
                     return true;
@@ -1225,12 +1294,12 @@ jobs:
                     body,
                     channelId,
                     prayerKey,
-                    notifId,
+                    displayNotifId,
                     routeTarget,
                     false,
                     false
                 );
-                NotificationManagerCompat.from(context).notify(notifId, notif);
+                NotificationManagerCompat.from(context).notify(displayNotifId, notif);
                 return true;
               } catch (Throwable ignored) {
                 return false;
@@ -1323,8 +1392,16 @@ jobs:
                   String itemChannel = (id >= 1001 && id <= 1005)
                       ? channelId
                       : ("daily-insight".equals(prayerKeyVal) ? "nashira_daily" : "nashira_general");
+                  int displayNotifIdVal = obj.optInt("displayNotifId", 0);
+                  String dateKeyVal = obj.optString("dateKey", "");
                   Intent alarmIntent = new Intent(activity, NashiraPrayerAlarmReceiver.class);
                   alarmIntent.putExtra("notifId", id);
+                  if (displayNotifIdVal > 0) {
+                    alarmIntent.putExtra("displayNotifId", displayNotifIdVal);
+                  }
+                  if (!dateKeyVal.isEmpty()) {
+                    alarmIntent.putExtra("dateKey", dateKeyVal);
+                  }
                   alarmIntent.putExtra("prayerKey", prayerKeyVal);
                   alarmIntent.putExtra("routeTarget", routeTargetVal);
                   alarmIntent.putExtra("title", obj.optString("title", "Pengingat Sholat"));
@@ -1497,7 +1574,8 @@ jobs:
                 if (b != null) activeBody = b;
                 if (p != null && !p.isEmpty()) activePrayerKey = p;
                 if (r != null && !r.isEmpty()) activeRouteTarget = r;
-                activeNotifId = intent.getIntExtra("notifId", 1001);
+                int rawNotifId = intent.getIntExtra("notifId", 1001);
+                activeNotifId = NashiraNotificationBridge.resolveDisplayNotifId(activePrayerKey, null, rawNotifId);
               }
 
               String rawName = intent != null ? intent.getStringExtra("rawName") : "adzan_makkah";
@@ -1895,39 +1973,104 @@ jobs:
               }
             }
 
-            private static Bitmap renderThemedShortcutIcon(Context context, String drawableName, int primaryColor, int primaryContainerColor) {
-              int size = 144;
+            private static int pickReadableGlyphColor(int bgColor) {
+              double r = Color.red(bgColor) / 255.0;
+              double g = Color.green(bgColor) / 255.0;
+              double b = Color.blue(bgColor) / 255.0;
+              double luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+              return luminance > 0.62 ? Color.parseColor("#181415") : Color.WHITE;
+            }
+
+            private static Bitmap renderThemedShortcutIcon(Context context, String shortcutKey, int primaryColor, int primaryContainerColor) {
+              // Explicit 108x108 ARGB_8888 bitmap: solid themed primary circle + crisp Canvas vector glyph (54% area)
+              int size = 108;
               Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
               Canvas canvas = new Canvas(bmp);
+
               Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-              bgPaint.setColor(primaryContainerColor);
-              canvas.drawCircle(size / 2f, size / 2f, size / 2f, bgPaint);
-              int resId = context.getResources().getIdentifier(drawableName, "drawable", context.getPackageName());
-              if (resId != 0) {
-                Drawable d = ContextCompat.getDrawable(context, resId);
-                if (d != null) {
-                  Drawable wrapped = DrawableCompat.wrap(d.mutate());
-                  DrawableCompat.setTint(wrapped, primaryColor);
-                  wrapped.setBounds(26, 26, size - 26, size - 26);
-                  wrapped.draw(canvas);
+              bgPaint.setStyle(Paint.Style.FILL);
+              bgPaint.setColor(primaryColor);
+              canvas.drawCircle(54f, 54f, 52f, bgPaint);
+
+              int fgColor = pickReadableGlyphColor(primaryColor);
+              Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+              stroke.setStyle(Paint.Style.STROKE);
+              stroke.setColor(fgColor);
+              stroke.setStrokeWidth(5.4f);
+              stroke.setStrokeCap(Paint.Cap.ROUND);
+              stroke.setStrokeJoin(Paint.Join.ROUND);
+
+              Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+              fill.setStyle(Paint.Style.FILL);
+              fill.setColor(fgColor);
+
+              if ("quran".equals(shortcutKey)) {
+                // Open book centered ~[27..81] x [31..77]
+                android.graphics.Path leftPage = new android.graphics.Path();
+                leftPage.moveTo(27f, 34f);
+                leftPage.lineTo(46f, 34f);
+                leftPage.quadTo(54f, 34f, 54f, 41f);
+                leftPage.lineTo(54f, 75f);
+                leftPage.quadTo(49f, 70f, 42f, 70f);
+                leftPage.lineTo(27f, 70f);
+                leftPage.close();
+                canvas.drawPath(leftPage, stroke);
+
+                android.graphics.Path rightPage = new android.graphics.Path();
+                rightPage.moveTo(81f, 34f);
+                rightPage.lineTo(62f, 34f);
+                rightPage.quadTo(54f, 34f, 54f, 41f);
+                rightPage.lineTo(54f, 75f);
+                rightPage.quadTo(59f, 70f, 66f, 70f);
+                rightPage.lineTo(81f, 70f);
+                rightPage.close();
+                canvas.drawPath(rightPage, stroke);
+              } else if ("kiblat".equals(shortcutKey)) {
+                // Compass circle + filled diamond needle centered at (54, 54) radius 28
+                canvas.drawCircle(54f, 54f, 27f, stroke);
+                android.graphics.Path needle = new android.graphics.Path();
+                needle.moveTo(67f, 41f);
+                needle.lineTo(58f, 58f);
+                needle.lineTo(41f, 67f);
+                needle.lineTo(50f, 50f);
+                needle.close();
+                canvas.drawPath(needle, fill);
+              } else if ("tasbih".equals(shortcutKey)) {
+                // Circular ring of 8 prayer beads + bottom tassel
+                float cx = 54f;
+                float cy = 50f;
+                float ringR = 20f;
+                for (int i = 0; i < 8; i++) {
+                  double rad = Math.toRadians(i * 45.0 - 90.0);
+                  float bx = cx + (float) (Math.cos(rad) * ringR);
+                  float by = cy + (float) (Math.sin(rad) * ringR);
+                  canvas.drawCircle(bx, by, 5.2f, fill);
                 }
+                canvas.drawLine(54f, 72f, 54f, 82f, stroke);
+              } else {
+                // Jadwal Sholat: crisp clock circle + hands centered at (54, 54)
+                canvas.drawCircle(54f, 54f, 27f, stroke);
+                canvas.drawLine(54f, 54f, 54f, 38f, stroke);
+                canvas.drawLine(54f, 54f, 66f, 61f, stroke);
               }
               return bmp;
             }
 
             public static void refreshDynamicShortcuts(Context context, int primaryColor, int primaryContainerColor) {
               try {
+                // Purge any stale cached shortcut bitmaps before re-publishing
+                ShortcutManagerCompat.removeAllDynamicShortcuts(context);
                 String[][] defs = new String[][]{
-                    {"nashira_quran", "Al-Qur'an", "Baca Al-Qur'an", "ic_shortcut_quran", "quran"},
-                    {"nashira_kiblat", "Kiblat", "Arah Kiblat", "ic_shortcut_kiblat", "kiblat"},
-                    {"nashira_tasbih", "Tasbih", "Tasbih Digital", "ic_shortcut_tasbih", "tasbih"},
-                    {"nashira_jadwal", "Jadwal", "Jadwal Sholat", "ic_shortcut_jadwal", "jadwal"}
+                    {"dyn_nashira_quran", "Al-Qur'an", "Baca Al-Qur'an", "quran"},
+                    {"dyn_nashira_kiblat", "Kompas Kiblat", "Arah Kiblat", "kiblat"},
+                    {"dyn_nashira_tasbih", "Tasbih Digital", "Tasbih Digital", "tasbih"},
+                    {"dyn_nashira_jadwal", "Jadwal Sholat", "Jadwal Sholat", "jadwal"}
                 };
                 List<ShortcutInfoCompat> list = new ArrayList<>();
                 for (String[] def : defs) {
                   Intent i = new Intent(context, MainActivity.class);
                   i.setAction(Intent.ACTION_VIEW);
-                  i.putExtra("routeTarget", def[4]);
+                  i.putExtra("routeTarget", def[3]);
                   i.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                   Bitmap iconBmp = renderThemedShortcutIcon(context, def[3], primaryColor, primaryContainerColor);
                   ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(context, def[0])
@@ -3123,6 +3266,9 @@ jobs:
               '<?xml version="1.0" encoding="utf-8"?>\n'
               '<resources>\n'
               '    <color name="nashira_window_bg">#F5F8F5</color>\n'
+              '    <color name="nashira_notif_title">#10231C</color>\n'
+              '    <color name="nashira_notif_body">#4B6359</color>\n'
+              '    <color name="nashira_notif_time">#6A7F76</color>\n'
               '</resources>\n',
               encoding="utf-8",
           )
@@ -3130,6 +3276,9 @@ jobs:
               '<?xml version="1.0" encoding="utf-8"?>\n'
               '<resources>\n'
               '    <color name="nashira_window_bg">#0E1C17</color>\n'
+              '    <color name="nashira_notif_title">#F2F7F5</color>\n'
+              '    <color name="nashira_notif_body">#B6C7C0</color>\n'
+              '    <color name="nashira_notif_time">#8FA59C</color>\n'
               '</resources>\n',
               encoding="utf-8",
           )
@@ -3334,22 +3483,26 @@ jobs:
           ''',
               "ic_shortcut_quran.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#176B55" android:pathData="M12,1A11,11 0,1 1,1 12A11,11 0,0 1,12 1Z" />
               <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M6.5,7h3.8a2,2 0,0 1,1.7 0.9v9.1a2,2 0,0 0,-1.7 -0.8H6.5zM17.5,7h-3.8a2,2 0,0 0,-1.7 0.9v9.1a2,2 0,0 1,1.7 -0.8h3.8z" />
           </vector>
           ''',
               "ic_shortcut_kiblat.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,4a8,8 0,1 0,0 16a8,8 0,1 0,0 -16zM15.8,8.2l-2.2,5.3l-5.4,2.3l2.2,-5.3z" />
+              <path android:fillColor="#176B55" android:pathData="M12,1A11,11 0,1 1,1 12A11,11 0,0 1,12 1Z" />
+              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,5.5a6.5,6.5 0,1 0,0 13a6.5,6.5 0,1 0,0 -13zM15.4,8.6l-2,4.8l-4.8,2l2,-4.8z" />
           </vector>
           ''',
               "ic_shortcut_tasbih.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#176B55" android:pathData="M12,1A11,11 0,1 1,1 12A11,11 0,0 1,12 1Z" />
               <path android:fillColor="#FFFFFF" android:pathData="M12,6a2.1,2.1 0,1 1,-2.1 2.1a2.1,2.1 0,0 1,2.1 -2.1zM7.8,10.5a1.8,1.8 0,1 1,-1.8 1.8a1.8,1.8 0,0 1,1.8 -1.8zM16.2,10.5a1.8,1.8 0,1 1,-1.8 1.8a1.8,1.8 0,0 1,1.8 -1.8zM12,14.2a2,2 0,1 1,-2 2a2,2 0,0 1,2 -2z" />
           </vector>
           ''',
               "ic_shortcut_jadwal.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,6.8v5.2l3.4,2M5.5,12a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0" />
+              <path android:fillColor="#176B55" android:pathData="M12,1A11,11 0,1 1,1 12A11,11 0,0 1,12 1Z" />
+              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,7.2v4.8l3.2,1.9M6,12a6,6 0,1 0,12 0a6,6 0,1 0,-12 0" />
           </vector>
           ''',
           }
@@ -4065,6 +4218,160 @@ jobs:
                   </LinearLayout>
               </LinearLayout>
           </FrameLayout>
+          ''',
+              "notif_custom_collapsed.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:gravity="center_vertical"
+              android:orientation="horizontal"
+              android:paddingStart="12dp"
+              android:paddingEnd="14dp"
+              android:paddingTop="10dp"
+              android:paddingBottom="10dp">
+
+              <ImageView
+                  android:id="@+id/notif_left_icon"
+                  android:layout_width="42dp"
+                  android:layout_height="42dp"
+                  android:scaleType="centerCrop"
+                  android:contentDescription="@null" />
+
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:layout_weight="1"
+                  android:layout_marginStart="12dp"
+                  android:orientation="vertical">
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal">
+
+                      <TextView
+                          android:id="@+id/notif_title"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:textColor="@color/nashira_notif_title"
+                          android:textSize="14sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/notif_time"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginStart="8dp"
+                          android:textColor="@color/nashira_notif_time"
+                          android:textSize="11sp" />
+                  </LinearLayout>
+
+                  <TextView
+                      android:id="@+id/notif_body"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="2dp"
+                      android:ellipsize="end"
+                      android:maxLines="1"
+                      android:textColor="@color/nashira_notif_body"
+                      android:textSize="12.5sp" />
+              </LinearLayout>
+          </LinearLayout>
+          ''',
+              "notif_custom_expanded.xml": '''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:paddingStart="12dp"
+              android:paddingEnd="14dp"
+              android:paddingTop="11dp"
+              android:paddingBottom="11dp">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal">
+
+                  <ImageView
+                      android:id="@+id/notif_left_icon"
+                      android:layout_width="42dp"
+                      android:layout_height="42dp"
+                      android:scaleType="centerCrop"
+                      android:contentDescription="@null" />
+
+                  <LinearLayout
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:layout_marginStart="12dp"
+                      android:orientation="vertical">
+
+                      <LinearLayout
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:gravity="center_vertical"
+                          android:orientation="horizontal">
+
+                          <TextView
+                              android:id="@+id/notif_title"
+                              android:layout_width="0dp"
+                              android:layout_height="wrap_content"
+                              android:layout_weight="1"
+                              android:ellipsize="end"
+                              android:maxLines="2"
+                              android:textColor="@color/nashira_notif_title"
+                              android:textSize="14sp"
+                              android:textStyle="bold" />
+
+                          <TextView
+                              android:id="@+id/notif_time"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:layout_marginStart="8dp"
+                              android:textColor="@color/nashira_notif_time"
+                              android:textSize="11sp" />
+                      </LinearLayout>
+
+                      <TextView
+                          android:id="@+id/notif_body"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="3dp"
+                          android:ellipsize="end"
+                          android:maxLines="4"
+                          android:textColor="@color/nashira_notif_body"
+                          android:textSize="12.5sp" />
+                  </LinearLayout>
+              </LinearLayout>
+
+              <ImageView
+                  android:id="@+id/notif_scene_image"
+                  android:layout_width="match_parent"
+                  android:layout_height="128dp"
+                  android:layout_marginTop="10dp"
+                  android:scaleType="centerCrop"
+                  android:visibility="gone"
+                  android:contentDescription="@null" />
+
+              <Button
+                  android:id="@+id/notif_stop_btn"
+                  android:layout_width="wrap_content"
+                  android:layout_height="34dp"
+                  android:layout_marginTop="8dp"
+                  android:paddingStart="14dp"
+                  android:paddingEnd="14dp"
+                  android:text="Hentikan Adzan"
+                  android:textAllCaps="false"
+                  android:textColor="@color/nashira_notif_title"
+                  android:textSize="12sp"
+                  android:visibility="gone" />
+          </LinearLayout>
           ''',
           }
           for name, content in widget_layouts.items():
@@ -5593,7 +5900,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.4}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.5}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -5625,9 +5932,10 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v1.4.4"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v1.4.5"
           clean_ver = tag.lstrip("v")
           version_code_overrides = {
+              "1.4.5": 104055,
               "1.4.4": 104045,
               "1.4.3": 104035,
               "1.4.2": 104025,
@@ -5663,7 +5971,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 104045
+              version_code = 104055
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -5713,7 +6021,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.4}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.5}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -5729,7 +6037,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v1.4.4").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v1.4.5").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

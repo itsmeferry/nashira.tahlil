@@ -1442,12 +1442,32 @@ const NATIVE_PRAYER_NOTIFICATION_IDS: Record<
   'daily-insight': 1010,
 };
 
+export function computeDeterministicPrayerNotifId(
+  prayerKey: string,
+  dateKey: string
+): number {
+  const input = `prayer_${prayerKey}_${dateKey}`;
+  let hash = 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash = (Math.imul(31, hash) + input.charCodeAt(i)) | 0;
+  }
+  return (Math.abs(hash) % 800000) + 20000;
+}
+
 function getNativeSyncId(item: ScheduledReminderSyncItem): number {
   if (typeof item.nativeId === 'number' && item.nativeId > 0) {
     return item.nativeId;
   }
   const base = NATIVE_PRAYER_NOTIFICATION_IDS[item.prayerKey] ?? 1099;
   return item.kind === 'pre-prayer' ? base + 10 : base;
+}
+
+function extractDateKeyFromTrigger(triggerAtMs: number): string {
+  const d = new Date(triggerAtMs);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 export async function syncRemindersToNativeAndroid(
@@ -1463,14 +1483,29 @@ export async function syncRemindersToNativeAndroid(
     ? []
     : items
         .filter((item) => item.triggerAtMs > nowMs + 1500)
-        .map((item) => ({
-          id: getNativeSyncId(item),
-          prayerKey: item.prayerKey,
-          routeTarget: item.routeTarget ?? 'ibadah',
-          title: item.title,
-          body: item.body,
-          triggerAtMs: item.triggerAtMs,
-        }));
+        .map((item) => {
+          const dateKey = extractDateKeyFromTrigger(item.triggerAtMs);
+          const isPrayerSlot =
+            item.prayerKey === 'subuh' ||
+            item.prayerKey === 'dzuhur' ||
+            item.prayerKey === 'ashar' ||
+            item.prayerKey === 'maghrib' ||
+            item.prayerKey === 'isya' ||
+            item.prayerKey === 'wirid-pagi' ||
+            item.prayerKey === 'wirid-sore';
+          return {
+            id: getNativeSyncId(item),
+            displayNotifId: isPrayerSlot
+              ? computeDeterministicPrayerNotifId(item.prayerKey, dateKey)
+              : getNativeSyncId(item),
+            dateKey,
+            prayerKey: item.prayerKey,
+            routeTarget: item.routeTarget ?? 'ibadah',
+            title: item.title,
+            body: item.body,
+            triggerAtMs: item.triggerAtMs,
+          };
+        });
 
   let scheduledNative = false;
   if (nativeNotifier?.scheduleAlarmsJson) {
