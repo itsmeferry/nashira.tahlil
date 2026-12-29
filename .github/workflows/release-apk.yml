@@ -1780,6 +1780,7 @@ jobs:
           import androidx.core.content.ContextCompat;
           import androidx.core.content.pm.ShortcutInfoCompat;
           import androidx.core.content.pm.ShortcutManagerCompat;
+          import androidx.core.graphics.drawable.DrawableCompat;
           import androidx.core.graphics.drawable.IconCompat;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsControllerCompat;
@@ -1826,26 +1827,95 @@ jobs:
               return "nashira_green";
             }
 
-            private Bitmap renderThemedShortcutIcon(String drawableName, int accentColor) {
+            public static String resolvePalettePrimaryHex(String slug, boolean isDark) {
+              if (slug == null) return isDark ? "#6AD6B4" : "#176B55";
+              switch (slug) {
+                case "mint_lavender": return isDark ? "#7BE3C6" : "#1B6B5A";
+                case "samudra_blue": return isDark ? "#8CC0F5" : "#315B85";
+                case "lavender_violet": return isDark ? "#CDB6FF" : "#624699";
+                case "lime_citrus": return isDark ? "#BEE66C" : "#4E6B15";
+                case "krem_hangat": return isDark ? "#E3BC93" : "#7C5B3A";
+                case "terracotta_coral": return isDark ? "#FFB4A3" : "#A64430";
+                case "rose_quartz": return isDark ? "#FFB1CB" : "#9E4062";
+                case "slate_monochrome": return isDark ? "#B9C6D4" : "#3D4956";
+                case "burgundy": return isDark ? "#E8829C" : "#801531";
+                case "nashira_green":
+                default: return isDark ? "#6AD6B4" : "#176B55";
+              }
+            }
+
+            public static String resolvePalettePrimaryContainerHex(String slug, boolean isDark) {
+              if (slug == null) return isDark ? "#104C3D" : "#CFEFE2";
+              switch (slug) {
+                case "mint_lavender": return isDark ? "#144F42" : "#D2F3EA";
+                case "samudra_blue": return isDark ? "#1F4469" : "#D7E6F7";
+                case "lavender_violet": return isDark ? "#472E77" : "#EAE1FC";
+                case "lime_citrus": return isDark ? "#39520B" : "#DEF2AA";
+                case "krem_hangat": return isDark ? "#5C4023" : "#F2E2D0";
+                case "terracotta_coral": return isDark ? "#7D2F20" : "#FADBD3";
+                case "rose_quartz": return isDark ? "#752B46" : "#FADCE6";
+                case "slate_monochrome": return isDark ? "#313D49" : "#DFE6EE";
+                case "burgundy": return isDark ? "#591B2C" : "#F4DAE2";
+                case "nashira_green":
+                default: return isDark ? "#104C3D" : "#CFEFE2";
+              }
+            }
+
+            public static String resolvePaletteBgHex(String slug, boolean isDark) {
+              if (slug == null) return isDark ? "#0E1C17" : "#F5F8F5";
+              switch (slug) {
+                case "mint_lavender": return isDark ? "#101417" : "#F5F8F7";
+                case "samudra_blue": return isDark ? "#0C141E" : "#F4F7FB";
+                case "lavender_violet": return isDark ? "#13101A" : "#F8F6FC";
+                case "lime_citrus": return isDark ? "#11160B" : "#F7F9F1";
+                case "krem_hangat": return isDark ? "#18130E" : "#FAF7F2";
+                case "terracotta_coral": return isDark ? "#1A110F" : "#FBF6F4";
+                case "rose_quartz": return isDark ? "#1A1014" : "#FCF6F8";
+                case "slate_monochrome": return isDark ? "#101316" : "#F5F6F8";
+                case "burgundy": return isDark ? "#120A0D" : "#FCF4F6";
+                case "nashira_green":
+                default: return isDark ? "#0E1C17" : "#F5F8F5";
+              }
+            }
+
+            public static int resolveSavedBgColor(Context context, boolean systemDark) {
+              try {
+                SharedPreferences prefs = context.getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE);
+                String slug = prefs.getString("active_palette_slug", "nashira_green");
+                boolean isDark = prefs.contains("active_is_dark")
+                    ? prefs.getBoolean("active_is_dark", systemDark)
+                    : systemDark;
+                String savedBg = prefs.getString("active_bg_hex", "");
+                if (savedBg != null && savedBg.trim().startsWith("#")) {
+                  return Color.parseColor(savedBg.trim());
+                }
+                return Color.parseColor(resolvePaletteBgHex(slug, isDark));
+              } catch (Throwable ignored) {
+                return Color.parseColor(systemDark ? "#0E1C17" : "#F5F8F5");
+              }
+            }
+
+            private static Bitmap renderThemedShortcutIcon(Context context, String drawableName, int primaryColor, int primaryContainerColor) {
               int size = 144;
               Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
               Canvas canvas = new Canvas(bmp);
               Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-              bgPaint.setColor(accentColor);
+              bgPaint.setColor(primaryContainerColor);
               canvas.drawCircle(size / 2f, size / 2f, size / 2f, bgPaint);
-              int resId = activity.getResources().getIdentifier(drawableName, "drawable", activity.getPackageName());
+              int resId = context.getResources().getIdentifier(drawableName, "drawable", context.getPackageName());
               if (resId != 0) {
-                Drawable d = ContextCompat.getDrawable(activity, resId);
+                Drawable d = ContextCompat.getDrawable(context, resId);
                 if (d != null) {
-                  Drawable mutated = d.mutate();
-                  mutated.setBounds(24, 24, size - 24, size - 24);
-                  mutated.draw(canvas);
+                  Drawable wrapped = DrawableCompat.wrap(d.mutate());
+                  DrawableCompat.setTint(wrapped, primaryColor);
+                  wrapped.setBounds(26, 26, size - 26, size - 26);
+                  wrapped.draw(canvas);
                 }
               }
               return bmp;
             }
 
-            private void refreshDynamicShortcuts(int accentColor) {
+            public static void refreshDynamicShortcuts(Context context, int primaryColor, int primaryContainerColor) {
               try {
                 String[][] defs = new String[][]{
                     {"nashira_quran", "Al-Qur'an", "Baca Al-Qur'an", "ic_shortcut_quran", "quran"},
@@ -1855,12 +1925,12 @@ jobs:
                 };
                 List<ShortcutInfoCompat> list = new ArrayList<>();
                 for (String[] def : defs) {
-                  Intent i = new Intent(activity, MainActivity.class);
+                  Intent i = new Intent(context, MainActivity.class);
                   i.setAction(Intent.ACTION_VIEW);
                   i.putExtra("routeTarget", def[4]);
                   i.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                  Bitmap iconBmp = renderThemedShortcutIcon(def[3], accentColor);
-                  ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(activity, def[0])
+                  Bitmap iconBmp = renderThemedShortcutIcon(context, def[3], primaryColor, primaryContainerColor);
+                  ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(context, def[0])
                       .setShortLabel(def[1])
                       .setLongLabel(def[2])
                       .setIcon(IconCompat.createWithBitmap(iconBmp))
@@ -1868,7 +1938,28 @@ jobs:
                       .build();
                   list.add(info);
                 }
-                ShortcutManagerCompat.setDynamicShortcuts(activity, list);
+                ShortcutManagerCompat.setDynamicShortcuts(context, list);
+              } catch (Throwable ignored) {}
+            }
+
+            public static void applySavedShortcuts(Context context) {
+              try {
+                SharedPreferences prefs = context.getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE);
+                String slug = prefs.getString("active_palette_slug", "nashira_green");
+                boolean isDark = prefs.getBoolean("active_is_dark", false);
+                String primaryHex = prefs.getString("active_primary_hex", "");
+                if (primaryHex == null || !primaryHex.trim().startsWith("#")) {
+                  primaryHex = resolvePalettePrimaryHex(slug, isDark);
+                }
+                String containerHex = prefs.getString("active_primary_container_hex", "");
+                if (containerHex == null || !containerHex.trim().startsWith("#")) {
+                  containerHex = resolvePalettePrimaryContainerHex(slug, isDark);
+                }
+                refreshDynamicShortcuts(
+                    context,
+                    Color.parseColor(primaryHex.trim()),
+                    Color.parseColor(containerHex.trim())
+                );
               } catch (Throwable ignored) {}
             }
 
@@ -1892,30 +1983,52 @@ jobs:
             }
 
             @JavascriptInterface
-            public void syncThemeAppearance(final String paletteId, final String primaryHex, final boolean isDark) {
+            public void syncThemeAppearanceFull(
+                final String paletteId,
+                final String primaryHex,
+                final String primaryContainerHex,
+                final String bgHex,
+                final boolean isDark
+            ) {
               try {
                 final String slug = toSafeSlug(paletteId);
-                final String safeHex = (primaryHex != null && primaryHex.trim().startsWith("#"))
+                final String safePrimaryHex = (primaryHex != null && primaryHex.trim().startsWith("#"))
                     ? primaryHex.trim()
-                    : "#176B55";
+                    : resolvePalettePrimaryHex(slug, isDark);
+                final String safeContainerHex = (primaryContainerHex != null && primaryContainerHex.trim().startsWith("#"))
+                    ? primaryContainerHex.trim()
+                    : resolvePalettePrimaryContainerHex(slug, isDark);
+                final String safeBgHex = (bgHex != null && bgHex.trim().startsWith("#"))
+                    ? bgHex.trim()
+                    : resolvePaletteBgHex(slug, isDark);
                 SharedPreferences prefs = activity.getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE);
-                String prevSlug = prefs.getString("active_palette_slug", "");
-                String prevHex = prefs.getString("active_primary_hex", "");
                 prefs.edit()
                     .putString("active_palette_slug", slug)
-                    .putString("active_primary_hex", safeHex)
+                    .putString("active_primary_hex", safePrimaryHex)
+                    .putString("active_primary_container_hex", safeContainerHex)
+                    .putString("active_bg_hex", safeBgHex)
                     .putBoolean("active_is_dark", isDark)
                     .apply();
 
-                if (!slug.equals(prevSlug) || !safeHex.equalsIgnoreCase(prevHex)) {
-                  int accent = Color.parseColor("#176B55");
-                  try {
-                    accent = Color.parseColor(safeHex);
-                  } catch (Throwable ignored) {}
-                  switchLauncherAliasIfChanged(slug);
-                  refreshDynamicShortcuts(accent);
-                }
+                int primaryColor = Color.parseColor(resolvePalettePrimaryHex(slug, isDark));
+                int containerColor = Color.parseColor(resolvePalettePrimaryContainerHex(slug, isDark));
+                try { primaryColor = Color.parseColor(safePrimaryHex); } catch (Throwable ignored) {}
+                try { containerColor = Color.parseColor(safeContainerHex); } catch (Throwable ignored) {}
+                switchLauncherAliasIfChanged(slug);
+                refreshDynamicShortcuts(activity, primaryColor, containerColor);
               } catch (Throwable ignored) {}
+            }
+
+            @JavascriptInterface
+            public void syncThemeAppearance(final String paletteId, final String primaryHex, final boolean isDark) {
+              final String slug = toSafeSlug(paletteId);
+              syncThemeAppearanceFull(
+                  paletteId,
+                  primaryHex,
+                  resolvePalettePrimaryContainerHex(slug, isDark),
+                  resolvePaletteBgHex(slug, isDark),
+                  isDark
+              );
             }
 
             @JavascriptInterface
@@ -2573,6 +2686,7 @@ jobs:
           import android.content.pm.PackageInfo;
           import android.content.res.Configuration;
           import android.graphics.Color;
+          import android.graphics.drawable.ColorDrawable;
           import android.os.Build;
           import android.os.Bundle;
           import android.view.View;
@@ -2650,6 +2764,13 @@ jobs:
             @Override
             @SuppressWarnings("deprecation")
             public void onCreate(Bundle savedInstanceState) {
+              int nightMaskPre = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+              boolean sysDarkPre = (nightMaskPre == Configuration.UI_MODE_NIGHT_YES);
+              int savedBgColor = NashiraThemeBridge.resolveSavedBgColor(this, sysDarkPre);
+              if (getWindow() != null) {
+                getWindow().setBackgroundDrawable(new ColorDrawable(savedBgColor));
+                getWindow().getDecorView().setBackgroundColor(savedBgColor);
+              }
               SplashScreen.installSplashScreen(this);
               setTheme(R.style.AppTheme_NoActionBar);
               DynamicColors.applyIfAvailable(this);
@@ -2667,14 +2788,15 @@ jobs:
                 getSupportActionBar().hide();
               }
               if (getWindow() != null) {
-                int nightMask = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-                boolean sysDark = (nightMask == Configuration.UI_MODE_NIGHT_YES);
-                getWindow().getDecorView().setBackgroundColor(Color.parseColor(sysDark ? "#0E1C17" : "#F5F8F5"));
+                getWindow().setBackgroundDrawable(new ColorDrawable(savedBgColor));
+                getWindow().getDecorView().setBackgroundColor(savedBgColor);
               }
               NashiraNotificationBridge.ensureAllChannels(this);
+              NashiraThemeBridge.applySavedShortcuts(this);
 
               if (this.bridge != null && this.bridge.getWebView() != null) {
                 WebView webView = this.bridge.getWebView();
+                webView.setBackgroundColor(savedBgColor);
                 long currentVerCode = 0L;
                 try {
                   PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
@@ -3037,6 +3159,7 @@ jobs:
               '        <item name="android:windowActionBar">false</item>\n'
               '        <item name="android:windowNoTitle">true</item>\n'
               '        <item name="windowSplashScreenBackground">@color/nashira_window_bg</item>\n'
+              '        <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>\n'
               '        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>\n'
               '        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>\n'
               '        <item name="android:windowBackground">@color/nashira_window_bg</item>\n'
@@ -3211,26 +3334,22 @@ jobs:
           ''',
               "ic_shortcut_quran.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-              <path android:fillColor="#0B4B3A" android:pathData="M12,2A10,10 0,1 1,2 12A10,10 0,0 1,12 2Z" />
-              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M7,7.5h3.5a2,2 0,0 1,1.5 0.8v8.2a1.8,1.8 0,0 0,-1.5 -0.7H7zM17,7.5h-3.5a2,2 0,0 0,-1.5 0.8v8.2a1.8,1.8 0,0 1,1.5 -0.7H17z" />
+              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M6.5,7h3.8a2,2 0,0 1,1.7 0.9v9.1a2,2 0,0 0,-1.7 -0.8H6.5zM17.5,7h-3.8a2,2 0,0 0,-1.7 0.9v9.1a2,2 0,0 1,1.7 -0.8h3.8z" />
           </vector>
           ''',
               "ic_shortcut_kiblat.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-              <path android:fillColor="#0B4B3A" android:pathData="M12,2A10,10 0,1 1,2 12A10,10 0,0 1,12 2Z" />
-              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M15.5,8.5l-2.1,5.1l-4.9,1.9l2.1,-5.1z" />
+              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,4a8,8 0,1 0,0 16a8,8 0,1 0,0 -16zM15.8,8.2l-2.2,5.3l-5.4,2.3l2.2,-5.3z" />
           </vector>
           ''',
               "ic_shortcut_tasbih.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-              <path android:fillColor="#0B4B3A" android:pathData="M12,2A10,10 0,1 1,2 12A10,10 0,0 1,12 2Z" />
-              <path android:fillColor="#FFFFFF" android:pathData="M12,7a2,2 0,1 1,-2 2a2,2 0,0 1,2 -2zM8.5,11a1.5,1.5 0,1 1,-1.5 1.5a1.5,1.5 0,0 1,1.5 -1.5zM15.5,11a1.5,1.5 0,1 1,-1.5 1.5a1.5,1.5 0,0 1,1.5 -1.5zM12,14a1.6,1.6 0,1 1,-1.6 1.6a1.6,1.6 0,0 1,1.6 -1.6z" />
+              <path android:fillColor="#FFFFFF" android:pathData="M12,6a2.1,2.1 0,1 1,-2.1 2.1a2.1,2.1 0,0 1,2.1 -2.1zM7.8,10.5a1.8,1.8 0,1 1,-1.8 1.8a1.8,1.8 0,0 1,1.8 -1.8zM16.2,10.5a1.8,1.8 0,1 1,-1.8 1.8a1.8,1.8 0,0 1,1.8 -1.8zM12,14.2a2,2 0,1 1,-2 2a2,2 0,0 1,2 -2z" />
           </vector>
           ''',
               "ic_shortcut_jadwal.xml": '''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-              <path android:fillColor="#0B4B3A" android:pathData="M12,2A10,10 0,1 1,2 12A10,10 0,0 1,12 2Z" />
-              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,7.5v4.5l3,1.8M7.5,12a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0" />
+              <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,6.8v5.2l3.4,2M5.5,12a6.5,6.5 0,1 0,13 0a6.5,6.5 0,1 0,-13 0" />
           </vector>
           ''',
           }
@@ -5474,7 +5593,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.3}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.4}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -5506,9 +5625,10 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v1.4.3"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v1.4.4"
           clean_ver = tag.lstrip("v")
           version_code_overrides = {
+              "1.4.4": 104045,
               "1.4.3": 104035,
               "1.4.2": 104025,
               "1.4.1": 104015,
@@ -5543,7 +5663,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 104035
+              version_code = 104045
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -5593,7 +5713,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.3}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.4}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -5609,7 +5729,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v1.4.3").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v1.4.4").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

@@ -11,28 +11,24 @@
 }
 
 .nashira-auth-card {
-  background-color: color-mix(in srgb, var(--nashira-surface) 90%, transparent);
-  border: 1px solid color-mix(in srgb, var(--nashira-outline) 68%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    var(--nashira-elevation-3, 0 18px 44px rgba(0, 0, 0, 0.16));
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background-color: var(--surface-1, var(--nashira-surface));
+  border: none;
+  box-shadow: var(--good-shadow-md, 0 12px 32px rgba(0, 0, 0, 0.1));
 }
 
 .nashira-auth-glass-btn {
-  background-color: color-mix(in srgb, var(--nashira-surface-container) 82%, transparent);
-  border: 1px solid color-mix(in srgb, var(--nashira-outline) 70%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background-color: var(--surface-2, var(--nashira-surface-container));
+  border: none;
+  box-shadow: var(--good-shadow-sm, 0 4px 12px rgba(0, 0, 0, 0.06));
 }
 
 .nashira-auth-input {
-  background-color: var(--nashira-surface-container);
+  background-color: var(--surface-2, var(--nashira-surface-container));
   color: var(--nashira-text);
-  border: 1.5px solid color-mix(in srgb, var(--nashira-outline) 58%, transparent);
+  border: none;
   border-radius: 16px;
-  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  box-shadow: none;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
 }
 
 .nashira-auth-input::placeholder {
@@ -41,9 +37,8 @@
 
 .nashira-auth-input:focus {
   outline: none;
-  background-color: var(--nashira-surface-high);
-  border-color: var(--nashira-primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nashira-primary) 16%, transparent);
+  background-color: var(--surface-3, var(--nashira-surface-high));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nashira-primary) 40%, transparent);
 }
 
 .nashira-auth-otp {
@@ -53,23 +48,21 @@
   text-align: center;
   font-size: 1.35rem;
   font-weight: 700;
-  background-color: var(--nashira-surface-container);
+  background-color: var(--surface-2, var(--nashira-surface-container));
   color: var(--nashira-text);
-  border: 1.5px solid color-mix(in srgb, var(--nashira-outline) 65%, transparent);
-  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  border: none;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
 .nashira-auth-otp:focus {
   outline: none;
-  background-color: var(--nashira-surface-high);
-  border-color: var(--nashira-primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nashira-primary) 18%, transparent);
+  background-color: var(--surface-3, var(--nashira-surface-high));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nashira-primary) 45%, transparent);
   transform: translateY(-1px);
 }
 
 .nashira-auth-otp--filled {
-  border-color: color-mix(in srgb, var(--nashira-primary) 75%, transparent);
-  background-color: color-mix(in srgb, var(--nashira-primary-container) 32%, var(--nashira-surface-container));
+  background-color: color-mix(in srgb, var(--nashira-primary-container) 55%, var(--surface-2, var(--nashira-surface-container)));
 }
 
 .nashira-auth-social {
@@ -79,21 +72,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--nashira-surface-container);
-  border: 1px solid color-mix(in srgb, var(--nashira-outline) 70%, transparent);
-  box-shadow: var(--nashira-elevation-1, 0 1px 2px rgba(0, 0, 0, 0.08));
+  background-color: var(--surface-2, var(--nashira-surface-container));
+  border: none;
+  box-shadow: var(--good-shadow-sm, 0 4px 12px rgba(0, 0, 0, 0.06));
 }
 
 .nashira-auth-social--google {
   background-color: #ffffff;
-  border: 1.5px solid color-mix(in srgb, var(--nashira-primary) 50%, rgba(0, 0, 0, 0.1));
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--nashira-primary) 18%, rgba(0, 0, 0, 0.12));
+  border: none;
+  box-shadow: var(--good-shadow-sm, 0 4px 12px rgba(0, 0, 0, 0.08));
 }
 
 .nashira-auth-social--facebook {
   background-color: #ffffff;
-  border: 1.5px solid color-mix(in srgb, #1877f2 42%, rgba(0, 0, 0, 0.08));
-  box-shadow: 0 6px 18px rgba(24, 119, 242, 0.16);
+  border: none;
+  box-shadow: var(--good-shadow-sm, 0 4px 12px rgba(24, 119, 242, 0.14));
 }
 
 .nashira-auth-checkbox {
@@ -103,22 +96,66 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid var(--nashira-outline);
-  background-color: var(--nashira-surface-container);
+  border: none;
+  background-color: var(--surface-2, var(--nashira-surface-container));
   color: transparent;
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 .nashira-auth-checkbox[aria-checked="true"] {
   background-color: var(--nashira-primary);
-  border-color: var(--nashira-primary);
   color: var(--nashira-on-primary);
 }
 
 .nashira-auth-divider {
   height: 1px;
   flex: 1;
-  background-color: color-mix(in srgb, var(--nashira-outline) 65%, transparent);
+  background-color: color-mix(in srgb, var(--nashira-text-muted) 18%, transparent);
+}
+
+.nashira-auth-chip-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.nashira-auth-chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.nashira-auth-suggest-pill {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: none;
+  background-color: var(--primary-soft, var(--nashira-primary-container));
+  color: var(--primary, var(--nashira-primary));
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nashira-auth-strength-track {
+  height: 5px;
+  border-radius: 999px;
+  background-color: var(--surface-2, var(--nashira-surface-container));
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  padding: 0;
+}
+
+.nashira-auth-strength-seg {
+  height: 100%;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--nashira-text-muted) 18%, transparent);
+  transition: background-color 200ms ease;
 }
 
 @keyframes nashiraAuthEnter {
@@ -133,7 +170,7 @@
 }
 
 .nashira-auth-enter {
-  animation: nashiraAuthEnter 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: nashiraAuthEnter 260ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

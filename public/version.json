@@ -1,34 +1,34 @@
 {
   "appName": "NASHIRA",
-  "version": "1.4.3",
-  "versionCode": 104035,
-  "tagName": "v1.4.3",
+  "version": "1.4.4",
+  "versionCode": 104045,
+  "tagName": "v1.4.4",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.3/nashira-v1.4.3.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.3",
-  "publishedAt": "2026-12-29T05:35:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.4/nashira-v1.4.4.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.4",
+  "publishedAt": "2026-12-29T07:30:00.000Z",
   "highlights": [
     {
-      "title": "Borderless & Good Shadow",
-      "description": "Audit Global Borderless dengan sistem elevasi Good Shadow lembut, penyatuan micro-pill BARU/NEW, dan rekalibrasi Light Mode 10 palet."
+      "title": "Splash Dinamis v5 & Anti-Flash",
+      "description": "Splash Screen v5 solid tanpa lingkaran, animasi rack-focus + echo pulse, serta latar cold start Android serasi dengan tema aktif tanpa kedip putih."
     },
     {
-      "title": "Notifikasi Bersih & Swipe Halus",
-      "description": "Kartu notifikasi lebih ringkas dengan swipe GPU 60/120Hz (kanan baca/belum, kiri arsip/hapus) serta dedupe alarm anti-duplikat."
+      "title": "Shortcut 10 Tema & Header Solid",
+      "description": "App shortcuts tekan-tahan kini dinamis di seluruh 10 palet (termasuk Burgundy), dan Floating Header Title Pill tampil solid opaque tanpa bocor teks."
     },
     {
-      "title": "Ikon Dinamis & Shortcuts",
-      "description": "Logo Beranda melingkar adaptif, 10 alias ikon launcher dinamis mengikuti tema, ikon notifikasi monokrom, dan shortcut bertema."
+      "title": "Notifikasi, Mutaba’ah & Doa",
+      "description": "Swipe kanan hapus di tab Sudah Dibaca, tab Belum Dibaca kosong tetap bisa dibuka, lingkaran cek 22px Mutaba’ah, dan seed Titip Doa terus bertumbuh."
     },
     {
-      "title": "Widget & Bingkai Profil",
-      "description": "Proporsi widget sholat 2×1/4×1/4×2 lebih rapat dan seimbang, scroller Ibadah tanpa bounce, dan centang tipis di pojok kartu bingkai."
+      "title": "Daftar Akun, Audio & Sinkronisasi",
+      "description": "Redesign Buat akun lengkap dengan saran @username & kekuatan sandi, pill audio ramping + sinkronisasi kata real-time, dan simpan profil Firestore utama."
     }
   ],
   "releaseNotes": [
-    "Menyatukan tampilan micro-pill BARU/NEW ke standar Onboarding v4 serta menghapus garis border kasar dengan sistem elevasi Good Shadow dan rekalibrasi Light Mode di 10 palet warna.",
-    "Merapikan halaman Notifikasi (hapus tombol aksi berlebih, sisakan Tandai semua dibaca), menambahkan swipe GPU 60/120Hz (kanan baca/belum, kiri arsip/hapus), serta memperbaiki dedupe notifikasi Android agar tidak duplikat.",
-    "Menambahkan logo Beranda melingkar adaptif, 10 activity-alias ikon launcher dinamis mengikuti tema, smallIcon monokrom transparan, largeIcon notifikasi bertema, dan app shortcuts dinamis.",
-    "Memperbaiki proporsi widget sholat 2×1/4×1/4×2, menghilangkan efek bounce pada pill scroller Ibadah, dan memindahkan centang tipis CheckCircle2 bingkai profil ke pojok kanan atas kartu."
+    "Menghadirkan Dynamic Splash Screen v5 dengan latar solid tanpa lingkaran/pill, transisi rack-focus + 3 lapis echo pulse, swatch warna onboarding datar, dan sinkronisasi latar cold start Android anti-flash.",
+    "Memperbaiki ikon long-press app shortcuts (Al-Qur'an, Kiblat, Tasbih, Jadwal) agar benar-benar dinamis mengikuti 10 palet warna termasuk Burgundy, serta mengubah Floating Header Title Pill menjadi solid opacity 1.",
+    "Menambahkan swipe kanan Hapus pada tab Sudah Dibaca, membiarkan tab Belum Dibaca kosong tetap bisa dibuka, merapikan lingkaran indikator 22px & ikon Sunrise/Sunset di Mutaba’ah, menghapus border pill Almarhum/ah, dan membuat seed Titip Doa tumbuh kumulatif +2/hari.",
+    "Mendesain ulang form Buat akun (Nama panggilan, @username + acak + saran Islami, indikator kekuatan sandi & konfirmasi), merampingkan morphing audio pill (tombol tutup di atas tengah) + highlight kata real-time, serta menjadikan Firestore sumber utama sinkronisasi profil per UID."
   ]
 }

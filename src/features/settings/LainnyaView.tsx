@@ -100,13 +100,16 @@ import {
   type AvatarFrameStats,
 } from '../../services/frameProgressService';
 import {
+  createDefaultUserProfile,
   getInitials,
   loadCloudSyncEnabled,
   loadSecurityPreferences,
   loadUserProfile,
+  loadUserProfileForUid,
   saveCloudSyncEnabled,
   saveSecurityPreferences,
   saveUserProfile,
+  saveUserProfileForUid,
   type SecurityPreferences,
 } from '../../services/profileService';
 import {
@@ -262,51 +265,93 @@ export function LainnyaView({
     showGlobalToast(message, { durationMs: 2200 });
   };
 
-  // Sync Firebase Auth account identity & Firestore profile into local Profile/Manage Profile state
+  // Sync Firebase Auth account identity & Firestore profile (cloud = primary source of truth)
   useEffect(() => {
+    const defaultCity = prayerTracker.regionSelection.region.name;
     if (!authUser) {
       setCloudSyncEnabled(loadCloudSyncEnabled());
       return;
     }
     setCloudSyncEnabled(true);
     saveCloudSyncEnabled(true);
-    setUserProfile((prev) => {
-      const updated: NashiraUserProfile = {
-        ...prev,
-        fullName: prev.fullName.trim() || authUser.displayName,
-        email: prev.email.trim() || authUser.email,
-        avatarUrl: prev.avatarUrl || authUser.photoURL,
-        city: prev.city.trim() || prayerTracker.regionSelection.region.name,
-      };
-      saveUserProfile(updated);
-      return updated;
-    });
+
+    const cachedForUid = loadUserProfileForUid(authUser.uid, defaultCity);
+    const baseline: NashiraUserProfile = {
+      ...cachedForUid,
+      fullName: cachedForUid.fullName.trim() || authUser.displayName,
+      email: cachedForUid.email.trim() || authUser.email,
+      avatarUrl: cachedForUid.avatarUrl || authUser.photoURL,
+      city: cachedForUid.city.trim() || defaultCity,
+    };
+    setUserProfile(baseline);
+    saveUserProfileForUid(authUser.uid, baseline);
 
     if (authUser.provider !== 'local') {
       let active = true;
       void fetchUserProfileFromFirestore(authUser.uid).then((remote) => {
         if (!active || !remote) return;
         setUserProfile((prev) => {
+          const remoteUsername = remote.username !== undefined ? normalizeUsername(remote.username) : undefined;
           const merged: NashiraUserProfile = {
             ...prev,
-            fullName: prev.fullName.trim() || remote.fullName || authUser.displayName,
-            username: normalizeUsername(prev.username ?? '') || normalizeUsername(remote.username ?? ''),
-            bio: prev.bio?.trim() || remote.bio || '',
-            email: prev.email.trim() || remote.email || authUser.email,
-            dateOfBirth: prev.dateOfBirth || remote.dateOfBirth || '',
-            gender: prev.gender || remote.gender || '',
-            phoneCountryCode: prev.phoneCountryCode || remote.phoneCountryCode || '+62',
-            phone: prev.phone || remote.phone || '',
-            city: prev.city.trim() || remote.city || prayerTracker.regionSelection.region.name,
-            majelisName: prev.majelisName || remote.majelisName || '',
-            role: normalizeMajelisRole(prev.role || remote.role),
-            avatarPresetId: prev.avatarPresetId || remote.avatarPresetId,
-            avatarUrl: prev.avatarUrl || remote.avatarUrl || authUser.photoURL,
-            avatarFrameId: prev.avatarFrameId && prev.avatarFrameId !== 'none'
-              ? prev.avatarFrameId
-              : remote.avatarFrameId || 'none',
+            fullName:
+              remote.fullName !== undefined && remote.fullName.trim()
+                ? remote.fullName
+                : prev.fullName.trim() || authUser.displayName,
+            username:
+              remoteUsername !== undefined && remoteUsername
+                ? remoteUsername
+                : normalizeUsername(prev.username ?? ''),
+            bio:
+              remote.bio !== undefined && remote.bio.trim()
+                ? remote.bio
+                : prev.bio ?? '',
+            email:
+              remote.email !== undefined && remote.email.trim()
+                ? remote.email
+                : prev.email.trim() || authUser.email,
+            dateOfBirth:
+              remote.dateOfBirth !== undefined && remote.dateOfBirth.trim()
+                ? remote.dateOfBirth
+                : prev.dateOfBirth || '',
+            gender:
+              remote.gender !== undefined && remote.gender !== ''
+                ? remote.gender
+                : prev.gender || '',
+            phoneCountryCode:
+              remote.phoneCountryCode !== undefined && remote.phoneCountryCode.trim()
+                ? remote.phoneCountryCode
+                : prev.phoneCountryCode || '+62',
+            phone:
+              remote.phone !== undefined && remote.phone.trim()
+                ? remote.phone
+                : prev.phone || '',
+            city:
+              remote.city !== undefined && remote.city.trim()
+                ? remote.city
+                : prev.city.trim() || defaultCity,
+            majelisName:
+              remote.majelisName !== undefined && remote.majelisName.trim()
+                ? remote.majelisName
+                : prev.majelisName || '',
+            role:
+              remote.role !== undefined
+                ? normalizeMajelisRole(remote.role)
+                : normalizeMajelisRole(prev.role),
+            avatarPresetId:
+              remote.avatarPresetId !== undefined
+                ? remote.avatarPresetId
+                : prev.avatarPresetId,
+            avatarUrl:
+              remote.avatarUrl !== undefined
+                ? remote.avatarUrl
+                : prev.avatarUrl || authUser.photoURL,
+            avatarFrameId:
+              remote.avatarFrameId !== undefined
+                ? remote.avatarFrameId
+                : prev.avatarFrameId || 'none',
           };
-          saveUserProfile(merged);
+          saveUserProfileForUid(authUser.uid, merged);
           return merged;
         });
       });
@@ -352,9 +397,13 @@ export function LainnyaView({
 
   const handleSaveProfile = (next: NashiraUserProfile) => {
     setUserProfile(next);
-    saveUserProfile(next);
-    if (authUser && cloudSyncEnabled && authUser.provider !== 'local') {
-      void syncUserProfileToFirestore(authUser.uid, next, true);
+    if (authUser) {
+      saveUserProfileForUid(authUser.uid, next);
+      if (authUser.provider !== 'local') {
+        void syncUserProfileToFirestore(authUser.uid, next, true);
+      }
+    } else {
+      saveUserProfile(next);
     }
   };
 
@@ -379,6 +428,7 @@ export function LainnyaView({
 
   const handleSignOut = async () => {
     await signOutUser();
+    setUserProfile(createDefaultUserProfile(prayerTracker.regionSelection.region.name));
     setCloudSyncEnabled(false);
     saveCloudSyncEnabled(false);
     onSignedOut?.();

@@ -455,7 +455,7 @@ export function generateDailyDummyPrayers(
     const id = cycle === 0 ? raw.id : `${raw.id}_d${dayOffset}_${isEveningSlot ? 'pm' : 'am'}`;
     const reactions = enrichSeedReactions(raw.reactions, raw.category, i);
     const coreAmen = reactions.aamiin + reactions.doa + reactions.berkah;
-    const realCommentCount = (SEED_PRAYER_COMMENTS[raw.id] ?? []).length;
+    const realCommentCount = (SEED_PRAYER_COMMENTS[id] ?? []).length;
 
     items.push({
       id,
@@ -486,13 +486,23 @@ export function generateDailyDummyPrayers(
 }
 
 /**
- * 32 realistic, polite, diverse Nusantara seed prayers displayed below real Firestore prayers
- * (2 posts/day spanning 16 days). Each seed prayer's commentCount strictly matches
- * SEED_PRAYER_COMMENTS[id].length and core amenCount matches aamiin + doa + berkah.
+ * Epoch baseline for cumulative daily Titip Doa growth (2 new prayers added every day).
+ */
+export const DUMMY_PRAYER_GROWTH_EPOCH_MS = Date.UTC(2026, 11, 1, 0, 0, 0);
+
+export function computeCumulativeDummyPrayerDays(referenceDate: Date = new Date(), minDays = 16): number {
+  const DAY_MS = 24 * HOUR;
+  const elapsedDays = Math.floor((referenceDate.getTime() - DUMMY_PRAYER_GROWTH_EPOCH_MS) / DAY_MS);
+  return Math.max(minDays, minDays + Math.max(0, elapsedDays));
+}
+
+/**
+ * Cumulative realistic, polite, diverse Nusantara seed prayers displayed below real Firestore prayers
+ * (starts at 32 / 16 days and grows automatically by +2 new posts every day).
  */
 export const SEED_PRAYERS: ReadonlyArray<PrayerRequestItem> = generateDailyDummyPrayers(
   new Date(NOW),
-  16
+  computeCumulativeDummyPrayerDays(new Date(NOW), 16)
 );
 
 export function isSeedPrayerId(id: string): boolean {

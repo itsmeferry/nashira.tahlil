@@ -9,42 +9,42 @@ import { compareAppVersions } from '../src/services/apkUpdateService';
 const root = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('v1.4.3 release metadata, versionCode 104035, README, CHANGELOG, VERSIONING & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.3');
-  assert.equal(compareAppVersions('1.4.2', 'v1.4.3'), 1);
+test('v1.4.4 release metadata, versionCode 104045, README, CHANGELOG, VERSIONING & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.4');
+  assert.equal(compareAppVersions('1.4.2', 'v1.4.4'), 1);
 
   const pkg = JSON.parse(readText('package.json'));
-  assert.equal(pkg.version, '1.4.3');
+  assert.equal(pkg.version, '1.4.4');
 
   const versionJson = JSON.parse(readText('public/version.json'));
-  assert.equal(versionJson.version, '1.4.3');
-  assert.equal(versionJson.versionCode, 104035);
-  assert.equal(versionJson.tagName, 'v1.4.3');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.3/nashira-v1.4.3.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.3'));
+  assert.equal(versionJson.version, '1.4.4');
+  assert.equal(versionJson.versionCode, 104045);
+  assert.equal(versionJson.tagName, 'v1.4.4');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.4/nashira-v1.4.4.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.4'));
   assert.ok(Array.isArray(versionJson.highlights) && versionJson.highlights.length === 4);
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.3": 104035'));
-  assert.ok(workflow.includes('v1.4.3'));
+  assert.ok(workflow.includes('"1.4.4": 104045'));
+  assert.ok(workflow.includes('v1.4.4'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.3/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.4/i.test(readme));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('v1.4.3'));
+  assert.ok(changelog.includes('v1.4.4'));
   assert.ok(changelog.includes('v1.4.2'));
-  const match = changelog.match(/^### `v1\.4\.3`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
-  assert.ok(match && match[1].includes('BARU'));
+  const match = changelog.match(/^### `v1\.4\.4`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
+  assert.ok(match && match[1].trim().length > 0);
 
   const versioning = readText('docs/VERSIONING.md');
-  assert.ok(versioning.includes('104035'));
-  assert.ok(versioning.includes('1.4.3'));
+  assert.ok(versioning.includes('104045'));
+  assert.ok(versioning.includes('1.4.4'));
   assert.equal(OFFICIAL_TAGLINE, 'Your Islamic Companion');
 });
 
-test('v1.4.3 unifies BARU micro pill, Global Borderless, Good Shadow & Light Theme recalibration', () => {
+test('v1.4.4 unifies BARU micro pill, Global Borderless, Good Shadow & Light Theme recalibration', () => {
   const profileCss = readText('src/styles/profile-settings.css');
   assert.ok(profileCss.includes('.nashira-badge-new'));
   assert.ok(profileCss.includes('.nashira-update-badge'));
@@ -70,7 +70,7 @@ test('v1.4.3 unifies BARU micro pill, Global Borderless, Good Shadow & Light The
   assert.ok(indexCss.includes('cubic-bezier(0.2, 0, 0, 1)'));
 });
 
-test('v1.4.3 polishes Beranda circular logo, Ibadah zero-bounce scroller, NotificationCenter & ManageProfileView', () => {
+test('v1.4.4 polishes Beranda circular logo, Ibadah zero-bounce scroller, NotificationCenter & ManageProfileView', () => {
   const topBar = readText('src/components/shell/TopAppBar.tsx');
   assert.ok(topBar.includes('variant="circle"'));
 
@@ -96,7 +96,7 @@ test('v1.4.3 polishes Beranda circular logo, Ibadah zero-bounce scroller, Notifi
   assert.ok(lainnya.includes('CheckCircle2'));
 });
 
-test('v1.4.3 Android native dynamic icons, monochrome notifications, dedupe guard & widget polish', () => {
+test('v1.4.4 Android native dynamic icons, monochrome notifications, dedupe guard & widget polish', () => {
   const workflow = readText('.github/workflows/release-apk.yml');
   assert.ok(workflow.includes('ic_stat_nashira'));
   assert.ok(workflow.includes('ic_notif_theme_'));

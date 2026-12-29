@@ -48,11 +48,13 @@ export function createDefaultUserProfile(defaultCity = ''): NashiraUserProfile {
   };
 }
 
-export function loadUserProfile(defaultCity = ''): NashiraUserProfile {
-  if (typeof window === 'undefined') return createDefaultUserProfile(defaultCity);
+export function getScopedProfileStorageKey(uid: string): string {
+  return `nashira_profile_${uid}`;
+}
+
+function parseStoredProfile(raw: string | null, defaultCity = ''): NashiraUserProfile {
+  if (!raw) return createDefaultUserProfile(defaultCity);
   try {
-    const raw = window.localStorage.getItem(USER_PROFILE_STORAGE_KEY);
-    if (!raw) return createDefaultUserProfile(defaultCity);
     const parsed = JSON.parse(raw) as Partial<NashiraUserProfile> & { role?: string };
     const gender: GenderOption | '' =
       parsed.gender === 'Laki-laki' || parsed.gender === 'Perempuan' ? parsed.gender : '';
@@ -84,11 +86,43 @@ export function loadUserProfile(defaultCity = ''): NashiraUserProfile {
   }
 }
 
+export function loadUserProfile(defaultCity = ''): NashiraUserProfile {
+  if (typeof window === 'undefined') return createDefaultUserProfile(defaultCity);
+  try {
+    const raw = window.localStorage.getItem(USER_PROFILE_STORAGE_KEY);
+    return parseStoredProfile(raw, defaultCity);
+  } catch {
+    return createDefaultUserProfile(defaultCity);
+  }
+}
+
+export function loadUserProfileForUid(uid: string, defaultCity = ''): NashiraUserProfile {
+  if (typeof window === 'undefined') return createDefaultUserProfile(defaultCity);
+  try {
+    const scopedRaw = window.localStorage.getItem(getScopedProfileStorageKey(uid));
+    if (scopedRaw) return parseStoredProfile(scopedRaw, defaultCity);
+    return createDefaultUserProfile(defaultCity);
+  } catch {
+    return createDefaultUserProfile(defaultCity);
+  }
+}
+
 export const USER_PROFILE_UPDATED_EVENT = 'nashira-profile-updated';
 
 export function saveUserProfile(profile: NashiraUserProfile): void {
   if (typeof window === 'undefined') return;
   try {
+    window.localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    window.dispatchEvent(new CustomEvent(USER_PROFILE_UPDATED_EVENT, { detail: profile }));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function saveUserProfileForUid(uid: string, profile: NashiraUserProfile): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(getScopedProfileStorageKey(uid), JSON.stringify(profile));
     window.localStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(profile));
     window.dispatchEvent(new CustomEvent(USER_PROFILE_UPDATED_EVENT, { detail: profile }));
   } catch {

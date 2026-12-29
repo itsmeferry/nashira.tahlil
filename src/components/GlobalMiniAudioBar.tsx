@@ -231,186 +231,177 @@ export function GlobalMiniAudioBar({
             <Play className="w-4 h-4 fill-current ml-0.5" />
           </button>
         ) : (
-          /* Expanded (Active): 3 separated elements + small close × button */
+          /* Expanded (Active): Compact top-center × close button above 3 slim borderless centered controls */
           <div
             role="region"
             aria-label="Kontrol audio dan subtitle"
-            className="pointer-events-auto h-[48px] flex items-center gap-2 nashira-audio-pill-expand"
+            className="pointer-events-auto relative flex flex-col items-center gap-1.5 nashira-audio-pill-expand"
           >
-            {/* Left (48×48 px rounded-full): Subtitle Latin toggle */}
-            <button
-              type="button"
-              data-yasin-toggle-subtitle="true"
-              aria-pressed={showLatin}
-              aria-label={showLatin ? 'Sembunyikan subtitle Latin' : 'Tampilkan subtitle Latin'}
-              title={showLatin ? 'Subtitle Latin: Aktif' : 'Subtitle Latin: Nonaktif'}
-              onClick={onToggleLatin}
-              className="nashira-tap w-[48px] h-[48px] rounded-full border flex items-center justify-center cursor-pointer backdrop-blur-xl"
-              style={{
-                backgroundColor: showLatin
-                  ? 'var(--nashira-primary)'
-                  : 'color-mix(in srgb, var(--nashira-surface-container-high, var(--nashira-surface)) 92%, transparent)',
-                borderColor: showLatin
-                  ? 'var(--nashira-primary)'
-                  : 'color-mix(in srgb, var(--nashira-outline) 78%, transparent)',
-                color: showLatin
-                  ? 'var(--nashira-on-primary)'
-                  : 'var(--nashira-text-muted)',
-                boxShadow: showLatin
-                  ? '0 4px 16px color-mix(in srgb, var(--nashira-primary) 36%, transparent), var(--nashira-elevation-2)'
-                  : 'var(--nashira-elevation-2)',
-                transition:
-                  'background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease, transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1)',
-              }}
-            >
-              <Subtitles className="w-[19px] h-[19px]" />
-            </button>
-
-            {/* Center (112×48 px capsule): Outer SVG progress ring + 5-bar real-time waveform / paused Play+timer */}
-            <button
-              type="button"
-              data-audio-pill-center="true"
-              data-waveform-source={useLiveLevels ? 'analyser' : useFallbackCss ? 'fallback' : 'idle'}
-              onClick={triggerGlobalPlaybackToggle}
-              aria-label={snap.isPlaying ? 'Jeda audio' : 'Putar audio'}
-              className="nashira-tap relative w-[112px] h-[48px] rounded-full flex items-center justify-center cursor-pointer backdrop-blur-xl overflow-hidden"
-              style={{
-                backgroundColor:
-                  'color-mix(in srgb, var(--nashira-surface-container-high, var(--nashira-surface)) 95%, transparent)',
-                boxShadow: 'var(--nashira-elevation-3)',
-              }}
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 112 48"
-                className="absolute inset-0 w-full h-full pointer-events-none"
-              >
-                <rect
-                  x="1.5"
-                  y="1.5"
-                  width="109"
-                  height="45"
-                  rx="22.5"
-                  ry="22.5"
-                  fill="none"
-                  stroke="color-mix(in srgb, var(--nashira-outline) 65%, transparent)"
-                  strokeWidth="2.5"
-                />
-                <rect
-                  x="1.5"
-                  y="1.5"
-                  width="109"
-                  height="45"
-                  rx="22.5"
-                  ry="22.5"
-                  pathLength="100"
-                  fill="none"
-                  stroke="var(--nashira-primary)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeDasharray="100"
-                  strokeDashoffset={100 - progressPct}
-                  style={{ transition: 'stroke-dashoffset 140ms linear' }}
-                />
-              </svg>
-
-              {/* Playing: 5-bar real-time audio-reactive waveform */}
-              <span
-                aria-hidden={!snap.isPlaying}
-                className={`absolute inset-0 flex items-center justify-center gap-[4px] transition-all duration-200 ${
-                  snap.isPlaying ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
-                }`}
-              >
-                {WAVE_5_BARS.map((bar, i) => {
-                  const liveScale = useLiveLevels
-                    ? Math.max(0.2, Math.min(1, wave5.levels[i] ?? 0.2))
-                    : undefined;
-                  return (
-                    <span
-                      key={i}
-                      className={`w-[3.5px] rounded-full ${useFallbackCss ? 'nashira-wave-bar' : ''}`}
-                      style={{
-                        height: `${bar.height}px`,
-                        backgroundColor: 'var(--nashira-primary)',
-                        animationDuration: useFallbackCss ? bar.duration : undefined,
-                        animationDelay: useFallbackCss ? bar.delay : undefined,
-                        transform: useLiveLevels
-                          ? `scaleY(${liveScale})`
-                          : useFallbackCss
-                            ? undefined
-                            : `scaleY(${bar.idleScale})`,
-                        transition: useLiveLevels ? 'transform 70ms linear' : 'transform 220ms ease',
-                      }}
-                    />
-                  );
-                })}
-              </span>
-
-              {/* Paused: smooth morph to Play icon + compact timer (e.g. 04s) */}
-              <span
-                aria-hidden={snap.isPlaying}
-                className={`absolute inset-0 flex items-center justify-center gap-1.5 transition-all duration-200 ${
-                  !snap.isPlaying ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
-                }`}
-                style={{ color: 'var(--nashira-primary)' }}
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span
-                  className="text-[12.5px] font-bold tabular-nums tracking-tight"
-                  style={{ color: 'var(--nashira-text)' }}
-                >
-                  {formattedSec}
-                </span>
-              </span>
-            </button>
-
-            {/* Right (48×48 px rounded-full): Arti / Terjemahan toggle */}
-            <button
-              type="button"
-              data-yasin-toggle-translation="true"
-              aria-pressed={showTranslation}
-              aria-label={showTranslation ? 'Sembunyikan terjemahan' : 'Tampilkan terjemahan'}
-              title={showTranslation ? 'Arti / Terjemahan: Aktif' : 'Arti / Terjemahan: Nonaktif'}
-              onClick={onToggleTranslation}
-              className="nashira-tap w-[48px] h-[48px] rounded-full border flex items-center justify-center cursor-pointer backdrop-blur-xl"
-              style={{
-                backgroundColor: showTranslation
-                  ? 'var(--nashira-primary)'
-                  : 'color-mix(in srgb, var(--nashira-surface-container-high, var(--nashira-surface)) 92%, transparent)',
-                borderColor: showTranslation
-                  ? 'var(--nashira-primary)'
-                  : 'color-mix(in srgb, var(--nashira-outline) 78%, transparent)',
-                color: showTranslation
-                  ? 'var(--nashira-on-primary)'
-                  : 'var(--nashira-text-muted)',
-                boxShadow: showTranslation
-                  ? '0 4px 16px color-mix(in srgb, var(--nashira-primary) 36%, transparent), var(--nashira-elevation-2)'
-                  : 'var(--nashira-elevation-2)',
-                transition:
-                  'background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease, transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1)',
-              }}
-            >
-              <Languages className="w-[19px] h-[19px]" />
-            </button>
-
-            {/* Far Right (34×34 px rounded-full): Close × to stop & dismiss immediately across all pages */}
+            {/* Top-Center (26×26 px rounded-full): Compact floating Close × button */}
             <button
               type="button"
               data-audio-pill-close="true"
               onClick={dismissGlobalPlayback}
               aria-label="Hentikan dan tutup pemutar audio"
               title="Tutup pemutar"
-              className="nashira-tap w-[34px] h-[34px] rounded-full border flex items-center justify-center cursor-pointer backdrop-blur-xl"
+              className="nashira-tap w-[26px] h-[26px] rounded-full border-0 flex items-center justify-center cursor-pointer"
               style={{
-                backgroundColor:
-                  'color-mix(in srgb, var(--nashira-surface-container-high, var(--nashira-surface)) 92%, transparent)',
-                borderColor: 'color-mix(in srgb, var(--nashira-outline) 78%, transparent)',
-                color: 'var(--nashira-text-muted)',
-                boxShadow: 'var(--nashira-elevation-2)',
+                backgroundColor: 'var(--surface-2, var(--nashira-surface-container-high, var(--nashira-surface)))',
+                color: 'var(--text-secondary, var(--nashira-text-muted))',
+                boxShadow: 'var(--good-shadow-sm)',
+                border: 'none',
               }}
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" strokeWidth={2.2} />
             </button>
+
+            <div className="h-[44px] flex items-center justify-center gap-1.5">
+              {/* Left (44×44 px rounded-full): Subtitle Latin toggle */}
+              <button
+                type="button"
+                data-yasin-toggle-subtitle="true"
+                aria-pressed={showLatin}
+                aria-label={showLatin ? 'Sembunyikan subtitle Latin' : 'Tampilkan subtitle Latin'}
+                title={showLatin ? 'Subtitle Latin: Aktif' : 'Subtitle Latin: Nonaktif'}
+                onClick={onToggleLatin}
+                className="nashira-tap w-[44px] h-[44px] rounded-full border-0 flex items-center justify-center cursor-pointer"
+                style={{
+                  backgroundColor: showLatin
+                    ? 'var(--nashira-primary)'
+                    : 'var(--surface-1, var(--nashira-surface-container-high, var(--nashira-surface)))',
+                  color: showLatin
+                    ? 'var(--nashira-on-primary)'
+                    : 'var(--nashira-text-muted)',
+                  boxShadow: 'var(--good-shadow-sm)',
+                  border: 'none',
+                  transition: 'background-color 200ms ease, color 200ms ease, transform 180ms cubic-bezier(0.2, 0, 0, 1)',
+                }}
+              >
+                <Subtitles className="w-[18px] h-[18px]" />
+              </button>
+
+              {/* Center (104×44 px capsule): Outer SVG progress ring + 5-bar real-time waveform / paused Play+timer */}
+              <button
+                type="button"
+                data-audio-pill-center="true"
+                data-waveform-source={useLiveLevels ? 'analyser' : useFallbackCss ? 'fallback' : 'idle'}
+                onClick={triggerGlobalPlaybackToggle}
+                aria-label={snap.isPlaying ? 'Jeda audio' : 'Putar audio'}
+                className="nashira-tap relative w-[104px] h-[44px] rounded-full border-0 flex items-center justify-center cursor-pointer overflow-hidden"
+                style={{
+                  backgroundColor: 'var(--surface-1, var(--nashira-surface-container-high, var(--nashira-surface)))',
+                  boxShadow: 'var(--good-shadow-md)',
+                  border: 'none',
+                }}
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 104 44"
+                  className="absolute inset-0 w-full h-full pointer-events-none"
+                >
+                  <rect
+                    x="1.5"
+                    y="1.5"
+                    width="101"
+                    height="41"
+                    rx="20.5"
+                    ry="20.5"
+                    fill="none"
+                    stroke="color-mix(in srgb, var(--nashira-text-muted) 22%, transparent)"
+                    strokeWidth="2.2"
+                  />
+                  <rect
+                    x="1.5"
+                    y="1.5"
+                    width="101"
+                    height="41"
+                    rx="20.5"
+                    ry="20.5"
+                    pathLength="100"
+                    fill="none"
+                    stroke="var(--nashira-primary)"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeDasharray="100"
+                    strokeDashoffset={100 - progressPct}
+                    style={{ transition: 'stroke-dashoffset 80ms linear' }}
+                  />
+                </svg>
+
+                {/* Playing: 5-bar real-time audio-reactive waveform */}
+                <span
+                  aria-hidden={!snap.isPlaying}
+                  className={`absolute inset-0 flex items-center justify-center gap-[3.5px] transition-all duration-200 ${
+                    snap.isPlaying ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
+                  }`}
+                >
+                  {WAVE_5_BARS.map((bar, i) => {
+                    const liveScale = useLiveLevels
+                      ? Math.max(0.2, Math.min(1, wave5.levels[i] ?? 0.2))
+                      : undefined;
+                    return (
+                      <span
+                        key={i}
+                        className={`w-[3px] rounded-full ${useFallbackCss ? 'nashira-wave-bar' : ''}`}
+                        style={{
+                          height: `${Math.round(bar.height * 0.88)}px`,
+                          backgroundColor: 'var(--nashira-primary)',
+                          animationDuration: useFallbackCss ? bar.duration : undefined,
+                          animationDelay: useFallbackCss ? bar.delay : undefined,
+                          transform: useLiveLevels
+                            ? `scaleY(${liveScale})`
+                            : useFallbackCss
+                              ? undefined
+                              : `scaleY(${bar.idleScale})`,
+                          transition: useLiveLevels ? 'transform 70ms linear' : 'transform 220ms ease',
+                        }}
+                      />
+                    );
+                  })}
+                </span>
+
+                {/* Paused: smooth morph to Play icon + compact timer (e.g. 04s) */}
+                <span
+                  aria-hidden={snap.isPlaying}
+                  className={`absolute inset-0 flex items-center justify-center gap-1.5 transition-all duration-200 ${
+                    !snap.isPlaying ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
+                  }`}
+                  style={{ color: 'var(--nashira-primary)' }}
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span
+                    className="text-[12px] font-bold tabular-nums tracking-tight"
+                    style={{ color: 'var(--nashira-text)' }}
+                  >
+                    {formattedSec}
+                  </span>
+                </span>
+              </button>
+
+              {/* Right (44×44 px rounded-full): Arti / Terjemahan toggle */}
+              <button
+                type="button"
+                data-yasin-toggle-translation="true"
+                aria-pressed={showTranslation}
+                aria-label={showTranslation ? 'Sembunyikan terjemahan' : 'Tampilkan terjemahan'}
+                title={showTranslation ? 'Arti / Terjemahan: Aktif' : 'Arti / Terjemahan: Nonaktif'}
+                onClick={onToggleTranslation}
+                className="nashira-tap w-[44px] h-[44px] rounded-full border-0 flex items-center justify-center cursor-pointer"
+                style={{
+                  backgroundColor: showTranslation
+                    ? 'var(--nashira-primary)'
+                    : 'var(--surface-1, var(--nashira-surface-container-high, var(--nashira-surface)))',
+                  color: showTranslation
+                    ? 'var(--nashira-on-primary)'
+                    : 'var(--nashira-text-muted)',
+                  boxShadow: 'var(--good-shadow-sm)',
+                  border: 'none',
+                  transition: 'background-color 200ms ease, color 200ms ease, transform 180ms cubic-bezier(0.2, 0, 0, 1)',
+                }}
+              >
+                <Languages className="w-[18px] h-[18px]" />
+              </button>
+            </div>
           </div>
         )}
       </div>,

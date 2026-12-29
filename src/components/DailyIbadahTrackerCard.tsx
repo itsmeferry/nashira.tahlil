@@ -177,24 +177,29 @@ export function DailyIbadahTrackerCard({
               type="button"
               onClick={() => togglePrayer(item.id)}
               aria-pressed={checked}
-              className="nashira-tap min-h-[44px] rounded-xl border px-1.5 py-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+              className="nashira-tap min-h-[54px] rounded-2xl border-0 px-1.5 py-2 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors"
               style={{
                 backgroundColor: checked
-                  ? 'color-mix(in srgb, var(--nashira-primary-container) 70%, var(--nashira-surface))'
+                  ? 'color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface))'
                   : 'var(--nashira-surface-container)',
-                borderColor: checked ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
                 color: checked ? 'var(--nashira-on-primary-container)' : 'var(--nashira-text)',
+                boxShadow: checked ? 'var(--good-shadow-sm)' : 'none',
               }}
             >
               <span
-                className="w-4 h-4 rounded-full border flex items-center justify-center shrink-0"
+                className="w-[22px] h-[22px] rounded-full flex items-center justify-center shrink-0 transition-colors"
                 style={{
-                  backgroundColor: checked ? 'var(--nashira-primary)' : 'transparent',
-                  borderColor: checked ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                  color: checked ? 'var(--nashira-on-primary)' : 'transparent',
+                  backgroundColor: checked
+                    ? 'var(--nashira-primary)'
+                    : 'color-mix(in srgb, var(--nashira-text-muted) 16%, var(--nashira-surface))',
+                  color: checked
+                    ? 'var(--nashira-on-primary)'
+                    : 'color-mix(in srgb, var(--nashira-text-muted) 52%, transparent)',
+                  border: 'none',
+                  boxShadow: 'none',
                 }}
               >
-                <Check className="w-2.5 h-2.5 stroke-[3]" />
+                <Check className={checked ? 'w-3 h-3 stroke-[3]' : 'w-2.5 h-2.5 stroke-[2]'} />
               </span>
               <span className="text-[10px] font-semibold leading-none truncate max-w-full">
                 {item.label}
@@ -262,18 +267,18 @@ export function DailyIbadahTrackerCard({
             onClick={() => toggleWirid('wiridPagi')}
             onDoubleClick={() => onOpenWirid?.('pagi')}
             aria-pressed={record.wiridPagi}
-            className="nashira-tap min-h-[44px] rounded-xl border px-2.5 py-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold cursor-pointer"
+            className="nashira-tap min-h-[44px] rounded-2xl border-0 px-2.5 py-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold cursor-pointer transition-colors"
             style={{
               backgroundColor: record.wiridPagi
                 ? 'var(--nashira-primary-container)'
                 : 'var(--nashira-surface-container)',
-              borderColor: record.wiridPagi ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
               color: record.wiridPagi
                 ? 'var(--nashira-on-primary-container)'
                 : 'var(--nashira-text)',
+              boxShadow: record.wiridPagi ? 'var(--good-shadow-sm)' : 'none',
             }}
           >
-            <Sunrise className="w-3.5 h-3.5 shrink-0" />
+            <Sunrise className="w-4 h-4 shrink-0" strokeWidth={1.9} />
             <span className="truncate">Wirid Pagi</span>
           </button>
           <button
@@ -281,18 +286,18 @@ export function DailyIbadahTrackerCard({
             onClick={() => toggleWirid('wiridPetang')}
             onDoubleClick={() => onOpenWirid?.('petang')}
             aria-pressed={record.wiridPetang}
-            className="nashira-tap min-h-[44px] rounded-xl border px-2.5 py-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold cursor-pointer"
+            className="nashira-tap min-h-[44px] rounded-2xl border-0 px-2.5 py-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold cursor-pointer transition-colors"
             style={{
               backgroundColor: record.wiridPetang
                 ? 'var(--nashira-primary-container)'
                 : 'var(--nashira-surface-container)',
-              borderColor: record.wiridPetang ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
               color: record.wiridPetang
                 ? 'var(--nashira-on-primary-container)'
                 : 'var(--nashira-text)',
+              boxShadow: record.wiridPetang ? 'var(--good-shadow-sm)' : 'none',
             }}
           >
-            <Sunset className="w-3.5 h-3.5 shrink-0" />
+            <Sunset className="w-4 h-4 shrink-0" strokeWidth={1.9} />
             <span className="truncate">Wirid Petang</span>
           </button>
         </div>

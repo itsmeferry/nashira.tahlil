@@ -186,14 +186,30 @@ function CrispReadingLine({
   }
 
   const tokens = text.split(/(\s+)/);
-  let wordTotal = 0;
+  const wordWeights: number[] = [];
+  let totalWeight = 0;
   for (const tok of tokens) {
-    if (tok && !/^\s+$/.test(tok)) wordTotal += 1;
+    if (tok && !/^\s+$/.test(tok)) {
+      // Strip combining Arabic harakat so weighting tracks spoken consonants/syllables naturally
+      const spokenLen = Math.max(1, tok.replace(/[\u064B-\u065F\u0670]/g, '').length);
+      wordWeights.push(spokenLen);
+      totalWeight += spokenLen;
+    }
   }
-  const activeWordIdx =
-    wordTotal > 0
-      ? Math.min(wordTotal - 1, Math.max(0, Math.floor(Math.min(0.9999, highlightRatio) * wordTotal)))
-      : -1;
+  const wordTotal = wordWeights.length;
+  let activeWordIdx = -1;
+  if (wordTotal > 0 && totalWeight > 0) {
+    const target = Math.min(0.9999, Math.max(0, highlightRatio)) * totalWeight;
+    let acc = 0;
+    activeWordIdx = wordTotal - 1;
+    for (let i = 0; i < wordTotal; i += 1) {
+      acc += wordWeights[i];
+      if (target < acc) {
+        activeWordIdx = i;
+        break;
+      }
+    }
+  }
 
   let cursor = 0;
   return (

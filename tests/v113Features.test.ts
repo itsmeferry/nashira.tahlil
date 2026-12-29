@@ -20,10 +20,10 @@ function readText(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.3.1 release metadata, versionCode 104035, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.3');
+test('v1.3.1 release metadata, versionCode 104045, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.4');
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.3');
+  assert.equal(pkg.version, '1.4.4');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -31,13 +31,13 @@ test('v1.3.1 release metadata, versionCode 104035, README, CHANGELOG & workflow 
     tagName: string;
     apkDownloadUrl: string;
   };
-  assert.equal(versionJson.version, '1.4.3');
-  assert.equal(versionJson.versionCode, 104035);
-  assert.equal(versionJson.tagName, 'v1.4.3');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.3/nashira-v1.4.3.apk'));
+  assert.equal(versionJson.version, '1.4.4');
+  assert.equal(versionJson.versionCode, 104045);
+  assert.equal(versionJson.tagName, 'v1.4.4');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.4/nashira-v1.4.4.apk'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.3": 104035'));
+  assert.ok(workflow.includes('"1.4.4": 104045'));
   assert.ok(workflow.includes('NashiraMediaBridge'));
   assert.ok(workflow.includes('android.permission.WRITE_EXTERNAL_STORAGE'));
   assert.ok(workflow.includes('android:maxSdkVersion="28"'));
@@ -45,7 +45,7 @@ test('v1.3.1 release metadata, versionCode 104035, README, CHANGELOG & workflow 
   assert.ok(workflow.includes('1010, 1011, 1012, 1013, 1014, 1015, 1021, 1022, 1023, 1024, 1025, 1026'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('v1.4.3'));
+  assert.ok(changelog.includes('v1.4.4'));
 });
 
 test('v1.3.1 back navigation listeners guard topmost overlays LIFO across modals and sheets', () => {
