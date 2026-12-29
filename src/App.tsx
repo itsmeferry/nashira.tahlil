@@ -2049,7 +2049,9 @@ export default function App() {
         topBarActions={topBarActions}
         hideChrome={activeNav === 'bacaan' && readingFullscreen}
         hideTopBar={
-          (activeNav === 'bacaan' && continuousReaderActive) || activeNav === 'akun'
+          (activeNav === 'bacaan' &&
+            (continuousReaderActive || readingSubView.type === 'preferences')) ||
+          activeNav === 'akun'
         }
         secondaryPane={<NeutralSecondaryPane item={activeItem} />}
       >
@@ -2103,6 +2105,9 @@ export default function App() {
                 majelisSession={majelisSession}
                 onChangeMajelisStage={handleChangeMajelisStage}
                 onExitMajelisSession={handleExitMajelisSession}
+                onBackFromPrefs={() => {
+                  void handleStepBack();
+                }}
               />
             </Suspense>
           </div>

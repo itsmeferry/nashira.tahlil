@@ -24,6 +24,17 @@
 
   /* Alternating Tonal Container Low */
   --nashira-surface-container-low: color-mix(in srgb, var(--nashira-surface) 62%, var(--nashira-surface-container));
+
+  /* Global Borderless Layered Tonal Tokens (Light default) */
+  --nashira-surface-2: var(--nashira-surface-container);
+  --nashira-surface-3: var(--nashira-surface-high);
+  --nashira-pill-bg: rgba(255, 255, 255, 0.84);
+  --nashira-primary-solid: var(--nashira-primary);
+  --nashira-primary-soft: color-mix(in srgb, var(--nashira-primary) 11%, transparent);
+  --nashira-primary-glow: color-mix(in srgb, var(--nashira-primary) 18%, transparent);
+  --nashira-nav-bg: rgba(255, 255, 255, 0.90);
+  --nashira-nav-pill: var(--nashira-primary-container);
+  --nashira-hero-gradient: linear-gradient(135deg, color-mix(in srgb, var(--nashira-primary-container) 82%, var(--nashira-surface)) 0%, var(--nashira-surface) 62%, color-mix(in srgb, var(--nashira-primary) 12%, var(--nashira-primary-container)) 100%);
 }
 
 .dark {
@@ -32,6 +43,14 @@
   --nashira-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.24);
   --nashira-elevation-2: 0 4px 12px rgba(0, 0, 0, 0.32);
   --nashira-elevation-3: 0 8px 24px rgba(0, 0, 0, 0.44);
+
+  /* Global Borderless Layered Tonal Tokens (Dark default) */
+  --nashira-pill-bg: color-mix(in srgb, var(--nashira-surface) 78%, transparent);
+  --nashira-primary-soft: color-mix(in srgb, var(--nashira-primary) 16%, transparent);
+  --nashira-primary-glow: color-mix(in srgb, var(--nashira-primary) 28%, transparent);
+  --nashira-nav-bg: color-mix(in srgb, var(--nashira-surface) 86%, transparent);
+  --nashira-nav-pill: color-mix(in srgb, var(--nashira-primary) 22%, var(--nashira-surface-container));
+  --nashira-hero-gradient: linear-gradient(135deg, color-mix(in srgb, var(--nashira-primary-container) 70%, var(--nashira-surface)) 0%, var(--nashira-surface) 62%, color-mix(in srgb, var(--nashira-primary) 18%, var(--nashira-surface-high)) 100%);
 }
 
 /* 1. Nashira Green (Default — Emerald & Mint) */
@@ -386,3 +405,63 @@
   --nashira-text-muted: #a6aeb7;
   --nashira-outline: #3b434d;
 }
+
+/* 10. Burgundy (Wine & Champagne mewah hangat) */
+[data-palette='burgundy'] {
+  --nashira-primary: #801531;
+  --nashira-on-primary: #ffffff;
+  --nashira-primary-container: #f4dae2;
+  --nashira-on-primary-container: #4a0b1c;
+  --nashira-secondary: #6e4a56;
+  --nashira-on-secondary: #ffffff;
+  --nashira-secondary-container: #f5e7ec;
+  --nashira-on-secondary-container: #2e1019;
+  --nashira-tertiary: #9c714a;
+  --nashira-bg: #fcf4f6;
+  --nashira-surface: #ffffff;
+  --nashira-surface-container: #f5e7ec;
+  --nashira-surface-high: #ead7de;
+  --nashira-text: #281018;
+  --nashira-text-muted: #714b56;
+  --nashira-outline: #e2c8d0;
+  /* Global Layered Tonal Borderless Tokens */
+  --nashira-surface-2: #f5e7ec;
+  --nashira-surface-3: #ead7de;
+  --nashira-pill-bg: rgba(255, 255, 255, 0.84);
+  --nashira-primary-solid: #801531;
+  --nashira-primary-soft: rgba(128, 21, 49, 0.11);
+  --nashira-primary-glow: rgba(128, 21, 49, 0.18);
+  --nashira-nav-bg: rgba(255, 255, 255, 0.90);
+  --nashira-nav-pill: #f4dae2;
+  --nashira-hero-gradient: linear-gradient(135deg, #f5dbe3 0%, #fcf4f7 62%, #eed0d9 100%);
+}
+
+.dark[data-palette='burgundy'] {
+  --nashira-primary: #e8829c;
+  --nashira-on-primary: #2e0510;
+  --nashira-primary-container: #591b2c;
+  --nashira-on-primary-container: #fadde5;
+  --nashira-secondary: #d9bac3;
+  --nashira-on-secondary: #361822;
+  --nashira-secondary-container: #372029;
+  --nashira-on-secondary-container: #f5e3e8;
+  --nashira-tertiary: #e7c39b;
+  --nashira-bg: #120a0d;
+  --nashira-surface: #1d1115;
+  --nashira-surface-container: #2a181f;
+  --nashira-surface-high: #372029;
+  --nashira-text: #f9eef1;
+  --nashira-text-muted: #c2a6b0;
+  --nashira-outline: #4b2b36;
+  /* Global Layered Tonal Borderless Tokens */
+  --nashira-surface-2: #2a181f;
+  --nashira-surface-3: #372029;
+  --nashira-pill-bg: rgba(31, 18, 23, 0.78);
+  --nashira-primary-solid: #7a142d;
+  --nashira-primary-soft: rgba(232, 130, 156, 0.16);
+  --nashira-primary-glow: rgba(232, 130, 156, 0.28);
+  --nashira-nav-bg: rgba(26, 15, 20, 0.86);
+  --nashira-nav-pill: #3e1e2b;
+  --nashira-hero-gradient: linear-gradient(135deg, #321520 0%, #1e0f15 62%, #441a29 100%);
+}
+

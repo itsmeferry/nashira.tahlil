@@ -9,12 +9,12 @@ import { OFFICIAL_TAGLINE, getOnboardingLocaleStrings } from '../src/data/langua
 const root = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('v1.3.1 release metadata, versionCode 103015, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.3.1');
-  assert.equal(compareAppVersions('1.2.1', 'v1.3.1'), 1);
+test('v1.3.1 release metadata, versionCode 104005, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.0');
+  assert.equal(compareAppVersions('1.2.1', 'v1.4.0'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.3.1');
+  assert.equal(pkg.version, '1.4.0');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -23,28 +23,28 @@ test('v1.3.1 release metadata, versionCode 103015, README, CHANGELOG & workflow 
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.3.1');
-  assert.equal(versionJson.versionCode, 103015);
-  assert.equal(versionJson.tagName, 'v1.3.1');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.3.1/nashira-v1.3.1.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.3.1'));
+  assert.equal(versionJson.version, '1.4.0');
+  assert.equal(versionJson.versionCode, 104005);
+  assert.equal(versionJson.tagName, 'v1.4.0');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.0/nashira-v1.4.0.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.0'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.3.1": 103015'));
+  assert.ok(workflow.includes('"1.4.0": 104005'));
   assert.ok(workflow.includes('prerelease: ${{ steps.release_channel.outputs.prerelease }}'));
   assert.ok(workflow.includes('make_latest: ${{ steps.release_channel.outputs.make_latest }}'));
   assert.ok(workflow.includes('gh release delete "$TAG" --cleanup-tag --yes'));
   assert.ok(workflow.includes('KEEP=10'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('Version-1.3.1'));
+  assert.ok(readme.includes('Version-1.4.0'));
   assert.ok(readme.includes('Your Islamic Companion'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.3.1]'));
+  assert.ok(changelog.includes('## [1.4.0]'));
 
   const versioning = readText('docs/VERSIONING.md');
-  assert.ok(versioning.includes('103015'));
+  assert.ok(versioning.includes('104005'));
   assert.ok(versioning.includes('Latest release'));
   assert.ok(versioning.includes('maksimal 10 rilis'));
   assert.ok(versioning.includes('tidak boleh diterjemahkan'));

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import type { ComponentType } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -10,8 +11,11 @@ import {
   Lock,
   Mail,
   MessageCircle,
+  MessageSquare,
+  Shield,
   ShieldCheck,
   Smartphone,
+  UserRound,
 } from 'lucide-react';
 import { NASHIRA_APP_ID } from '../../../shared/domain/models';
 import { Android17Switch } from '../../components/Android17Controls';
@@ -20,6 +24,7 @@ import type { AppLanguageCode } from '../../data/languages';
 import {
   NASHIRA_FAQ_ITEMS,
   NASHIRA_PRIVACY_SECTIONS,
+  ProfileHeaderPill,
 } from '../../components/profile';
 import type { NashiraAuthUser } from '../../services/authService';
 import {
@@ -39,46 +44,30 @@ const REPO_ISSUES_URL = 'https://github.com/itsmeferry/nashira.tahlil/issues';
 
 export interface ProfileSubHeaderProps {
   title: string;
+  icon?: ComponentType<{ className?: string; strokeWidth?: number; 'aria-hidden'?: boolean }>;
   onBack?: () => void;
   backLabel?: string;
+  rightSlot?: React.ReactNode;
+  inModal?: boolean;
 }
 
 export function ProfileSubHeader({
   title,
+  icon = UserRound,
   onBack,
   backLabel = 'Kembali',
+  rightSlot,
+  inModal = false,
 }: ProfileSubHeaderProps) {
   return (
-    <header className="nashira-profile-sticky-header sticky top-0 z-40 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 pt-[max(14px,env(safe-area-inset-top),var(--nashira-safe-top,0px))] pb-3 flex items-center justify-between gap-3">
-      {onBack ? (
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={backLabel}
-          className="nashira-glass-circle nashira-tap w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer"
-          style={{ color: 'var(--nashira-text)' }}
-        >
-          <svg
-            className="w-5 h-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-      ) : (
-        <span className="w-10 shrink-0" />
-      )}
-      <h1 className="text-[17px] font-bold tracking-tight truncate text-center flex-1">
-        {title}
-      </h1>
-      <span className="w-10 shrink-0" />
-    </header>
+    <ProfileHeaderPill
+      title={title}
+      icon={icon}
+      onBack={onBack}
+      backLabel={backLabel}
+      rightSlot={rightSlot}
+      inModal={inModal}
+    />
   );
 }
 
@@ -178,7 +167,7 @@ export function SecuritySubView({
 
   return (
     <div className="max-w-2xl mx-auto">
-      <ProfileSubHeader title={t.profile.passwordSecurity} onBack={onBack} backLabel={t.profile.backToProfile} />
+      <ProfileSubHeader title={t.profile.passwordSecurity} icon={Shield} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-5 pt-1">
         <section>
@@ -224,10 +213,9 @@ export function SecuritySubView({
 
             {pinEditorOpen && (
               <div
-                className="px-4 pb-4 pt-1 space-y-2.5 border-t"
+                className="px-4 pb-4 pt-2 space-y-2.5"
                 style={{
-                  borderColor: 'color-mix(in srgb, var(--nashira-outline) 45%, transparent)',
-                  backgroundColor: 'color-mix(in srgb, var(--nashira-surface-container) 45%, transparent)',
+                  backgroundColor: 'var(--nashira-surface-2)',
                 }}
               >
                 <div className="flex items-center gap-2 pt-2">
@@ -283,15 +271,7 @@ export function SecuritySubView({
                   {t.profile.twoStepSubtitle}
                 </span>
               </span>
-              <span
-                className="text-[10.5px] font-bold tracking-wide px-2.5 py-0.5 rounded-full border shrink-0 whitespace-nowrap"
-                style={{
-                  backgroundColor:
-                    'color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface))',
-                  color: 'var(--nashira-on-primary-container)',
-                  borderColor: 'color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
-                }}
-              >
+              <span className="nashira-status-pill nashira-status-pill--active">
                 {t.profile.comingSoon}
               </span>
             </button>
@@ -346,13 +326,7 @@ export function SecuritySubView({
                   {t.profile.thisDeviceActive}
                 </span>
               </span>
-              <span
-                className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
-                style={{
-                  backgroundColor: 'var(--nashira-primary-container)',
-                  color: 'var(--nashira-on-primary-container)',
-                }}
-              >
+              <span className="nashira-status-pill nashira-status-pill--active">
                 {t.profile.oneActive}
               </span>
             </div>
@@ -369,7 +343,7 @@ export function FaqSubView({ language = 'ID', onBack }: { language?: AppLanguage
 
   return (
     <div className="max-w-2xl mx-auto">
-      <ProfileSubHeader title={t.profile.faq} onBack={onBack} backLabel={t.profile.backToProfile} />
+      <ProfileSubHeader title={t.profile.faq} icon={HelpCircle} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-3 pt-1">
         {NASHIRA_FAQ_ITEMS.map((item) => {
@@ -396,13 +370,13 @@ export function FaqSubView({ language = 'ID', onBack }: { language?: AppLanguage
               </button>
               {isOpen && (
                 <div
-                  className="px-4 pb-4 pt-1 text-xs leading-relaxed border-t"
+                  className="px-4 pb-4 pt-2 text-xs leading-relaxed"
                   style={{
-                    borderColor: 'color-mix(in srgb, var(--nashira-outline) 42%, transparent)',
+                    backgroundColor: 'color-mix(in srgb, var(--nashira-surface-2) 55%, transparent)',
                     color: 'var(--nashira-text-muted)',
                   }}
                 >
-                  <p className="pt-2.5">{item.answer}</p>
+                  <p className="pt-1">{item.answer}</p>
                 </div>
               )}
             </div>
@@ -422,7 +396,7 @@ export function PrivacyPolicySubView({ language = 'ID', onBack }: { language?: A
   const t = useAppStrings(language);
   return (
     <div className="max-w-2xl mx-auto">
-      <ProfileSubHeader title={t.profile.privacyPolicy} onBack={onBack} backLabel={t.profile.backToProfile} />
+      <ProfileSubHeader title={t.profile.privacyPolicy} icon={ShieldCheck} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-3.5 pt-1">
         <div className="nashira-group-card p-5 space-y-4">
@@ -472,7 +446,7 @@ export function HelpSupportSubView({
   const t = useAppStrings(language);
   return (
     <div className="max-w-2xl mx-auto">
-      <ProfileSubHeader title={t.profile.helpSupport} onBack={onBack} backLabel={t.profile.backToProfile} />
+      <ProfileSubHeader title={t.profile.helpSupport} icon={ExternalLink} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-5 pt-1">
         <section>
@@ -600,7 +574,7 @@ export function FeedbackSubView({
 
   return (
     <div className="max-w-2xl mx-auto">
-      <ProfileSubHeader title={t.profile.feedback} onBack={onBack} backLabel={t.profile.backToProfile} />
+      <ProfileSubHeader title={t.profile.feedback} icon={MessageSquare} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="pt-1">
         <form onSubmit={handleSubmit} className="nashira-group-card p-5 space-y-4">

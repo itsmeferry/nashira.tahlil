@@ -18,6 +18,8 @@ export { VerifiedSealIcon } from './VerifiedSealIcon';
 export { FramedAvatar } from './FramedAvatar';
 export { DynamicProfileHeroBackdrop } from './DynamicProfileHeroBackdrop';
 export { UsernamePill } from './UsernamePill';
+export { ProfileHeaderPill } from './ProfileHeaderPill';
+export type { ProfileHeaderPillProps } from './ProfileHeaderPill';
 export {
   BIO_MAX_LENGTH,
   ISLAMIC_BIO_PRESETS,

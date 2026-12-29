@@ -20,7 +20,12 @@ import { showGlobalToast } from './GlobalToast';
 
 export type ShareAspectRatio = 'story' | 'portrait' | 'square';
 export type ShareCardStyle = 'twin' | 'masjid' | 'editorial';
-type SharePaletteKey = 'nashira-green' | 'samudra-blue' | 'mint-lavender' | 'lavender-violet';
+type SharePaletteKey =
+  | 'nashira-green'
+  | 'samudra-blue'
+  | 'mint-lavender'
+  | 'lavender-violet'
+  | 'burgundy';
 
 interface PaletteTokens {
   bg1: string;
@@ -122,6 +127,28 @@ const SHARE_PALETTES: Record<SharePaletteKey, { dark: PaletteTokens; light: Pale
       ink: '#ffffff',
     },
   },
+  burgundy: {
+    dark: {
+      bg1: '#120a0d',
+      bg2: '#321520',
+      accent: '#e8829c',
+      soft: 'rgba(232,130,156,0.16)',
+      border: 'rgba(232,130,156,0.28)',
+      text: '#f9eef1',
+      sub: '#c2a6b0',
+      ink: '#2e0510',
+    },
+    light: {
+      bg1: '#fcf4f6',
+      bg2: '#f5dbe3',
+      accent: '#801531',
+      soft: 'rgba(128,21,49,0.11)',
+      border: 'rgba(128,21,49,0.22)',
+      text: '#281018',
+      sub: '#714b56',
+      ink: '#ffffff',
+    },
+  },
 };
 
 export const SHARE_RATIOS: Record<ShareAspectRatio, { w: number; h: number; label: string; short: string }> = {
@@ -140,7 +167,8 @@ function resolveSharePaletteKey(palette: ThemePaletteId | undefined): SharePalet
     palette === 'samudra-blue' ||
     palette === 'mint-lavender' ||
     palette === 'lavender-violet' ||
-    palette === 'nashira-green'
+    palette === 'nashira-green' ||
+    palette === 'burgundy'
   ) {
     return palette;
   }

@@ -157,7 +157,8 @@
             "krem-hangat",
             "terracotta-coral",
             "rose-quartz",
-            "slate-monochrome"
+            "slate-monochrome",
+            "burgundy"
           ]
         },
         "themeMode": { "type": "string", "enum": ["light", "dark", "system"] },

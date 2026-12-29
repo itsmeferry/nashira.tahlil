@@ -181,8 +181,8 @@ test('Recitation audio mapper, karaoke tokenizer, and Scroll-Spy categories beha
   assert.ok(duration >= 2800);
 });
 
-test('0.0.6-beta defaults: 9 Material You palettes, Adzan ON / Sound & Vibrate OFF, and APK updater helpers', () => {
-  assert.equal(PALETTE_LIST.length, 9);
+test('0.0.6-beta defaults: 10 Material You palettes, Adzan ON / Sound & Vibrate OFF, and APK updater helpers', () => {
+  assert.equal(PALETTE_LIST.length, 10);
   assert.equal(PALETTE_LIST[0].id, 'nashira-green');
 
   assert.equal(DEFAULT_REMINDER_SETTINGS.masterEnabled, true);
@@ -303,7 +303,7 @@ test('0.0.7-beta features: localized countdown, atmospheric prayer scenes, and r
 });
 
 test('0.0.8-beta to 1.0.1-rc features: Qari matching 128kbps, multi-ayah queues, Adzan channels, beta/alpha APK selector & version bump', () => {
-  assert.equal(NASHIRA_VERSION, '1.3.1');
+  assert.equal(NASHIRA_VERSION, '1.4.0');
   assert.equal(QARI_OPTIONS.length, 12);
   assert.equal(resolveValidQariId('ar.minshawi'), 'ar.minshawi');
   assert.equal(resolveValidQariId('ar.hudhaify'), 'ar.hudhaify');

@@ -27,11 +27,9 @@ export function Android17Switch({
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="nashira-tap relative inline-flex items-center shrink-0 w-[52px] h-[32px] rounded-full p-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 border"
-      style={{
-        backgroundColor: checked ? 'var(--nashira-primary)' : 'var(--nashira-surface-high)',
-        borderColor: checked ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-      }}
+      className={`nashira-tap nashira-switch-track ${
+        checked ? 'nashira-switch-track--on' : 'nashira-switch-track--off'
+      }`}
     >
       <span
         className={`flex items-center justify-center rounded-full shadow-sm transition-transform duration-200 ease-out ${

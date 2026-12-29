@@ -27,6 +27,7 @@ import {
 import { Android17Slider, Android17Switch } from '../../components/Android17Controls';
 import { ContinuousReader, type ReadableSectionItem } from '../../components/ContinuousReader';
 import { OfflineMurottalManagerPanel } from '../../components/OfflineMurottalManagerPanel';
+import { ProfileHeaderPill } from '../../components/profile';
 import { useAppStrings } from '../../data/i18n';
 import type { AppLanguageCode } from '../../data/languages';
 import { PREVIEW_READING_CONTENT } from '../../data/readingContent';
@@ -128,6 +129,7 @@ interface BacaanHubProps {
   majelisSession?: MajelisSessionConfig | null;
   onChangeMajelisStage?: (stage: MajelisStageKey) => void;
   onExitMajelisSession?: () => void;
+  onBackFromPrefs?: () => void;
 }
 
 export function BacaanHub({
@@ -157,6 +159,7 @@ export function BacaanHub({
   majelisSession = null,
   onChangeMajelisStage,
   onExitMajelisSession,
+  onBackFromPrefs,
 }: BacaanHubProps) {
   const t = useAppStrings(language);
   const [previewingQariId, setPreviewingQariId] = useState<QariId | null>(null);
@@ -791,6 +794,14 @@ export function BacaanHub({
 
     return (
       <div className="max-w-3xl mx-auto space-y-5 pb-8">
+        <ProfileHeaderPill
+          title={t.bacaan.prefsTitle}
+          icon={BookOpen}
+          onBack={() =>
+            onBackFromPrefs ? onBackFromPrefs() : onChangeSubView({ type: 'role-select' })
+          }
+          backLabel={t.profile.backToProfile}
+        />
         <p className="text-sm" style={{ color: 'var(--nashira-text-muted)' }}>
           {t.bacaan.prefsSubtitle}
         </p>
@@ -798,12 +809,7 @@ export function BacaanHub({
         {/* Grup 1: Pemutar & Pill Audio */}
         <section
           aria-labelledby="prefs-group-player"
-          className="rounded-3xl border p-5 sm:p-6 space-y-5"
-          style={{
-            backgroundColor: 'var(--nashira-surface)',
-            borderColor: 'var(--nashira-outline)',
-            boxShadow: 'var(--nashira-elevation-1)',
-          }}
+          className="nashira-group-card p-5 sm:p-6 space-y-5"
         >
           <div className="space-y-0.5">
             <h2 id="prefs-group-player" className="text-sm font-bold tracking-tight">
@@ -814,17 +820,8 @@ export function BacaanHub({
             </p>
           </div>
 
-          <div
-            className="rounded-2xl border divide-y overflow-hidden"
-            style={{
-              backgroundColor: 'var(--nashira-surface-container-low)',
-              borderColor: 'var(--nashira-outline)',
-            }}
-          >
-            <div
-              className="px-4 py-3.5 flex items-center justify-between gap-3"
-              style={{ borderColor: 'var(--nashira-outline)' }}
-            >
+          <div className="nashira-tonal-subcard overflow-hidden">
+            <div className="px-4 py-3.5 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-sm font-semibold">Pill Audio di Halaman Surah</div>
                 <div className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -838,10 +835,9 @@ export function BacaanHub({
               />
             </div>
 
-            <div
-              className="px-4 py-3.5 flex items-center justify-between gap-3"
-              style={{ borderColor: 'var(--nashira-outline)' }}
-            >
+            <div className="nashira-row-divider" style={{ marginLeft: 16 }} />
+
+            <div className="px-4 py-3.5 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-sm font-semibold">Gelombang Suara Dinamis</div>
                 <div className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -870,15 +866,11 @@ export function BacaanHub({
                     role="radio"
                     aria-checked={selected}
                     onClick={() => onUpdatePrefs({ ...prefs, miniPlayerBehavior: opt.value })}
-                    className="nashira-tap w-full rounded-2xl border px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                    className={`nashira-tap nashira-tonal-subcard w-full px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                      selected ? 'nashira-tonal-subcard--active' : ''
+                    }`}
                     style={{
-                      backgroundColor: selected
-                        ? 'var(--nashira-primary-container)'
-                        : 'var(--nashira-surface-container-low)',
-                      borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                      color: selected
-                        ? 'var(--nashira-on-primary-container)'
-                        : 'var(--nashira-text)',
+                      color: 'var(--nashira-text)',
                     }}
                   >
                     <div className="min-w-0">
@@ -919,12 +911,7 @@ export function BacaanHub({
         {/* Grup 2: Tampilan Bacaan & Subtitle */}
         <section
           aria-labelledby="prefs-group-reading"
-          className="rounded-3xl border p-5 sm:p-6 space-y-5"
-          style={{
-            backgroundColor: 'var(--nashira-surface)',
-            borderColor: 'var(--nashira-outline)',
-            boxShadow: 'var(--nashira-elevation-1)',
-          }}
+          className="nashira-group-card p-5 sm:p-6 space-y-5"
         >
           <div className="space-y-0.5">
             <h2 id="prefs-group-reading" className="text-sm font-bold tracking-tight">
@@ -935,13 +922,7 @@ export function BacaanHub({
             </p>
           </div>
 
-          <div
-            className="rounded-2xl border divide-y overflow-hidden"
-            style={{
-              backgroundColor: 'var(--nashira-surface-container-low)',
-              borderColor: 'var(--nashira-outline)',
-            }}
-          >
+          <div className="nashira-tonal-subcard overflow-hidden">
             {[
               {
                 key: 'showArabic' as const,
@@ -958,23 +939,22 @@ export function BacaanHub({
                 label: 'Arti / Terjemahan',
                 desc: 'Default tampilan arti ayat di seluruh bacaan',
               },
-            ].map((item) => (
-              <div
-                key={item.key}
-                className="px-4 py-3.5 flex items-center justify-between gap-3"
-                style={{ borderColor: 'var(--nashira-outline)' }}
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold">{item.label}</div>
-                  <div className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
-                    {item.desc}
+            ].map((item, idx) => (
+              <div key={item.key}>
+                {idx > 0 && <div className="nashira-row-divider" style={{ marginLeft: 16 }} />}
+                <div className="px-4 py-3.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold">{item.label}</div>
+                    <div className="text-xs mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                      {item.desc}
+                    </div>
                   </div>
+                  <Android17Switch
+                    checked={prefs[item.key]}
+                    ariaLabel={item.label}
+                    onChange={() => toggleKey(item.key)}
+                  />
                 </div>
-                <Android17Switch
-                  checked={prefs[item.key]}
-                  ariaLabel={item.label}
-                  onChange={() => toggleKey(item.key)}
-                />
               </div>
             ))}
           </div>
@@ -1038,13 +1018,7 @@ export function BacaanHub({
             </div>
           </div>
 
-          <div
-            className="rounded-2xl border p-4 sm:p-5 space-y-2.5 text-center"
-            style={{
-              backgroundColor: 'var(--nashira-surface-container)',
-              borderColor: 'var(--nashira-outline)',
-            }}
-          >
+          <div className="nashira-tonal-subcard p-4 sm:p-5 space-y-2.5 text-center">
             {prefs.showArabic && (
               <p
                 lang="ar"

@@ -105,13 +105,7 @@ export function BottomNavigationBar({
       />
       <nav
         aria-label="Navigasi utama"
-        className="relative z-10 pointer-events-auto mx-auto w-full max-w-[412px] rounded-full px-2 h-[60px] flex items-center justify-between gap-1 backdrop-blur-xl border"
-        style={{
-          backgroundColor:
-            'color-mix(in srgb, var(--nashira-surface-container-high, var(--nashira-surface-container)) 96%, #050708)',
-          borderColor: 'color-mix(in srgb, var(--nashira-outline) 55%, transparent)',
-          boxShadow: 'var(--nashira-elevation-3)',
-        }}
+        className="nashira-bottom-nav relative z-10 pointer-events-auto mx-auto w-full max-w-[412px] px-2 h-[60px] flex items-center justify-between gap-1"
       >
         {items.map((item) => {
           const isActive = activeId === item.id;
@@ -124,15 +118,13 @@ export function BottomNavigationBar({
               aria-label={label}
               aria-current={isActive ? 'page' : undefined}
               title={label}
-              className={`nashira-tap relative h-[44px] flex items-center justify-center rounded-full cursor-pointer whitespace-nowrap transition-[padding,background-color,color,transform] duration-250 ease-out ${
+              className={`nashira-tap relative h-[44px] flex items-center justify-center rounded-full cursor-pointer whitespace-nowrap transition-[padding,background-color,color,transform,box-shadow] duration-250 ease-out ${
                 isActive
-                  ? 'px-3.5 sm:px-4 gap-2 shrink-0'
+                  ? 'nashira-bottom-nav-pill px-3.5 sm:px-4 gap-2 shrink-0'
                   : 'w-[44px] shrink-0 hover:bg-[color-mix(in_srgb,var(--nashira-text)_7%,transparent)]'
               }`}
               style={{
-                backgroundColor: isActive
-                  ? 'color-mix(in srgb, var(--nashira-primary) 20%, var(--nashira-surface))'
-                  : 'transparent',
+                backgroundColor: isActive ? undefined : 'transparent',
                 color: isActive ? 'var(--nashira-text)' : 'var(--nashira-text-muted)',
               }}
             >

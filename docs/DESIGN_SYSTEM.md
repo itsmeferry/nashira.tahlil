@@ -1,6 +1,6 @@
 # Sistem Desain NASHIRA (Material 3 / Material You)
 
-> **NASHIRA — `Your Tahlil Companion`**: *Teman ibadah dalam satu aplikasi. Menemani setiap langkah, memudahkan setiap amalan.*
+> **NASHIRA — `Your Islamic Companion`**: *Teman ibadah dalam satu aplikasi. Menemani setiap langkah, memudahkan setiap amalan.*
 
 Sistem desain ini menjadi sumber kebenaran token visual untuk Web PWA (`src/design-system/` dan `src/styles/tokens.css`) serta referensi pemetaan `Color.kt` / `Type.kt` / `Shape.kt` untuk Android Jetpack Compose. Seluruh nilai token didefinisikan secara terstruktur di `shared/design-tokens/tokens.json`.
 
@@ -19,7 +19,7 @@ Sesuai keputusan resmi Pemilik (`itsmefsw`) atas **`OPEN-001` (Opsi C)**:
   - **30% Permukaan Struktural**: Kontainer kartu, rel navigasi, dan pembatas tipis.
   - **10% Aksen Utama**: Tombol aksi primer, tanggal aktif kalender, indikator progres, dan tab navigasi terpilih.
 
-## 2. Sembilan Palet Tema Android 17 Material You
+## 2. Sepuluh Palet Tema Android 17 Material You (Grid 2×5)
 Setiap palet mendukung mode **Terang (Light)**, **Gelap (Dark)**, dan **Ikuti Sistem (System)**.
 
 | ID Palet | Nama Tampilan | Utama Light | Latar Light | Permukaan Light | Utama Dark | Latar Dark | Permukaan Dark |
@@ -33,6 +33,7 @@ Setiap palet mendukung mode **Terang (Light)**, **Gelap (Dark)**, dan **Ikuti Si
 | `terracotta-coral` | **Terracotta Coral** | `#A64430` | `#FBF6F4` | `#FFFFFF` | `#FFB4A3` | `#1A110F` | `#241816` |
 | `rose-quartz` | **Rose Quartz** | `#9E4062` | `#FCF6F8` | `#FFFFFF` | `#FFB1CB` | `#1A1014` | `#23171C` |
 | `slate-monochrome` | **Slate Monochrome** | `#3D4956` | `#F5F6F8` | `#FFFFFF` | `#B9C6D4` | `#101316` | `#171B20` |
+| `burgundy` *(BARU)* | **Burgundy** | `#801531` | `#FCF4F6` | `#FFFFFF` | `#E8829C` | `#120A0D` | `#1D1115` |
 
 > **Catatan Audit Kontras (REV-002)**: Palet *Krem Hangat* mode terang menggunakan `#7C5B3A` sebagai warna aksi utama (`primary`) agar teks putih (`#FFFFFF`) mencapai rasio kontras **6.15:1** (lolos WCAG AA $\ge$ 4.5:1), sementara nilai awal `#92704C` dipertahankan pada token aksen hangat dasar (`nashira.tertiary`).
 
@@ -72,6 +73,11 @@ Seluruh token ini diekspor konsisten di `shared/design-tokens/tokens.json`, `src
   - `compact` (`< 600px`): Ponsel potret, Bottom Navigation Bar.
   - `medium` (`600px – 839px`): Tablet kecil, Navigation Rail ringkas.
   - `expanded` (`>= 840px`): Tablet lebar & Desktop (`1440px` baseline), Navigation Rail / Drawer adaptif + layout multi-kolom.
+
+### Sistem Borderless & Floating Title Pill (`v1.4.0`)
+- **`ProfileHeaderPill` (`src/components/profile/ProfileHeaderPill.tsx`)**: Header mengambang tanpa border (`border: none`, `border-radius: 999px`, tinggi `38px`, `padding: 0 16px 0 10px`), latar frosted tonal (`backdrop-filter: blur(22px)`), bayangan lembut `0 8px 24px rgba(0,0,0,0.22)`, ikon mini `24×24px`, judul tunggal `13.5px` (`700`), dan titik aksen `6×6px` dengan soft glow di atas fade `104px`.
+- **Global No-Border System (`src/styles/profile-settings.css`)**: Seluruh kartu menu, hero card, switch M3, mode tampilan, palet `2×5`, bottom nav bar, dan global toast menggunakan tonal surface & bayangan halus tanpa border luar. Efek `backdrop-filter: blur` **dilarang** pada kartu di dalam daftar scroll (`contain: layout style paint`) demi stabilitas 60/120Hz.
+- **Badge Pill `BARU`**: Gradasi `linear-gradient(135deg, #F06288, #B8174E)` tanpa border dengan titik putih berdenyut `4×4px`, tampil pada kartu palet **Burgundy** dan baris **Tema & Mode Tampilan**.
 
 ## 6. Arah Ikon Peluncur (Launcher Icon)
 Ikon resmi NASHIRA (paket lengkap lampiran Pemilik): siluet **kubah masjid dan bulan sabit putih** yang dipeluk lengkung pita putih (*flowing crescent ribbon*) serta **daun hijau limau-zamrud** di atas gradasi hijau Nashira–zamrud, dengan komposisi sentral aman (*safe zone* 80%) untuk *Adaptive Icon* Android (*Foreground*, *Background*, *Monochrome*, *Dark Mode*, *App Drawer*, *Notification*).

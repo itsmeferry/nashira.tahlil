@@ -100,7 +100,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     stage3Eyebrow: 'Online-First & Siap Luring',
     stage3Title: 'Nyaman Dibaca Kapan Saja',
     stage3Body:
-      'Katalog bacaan online dengan cache lokal, ukuran huruf Arab & Latin fleksibel, 9 palet tema Material You, dan tanpa login wajib.',
+      'Katalog bacaan online dengan cache lokal, ukuran huruf Arab & Latin fleksibel, 10 palet tema Material You, dan tanpa login wajib.',
     stage3Tip:
       'Bacaan yang sudah dibuka tetap tersimpan di cache perangkat sehingga mudah diakses kembali saat luring.',
   },
@@ -129,7 +129,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     stage3Eyebrow: 'Online-First & Offline Cache',
     stage3Title: 'Tailored Reading Comfort',
     stage3Body:
-      'Online catalog synced with local cache, adjustable Arabic & Latin text, 9 Material You palettes, and zero mandatory sign-in.',
+      'Online catalog synced with local cache, adjustable Arabic & Latin text, 10 Material You palettes, and zero mandatory sign-in.',
     stage3Tip:
       'Previously opened readings stay cached locally for dependable offline access.',
   },
@@ -259,7 +259,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     stage2Body: 'Al-Qur’an, zikir, doa, wakatu sholat, kiblat, sarato tasbih dalam ciek wadah nan rapi.',
     stage3Eyebrow: 'Online-First & Siap Offline',
     stage3Title: 'Lamak Dibaco Bilo Sajo',
-    stage3Body: 'Ukuran huruf Arab & Latin dapek diatur, 9 warna tema, jo indak paralu login wajib.',
+    stage3Body: 'Ukuran huruf Arab & Latin dapek diatur, 10 warna tema, jo indak paralu login wajib.',
     stage3Tip: 'Bacoan nan alah dibukak tatap tasimpan di cache untuak diakses katiko offline.',
   },
   BJ: {

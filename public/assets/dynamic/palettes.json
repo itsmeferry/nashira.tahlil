@@ -363,6 +363,46 @@
         "onSurfaceMuted": "#A6AEB7",
         "outline": "#3B434D"
       }
+    },
+    "burgundy": {
+      "label": "Burgundy",
+      "description": "Wine & Champagne mewah hangat",
+      "light": {
+        "primary": "#801531",
+        "onPrimary": "#FFFFFF",
+        "primaryContainer": "#F4DAE2",
+        "onPrimaryContainer": "#4A0B1C",
+        "secondary": "#6E4A56",
+        "onSecondary": "#FFFFFF",
+        "secondaryContainer": "#F5E7EC",
+        "onSecondaryContainer": "#2E1019",
+        "tertiary": "#9C714A",
+        "background": "#FCF4F6",
+        "surface": "#FFFFFF",
+        "surfaceContainer": "#F5E7EC",
+        "surfaceContainerHigh": "#EAD7DE",
+        "onSurface": "#281018",
+        "onSurfaceMuted": "#714B56",
+        "outline": "#E2C8D0"
+      },
+      "dark": {
+        "primary": "#E8829C",
+        "onPrimary": "#2E0510",
+        "primaryContainer": "#591B2C",
+        "onPrimaryContainer": "#FADDE5",
+        "secondary": "#D9BAC3",
+        "onSecondary": "#361822",
+        "secondaryContainer": "#372029",
+        "onSecondaryContainer": "#F5E3E8",
+        "tertiary": "#E7C39B",
+        "background": "#120A0D",
+        "surface": "#1D1115",
+        "surfaceContainer": "#2A181F",
+        "surfaceContainerHigh": "#372029",
+        "onSurface": "#F9EEF1",
+        "onSurfaceMuted": "#C2A6B0",
+        "outline": "#4B2B36"
+      }
     }
   }
 }
