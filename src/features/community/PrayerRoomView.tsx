@@ -1277,11 +1277,12 @@ export function PrayerRoomView({
                   <div className="flex flex-wrap items-center">
                     <span
                       data-deceased-pill="true"
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold max-w-full"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold max-w-full border-0"
                       style={{
-                        backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 82%, var(--nashira-surface))',
-                        color: 'var(--nashira-primary)',
-                        border: '1px solid color-mix(in srgb, var(--nashira-primary) 26%, transparent)',
+                        backgroundColor: 'var(--primary-soft)',
+                        color: 'var(--primary)',
+                        border: 'none',
+                        boxShadow: 'none',
                       }}
                     >
                       <span className="truncate">{deceasedBadge}</span>

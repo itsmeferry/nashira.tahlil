@@ -12,6 +12,13 @@ interface NashiraAndroidThemeBridge {
   getSystemPaletteJson?: (isDark: boolean) => string;
   syncSystemBars?: (isDark: boolean, bgHex: string) => void;
   syncThemeAppearance?: (paletteId: string, primaryHex: string, isDark: boolean) => void;
+  syncThemeAppearanceFull?: (
+    paletteId: string,
+    primaryHex: string,
+    primaryContainerHex: string,
+    bgHex: string,
+    isDark: boolean
+  ) => void;
 }
 
 const DYNAMIC_CSS_TOKEN_MAP: ReadonlyArray<readonly [string, keyof PaletteColorScheme]> = [
@@ -160,7 +167,17 @@ export function useNashiraTheme() {
 
     try {
       nativeBridge?.syncSystemBars?.(resolvedDark, activeScheme.background);
-      nativeBridge?.syncThemeAppearance?.(palette, activeScheme.primary, resolvedDark);
+      if (nativeBridge?.syncThemeAppearanceFull) {
+        nativeBridge.syncThemeAppearanceFull(
+          palette,
+          activeScheme.primary,
+          activeScheme.primaryContainer,
+          activeScheme.background,
+          resolvedDark
+        );
+      } else {
+        nativeBridge?.syncThemeAppearance?.(palette, activeScheme.primary, resolvedDark);
+      }
     } catch {
       // Ignore native system bar / theme appearance sync errors
     }

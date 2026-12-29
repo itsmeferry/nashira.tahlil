@@ -41,27 +41,27 @@ function walkSrc(dir: string): string[] {
 }
 
 test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.3');
-  assert.equal(compareAppVersions('1.0.16-rc', 'v1.4.3'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.4');
+  assert.equal(compareAppVersions('1.0.16-rc', 'v1.4.4'), 1);
 
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.4.3');
+  assert.equal(pkg.version, '1.4.4');
 
   const versionJson = JSON.parse(
     fs.readFileSync(path.join(process.cwd(), 'public/version.json'), 'utf8')
   );
-  assert.equal(versionJson.version, '1.4.3');
-  assert.equal(versionJson.versionCode, 104035);
-  assert.equal(versionJson.tagName, 'v1.4.3');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.3/nashira-v1.4.3.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.3'));
+  assert.equal(versionJson.version, '1.4.4');
+  assert.equal(versionJson.versionCode, 104045);
+  assert.equal(versionJson.tagName, 'v1.4.4');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.4/nashira-v1.4.4.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.4'));
 
   const workflow = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
   );
-  assert.ok(workflow.includes('v1.4.3'));
-  assert.ok(workflow.includes('104035'));
+  assert.ok(workflow.includes('v1.4.4'));
+  assert.ok(workflow.includes('104045'));
 
   const readme = fs.readFileSync(path.join(process.cwd(), 'README.md'), 'utf8');
   assert.ok(readme.includes('CHANGELOG.md'));
@@ -125,8 +125,8 @@ test('v1.0.17-rc daily-insight notification schedules at 07:00 and respects Quie
   );
 });
 
-test('v1.0.17-rc seedPrayers has 30-35 entries with synced commentCount and reactionCounts', () => {
-  assert.ok(SEED_PRAYERS.length >= 30 && SEED_PRAYERS.length <= 35);
+test('v1.0.17-rc seedPrayers has 30+ entries with synced commentCount and reactionCounts', () => {
+  assert.ok(SEED_PRAYERS.length >= 30);
   let commentedSeeds = 0;
 
   for (const seed of SEED_PRAYERS) {

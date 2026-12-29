@@ -151,7 +151,7 @@ export function NashiraAuthModal({
     }
   };
 
-  const handleEmailSignUp = async (payload: { name: string; email: string; password: string }) => {
+  const handleEmailSignUp = async (payload: { name: string; username?: string; email: string; password: string }) => {
     setLoading(true);
     setFeedback(null);
     const res = await signUpWithEmail(payload.name, payload.email, payload.password);
@@ -160,6 +160,18 @@ export function NashiraAuthModal({
       setFeedback({ text: res.message, isError: true });
       // Reject so NashiraAuthFlow stays on the sign-up step instead of advancing to OTP
       throw new Error(res.message);
+    }
+    if (payload.username) {
+      try {
+        const raw = window.localStorage.getItem('nashira_user_profile_v1');
+        const parsed = raw ? JSON.parse(raw) : {};
+        window.localStorage.setItem(
+          'nashira_user_profile_v1',
+          JSON.stringify({ ...parsed, fullName: payload.name, username: payload.username, email: payload.email })
+        );
+      } catch {
+        // Ignore storage errors
+      }
     }
     setFeedback({ text: res.message, isError: false });
   };

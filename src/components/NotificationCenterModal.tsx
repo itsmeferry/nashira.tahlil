@@ -489,29 +489,49 @@ function SwipeableNotificationCard({
 
   return (
     <div className="relative rounded-3xl overflow-hidden">
-      {/* GPU-accelerated Bidirectional Swipe Backdrop: Right = Read/Unread | Left = Archive/Delete */}
+      {/* GPU-accelerated Bidirectional Swipe Backdrop: Right = Mark Read (Unread tab) / Delete (Read tab) | Left = Archive/Delete */}
       <div
         ref={backdropRef}
         aria-hidden="true"
         className="absolute inset-0 rounded-3xl px-5 flex items-center justify-between text-xs font-bold transition-colors duration-100"
         style={{
-          backgroundColor: 'var(--surface-2)',
-          color: 'var(--primary)',
+          backgroundColor: !unread && !isArchived ? 'color-mix(in srgb, var(--nashira-danger, #ba1a1a) 14%, var(--surface-2))' : 'var(--surface-2)',
+          color: !unread && !isArchived ? 'var(--nashira-danger, #ba1a1a)' : 'var(--primary)',
         }}
       >
         <span
           ref={leftCueRef}
           className="inline-flex items-center gap-1.5"
-          style={{ opacity: 0.28 }}
+          style={{
+            opacity: 0.28,
+            color: !unread && !isArchived ? 'var(--nashira-danger, #ba1a1a)' : 'var(--primary)',
+          }}
         >
-          {unread ? <CheckCheck className="w-4 h-4" /> : <MailOpen className="w-4 h-4" />}
-          <span>{unread ? markReadLabel : markUnreadLabel}</span>
+          {unread ? (
+            <>
+              <CheckCheck className="w-4 h-4" />
+              <span>{markReadLabel}</span>
+            </>
+          ) : isArchived ? (
+            <>
+              <MailOpen className="w-4 h-4" />
+              <span>{markUnreadLabel}</span>
+            </>
+          ) : (
+            <>
+              <Trash2 className="w-4 h-4" />
+              <span>{deleteLabel}</span>
+            </>
+          )}
         </span>
 
         <span
           ref={rightCueRef}
           className="inline-flex items-center gap-1.5"
-          style={{ opacity: 0.28 }}
+          style={{
+            opacity: 0.28,
+            color: isArchived ? 'var(--nashira-danger, #ba1a1a)' : 'var(--primary)',
+          }}
         >
           <span>{isArchived ? deleteLabel : archiveLabel}</span>
           {isArchived ? <Trash2 className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
@@ -768,13 +788,7 @@ export function NotificationCenterModal({
     [archivedSet, items]
   );
 
-  // Auto-select sensible default tab if Unread is already empty on open
-  useEffect(() => {
-    if (!open) return;
-    if (unreadItems.length === 0 && readItems.length > 0 && activeTab === 'unread') {
-      setActiveTab('read');
-    }
-  }, [activeTab, open, readItems.length, unreadItems.length]);
+  // Allow users to freely click & view the Unread tab even when unread count is 0 (clean empty state)
 
   if (!open) return null;
 
@@ -893,8 +907,11 @@ export function NotificationCenterModal({
                 onToggleRead={() => {
                   if (unread) {
                     onMarkOneRead?.(item);
-                  } else {
+                  } else if (isArchived) {
                     onMarkOneUnread?.(item);
+                  } else {
+                    // Swipe Right on Read tab deletes the notification
+                    onDismissNotification(item);
                   }
                 }}
                 onLeftSwipeAction={() => {

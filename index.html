@@ -3,6 +3,39 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('nashira_theme_settings_v1') || localStorage.getItem('nashira_theme_v1');
+          var parsed = raw ? JSON.parse(raw) : null;
+          var pal = localStorage.getItem('nashira.theme.palette.v1') || (parsed && parsed.palette) || localStorage.getItem('nashira_palette') || 'nashira-green';
+          if (pal === 'zamrud-natural') pal = 'nashira-green';
+          var mode = localStorage.getItem('nashira.theme.mode.v1') || (parsed && parsed.mode) || localStorage.getItem('nashira_theme_mode') || 'system';
+          var darkBg = {
+            'nashira-green': '#0E1C17', 'mint-lavender': '#101417', 'samudra-blue': '#0C141E',
+            'lavender-violet': '#13101A', 'lime-citrus': '#11160B', 'krem-hangat': '#18130E',
+            'terracotta-coral': '#1A110F', 'rose-quartz': '#1A1014', 'slate-monochrome': '#101316',
+            'burgundy': '#120A0D'
+          };
+          var lightBg = {
+            'nashira-green': '#F5F8F5', 'mint-lavender': '#F5F8F7', 'samudra-blue': '#F4F7FB',
+            'lavender-violet': '#F8F6FC', 'lime-citrus': '#F7F9F1', 'krem-hangat': '#FAF7F2',
+            'terracotta-coral': '#FBF6F4', 'rose-quartz': '#FCF6F8', 'slate-monochrome': '#F5F6F8',
+            'burgundy': '#FCF4F6'
+          };
+          if (!darkBg[pal]) pal = 'nashira-green';
+          var isDark = mode === 'dark' || (mode !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var bg = isDark ? darkBg[pal] : lightBg[pal];
+          var root = document.documentElement;
+          root.setAttribute('data-palette', pal);
+          root.setAttribute('data-theme', pal);
+          root.setAttribute('data-mode', mode);
+          root.classList.toggle('dark', isDark);
+          root.style.backgroundColor = bg;
+          root.style.colorScheme = isDark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
     <title>NASHIRA — Your Islamic Companion</title>
     <meta
       name="description"

@@ -1,11 +1,58 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ClipboardEvent, FormEvent, KeyboardEvent } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import {
+  Check,
+  Dices,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  ShieldCheck,
+  User,
+} from 'lucide-react';
 import { showGlobalToast } from '../GlobalToast';
 import { NashiraBrandMark } from '../NashiraBrandMark';
+import { normalizeUsername } from '../profile';
 import '../../styles/auth.css';
 
 export type AuthStep = 'sign-in' | 'sign-up' | 'verify';
+
+const SUGGESTED_USERNAME_BASES = [
+  'ahmad.santri',
+  'nur.hidayah',
+  'fathur.rahman',
+  'siti.mutiara',
+  'zaki.nusantara',
+  'alya.hikmah',
+  'hafizh.qalam',
+  'salma.barakah',
+  'rafi.istiqamah',
+  'nadia.sakinah',
+];
+
+function buildSuggestedUsernames(name: string, salt: number): string[] {
+  const clean = name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const dynamic: string[] = [];
+  if (clean.length > 0) {
+    const first = clean[0].slice(0, 12);
+    const second = clean[1]?.slice(0, 10);
+    const num = ((salt * 17 + 13) % 89) + 10;
+    if (second) dynamic.push(normalizeUsername(`${first}.${second}`));
+    dynamic.push(normalizeUsername(`${first}.nashira`));
+    dynamic.push(normalizeUsername(`${first}${num}`));
+  }
+  const pooled: string[] = [];
+  for (let i = 0; i < 4; i += 1) {
+    const base = SUGGESTED_USERNAME_BASES[(salt + i * 2) % SUGGESTED_USERNAME_BASES.length];
+    pooled.push(normalizeUsername(base));
+  }
+  return Array.from(new Set([...dynamic, ...pooled])).filter(Boolean).slice(0, 5);
+}
 
 export interface NashiraAuthFlowProps {
   initialStep?: AuthStep;
@@ -13,7 +60,7 @@ export interface NashiraAuthFlowProps {
   onGoogleSignIn?: () => Promise<void> | void;
   onFacebookSignIn?: () => Promise<void> | void;
   onEmailSignIn?: (payload: { email: string; password: string }) => Promise<void> | void;
-  onEmailSignUp?: (payload: { name: string; email: string; password: string }) => Promise<void> | void;
+  onEmailSignUp?: (payload: { name: string; username?: string; email: string; password: string }) => Promise<void> | void;
   onVerifyOtp?: (payload: { email: string; code: string }) => Promise<void> | void;
   onResendOtp?: (email: string) => Promise<void> | void;
   onForgotPassword?: (email: string) => void;
@@ -40,10 +87,41 @@ export function NashiraAuthFlow({
   const [showLoginPw, setShowLoginPw] = useState(false);
 
   const [regName, setRegName] = useState('');
+  const [regUsername, setRegUsername] = useState('');
+  const [regUsernameSalt, setRegUsernameSalt] = useState(1);
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [showRegPw, setShowRegPw] = useState(false);
+  const [showRegConfirmPw, setShowRegConfirmPw] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(true);
+
+  const suggestedUsernames = useMemo(
+    () => buildSuggestedUsernames(regName, regUsernameSalt),
+    [regName, regUsernameSalt]
+  );
+
+  const passwordRules = useMemo(
+    () => [
+      { id: 'len', label: 'Minimal 8 karakter', ok: regPassword.length >= 8 },
+      { id: 'upper', label: 'Huruf besar (A–Z)', ok: /[A-Z]/.test(regPassword) },
+      { id: 'lower', label: 'Huruf kecil (a–z)', ok: /[a-z]/.test(regPassword) },
+      { id: 'num', label: 'Angka (0–9)', ok: /\d/.test(regPassword) },
+      { id: 'sym', label: 'Simbol (!@#$...)', ok: /[^A-Za-z0-9]/.test(regPassword) },
+    ],
+    [regPassword]
+  );
+  const passwordScore = passwordRules.filter((r) => r.ok).length;
+  const allPasswordRulesMet = passwordScore === 5;
+  const passwordsMatch = regConfirmPassword.length > 0 && regPassword === regConfirmPassword;
+  const canSubmitSignUp =
+    !loading &&
+    regName.trim().length > 0 &&
+    normalizeUsername(regUsername).length >= 3 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail.trim()) &&
+    allPasswordRulesMet &&
+    passwordsMatch &&
+    termsAccepted;
 
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '']);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
@@ -62,19 +140,39 @@ export function NashiraAuthFlow({
     await onEmailSignIn?.({ email, password: loginPassword });
   };
 
+  const handleRandomizeUsername = () => {
+    const nextSalt = regUsernameSalt + 1;
+    setRegUsernameSalt(nextSalt);
+    const pool = buildSuggestedUsernames(regName, nextSalt);
+    if (pool[0]) setRegUsername(pool[0]);
+  };
+
   const handleSignUpSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const name = regName.trim();
+    const username = normalizeUsername(regUsername);
     const email = regEmail.trim();
     if (!name || !email) {
       triggerToast('Lengkapi nama & email');
+      return;
+    }
+    if (username.length < 3) {
+      triggerToast('Masukkan username minimal 3 karakter');
+      return;
+    }
+    if (!allPasswordRulesMet) {
+      triggerToast('Penuhi seluruh 5 syarat kata sandi');
+      return;
+    }
+    if (!passwordsMatch) {
+      triggerToast('Konfirmasi kata sandi belum cocok');
       return;
     }
     if (!termsAccepted) {
       triggerToast('Setujui Syarat & Ketentuan');
       return;
     }
-    await onEmailSignUp?.({ name, email, password: regPassword });
+    await onEmailSignUp?.({ name, username, email, password: regPassword });
     setOtpDigits(['', '', '', '']);
     setStep('verify');
     window.setTimeout(() => otpRefs.current[0]?.focus(), 80);
@@ -298,71 +396,247 @@ export function NashiraAuthFlow({
         )}
 
         {step === 'sign-up' && (
-          <section className="nashira-auth-enter nashira-auth-card rounded-[32px] p-6 sm:p-8 space-y-5">
+          <section className="nashira-auth-enter nashira-auth-card rounded-[32px] p-6 sm:p-8 space-y-4">
             <div className="flex flex-col items-center text-center space-y-1.5">
-              <h1 className="text-[24px] font-bold tracking-tight">Buat Akun</h1>
-              <p className="text-[13px] max-w-[290px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                Isi data di bawah atau daftar cepat menggunakan akun Google Anda.
+              <NashiraBrandMark size={48} variant="circle" />
+              <h1 className="text-[24px] font-bold tracking-tight">Buat akun</h1>
+              <p className="text-[12.5px] max-w-[300px] leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+                Satu akun untuk lanjut ke NASHIRA di semua perangkat.
               </p>
             </div>
 
-            <form onSubmit={handleSignUpSubmit} className="space-y-3.5" noValidate>
-              <div className="space-y-1.5">
+            <form onSubmit={handleSignUpSubmit} className="space-y-3" noValidate>
+              {/* Nama panggilan */}
+              <div className="space-y-1">
                 <label htmlFor="nashira-reg-name" className="block text-xs font-semibold pl-1">
-                  Nama Lengkap
+                  Nama panggilan
                 </label>
-                <input
-                  id="nashira-reg-name"
-                  type="text"
-                  autoComplete="name"
-                  value={regName}
-                  onChange={(e) => setRegName(e.target.value)}
-                  placeholder="Nama lengkap Anda"
-                  className="nashira-auth-input w-full h-[48px] px-4 text-sm"
-                />
+                <div className="relative">
+                  <User
+                    className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--nashira-text-muted)' }}
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="nashira-reg-name"
+                    type="text"
+                    autoComplete="nickname"
+                    value={regName}
+                    onChange={(e) => setRegName(e.target.value)}
+                    placeholder="Contoh: Ahmad"
+                    className="nashira-auth-input w-full h-[46px] pl-10 pr-4 text-sm"
+                  />
+                </div>
               </div>
 
+              {/* Username (@) + Dice button + Horizontal suggestion pills */}
               <div className="space-y-1.5">
+                <label htmlFor="nashira-reg-username" className="block text-xs font-semibold pl-1">
+                  Username (@)
+                </label>
+                <div className="relative">
+                  <span
+                    className="text-sm font-bold absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--nashira-primary)' }}
+                    aria-hidden="true"
+                  >
+                    @
+                  </span>
+                  <input
+                    id="nashira-reg-username"
+                    type="text"
+                    autoComplete="username"
+                    value={regUsername}
+                    onChange={(e) => setRegUsername(normalizeUsername(e.target.value))}
+                    placeholder="ahmad.santri"
+                    className="nashira-auth-input w-full h-[46px] pl-9 pr-12 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleRandomizeUsername}
+                    aria-label="Acak saran username"
+                    title="Acak saran username"
+                    className="nashira-tap absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--primary-soft, var(--nashira-primary-container))',
+                      color: 'var(--primary, var(--nashira-primary))',
+                    }}
+                  >
+                    <Dices className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="nashira-auth-chip-scroll" aria-label="Saran username Islami">
+                  {suggestedUsernames.map((u) => (
+                    <button
+                      key={u}
+                      type="button"
+                      onClick={() => setRegUsername(u)}
+                      className="nashira-auth-suggest-pill nashira-tap"
+                    >
+                      @{u}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Email */}
+              <div className="space-y-1">
                 <label htmlFor="nashira-reg-email" className="block text-xs font-semibold pl-1">
                   Email
                 </label>
-                <input
-                  id="nashira-reg-email"
-                  type="email"
-                  autoComplete="email"
-                  value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
-                  placeholder="contoh@gmail.com"
-                  className="nashira-auth-input w-full h-[48px] px-4 text-sm"
-                />
+                <div className="relative">
+                  <Mail
+                    className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--nashira-text-muted)' }}
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="nashira-reg-email"
+                    type="email"
+                    autoComplete="email"
+                    value={regEmail}
+                    onChange={(e) => setRegEmail(e.target.value)}
+                    placeholder="contoh@gmail.com"
+                    className="nashira-auth-input w-full h-[46px] pl-10 pr-4 text-sm"
+                  />
+                </div>
               </div>
 
+              {/* Kata sandi + strength bar + 5 live rules */}
               <div className="space-y-1.5">
                 <label htmlFor="nashira-reg-pw" className="block text-xs font-semibold pl-1">
-                  Kata Sandi
+                  Kata sandi
                 </label>
                 <div className="relative">
+                  <Lock
+                    className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--nashira-text-muted)' }}
+                    aria-hidden="true"
+                  />
                   <input
                     id="nashira-reg-pw"
                     type={showRegPw ? 'text' : 'password'}
                     autoComplete="new-password"
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="Minimal 6 karakter"
-                    className="nashira-auth-input w-full h-[48px] pl-4 pr-12 text-sm"
+                    placeholder="Minimal 8 karakter kuat"
+                    className="nashira-auth-input w-full h-[46px] pl-10 pr-12 text-sm"
                   />
                   <button
                     type="button"
                     onClick={() => setShowRegPw((v) => !v)}
                     aria-label={showRegPw ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                     aria-pressed={showRegPw}
-                    className="nashira-tap absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer"
+                    className="nashira-tap absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer"
                     style={{ color: 'var(--nashira-text-muted)' }}
                   >
                     {showRegPw ? (
-                      <EyeOff className="w-[18px] h-[18px]" aria-hidden="true" />
+                      <EyeOff className="w-[17px] h-[17px]" aria-hidden="true" />
                     ) : (
-                      <Eye className="w-[18px] h-[18px]" aria-hidden="true" />
+                      <Eye className="w-[17px] h-[17px]" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Strength bar (5 segments) */}
+                <div className="nashira-auth-strength-track" aria-label={`Kekuatan sandi ${passwordScore} dari 5`}>
+                  {[0, 1, 2, 3, 4].map((idx) => {
+                    const active = idx < passwordScore;
+                    const color =
+                      passwordScore <= 2
+                        ? '#dc2626'
+                        : passwordScore <= 4
+                          ? '#d97706'
+                          : 'var(--primary, var(--nashira-primary))';
+                    return (
+                      <span
+                        key={idx}
+                        className="nashira-auth-strength-seg"
+                        style={{ backgroundColor: active ? color : undefined }}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* Live 5 requirement checklist */}
+                <ul className="grid grid-cols-2 gap-x-2 gap-y-1 pt-0.5 px-0.5" data-password-checklist="5">
+                  {passwordRules.map((rule) => (
+                    <li
+                      key={rule.id}
+                      className="flex items-center gap-1.5 text-[10.5px] font-semibold"
+                      style={{
+                        color: rule.ok
+                          ? 'var(--primary, var(--nashira-primary))'
+                          : 'var(--nashira-text-muted)',
+                      }}
+                    >
+                      <span
+                        className="w-3.5 h-3.5 rounded-full inline-flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: rule.ok
+                            ? 'var(--primary, var(--nashira-primary))'
+                            : 'color-mix(in srgb, var(--nashira-text-muted) 16%, transparent)',
+                          color: rule.ok ? 'var(--on-primary, #fff)' : 'transparent',
+                        }}
+                      >
+                        <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      </span>
+                      <span className="truncate">{rule.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Konfirmasi kata sandi */}
+              <div className="space-y-1">
+                <div className="flex items-center justify-between px-1">
+                  <label htmlFor="nashira-reg-pw-confirm" className="block text-xs font-semibold">
+                    Konfirmasi kata sandi
+                  </label>
+                  {regConfirmPassword.length > 0 && (
+                    <span
+                      className="text-[10.5px] font-bold"
+                      style={{
+                        color: passwordsMatch
+                          ? 'var(--primary, var(--nashira-primary))'
+                          : '#dc2626',
+                      }}
+                    >
+                      {passwordsMatch ? 'Cocok' : 'Belum cocok'}
+                    </span>
+                  )}
+                </div>
+                <div className="relative">
+                  <ShieldCheck
+                    className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{
+                      color: passwordsMatch
+                        ? 'var(--primary, var(--nashira-primary))'
+                        : 'var(--nashira-text-muted)',
+                    }}
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="nashira-reg-pw-confirm"
+                    type={showRegConfirmPw ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={regConfirmPassword}
+                    onChange={(e) => setRegConfirmPassword(e.target.value)}
+                    placeholder="Ulangi kata sandi"
+                    className="nashira-auth-input w-full h-[46px] pl-10 pr-12 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegConfirmPw((v) => !v)}
+                    aria-label={showRegConfirmPw ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+                    aria-pressed={showRegConfirmPw}
+                    className="nashira-tap absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer"
+                    style={{ color: 'var(--nashira-text-muted)' }}
+                  >
+                    {showRegConfirmPw ? (
+                      <EyeOff className="w-[17px] h-[17px]" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-[17px] h-[17px]" aria-hidden="true" />
                     )}
                   </button>
                 </div>
@@ -377,9 +651,7 @@ export function NashiraAuthFlow({
                   onClick={() => setTermsAccepted((v) => !v)}
                   className="nashira-auth-checkbox nashira-tap shrink-0 cursor-pointer"
                 >
-                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="m5 12 5 5L20 7" />
-                  </svg>
+                  <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
                 </button>
                 <span className="text-xs leading-snug" style={{ color: 'var(--nashira-text-muted)' }}>
                   Setuju dengan{' '}
@@ -396,15 +668,16 @@ export function NashiraAuthFlow({
 
               <button
                 type="submit"
-                disabled={loading}
-                className="nashira-tap w-full min-h-[52px] px-6 rounded-full text-sm font-semibold cursor-pointer mt-1 disabled:opacity-60"
+                disabled={!canSubmitSignUp}
+                className="nashira-tap w-full min-h-[50px] px-6 rounded-full text-sm font-bold cursor-pointer mt-1 disabled:opacity-45 disabled:cursor-not-allowed"
                 style={{
                   backgroundColor: 'var(--nashira-primary)',
                   color: 'var(--nashira-on-primary)',
-                  boxShadow: '0 8px 22px color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
+                  boxShadow: canSubmitSignUp ? 'var(--good-shadow-sm)' : 'none',
+                  border: 'none',
                 }}
               >
-                Daftar
+                {loading ? 'Memproses…' : 'Buat akun'}
               </button>
             </form>
 

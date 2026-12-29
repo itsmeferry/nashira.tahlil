@@ -22,6 +22,7 @@ import {
 import {
   isLocallyReservedUsername,
   isValidAvatarFrameId,
+  normalizeMajelisRole,
   normalizeUsername,
   validateUsername,
   type NashiraUserProfile,
@@ -893,6 +894,7 @@ export async function fetchUserProfileFromFirestore(
       phone: typeof data.phone === 'string' ? data.phone : undefined,
       city: typeof data.city === 'string' ? data.city : undefined,
       majelisName: typeof data.majelisName === 'string' ? data.majelisName : undefined,
+      role: typeof data.role === 'string' ? normalizeMajelisRole(data.role) : undefined,
       avatarUrl: typeof data.avatarUrl === 'string' && data.avatarUrl ? data.avatarUrl : undefined,
       avatarPresetId:
         typeof data.avatarPresetId === 'string' && data.avatarPresetId
