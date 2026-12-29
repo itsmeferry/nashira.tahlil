@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 56" width="640" height="56" role="img" aria-label="Splash & Onboarding">
+  <rect x="0" y="0" width="290" height="56" rx="28" fill="#12201B"/>
+  <rect x="0" y="0" width="290" height="56" rx="28" fill="#6EE7B7" fill-opacity="0.11"/>
+  <circle cx="28" cy="28" r="17" fill="#0F6B4F"/>
+    <g transform="translate(19,19) scale(0.75)" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></g>
+  <text x="58" y="34" font-family="Inter, Segoe UI, Roboto, Arial, sans-serif" font-size="18" font-weight="800" fill="#6EE7B7">Splash & Onboarding</text>
+</svg>

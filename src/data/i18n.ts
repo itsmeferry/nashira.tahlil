@@ -619,7 +619,7 @@ const ID_STRINGS: AppStrings = {
   beranda: {
     heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
-    heroSubtitle: 'Teman ibadah harian Anda, tenang dan terarah setiap waktu.',
+    heroSubtitle: 'Pendamping ibadah harian yang tenang, lengkap, dan siap menemani tanpa koneksi.',
     heroDesc:
       'Al-Qur’an, jadwal sholat & kompas kiblat, dzikir pagi-petang, tasbih digital, hingga panduan tahlil komunitas opsional dalam satu aplikasi.',
     prayerUpcomingPrefix: 'Menjelang',
@@ -1738,7 +1738,7 @@ const MS_STRINGS: AppStrings = mergeStrings({
   beranda: {
     heroBadge: 'Your Islamic Companion',
     greeting: 'Assalamu’alaikum,',
-    heroSubtitle: 'Teman ibadah harian anda, tenang dan terarah setiap waktu.',
+    heroSubtitle: 'Pendamping ibadah harian yang tenang, lengkap, dan siap menemani tanpa koneksi.',
     heroDesc:
       'Al-Qur’an, waktu solat & kompas kiblat, zikir pagi-petang, tasbih digital, serta panduan tahlil komuniti pilihan dalam satu aplikasi.',
     prayerUpcomingPrefix: 'Menjelang',

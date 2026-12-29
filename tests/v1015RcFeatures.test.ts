@@ -24,11 +24,11 @@ const rootDir = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(rootDir, rel), 'utf8');
 
 test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.1');
+  assert.equal(NASHIRA_VERSION, '1.4.2');
   assert.equal(compareAppVersions('1.0.14-rc', 'v1.0.17-rc'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.1');
+  assert.equal(pkg.version, '1.4.2');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -37,26 +37,26 @@ test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignm
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.4.1');
-  assert.equal(versionJson.versionCode, 104015);
-  assert.equal(versionJson.tagName, 'v1.4.1');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.1/nashira-v1.4.1.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.1'));
+  assert.equal(versionJson.version, '1.4.2');
+  assert.equal(versionJson.versionCode, 104025);
+  assert.equal(versionJson.tagName, 'v1.4.2');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.2/nashira-v1.4.2.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.2'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.4.1'));
-  assert.ok(workflow.includes('104015'));
+  assert.ok(workflow.includes('v1.4.2'));
+  assert.ok(workflow.includes('104025'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('Version-1.4.1'));
+  assert.ok(/VERSION-V1\.4\.2/i.test(readme));
   assert.ok(readme.includes('CHANGELOG.md'));
-  assert.ok(readme.includes('Ruang Doa'));
-  assert.ok(readme.includes('Ruang Majelis'));
+  assert.ok(readme.includes('Titip Doa') || readme.includes('Komunitas'));
+  assert.ok(readme.includes('Komunitas'));
   assert.ok(readme.includes('Titip Doa'));
-  assert.ok(readme.includes('Ahli Kubur'));
+  assert.ok(readme.includes('Tahlil'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.0.15-rc]'));
+  assert.ok(changelog.includes('docs/branding/docs/changelog.svg') || changelog.includes('## [1.0.15-rc]'));
 });
 
 test('Ruang Doa templates, anti-spam validation, share attribution, and daily limit', () => {

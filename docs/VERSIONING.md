@@ -27,18 +27,18 @@ Berbeda dengan `versionName` yang dibaca manusia, `versionCode` adalah bilangan 
 4. **Pemetaan Otomatis CI/CD NASHIRA**:
    - Formula: `versionCode = major * 100000 + minor * 1000 + patch * 10 + stageOffset`
    - Nilai `stageOffset`: `alpha = 1`, `beta = 2`, `rc = 3`, `stable = 5`.
-   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, **`1.1.2`** = `101025`, **`1.1.3`** = `101035`, **`1.1.4`** = `101045`, **`1.1.5`** = `101055`, **`1.2.0`** = `102005`, **`1.2.1`** = `102015`, **`1.3.0`** = `103005`, **`1.3.1`** = `103015`, **`1.4.0`** = `104005`, dan **`1.4.1`** = **`104015`**.
+   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, **`1.1.2`** = `101025`, **`1.1.3`** = `101035`, **`1.1.4`** = `101045`, **`1.1.5`** = `101055`, **`1.2.0`** = `102005`, **`1.2.1`** = `102015`, **`1.3.0`** = `103005`, **`1.3.1`** = `103015`, **`1.4.0`** = `104005`, **`1.4.1`** = `104015`, dan **`1.4.2`** = **`104025`**.
 
 ## 3. Aturan Pasca-Rilis (`1.1.1` ke atas)
 
-Setelah aplikasi berada pada rilis stabil resmi **`1.4.1`** (`versionCode = 104015`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
+Setelah aplikasi berada pada rilis stabil resmi **`1.4.2`** (`versionCode = 104025`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
 
-- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.4.2`, `1.4.3`, dst. (tanpa fitur besar baru).
+- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.4.3`, `1.4.4`, dst. (tanpa fitur besar baru).
 - **Penambahan Fitur Baru (`+0.1.0`):** `1.5.0`, `1.6.0`, dst.
 - **Rombak Besar / Generasi v2 (`+1.0.0`):** siklus besar menuju **`2.0.0` / `2.1.0`**.
 - **Suffix `-rc` (Release Candidate):** hanya digunakan saat fitur sudah dibekukan (*feature freeze*) untuk pengujian akhir sebelum rilis stabil berikutnya (mis. `1.5.0-rc` → `1.5.0`).
 
-> **Catatan `versionCode` rilis `v1.4.1`:** APK resmi `nashira-v1.4.1.apk` menggunakan **`versionCode = 104015`** (`1 * 100000 + 4 * 1000 + 1 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 104015`.
+> **Catatan `versionCode` rilis `v1.4.2`:** APK resmi `nashira-v1.4.2.apk` menggunakan **`versionCode = 104025`** (`1 * 100000 + 4 * 1000 + 2 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 104025`.
 
 ## 4. Konvensi Tag Git, Changelog, GitHub Releases & Tagline Resmi
 
@@ -47,7 +47,7 @@ Gunakan prefix `v` pada Git tag agar konsisten di seluruh repositori dan alur ri
 - Alpha: `git tag v0.0.1-alpha`
 - Beta: `git tag v0.1.0-beta` (patch bugfix beta: `git tag v0.2.1-beta`)
 - RC: `git tag v1.0.1-rc`
-- Stable: `git tag v1.1.0` / `git tag v1.1.1` / `git tag v1.2.0` / `git tag v1.2.1` / `git tag v1.3.0` / `git tag v1.3.1` / `git tag v1.4.0` / `git tag v1.4.1`
+- Stable: `git tag v1.1.0` / `git tag v1.1.1` / `git tag v1.2.0` / `git tag v1.2.1` / `git tag v1.3.0` / `git tag v1.3.1` / `git tag v1.4.0` / `git tag v1.4.1` / `git tag v1.4.2`
 
 ### Aturan Wajib GitHub Releases & Sinkronisasi Rilis
 1. **Tag stabil selalu `Latest release`:** Setiap tag rilis stabil berformat `vX.Y.Z` (tanpa akhiran `-alpha`, `-beta`, atau `-rc`) **WAJIB** menggunakan `prerelease: false` dan `make_latest: true` sehingga tampil hijau sebagai **`Latest release`** di GitHub Releases. Hanya tag yang mengandung `-alpha`, `-beta`, atau `-rc` yang boleh menggunakan `prerelease: true`.
@@ -74,6 +74,7 @@ Gunakan prefix `v` pada Git tag agar konsisten di seluruh repositori dan alur ri
 - **`1.3.0` *(Rilis Stabil `versionCode = 103005`)***: Menghapus bar audio horizontal lama di atas kartu ayat, menghadirkan **Floating Morphing Audio + Subtitle Pill** (48px, via portal `document.body`, animasi spring mekar menjadi toggle Latin + kapsul 5-bar waveform & cincin progres SVG + toggle Arti + tutup), **Dynamic Slim Mini Player Capsule** (Beranda & Mode Fullscreen, `326px` saat diputar → `214px` saat dijeda), pembaruan konten **Onboarding (`Fitur Unggulan NASHIRA`)**, penguncian tagline resmi **`Your Islamic Companion`** di seluruh bahasa & halaman, serta aturan otomatis **GitHub Releases (`Latest release`, retensi maks. 10 rilis)**.
 - **`1.3.1` *(Rilis Stabil `versionCode = 103015`)***: Menyatukan seluruh audio overlay ke **satu host global** dengan **Mutual Exclusion** ketat (`if / else if`) agar tidak pernah bertumpuk antar tab, memperkecil tombol Play idle menjadi **`40×40 px`**, menghubungkan waveform kedua pill ke **Web Audio API `AnalyserNode`** (dengan fallback CORS aman), auto-hide otomatis saat ditutup (`×`) atau dijeda di luar halaman bacaan, serta redesign kartu Material 3 Expressive untuk **`Preferensi Audio & Bacaan`** lengkap 3 kontrol audio manual baru.
 - **`1.4.0` *(Rilis Stabil `versionCode = 104005`)***: Global floating borderless title pill **`ProfileHeaderPill`** (`blur(22px)`, `38px`, ikon mini + titik aksen) di **Profil** & seluruh sub-menu Profil, **Global No-Border System** berbasis pure CSS (bebas blur pada scroll list), palet warna ke-10 **`Burgundy`** (*Wine & Champagne*, grid **`2×5`** WCAG AA), serta badge pill **`BARU`** bergradasi pada kartu **Burgundy** dan baris **Tema & Mode Tampilan**.
-- **`1.4.1` *(Rilis Stabil Aktif `versionCode = 104015`)***: Perbaikan badge **`BARU`** kartu **Burgundy** inline tanpa terpotong/tumpang tindih, penghapusan titik samping **`ProfileHeaderPill`**, kartu internal **`Apa yang Baru`** bernomor (`1–4`) di dalam **Pembaruan Aplikasi** (*offline-first* & tampil meski sudah versi terbaru), **Global No-Border System** tanpa garis pemisah baris di seluruh menu Profil/sub-menu, serta poles **Widget Sholat `4×2` & `4×1`** (sudut aktif membulat `16dp`, tanpa `<stroke>`, jarak antarslot `3dp`).
+- **`1.4.1` *(Rilis Stabil `versionCode = 104015`)***: Perbaikan badge **`BARU`** kartu **Burgundy** inline tanpa terpotong/tumpang tindih, penghapusan titik samping **`ProfileHeaderPill`**, kartu internal **`Apa yang Baru`** bernomor (`1–4`) di dalam **Pembaruan Aplikasi** (*offline-first* & tampil meski sudah versi terbaru), **Global No-Border System** tanpa garis pemisah baris di seluruh menu Profil/sub-menu, serta poles **Widget Sholat `4×2` & `4×1`** (sudut aktif membulat `16dp`, tanpa `<stroke>`, jarak antarslot `3dp`).
+- **`1.4.2` *(Rilis Stabil Aktif `versionCode = 104025`)***: **Nashira Icon Launcher Pack v2** (logo master HD 600 DPI transparan, 10 ikon tema dinamis Material You, monochrome Android 13+, dan ikon PWA/favicon baru), **Onboarding Redesign v4** bergaya *Global No-Border* & *Good Shadow* (logo `118×118px`, 6 pill fitur, grid palet `2×5` simetris + badge `BARU` serasi pada **Burgundy**, 5 kartu fitur), penyeragaman **Branding Resmi NASHIRA** (`docs/BRAND.md`, Onboarding, Beranda, metadata, tagline terkunci **`Your Islamic Companion`**), serta pembaruan **README GitHub** & **6 dokumen resmi** dengan banner SVG **Nashira Green**.
 
 > Rincian perubahan lengkap per versi tercatat di [CHANGELOG.md](../CHANGELOG.md).

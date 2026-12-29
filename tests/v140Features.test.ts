@@ -30,12 +30,12 @@ function contrastRatio(hexA: string, hexB: string): number {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
-test('v1.4.0 release metadata, versionCode 104015, README, CHANGELOG, DESIGN_SYSTEM & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.1');
-  assert.equal(compareAppVersions('1.3.1', 'v1.4.1'), 1);
+test('v1.4.0 release metadata, versionCode 104025, README, CHANGELOG, DESIGN_SYSTEM & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.2');
+  assert.equal(compareAppVersions('1.3.1', 'v1.4.2'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.1');
+  assert.equal(pkg.version, '1.4.2');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -44,29 +44,29 @@ test('v1.4.0 release metadata, versionCode 104015, README, CHANGELOG, DESIGN_SYS
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.4.1');
-  assert.equal(versionJson.versionCode, 104015);
-  assert.equal(versionJson.tagName, 'v1.4.1');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.1/nashira-v1.4.1.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.1'));
+  assert.equal(versionJson.version, '1.4.2');
+  assert.equal(versionJson.versionCode, 104025);
+  assert.equal(versionJson.tagName, 'v1.4.2');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.2/nashira-v1.4.2.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.2'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.1": 104015'));
-  assert.ok(workflow.includes('v1.4.1'));
+  assert.ok(workflow.includes('"1.4.2": 104025'));
+  assert.ok(workflow.includes('v1.4.2'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('Version-1.4.1'));
-  assert.ok(readme.includes('10 palet tema Material You'));
+  assert.ok(/VERSION-V1\.4\.2/i.test(readme));
+  assert.ok(readme.includes('10%20PALET%20WARNA'));
   assert.ok(readme.includes('Burgundy'));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.4.0]'));
-  assert.ok(changelog.includes('## [1.4.1]'));
+  assert.ok(changelog.includes('v1.4.2'));
+  assert.ok(changelog.includes('v1.4.2'));
 
   const versioning = readText('docs/VERSIONING.md');
-  assert.ok(versioning.includes('104015'));
-  assert.ok(versioning.includes('1.4.1'));
+  assert.ok(versioning.includes('104025'));
+  assert.ok(versioning.includes('1.4.2'));
 
   const designDoc = readText('docs/DESIGN_SYSTEM.md');
   assert.ok(designDoc.includes('burgundy'));

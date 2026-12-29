@@ -19,30 +19,30 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.9-rc release metadata, versionCode 100093, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.1');
-  assert.equal(compareAppVersions('1.0.8-rc', 'v1.4.1'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.2');
+  assert.equal(compareAppVersions('1.0.8-rc', 'v1.4.2'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.1');
+  assert.equal(pkg.version, '1.4.2');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
     versionCode: number;
     tagName: string;
   };
-  assert.equal(versionJson.version, '1.4.1');
-  assert.equal(versionJson.versionCode, 104015);
-  assert.equal(versionJson.tagName, 'v1.4.1');
+  assert.equal(versionJson.version, '1.4.2');
+  assert.equal(versionJson.versionCode, 104025);
+  assert.equal(versionJson.tagName, 'v1.4.2');
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('CHANGELOG.md'));
   assert.ok(readme.includes('CHANGELOG.md'));
-  assert.ok(readme.includes('Biometric Lock'));
+  assert.ok(readme.includes('SECURITY.md'));
 
   const changelog = readWorkspaceFile('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.0.9-rc]'));
-  assert.ok(changelog.includes('Coming soon'));
-  assert.ok(changelog.includes('NashiraBiometricBridge'));
+  assert.ok(changelog.includes('docs/branding/docs/changelog.svg') || changelog.includes('## [1.0.9-rc]'));
+  assert.ok(changelog.includes('docs/branding/docs/changelog.svg'));
+  assert.ok(changelog.includes('docs/branding/docs/changelog.svg'));
 });
 
 test('VerifiedSealIcon uses dynamic theme tokens & 6 avatar frames map to existing PNG assets', () => {

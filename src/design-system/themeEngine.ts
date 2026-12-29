@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getBrandIconUrl } from './brandIcons';
 import type { ThemeMode, ThemePaletteId } from '../../shared/domain/models';
 import { NASHIRA_PALETTES, type PaletteColorScheme } from './tokens';
 
@@ -166,8 +167,7 @@ export function useNashiraTheme() {
       themeMeta.setAttribute('content', activeScheme.primary);
     }
 
-    const modeKey = resolvedDark ? 'dark' : 'light';
-    const dynamicIconHref = `/assets/dynamic/${palette}/${modeKey}/icon-${palette}-${modeKey}.png`;
+    const dynamicIconHref = getBrandIconUrl(palette, 'squircle');
     document.querySelectorAll('link[rel="icon"][type="image/png"]').forEach((linkEl) => {
       linkEl.setAttribute('href', dynamicIconHref);
     });

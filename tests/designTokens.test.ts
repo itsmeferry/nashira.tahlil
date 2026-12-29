@@ -166,14 +166,14 @@ test('Official NASHIRA icon package assets exist and are linked in index.html', 
   }
 
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(indexHtml.includes('/nashira-icon.png'), 'index.html must reference /nashira-icon.png');
+  assert.ok(indexHtml.includes('/pwa-192x192.png'), 'index.html must reference /pwa-192x192.png');
   assert.ok(indexHtml.includes('/nashira-icon-square.png'), 'index.html must reference /nashira-icon-square.png');
 });
 
 test('Brand identity copy and 12-language catalog match Owner specification', () => {
   assert.equal(OFFICIAL_TAGLINE, 'Your Islamic Companion');
   assert.ok(OFFICIAL_DESCRIPTION_LONG.includes('Al-Qur’an'));
-  assert.ok(OFFICIAL_DESCRIPTION_SHORT.includes('Pendamping ibadah Islami harian dalam satu aplikasi'));
+  assert.ok(OFFICIAL_DESCRIPTION_SHORT.includes('Pendamping ibadah harian yang tenang, lengkap, dan siap menemani tanpa koneksi.'));
 
   assert.deepEqual(
     PRIMARY_LANGUAGES.map((l) => l.code),

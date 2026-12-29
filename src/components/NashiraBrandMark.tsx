@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ThemePaletteId } from '../../shared/domain/models';
+import { getBrandIconUrl } from '../design-system/brandIcons';
 import { NASHIRA_PALETTES } from '../design-system/tokens';
 
 export interface NashiraBrandMarkProps {
@@ -21,9 +22,8 @@ function readActiveDocumentTheme(): { palette: ThemePaletteId; isDark: boolean }
 }
 
 /**
- * Official Dynamic NASHIRA Launcher Brand Mark.
- * Uses the theme-matched official Ribbon-N + Pixel launcher assets from
- * `/assets/dynamic/<palette>/<light|dark>/icon-<palette>-<mode>.png`
+ * Official Dynamic NASHIRA Launcher Brand Mark (v2 HD).
+ * Uses theme-matched icons from `/assets/brand-icons/themes/<NN>-<palette>/squircle-512.png`
  * and updates automatically whenever the user switches palette or light/dark mode.
  */
 export function NashiraBrandMark({
@@ -50,10 +50,9 @@ export function NashiraBrandMark({
     return () => observer.disconnect();
   }, []);
 
-  const mode = theme.isDark ? 'dark' : 'light';
   const src = fallbackUsed
     ? '/nashira-icon-squircle.png'
-    : `/assets/dynamic/${theme.palette}/${mode}/icon-${theme.palette}-${mode}.png`;
+    : getBrandIconUrl(theme.palette, 'squircle');
 
   return (
     <img
@@ -70,9 +69,9 @@ export function NashiraBrandMark({
       style={{
         width: `${size}px`,
         height: `${size}px`,
-        borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, transparent)',
+        border: 'none',
       }}
-      className={`shrink-0 rounded-[24%] object-cover border select-none ${className}`.trim()}
+      className={`shrink-0 rounded-[24%] object-cover select-none ${className}`.trim()}
     />
   );
 }

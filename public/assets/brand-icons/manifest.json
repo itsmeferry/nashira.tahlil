@@ -1,0 +1,129 @@
+{
+  "app": "NASHIRA",
+  "package": "com.nashira.fsw",
+  "sourceLogo": "nashira-logo-hd-600dpi-v2.png (LOCKED)",
+  "adaptiveSafeZoneRatio": 0.56,
+  "themesCount": 10,
+  "themes": [
+    {
+      "id": "nashira-green",
+      "name": "Nashira Green",
+      "backgroundHex": "#0C1612",
+      "accentHex": "#6EE7B7",
+      "files": {
+        "transparent": "themes/01-nashira-green/transparent-512.png",
+        "squircle": "themes/01-nashira-green/squircle-512.png",
+        "round": "themes/01-nashira-green/round-512.png",
+        "adaptiveForeground": "themes/01-nashira-green/adaptive-foreground-432.png"
+      }
+    },
+    {
+      "id": "mint-lavender",
+      "name": "Mint & Lavender",
+      "backgroundHex": "#0E1616",
+      "accentHex": "#A7A2F5",
+      "files": {
+        "transparent": "themes/02-mint-lavender/transparent-512.png",
+        "squircle": "themes/02-mint-lavender/squircle-512.png",
+        "round": "themes/02-mint-lavender/round-512.png",
+        "adaptiveForeground": "themes/02-mint-lavender/adaptive-foreground-432.png"
+      }
+    },
+    {
+      "id": "samudra-blue",
+      "name": "Samudra Blue",
+      "backgroundHex": "#0A121C",
+      "accentHex": "#93C5FD",
+      "files": {
+        "transparent": "themes/03-samudra-blue/transparent-512.png",
+        "squircle": "themes/03-samudra-blue/squircle-512.png",
+        "round": "themes/03-samudra-blue/round-512.png",
+        "adaptiveForeground": "themes/03-samudra-blue/adaptive-foreground-432.png"
+      }
+    },
+    {
+      "id": "lavender-violet",
+      "name": "Lavender Violet",
+      "backgroundHex": "#110D18",
+      "accentHex": "#D8B4FE",
+      "files": {
+        "transparent": "themes/04-lavender-violet/transparent-512.png",
+        "squircle": "themes/04-lavender-violet/squircle-512.png",
+        "round": "themes/04-lavender-violet/round-512.png",
+        "adaptiveForeground": "themes/04-lavender-violet/adaptive-foreground-432.png"
+      }
+    },
+    {
+      "id": "lime-citrus",
+      "name": "Lime Citrus",
+      "backgroundHex": "#0F140A",
+      "accentHex": "#D4F26E",
+      "files": {
+        "transparent": "themes/05-lime-citrus/transparent-512.png",
+        "squircle": "themes/05-lime-citrus/squircle-512.png",
+        "round": "themes/05-lime-citrus/round-512.png",
+        "adaptiveForeground": "themes/05-lime-citrus/adaptive-foreground-432.png"
+      }
+    },
+    {
+      "id": "krem-hangat",
+      "name": "Krem Hangat",
+      "backgroundHex": "#150F0A",
+      "accentHex": "#E8BF8E",
+      "files": {
+        "transparent": "themes/06-krem-hangat/transparent-512.png",
+        "squircle": "themes/06-krem-hangat/squircle-512.png",
+        "round": "themes/06-krem-hangat/round-512.png",
+        "adaptiveForeground": "themes/06-krem-hangat/adaptive-foreground-432.png"
+      }
+    },
+    {
+      "id": "terracotta-coral",
+      "name": "Terracotta Coral",
+      "backgroundHex": "#160D0A",
+      "accentHex": "#F6AA90",
+      "files": {
+        "transparent": "themes/07-terracotta-coral/transparent-512.png",
+        "squircle": "themes/07-terracotta-coral/squircle-512.png",
+        "round": "themes/07-terracotta-coral/round-512.png",
+        "adaptiveForeground": "themes/07-terracotta-coral/adaptive-foreground-432.png"
+      }
+    },
+    {
+      "id": "rose-quartz",
+      "name": "Rose Quartz",
+      "backgroundHex": "#150D11",
+      "accentHex": "#F9B1CB",
+      "files": {
+        "transparent": "themes/08-rose-quartz/transparent-512.png",
+        "squircle": "themes/08-rose-quartz/squircle-512.png",
+        "round": "themes/08-rose-quartz/round-512.png",
+        "adaptiveForeground": "themes/08-rose-quartz/adaptive-foreground-432.png"
+      }
+    },
+    {
+      "id": "slate-monochrome",
+      "name": "Slate Monochrome",
+      "backgroundHex": "#0F1216",
+      "accentHex": "#CBD5E1",
+      "files": {
+        "transparent": "themes/09-slate-monochrome/transparent-512.png",
+        "squircle": "themes/09-slate-monochrome/squircle-512.png",
+        "round": "themes/09-slate-monochrome/round-512.png",
+        "adaptiveForeground": "themes/09-slate-monochrome/adaptive-foreground-432.png"
+      }
+    },
+    {
+      "id": "burgundy",
+      "name": "Burgundy",
+      "backgroundHex": "#140A0E",
+      "accentHex": "#EE8DA6",
+      "files": {
+        "transparent": "themes/10-burgundy/transparent-512.png",
+        "squircle": "themes/10-burgundy/squircle-512.png",
+        "round": "themes/10-burgundy/round-512.png",
+        "adaptiveForeground": "themes/10-burgundy/adaptive-foreground-432.png"
+      }
+    }
+  ]
+}

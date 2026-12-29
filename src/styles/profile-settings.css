@@ -724,3 +724,674 @@
   background-color: var(--nashira-primary);
   color: var(--nashira-on-primary);
 }
+
+/* ============================================================================
+ * 7. Onboarding Redesign v4 — Global No-Border & Good Shadow (Pure CSS)
+ * ============================================================================ */
+
+.nashira-onb-root {
+  --onb-soft-elev: 0 8px 24px -12px var(--nashira-primary-glow), 0 2px 6px -2px rgba(0, 0, 0, 0.03);
+  --onb-pill-elev: 0 6px 18px -8px var(--nashira-primary-glow), 0 1px 4px -1px rgba(0, 0, 0, 0.03);
+  --onb-ok-bg: rgba(16, 185, 129, 0.14);
+  --onb-ok-text: #047857;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--nashira-bg);
+  color: var(--nashira-text);
+  border: none;
+}
+
+.dark .nashira-onb-root {
+  --onb-soft-elev: 0 4px 14px -8px rgba(0, 0, 0, 0.16);
+  --onb-pill-elev: 0 3px 10px -5px rgba(0, 0, 0, 0.14);
+  --onb-ok-bg: rgba(110, 231, 183, 0.16);
+  --onb-ok-text: #6ee7b7;
+}
+
+.nashira-onb-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nashira-onb-header-fade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 98px;
+  background: linear-gradient(180deg, var(--nashira-bg) 56%, transparent 100%);
+  z-index: 25;
+  pointer-events: none;
+}
+
+.nashira-onb-header {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top, 12px));
+  left: 0;
+  right: 0;
+  height: 50px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 30;
+}
+
+.nashira-onb-header-pill {
+  height: 36px;
+  width: auto;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background-color: color-mix(in srgb, var(--nashira-surface) 84%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: var(--nashira-text);
+  font-size: 12px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: var(--onb-pill-elev);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nashira-onb-header-pill--lang {
+  padding-left: 8px;
+}
+
+.nashira-onb-header-pill--step {
+  background-color: var(--nashira-primary-soft);
+  color: var(--nashira-primary);
+  cursor: default;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.nashira-onb-lang-code {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--nashira-primary);
+  background-color: var(--nashira-primary-soft);
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+
+.nashira-onb-lang-menu {
+  position: absolute;
+  left: 0;
+  margin-top: 8px;
+  width: 208px;
+  border-radius: 20px;
+  border: none;
+  padding: 6px;
+  background-color: var(--nashira-surface-high);
+  box-shadow: var(--onb-soft-elev);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nashira-onb-lang-option {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: transparent;
+  color: var(--nashira-text);
+  cursor: pointer;
+}
+
+.nashira-onb-lang-option--active {
+  background-color: var(--nashira-primary-soft);
+  color: var(--nashira-primary);
+}
+
+.nashira-onb-scroll {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  overflow-y: auto;
+  padding: calc(max(12px, env(safe-area-inset-top, 12px)) + 64px) 18px calc(max(16px, env(safe-area-inset-bottom, 16px)) + 106px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  scrollbar-width: none;
+}
+
+.nashira-onb-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.nashira-onb-scroll--splash {
+  padding-top: max(48px, env(safe-area-inset-top, 48px));
+  justify-content: center;
+  text-align: center;
+}
+
+.nashira-onb-slide {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Slide 1: Splash */
+.nashira-onb-splash {
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 10px 6px;
+}
+
+.nashira-onb-logo-halo {
+  width: 136px;
+  height: 136px;
+  border-radius: 38px;
+  background: radial-gradient(circle, var(--nashira-primary-soft) 0%, transparent 72%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.nashira-onb-logo-img {
+  width: 118px;
+  height: 118px;
+  object-fit: contain;
+  filter: none;
+}
+
+.nashira-onb-logo-img-sm {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  margin: 0 auto 2px;
+  filter: none;
+}
+
+.nashira-onb-brand-title {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--nashira-primary);
+  line-height: 1.05;
+}
+
+.nashira-onb-brand-line {
+  width: 64px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--nashira-primary), transparent);
+  margin: 2px auto;
+}
+
+.nashira-onb-meta-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.nashira-onb-tagline-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: none;
+  background-color: var(--nashira-primary-soft);
+  color: var(--nashira-primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.nashira-onb-ver-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: none;
+  background-color: var(--nashira-surface-2);
+  color: var(--nashira-text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.nashira-onb-splash-desc {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.62;
+  color: var(--nashira-text-muted);
+  max-width: 306px;
+  margin: 8px auto 2px;
+  text-wrap: balance;
+  letter-spacing: -0.005em;
+}
+
+.nashira-onb-splash-hl {
+  color: var(--nashira-text);
+  font-weight: 600;
+}
+
+.nashira-onb-quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.nashira-onb-mini-chip {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: var(--nashira-surface);
+  color: var(--nashira-text);
+  border: none;
+  box-shadow: none;
+}
+
+/* Shared headings Slides 2-4 */
+.nashira-onb-head {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.nashira-onb-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--nashira-primary);
+  letter-spacing: 0.02em;
+}
+
+.nashira-onb-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--nashira-text);
+  line-height: 1.22;
+  text-wrap: balance;
+}
+
+.nashira-onb-desc {
+  font-size: 12.5px;
+  line-height: 1.52;
+  color: var(--nashira-text-muted);
+  max-width: 325px;
+}
+
+/* Slide 2: Theme & 10 Palettes (Symmetric 2x5, ZERO overflow) */
+.nashira-onb-theme-panel {
+  background-color: var(--nashira-surface);
+  border: none;
+  border-radius: 24px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  width: 100%;
+  overflow: hidden;
+  box-shadow: var(--onb-soft-elev);
+}
+
+.nashira-onb-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.nashira-onb-panel-head-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--nashira-primary);
+}
+
+.nashira-onb-panel-head-right {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--nashira-text-muted);
+}
+
+.nashira-onb-mode-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background-color: var(--nashira-surface-2);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 3px;
+  border: none;
+}
+
+.nashira-onb-mode-btn {
+  border: none;
+  background-color: transparent;
+  color: var(--nashira-text-muted);
+  height: 36px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: none;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+.nashira-onb-mode-btn--active {
+  background-color: var(--nashira-primary);
+  color: var(--nashira-on-primary);
+  box-shadow: none;
+}
+
+.nashira-onb-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.nashira-onb-pal-chip {
+  border: none;
+  border-radius: 16px;
+  background-color: var(--nashira-surface-2);
+  padding: 8px 9px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--nashira-text);
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  box-shadow: none;
+  transition: background-color 0.2s ease, transform 0.16s ease;
+}
+
+.nashira-onb-pal-chip--active {
+  background-color: var(--nashira-primary-soft);
+  box-shadow: none;
+}
+
+.nashira-onb-pal-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nashira-onb-pal-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--nashira-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nashira-onb-pal-new {
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 5.5px;
+  border-radius: 999px;
+  border: none;
+  background-color: var(--nashira-primary);
+  color: var(--nashira-on-primary);
+  flex-shrink: 0;
+  line-height: 1.1;
+  box-shadow: none;
+}
+
+/* Slide 3: 5 Feature Cards */
+.nashira-onb-feat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nashira-onb-feat-card {
+  background-color: var(--nashira-surface);
+  border: none;
+  border-radius: 24px;
+  padding: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  box-shadow: var(--onb-soft-elev);
+}
+
+.nashira-onb-feat-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background-color: var(--nashira-primary-soft);
+  color: var(--nashira-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: none;
+}
+
+.nashira-onb-feat-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--nashira-text);
+  margin-bottom: 3px;
+}
+
+.nashira-onb-feat-desc {
+  font-size: 11.5px;
+  line-height: 1.44;
+  color: var(--nashira-text-muted);
+}
+
+/* Slide 4: Permissions */
+.nashira-onb-perm-card {
+  background-color: var(--nashira-surface);
+  border: none;
+  border-radius: 26px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--onb-soft-elev);
+}
+
+.nashira-onb-perm-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.nashira-onb-perm-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background-color: var(--nashira-primary-soft);
+  color: var(--nashira-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: none;
+}
+
+.nashira-onb-perm-icon--granted {
+  background-color: var(--onb-ok-bg);
+  color: var(--onb-ok-text);
+}
+
+.nashira-onb-perm-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: none;
+  background-color: var(--nashira-surface-2);
+  color: var(--nashira-text-muted);
+  flex-shrink: 0;
+}
+
+.nashira-onb-perm-badge--granted {
+  background-color: var(--onb-ok-bg);
+  color: var(--onb-ok-text);
+}
+
+.nashira-onb-perm-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: none;
+  background-color: var(--nashira-primary);
+  color: var(--nashira-on-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.nashira-onb-perm-banner {
+  border-radius: 20px;
+  border: none;
+  padding: 11px 14px;
+  background-color: var(--nashira-surface-2);
+  color: var(--nashira-text-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+/* Footer */
+.nashira-onb-footer {
+  position: relative;
+  z-index: 25;
+  padding: 12px 18px calc(max(18px, env(safe-area-inset-bottom, 18px)));
+  width: 100%;
+  max-width: 496px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nashira-onb-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.nashira-onb-dot {
+  height: 7px;
+  width: 7px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background-color: var(--nashira-surface-2);
+  transition: width 0.24s ease, background-color 0.24s ease;
+}
+
+.nashira-onb-dot--active {
+  width: 24px;
+  background-color: var(--nashira-primary);
+}
+
+.nashira-onb-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nashira-onb-btn-secondary {
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: none;
+  background-color: var(--nashira-surface-2);
+  color: var(--nashira-text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.nashira-onb-btn-primary {
+  flex: 1;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: none;
+  background-color: var(--nashira-primary);
+  color: var(--nashira-on-primary);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: var(--onb-soft-elev);
+  transition: transform 0.16s ease, opacity 0.22s ease;
+}
+
+.nashira-onb-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+

@@ -23,13 +23,13 @@ export interface LanguageOption {
 export const OFFICIAL_TAGLINE = 'Your Islamic Companion' as const;
 
 export const OFFICIAL_DESCRIPTION_LONG =
-  'Pendamping ibadah Islami harian—menghadirkan Al-Qur’an 30 juz, jadwal sholat & kompas kiblat, dzikir, doa, tasbih digital, Yasin, tahlil, shalawat, dan mode komunitas opsional dalam satu aplikasi.' as const;
+  'NASHIRA hadir sebagai pendamping ibadah harian yang tenang, modern, dan siap digunakan kapan saja—bahkan tanpa koneksi internet. Dirancang khusus untuk menemani rutinitas Muslim Nusantara, NASHIRA menyatukan Al-Qur’an 30 juz lengkap terjemah dan audio murottal, jadwal sholat Kemenag RI, kompas kiblat, dzikir dan doa pilihan, tasbih digital, hingga panduan Yasin, Tahlil, dan ruang kebersamaan umat dalam satu aplikasi yang ringan dan nyaman dipandang. Dengan 10 palet warna Material You dan personalisasi penuh, setiap momen ibadah terasa lebih dekat, terarah, dan penuh makna.' as const;
 
 export const OFFICIAL_DESCRIPTION_SHORT =
-  'Pendamping ibadah Islami harian dalam satu aplikasi. Menemani setiap langkah, memudahkan setiap amalan.' as const;
+  'Pendamping ibadah harian yang tenang, lengkap, dan siap menemani tanpa koneksi.' as const;
 
 export const OFFICIAL_ONBOARDING_INTRO =
-  'Kenali NASHIRA, pendamping ibadah Islami untuk keseharian Anda. Nikmati Al-Qur’an digital, jadwal sholat Kemenag RI, kompas kiblat, tasbih digital, dzikir, doa harian, Yasin & tahlil, hingga mode komunitas majelis yang opsional.' as const;
+  'Atur tampilan awal sesuai selera Anda. Logo dan seluruh aksen aplikasi otomatis mengikuti tema pilihan.' as const;
 
 export const APP_LANGUAGES: LanguageOption[] = [
   // INDONESIA & INTERNASIONAL (3 Bahasa Utama — Onboarding & Settings)
@@ -138,7 +138,7 @@ const ONBOARDING_TRANSLATIONS: Record<AppLanguageCode, OnboardingLocaleStrings> 
     stageLabel: (s) => `Pengenalan ${s} daripada 3`,
     splashTagline: OFFICIAL_TAGLINE,
     splashShortDesc:
-      'Teman ibadah Islami harian dalam satu aplikasi. Menemani setiap langkah, memudahkan setiap amalan.',
+      'Pendamping ibadah harian yang tenang, lengkap, dan siap menemani tanpa koneksi.',
     splashLoading: 'Menyediakan teman ibadah anda…',
     enterHome: 'Masuk Utama',
     viewIntro: 'Lihat Pengenalan',
