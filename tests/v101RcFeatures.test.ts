@@ -21,16 +21,16 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.17-rc release metadata, CI versionCode 100173, native Google Sign-In bridge, and docs alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.5');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.4.5'), 1);
-  assert.equal(compareAppVersions('1.0.17-rc', 'v1.4.5'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.6');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.4.6'), 1);
+  assert.equal(compareAppVersions('1.0.17-rc', 'v1.4.6'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.5');
+  assert.equal(pkg.version, '1.4.6');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.4.5'));
-  assert.ok(workflow.includes('104055'));
+  assert.ok(workflow.includes('v1.4.6'));
+  assert.ok(workflow.includes('104065'));
   assert.ok(workflow.includes('play-services-auth'));
   assert.ok(workflow.includes('NashiraGoogleAuthBridge'));
   assert.ok(workflow.includes('NashiraAndroidGoogleAuth'));

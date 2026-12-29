@@ -29,12 +29,12 @@ function walkFiles(dir: string): string[] {
   return results;
 }
 
-test('v1.3.1 release metadata, versionCode 104055, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.5');
-  assert.equal(compareAppVersions('1.0.17-rc', 'v1.4.5'), 1);
+test('v1.3.1 release metadata, versionCode 104065, README & CHANGELOG alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.6');
+  assert.equal(compareAppVersions('1.0.17-rc', 'v1.4.6'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.5');
+  assert.equal(pkg.version, '1.4.6');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -43,18 +43,18 @@ test('v1.3.1 release metadata, versionCode 104055, README & CHANGELOG alignment'
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.4.5');
-  assert.equal(versionJson.versionCode, 104055);
-  assert.equal(versionJson.tagName, 'v1.4.5');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.5/nashira-v1.4.5.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.5'));
+  assert.equal(versionJson.version, '1.4.6');
+  assert.equal(versionJson.versionCode, 104065);
+  assert.equal(versionJson.tagName, 'v1.4.6');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.6/nashira-v1.4.6.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.6'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.4.5'));
-  assert.ok(workflow.includes('"1.4.5": 104055'));
+  assert.ok(workflow.includes('v1.4.6'));
+  assert.ok(workflow.includes('"1.4.6": 104065'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.5/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.6/i.test(readme));
   assert.ok(readme.includes('CHANGELOG.md'));
 
   const changelog = readText('CHANGELOG.md');

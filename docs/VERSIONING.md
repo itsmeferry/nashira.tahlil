@@ -27,18 +27,18 @@ Berbeda dengan `versionName` yang dibaca manusia, `versionCode` adalah bilangan 
 4. **Pemetaan Otomatis CI/CD NASHIRA**:
    - Formula: `versionCode = major * 100000 + minor * 1000 + patch * 10 + stageOffset`
    - Nilai `stageOffset`: `alpha = 1`, `beta = 2`, `rc = 3`, `stable = 5`.
-   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, **`1.1.2`** = `101025`, **`1.1.3`** = `101035`, **`1.1.4`** = `101045`, **`1.1.5`** = `101055`, **`1.2.0`** = `102005`, **`1.2.1`** = `102015`, **`1.3.0`** = `103005`, **`1.3.1`** = `103015`, **`1.4.0`** = `104005`, **`1.4.1`** = `104015`, **`1.4.2`** = `104025`, **`1.4.3`** = `104035`, **`1.4.4`** = `104045`, dan **`1.4.5`** = **`104055`**.
+   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, **`1.1.2`** = `101025`, **`1.1.3`** = `101035`, **`1.1.4`** = `101045`, **`1.1.5`** = `101055`, **`1.2.0`** = `102005`, **`1.2.1`** = `102015`, **`1.3.0`** = `103005`, **`1.3.1`** = `103015`, **`1.4.0`** = `104005`, **`1.4.1`** = `104015`, **`1.4.2`** = `104025`, **`1.4.3`** = `104035`, **`1.4.4`** = `104045`, **`1.4.5`** = `104055`, dan **`1.4.6`** = **`104065`**.
 
 ## 3. Aturan Pasca-Rilis (`1.1.1` ke atas)
 
-Setelah aplikasi berada pada rilis stabil resmi **`1.4.5`** (`versionCode = 104055`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
+Setelah aplikasi berada pada rilis stabil resmi **`1.4.6`** (`versionCode = 104065`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
 
-- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.4.6`, `1.4.7`, dst. (tanpa fitur besar baru).
+- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.4.7`, `1.4.8`, dst. (tanpa fitur besar baru).
 - **Penambahan Fitur Baru (`+0.1.0`):** `1.5.0`, `1.6.0`, dst.
 - **Rombak Besar / Generasi v2 (`+1.0.0`):** siklus besar menuju **`2.0.0` / `2.1.0`**.
 - **Suffix `-rc` (Release Candidate):** hanya digunakan saat fitur sudah dibekukan (*feature freeze*) untuk pengujian akhir sebelum rilis stabil berikutnya (mis. `1.5.0-rc` → `1.5.0`).
 
-> **Catatan `versionCode` rilis `v1.4.5`:** APK resmi `nashira-v1.4.5.apk` menggunakan **`versionCode = 104055`** (`1 * 100000 + 4 * 1000 + 5 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 104055`.
+> **Catatan `versionCode` rilis `v1.4.6`:** APK resmi `nashira-v1.4.6.apk` menggunakan **`versionCode = 104065`** (`1 * 100000 + 4 * 1000 + 6 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 104065`.
 
 ## 4. Konvensi Tag Git, Changelog, GitHub Releases & Tagline Resmi
 
@@ -47,7 +47,7 @@ Gunakan prefix `v` pada Git tag agar konsisten di seluruh repositori dan alur ri
 - Alpha: `git tag v0.0.1-alpha`
 - Beta: `git tag v0.1.0-beta` (patch bugfix beta: `git tag v0.2.1-beta`)
 - RC: `git tag v1.0.1-rc`
-- Stable: `git tag v1.1.0` / `git tag v1.1.1` / `git tag v1.2.0` / `git tag v1.2.1` / `git tag v1.3.0` / `git tag v1.3.1` / `git tag v1.4.0` / `git tag v1.4.1` / `git tag v1.4.2` / `git tag v1.4.3` / `git tag v1.4.4` / `git tag v1.4.5`
+- Stable: `git tag v1.1.0` / `git tag v1.1.1` / `git tag v1.2.0` / `git tag v1.2.1` / `git tag v1.3.0` / `git tag v1.3.1` / `git tag v1.4.0` / `git tag v1.4.1` / `git tag v1.4.2` / `git tag v1.4.3` / `git tag v1.4.4` / `git tag v1.4.5` / `git tag v1.4.6`
 
 ### Aturan Wajib GitHub Releases & Sinkronisasi Rilis
 1. **Tag stabil selalu `Latest release`:** Setiap tag rilis stabil berformat `vX.Y.Z` (tanpa akhiran `-alpha`, `-beta`, atau `-rc`) **WAJIB** menggunakan `prerelease: false` dan `make_latest: true` sehingga tampil hijau sebagai **`Latest release`** di GitHub Releases. Hanya tag yang mengandung `-alpha`, `-beta`, atau `-rc` yang boleh menggunakan `prerelease: true`.
@@ -78,6 +78,7 @@ Gunakan prefix `v` pada Git tag agar konsisten di seluruh repositori dan alur ri
 - **`1.4.2` *(Rilis Stabil `versionCode = 104025`)***: **Nashira Icon Launcher Pack v2** (logo master HD 600 DPI transparan, 10 ikon tema dinamis Material You, monochrome Android 13+, dan ikon PWA/favicon baru), **Onboarding Redesign v4** bergaya *Global No-Border* & *Good Shadow* (logo `118×118px`, 6 pill fitur, grid palet `2×5` simetris + badge `BARU` serasi pada **Burgundy**, 5 kartu fitur), penyeragaman **Branding Resmi NASHIRA** (`docs/BRAND.md`, Onboarding, Beranda, metadata, tagline terkunci **`Your Islamic Companion`**), serta pembaruan **README GitHub** & **6 dokumen resmi** dengan banner SVG **Nashira Green**.
 - **`1.4.3` *(Rilis Stabil `versionCode = 104035`)***: Penyeragaman **micro pill `BARU`** sesuai Onboarding v4, **Global Borderless & Good Shadow** plus kalibrasi ulang **10 palet Light Theme**, **logo bulat adaptif Beranda**, **ikon launcher & shortcut dinamis 10 tema** + **notifikasi native monokrom anti-duplikat**, perombakan **Pusat Notifikasi** (*zero-clutter*, swipe GPU 120Hz kanan Baca/Belum Dibaca & kiri Arsip/Hapus), penyempurnaan proporsi **Widget Sholat `2×1`/`4×1`/`4×2`**, navigasi **Ibadah** tanpa pantulan, serta **centang tipis `CheckCircle2`** di sudut kanan atas kartu Bingkai Foto Profil.
 - **`1.4.4` *(Rilis Stabil `versionCode = 104045`)***: **Dynamic Splash Screen v5** (solid tanpa lingkaran/pill, rack-focus + echo pulse) & **anti-flash cold start Android**, **swatch datar onboarding**, **dynamic app shortcuts 10 tema** (termasuk **Burgundy** tanpa lingkaran hijau hardcoded), **Notifikasi** (swipe kanan Hapus di *Sudah Dibaca* & tab *Belum Dibaca* kosong tetap dapat diklik), **Mutaba’ah** (lingkaran `22px` & ikon `Sunrise`/`Sunset`), **Floating Header Title Pill solid (`opacity: 1`)**, **Komunitas** (pill *Almarhum/ah* tanpa border & seed *Titip Doa* kumulatif `+2`/hari), redesign form **`Buat akun`**, **Morphing Audio Pill ramping** (tutup `×` di atas tengah + sinkronisasi kata real-time `audio.currentTime`), serta **Firestore sebagai sumber utama Identitas Profil per UID**.
-- **`1.4.5` *(Rilis Stabil Aktif `versionCode = 104055`)***: Memindahkan **Dynamic Splash Screen `v5`** khusus ke **layar launch *cold start*** (`DynamicLaunchSplash`) dan mengembalikan **halaman 1 Onboarding** statis bersih, memperbaiki **notifikasi sholat dobel** via **1 ID deterministik per sholat & tanggal**, mengganti **`setLargeIcon` kanan** dengan **layout `RemoteViews` 1 ikon bulat dinamis di kiri**, serta memperbaiki **app shortcuts tekan-tahan** (hapus *static shortcut meta-data* & render bitmap `108×108` solid bertema aktif + vektor putih tengah `54%`).
+- **`1.4.5` *(Rilis Stabil `versionCode = 104055`)***: Memindahkan **Dynamic Splash Screen `v5`** khusus ke **layar launch *cold start*** (`DynamicLaunchSplash`) dan mengembalikan **halaman 1 Onboarding** statis bersih, memperbaiki **notifikasi sholat dobel** via **1 ID deterministik per sholat & tanggal**, mengganti **`setLargeIcon` kanan** dengan **layout `RemoteViews` 1 ikon bulat dinamis di kiri**, serta memperbaiki **app shortcuts tekan-tahan** (hapus *static shortcut meta-data* & render bitmap `108×108` solid bertema aktif + vektor putih tengah `54%`).
+- **`1.4.6` *(Rilis Stabil Aktif `versionCode = 104065`)***: Memperbaiki **logo hijau saat *cold start* Android 12+** via 10 tema `Theme.Nashira.Splash.<Palette>` langsung pada `<activity-alias>` di `AndroidManifest.xml`, `ic_splash_logo_<slug>.png` (`adaptive-foreground-432.png`), `values-v31` & `values-night-v31`, penghapusan fallback hijau pada `AppTheme.NoActionBarLaunch`, polesan transparansi **Echo Pulse Light Mode**, **5 ikon Bottom Nav seragam** (`Idle`/`Active`), serta aktivasi **WhatsApp Dukungan** **`+62 815-8663-2947`** via `Intent.ACTION_VIEW` eksternal.
 
 > Rincian perubahan lengkap per versi tercatat di [CHANGELOG.md](../CHANGELOG.md).

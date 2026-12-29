@@ -6,27 +6,27 @@ import { compareAppVersions } from '../src/services/apkUpdateService';
 
 const read = (rel: string) => fs.readFileSync(rel, 'utf8');
 
-test('v1.4.5 release metadata, versionCode 104055, README, CHANGELOG (3 visible + 5 details) & VERSIONING', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.5');
-  assert.equal(compareAppVersions('1.4.4', 'v1.4.5'), 1);
+test('v1.4.6 release metadata, versionCode 104065, README, CHANGELOG (3 visible + 5 details) & VERSIONING', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.6');
+  assert.equal(compareAppVersions('1.4.4', 'v1.4.6'), 1);
 
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.4.5');
+  assert.equal(pkg.version, '1.4.6');
 
   const versionJson = JSON.parse(read('public/version.json'));
-  assert.equal(versionJson.version, '1.4.5');
-  assert.equal(versionJson.versionCode, 104055);
-  assert.equal(versionJson.tagName, 'v1.4.5');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.5/nashira-v1.4.5.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.5'));
+  assert.equal(versionJson.version, '1.4.6');
+  assert.equal(versionJson.versionCode, 104065);
+  assert.equal(versionJson.tagName, 'v1.4.6');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.6/nashira-v1.4.6.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.6'));
   assert.equal(versionJson.highlights.length, 4);
 
   const workflow = read('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.5": 104055'));
-  assert.ok(workflow.includes('v1.4.5'));
+  assert.ok(workflow.includes('"1.4.6": 104065'));
+  assert.ok(workflow.includes('v1.4.6'));
 
   const readme = read('README.md');
-  assert.ok(readme.includes('VERSION-V1.4.5'));
+  assert.ok(readme.includes('VERSION-V1.4.6'));
   assert.ok(readme.includes('Your Islamic Companion'));
 
   const changelog = read('CHANGELOG.md');
@@ -38,16 +38,16 @@ test('v1.4.5 release metadata, versionCode 104055, README, CHANGELOG (3 visible 
   const archiveCount = (archiveSection.match(/^- `v\d+\.\d+\.\d+`/gm) || []).length;
   assert.equal(visibleCount, 3, 'CHANGELOG must show 3 latest versions outside <details>');
   assert.equal(archiveCount, 5, 'CHANGELOG must archive 5 older versions inside <details>');
-  assert.ok(visibleSection.includes('### `v1.4.5`'));
+  assert.ok(visibleSection.includes('### `v1.4.6`'));
   assert.ok(visibleSection.includes('### `v1.4.4`'));
-  assert.ok(visibleSection.includes('### `v1.4.3`'));
+  assert.ok(visibleSection.includes('### `v1.4.5`'));
 
   const versioning = read('docs/VERSIONING.md');
-  assert.ok(versioning.includes('104055'));
-  assert.ok(versioning.includes('1.4.5'));
+  assert.ok(versioning.includes('104065'));
+  assert.ok(versioning.includes('1.4.6'));
 });
 
-test('v1.4.5 Item 1: Dynamic Splash Screen v5 lives on cold-start launch, NOT Onboarding Slide 1', () => {
+test('v1.4.6 Item 1: Dynamic Splash Screen v5 lives on cold-start launch, NOT Onboarding Slide 1', () => {
   const launchSplash = read('src/components/DynamicLaunchSplash.tsx');
   assert.ok(launchSplash.includes('data-launch-splash="v5"'));
   assert.ok(launchSplash.includes('nashira-launch-splash-v5'));
@@ -68,7 +68,7 @@ test('v1.4.5 Item 1: Dynamic Splash Screen v5 lives on cold-start launch, NOT On
   assert.ok(css.includes('@keyframes nashiraSplashEchoPulse'));
 });
 
-test('v1.4.5 Item 2: Single deterministic prayer notification ID & single LEFT dynamic themed icon via RemoteViews', () => {
+test('v1.4.6 Item 2: Single deterministic prayer notification ID & single LEFT dynamic themed icon via RemoteViews', () => {
   const prayerSvc = read('src/services/prayerNotificationService.ts');
   assert.ok(prayerSvc.includes('computeDeterministicPrayerNotifId'));
   assert.ok(prayerSvc.includes('extractDateKeyFromTrigger'));
@@ -86,7 +86,7 @@ test('v1.4.5 Item 2: Single deterministic prayer notification ID & single LEFT d
   assert.ok(!workflow.includes('setLargeIcon(appIconBitmap)'));
 });
 
-test('v1.4.5 Item 3: Dynamic 108x108 Canvas shortcuts without immutable static manifest metadata', () => {
+test('v1.4.6 Item 3: Dynamic 108x108 Canvas shortcuts without immutable static manifest metadata', () => {
   const workflow = read('.github/workflows/release-apk.yml');
   assert.ok(workflow.includes('int size = 108;'));
   assert.ok(workflow.includes('Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)'));
