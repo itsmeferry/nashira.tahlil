@@ -533,6 +533,7 @@ export function ManageProfileView({
     <div className="max-w-2xl mx-auto">
       <ProfileSubHeader
         title={t.profile.manageProfile}
+        icon={UserRound}
         onBack={onBack}
         backLabel={t.profile.backToProfile}
       />
@@ -541,14 +542,7 @@ export function ManageProfileView({
         {/* CLEAN CENTERED HERO PROFILE CARD — zero duplicate buttons, dynamic frame pill */}
         <section
           data-profile-hero-card="true"
-          className="nashira-group-card relative overflow-hidden rounded-[30px] px-5 pt-6 pb-5 flex flex-col items-center text-center"
-          style={{
-            background:
-              'linear-gradient(155deg, color-mix(in srgb, var(--nashira-primary-container) 68%, var(--nashira-surface)) 0%, var(--nashira-surface) 64%, color-mix(in srgb, var(--nashira-surface-container-low) 90%, var(--nashira-surface)) 100%)',
-            borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))',
-            boxShadow:
-              '0 14px 36px -18px color-mix(in srgb, var(--nashira-primary) 34%, transparent), var(--nashira-elevation-1)',
-          }}
+          className="nashira-profile-hero-card relative px-5 pt-6 pb-5 flex flex-col items-center text-center"
         >
           {/* Dynamic Frame Motif Backdrop */}
           <DynamicProfileHeroBackdrop frameId={selectedFrameId} />
@@ -609,10 +603,9 @@ export function ManageProfileView({
               {activeFrameBadge && (
                 <span
                   data-profile-frame-pill={selectedFrameId}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap"
                   style={{
                     backgroundColor: activeFrameBadge.bgColor,
-                    borderColor: activeFrameBadge.borderColor,
                     color: activeFrameBadge.textColor,
                   }}
                 >
@@ -626,10 +619,9 @@ export function ManageProfileView({
               )}
               <span
                 data-profile-hero-location="true"
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-semibold max-w-full"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold max-w-full"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 88%, transparent)',
-                  borderColor: 'color-mix(in srgb, var(--nashira-outline) 72%, transparent)',
+                  backgroundColor: 'var(--nashira-surface-2)',
                   color: 'var(--nashira-text-muted)',
                 }}
               >
@@ -645,11 +637,7 @@ export function ManageProfileView({
           role="tablist"
           aria-label="Kategori Kelola Profil"
           data-profile-tabs="true"
-          className="relative grid grid-cols-3 items-center rounded-full p-1 border select-none"
-          style={{
-            backgroundColor: 'var(--nashira-surface-container)',
-            borderColor: 'color-mix(in srgb, var(--nashira-outline) 80%, transparent)',
-          }}
+          className="nashira-segmented-tray relative grid grid-cols-3 items-center select-none"
         >
           <span
             aria-hidden="true"
@@ -731,20 +719,9 @@ export function ManageProfileView({
                     aria-pressed={active}
                     data-avatar-filter={filter.id}
                     onClick={() => setAvatarFilter(filter.id)}
-                    className="nashira-tap px-3.5 py-1.5 rounded-full border text-[11.5px] font-bold transition-colors cursor-pointer"
-                    style={
-                      active
-                        ? {
-                            backgroundColor: 'var(--nashira-primary)',
-                            borderColor: 'var(--nashira-primary)',
-                            color: 'var(--nashira-on-primary)',
-                          }
-                        : {
-                            backgroundColor: 'var(--nashira-surface-container-low)',
-                            borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
-                            color: 'var(--nashira-text-muted)',
-                          }
-                    }
+                    className={`nashira-chip-option nashira-tap px-3.5 py-1.5 text-[11.5px] font-bold transition-colors cursor-pointer ${
+                      active ? 'nashira-chip-option--active' : ''
+                    }`}
                   >
                     {filter.label}
                   </button>
@@ -933,13 +910,7 @@ export function ManageProfileView({
             </div>
 
             {/* Selected Avatar Readout Card */}
-            <div
-              className="rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5"
-              style={{
-                backgroundColor: 'var(--nashira-surface-container-low)',
-                borderColor: 'color-mix(in srgb, var(--nashira-outline) 64%, transparent)',
-              }}
-            >
+            <div className="nashira-tonal-subcard px-3.5 py-2.5 flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
                   className="w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0"
@@ -1013,17 +984,9 @@ export function ManageProfileView({
                     onClick={() => handleSelectFrame(frame.id)}
                     aria-pressed={selected}
                     aria-disabled={!unlock.unlocked}
-                    className={`nashira-tap relative rounded-2xl border p-3.5 flex flex-col items-center text-center gap-2 transition-colors ${
-                      unlock.unlocked ? 'cursor-pointer' : 'cursor-not-allowed opacity-80'
-                    }`}
-                    style={{
-                      backgroundColor: selected
-                        ? 'color-mix(in srgb, var(--nashira-primary-container) 55%, var(--nashira-surface))'
-                        : 'var(--nashira-surface-container-low)',
-                      borderColor: selected
-                        ? 'var(--nashira-primary)'
-                        : 'color-mix(in srgb, var(--nashira-outline) 58%, transparent)',
-                    }}
+                    className={`nashira-tap nashira-profile-frame-card ${
+                      selected ? 'nashira-profile-frame-card--active' : ''
+                    } ${unlock.unlocked ? 'cursor-pointer' : 'cursor-not-allowed opacity-80'}`}
                   >
                     <div className="relative">
                       <FramedAvatar
@@ -1123,12 +1086,7 @@ export function ManageProfileView({
                 {isUsernameLocked ? (
                   <div
                     data-username-locked="true"
-                    className="h-[44px] rounded-2xl px-3.5 flex items-center justify-between gap-2 cursor-not-allowed select-none border"
-                    style={{
-                      backgroundColor: 'var(--nashira-surface-container-low)',
-                      borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
-                      opacity: 0.9,
-                    }}
+                    className="nashira-locked-field h-[44px] px-3.5 flex items-center justify-between gap-2 cursor-not-allowed select-none"
                   >
                     <span
                       className="text-[13.5px] font-semibold truncate"
@@ -1136,14 +1094,7 @@ export function ManageProfileView({
                     >
                       @{savedUsername}
                     </span>
-                    <span
-                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10.5px] font-bold whitespace-nowrap"
-                      style={{
-                        backgroundColor: 'var(--nashira-surface)',
-                        borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
-                        color: 'var(--nashira-text-muted)',
-                      }}
-                    >
+                    <span className="nashira-status-pill inline-flex items-center gap-1">
                       <Lock className="w-3 h-3" aria-hidden="true" />
                       <span>Terkunci</span>
                     </span>
@@ -1172,15 +1123,13 @@ export function ManageProfileView({
                           }))
                         }
                         placeholder="ferrysurya"
-                        className="nashira-profile-input w-full h-[44px] rounded-2xl pl-8 pr-10 text-[13.5px] font-medium"
-                        style={{
-                          borderColor:
-                            usernameStatus.status === 'taken' || usernameStatus.status === 'invalid'
-                              ? 'var(--nashira-danger)'
-                              : usernameStatus.status === 'available'
-                                ? 'var(--nashira-primary)'
-                                : undefined,
-                        }}
+                        className={`nashira-profile-input w-full h-[44px] pl-8 pr-10 text-[13.5px] font-medium ${
+                          usernameStatus.status === 'taken' || usernameStatus.status === 'invalid'
+                            ? 'nashira-profile-input--error'
+                            : usernameStatus.status === 'available'
+                              ? 'nashira-profile-input--valid'
+                              : ''
+                        }`}
                       />
                       <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center">
                         {usernameStatus.status === 'checking' && (
@@ -1369,11 +1318,7 @@ export function ManageProfileView({
                 </span>
                 <div
                   data-email-locked="true"
-                  className="h-[44px] rounded-2xl px-3.5 flex items-center justify-between gap-2 cursor-not-allowed select-none border"
-                  style={{
-                    backgroundColor: 'var(--nashira-surface-container-low)',
-                    borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
-                  }}
+                  className="nashira-locked-field h-[44px] px-3.5 flex items-center justify-between gap-2 cursor-not-allowed select-none"
                 >
                   <span
                     className="text-[13px] font-medium truncate"
@@ -1382,14 +1327,7 @@ export function ManageProfileView({
                     {draft.email || authUser?.email || 'Belum terhubung'}
                   </span>
                   {authUser?.provider === 'google' ? (
-                    <span
-                      className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-bold whitespace-nowrap"
-                      style={{
-                        backgroundColor: 'var(--nashira-surface)',
-                        borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
-                        color: 'var(--nashira-text)',
-                      }}
-                    >
+                    <span className="nashira-status-pill inline-flex items-center gap-1.5" style={{ backgroundColor: 'var(--nashira-surface)', color: 'var(--nashira-text)' }}>
                       <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                         <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.95 2.31-2.02 3.02l3.27 2.54c1.91-1.76 3.01-4.35 3.01-7.43 0-.72-.06-1.41-.18-2.03H12Z" />
                         <path fill="#4285F4" d="M12 22c2.73 0 5.02-.9 6.69-2.44l-3.27-2.54c-.9.61-2.06.97-3.42.97-2.63 0-4.86-1.78-5.65-4.17H2.97v2.62A10 10 0 0 0 12 22Z" />
@@ -1399,25 +1337,11 @@ export function ManageProfileView({
                       <span>Terhubung · Google</span>
                     </span>
                   ) : authUser?.provider === 'facebook' ? (
-                    <span
-                      className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-bold whitespace-nowrap"
-                      style={{
-                        backgroundColor: 'var(--nashira-surface)',
-                        borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
-                        color: 'var(--nashira-text)',
-                      }}
-                    >
+                    <span className="nashira-status-pill inline-flex items-center gap-1.5" style={{ backgroundColor: 'var(--nashira-surface)', color: 'var(--nashira-text)' }}>
                       <span>{t.profile.connectedFacebook}</span>
                     </span>
                   ) : (
-                    <span
-                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10.5px] font-bold whitespace-nowrap"
-                      style={{
-                        backgroundColor: 'var(--nashira-surface)',
-                        borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
-                        color: 'var(--nashira-text-muted)',
-                      }}
-                    >
+                    <span className="nashira-status-pill inline-flex items-center gap-1" style={{ backgroundColor: 'var(--nashira-surface)' }}>
                       <Mail className="w-3 h-3" aria-hidden="true" />
                       <span>Terkunci</span>
                     </span>
@@ -1438,12 +1362,7 @@ export function ManageProfileView({
                 </span>
                 <div
                   data-city-locked="true"
-                  className="h-[44px] rounded-2xl px-3.5 flex items-center justify-between gap-2 cursor-not-allowed select-none border"
-                  style={{
-                    backgroundColor: 'var(--nashira-surface-container-low)',
-                    borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
-                    opacity: 0.9,
-                  }}
+                  className="nashira-locked-field h-[44px] px-3.5 flex items-center justify-between gap-2 cursor-not-allowed select-none"
                 >
                   <span
                     className="text-[13.5px] font-medium truncate"
@@ -1451,14 +1370,7 @@ export function ManageProfileView({
                   >
                     {displayCity || 'Belum terdeteksi'}
                   </span>
-                  <span
-                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10.5px] font-bold whitespace-nowrap"
-                    style={{
-                      backgroundColor: 'var(--nashira-surface)',
-                      borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
-                      color: 'var(--nashira-primary)',
-                    }}
-                  >
+                  <span className="nashira-status-pill nashira-status-pill--active inline-flex items-center gap-1">
                     <MapPin className="w-3 h-3" aria-hidden="true" />
                     <span>Otomatis · GPS</span>
                   </span>

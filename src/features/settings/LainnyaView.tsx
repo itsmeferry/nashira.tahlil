@@ -62,7 +62,7 @@ import {
   getLanguageOption,
   type AppLanguageCode,
 } from '../../data/languages';
-import { DYNAMIC_COLOR_POLICY, PALETTE_LIST } from '../../design-system/tokens';
+import { BURGUNDY_SWATCH_PREVIEW, DYNAMIC_COLOR_POLICY, PALETTE_LIST } from '../../design-system/tokens';
 import type { useApkUpdater } from '../../hooks/useApkUpdater';
 import type { usePrayerTracker } from '../../hooks/usePrayerTracker';
 import { useQuietMode } from '../../hooks/useQuietMode';
@@ -450,6 +450,7 @@ export function LainnyaView({
       <div className="max-w-2xl mx-auto">
         <ProfileSubHeader
           title={t.profile.prayerReminders}
+          icon={BellRing}
           onBack={() => onChangeSubView('menu')}
           backLabel={t.profile.backToProfile}
         />
@@ -458,20 +459,13 @@ export function LainnyaView({
             {t.settings.prayerDesc}
           </p>
 
-          <div
-            className="rounded-3xl border p-4 flex flex-wrap items-center justify-between gap-3"
-            style={{
-              backgroundColor: 'var(--nashira-surface)',
-              borderColor: 'var(--nashira-outline)',
-              boxShadow: 'var(--nashira-elevation-1)',
-            }}
-          >
+          <div className="nashira-tonal-card p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
               <div
                 className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: 'var(--nashira-primary-container)',
-                  color: 'var(--nashira-on-primary-container)',
+                  backgroundColor: 'var(--nashira-primary-soft)',
+                  color: 'var(--nashira-primary)',
                 }}
               >
                 <MapPin className="w-5 h-5" />
@@ -489,29 +483,18 @@ export function LainnyaView({
             <button
               type="button"
               onClick={() => setRegionPickerOpen(true)}
-              className="nashira-tap min-h-[40px] px-4 py-1.5 rounded-full border text-xs font-semibold cursor-pointer"
-              style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
-              }}
+              className="nashira-chip-option nashira-tap min-h-[40px] px-4 py-1.5 text-xs cursor-pointer"
             >
               {t.settings.changeRegionBtn}
             </button>
           </div>
 
           <div
-            className="rounded-3xl border p-4 sm:p-5 space-y-3"
+            className={`nashira-tonal-card p-4 sm:p-5 space-y-3 ${
+              quietMode.enabled ? 'nashira-tonal-subcard--active' : ''
+            }`}
             style={{
-              backgroundColor: quietMode.enabled
-                ? 'var(--nashira-primary-container)'
-                : 'var(--nashira-surface)',
-              borderColor: quietMode.enabled
-                ? 'var(--nashira-primary)'
-                : 'var(--nashira-outline)',
-              color: quietMode.enabled
-                ? 'var(--nashira-on-primary-container)'
-                : 'var(--nashira-text)',
-              boxShadow: 'var(--nashira-elevation-1)',
+              color: 'var(--nashira-text)',
             }}
           >
             <div className="flex items-start justify-between gap-3">
@@ -573,16 +556,9 @@ export function LainnyaView({
                     key={opt.id}
                     type="button"
                     onClick={() => (selected ? disableQuietMode() : activatePreset(opt.id))}
-                    className="nashira-tap min-h-[34px] px-3.5 py-1 rounded-full border text-xs font-semibold cursor-pointer transition-colors"
-                    style={{
-                      backgroundColor: selected
-                        ? 'var(--nashira-primary)'
-                        : 'var(--nashira-surface-container-low)',
-                      borderColor: selected
-                        ? 'var(--nashira-primary)'
-                        : 'var(--nashira-outline)',
-                      color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
-                    }}
+                    className={`nashira-chip-option nashira-tap min-h-[34px] px-3.5 py-1 text-xs cursor-pointer ${
+                      selected ? 'nashira-chip-option--active' : ''
+                    }`}
                   >
                     {opt.label}
                   </button>
@@ -624,42 +600,41 @@ export function LainnyaView({
     const renderLanguageGroup = (title: string, items: typeof PRIMARY_LANGUAGES) => (
       <section className="space-y-2.5">
         <h2 className="nashira-section-label">{title}</h2>
-        <div className="nashira-group-card divide-y" style={{ borderColor: 'var(--nashira-outline)' }}>
-          {items.map((item) => {
+        <div className="nashira-group-card">
+          {items.map((item, idx) => {
             const selected = language === item.code;
             return (
-              <button
-                key={item.code}
-                type="button"
-                onClick={() => onChangeLanguage(item.code)}
-                className="nashira-row-item cursor-pointer"
-                style={{
-                  borderColor: 'var(--nashira-outline)',
-                  backgroundColor: selected
-                    ? 'color-mix(in srgb, var(--nashira-primary-container) 34%, transparent)'
-                    : 'transparent',
-                }}
-              >
-                <span
-                  className="w-10 h-10 rounded-2xl flex items-center justify-center text-xs font-bold tracking-wide shrink-0"
+              <div key={item.code}>
+                {idx > 0 && <div className="nashira-row-divider" />}
+                <button
+                  type="button"
+                  onClick={() => onChangeLanguage(item.code)}
+                  className="nashira-row-item cursor-pointer"
                   style={{
-                    backgroundColor: selected
-                      ? 'var(--nashira-primary-container)'
-                      : 'var(--nashira-surface-container)',
-                    color: selected
-                      ? 'var(--nashira-on-primary-container)'
-                      : 'var(--nashira-text-muted)',
+                    backgroundColor: selected ? 'var(--nashira-primary-soft)' : 'transparent',
                   }}
                 >
-                  {item.code}
-                </span>
-                <span className="flex-1 font-medium text-sm sm:text-base truncate">
-                  {item.name}
-                </span>
-                {selected && (
-                  <Check className="w-5 h-5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
-                )}
-              </button>
+                  <span
+                    className="w-10 h-10 rounded-2xl flex items-center justify-center text-xs font-bold tracking-wide shrink-0"
+                    style={{
+                      backgroundColor: selected
+                        ? 'var(--nashira-primary-soft)'
+                        : 'var(--nashira-surface-2)',
+                      color: selected
+                        ? 'var(--nashira-primary)'
+                        : 'var(--nashira-text-muted)',
+                    }}
+                  >
+                    {item.code}
+                  </span>
+                  <span className="flex-1 font-medium text-sm sm:text-base truncate">
+                    {item.name}
+                  </span>
+                  {selected && (
+                    <Check className="w-5 h-5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
+                  )}
+                </button>
+              </div>
             );
           })}
         </div>
@@ -670,6 +645,7 @@ export function LainnyaView({
       <div className="max-w-2xl mx-auto">
         <ProfileSubHeader
           title={t.profile.language}
+          icon={Globe}
           onBack={() => onChangeSubView('menu')}
           backLabel={t.profile.backToProfile}
         />
@@ -678,11 +654,10 @@ export function LainnyaView({
             {t.settings.languageScreenSubtitle}
           </p>
           <div
-            className="rounded-3xl border px-4 py-3.5 text-xs leading-relaxed"
+            className="nashira-tonal-subcard px-4 py-3.5 text-xs leading-relaxed"
             style={{
-              backgroundColor: 'var(--nashira-primary-container)',
-              borderColor: 'var(--nashira-outline)',
-              color: 'var(--nashira-on-primary-container)',
+              backgroundColor: 'var(--nashira-primary-soft)',
+              color: 'var(--nashira-text)',
             }}
           >
             {t.settings.languageActiveNotice(activeLanguageMeta.name, activeLanguageMeta.code)}
@@ -713,6 +688,7 @@ export function LainnyaView({
       <div className="max-w-4xl mx-auto">
         <ProfileSubHeader
           title={t.profile.themeDisplay}
+          icon={Palette}
           onBack={() => onChangeSubView('menu')}
           backLabel={t.profile.backToProfile}
         />
@@ -729,15 +705,12 @@ export function LainnyaView({
                   {t.settings.themeModeHeading} &amp; Material You
                 </h2>
               </div>
-              <span className="text-xs font-semibold shrink-0" style={{ color: 'var(--nashira-primary)' }}>
+              <span className="nashira-status-pill nashira-status-pill--active">
                 {activeModeLabel}
               </span>
             </div>
 
-            <div
-              className="rounded-2xl p-3 grid grid-cols-3 gap-2.5 sm:gap-3"
-              style={{ backgroundColor: 'var(--nashira-surface-container-low)' }}
-            >
+            <div className="nashira-mode-tray">
               {modeCards.map((m) => {
                 const selected = mode === m.id;
                 return (
@@ -749,27 +722,21 @@ export function LainnyaView({
                     className="nashira-tap flex flex-col items-center gap-2 cursor-pointer"
                   >
                     <div
-                      className="relative w-full aspect-[4/4.2] max-w-[118px] rounded-2xl overflow-hidden border-2 transition-all duration-150"
-                      style={{
-                        borderColor: selected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                        boxShadow: selected
-                          ? '0 0 0 2px color-mix(in srgb, var(--nashira-primary) 24%, transparent)'
-                          : 'none',
-                      }}
+                      className={`nashira-mode-card ${selected ? 'nashira-mode-card--active' : ''}`}
                     >
                       {m.id === 'system' ? (
                         <div className="w-full h-full grid grid-cols-2">
                           <div className="bg-[#f3f5f8] p-2 flex flex-col justify-between items-center">
                             <div className="w-5 h-1 rounded-full bg-[#64748b]/60 mt-0.5" />
                             <div className="w-full space-y-1">
-                              <div className="h-4 rounded-md bg-white/95 border border-[#cbd5e1]" />
+                              <div className="h-4 rounded-md bg-white/95" />
                               <div className="h-2 rounded-full bg-[#3b82f6]/80" />
                             </div>
                           </div>
                           <div className="bg-[#111827] p-2 flex flex-col justify-between items-center">
                             <div className="w-5 h-1 rounded-full bg-[#94a3b8]/45 mt-0.5" />
                             <div className="w-full space-y-1">
-                              <div className="h-4 rounded-md bg-[#1e293b] border border-[#334155]" />
+                              <div className="h-4 rounded-md bg-[#1e293b]" />
                               <div className="h-2 rounded-full bg-[#60a5fa]/85" />
                             </div>
                           </div>
@@ -777,7 +744,7 @@ export function LainnyaView({
                       ) : m.id === 'light' ? (
                         <div className="w-full h-full bg-[#f3f5f8] p-2.5 flex flex-col justify-between items-center">
                           <div className="w-8 h-1 rounded-full bg-[#64748b]/60 mt-0.5" />
-                          <div className="w-full rounded-xl bg-white border border-[#dbe2ea] p-2 space-y-1.5">
+                          <div className="w-full rounded-xl bg-white p-2 space-y-1.5 shadow-sm">
                             <div className="h-2 w-2/3 rounded-full bg-[#cbd5e1]" />
                             <div className="h-2.5 w-full rounded-full bg-[#3b82f6]/30" />
                           </div>
@@ -785,7 +752,7 @@ export function LainnyaView({
                       ) : (
                         <div className="w-full h-full bg-[#111827] p-2.5 flex flex-col justify-between items-center">
                           <div className="w-8 h-1 rounded-full bg-[#94a3b8]/45 mt-0.5" />
-                          <div className="w-full rounded-xl bg-[#1e293b] border border-[#334155] p-2 space-y-1.5">
+                          <div className="w-full rounded-xl bg-[#1e293b] p-2 space-y-1.5 shadow-sm">
                             <div className="h-2 w-2/3 rounded-full bg-[#475569]" />
                             <div className="h-2.5 w-full rounded-full bg-[#3b82f6]/45" />
                           </div>
@@ -817,17 +784,13 @@ export function LainnyaView({
               })}
             </div>
 
-            <div
-              className="pt-3.5 border-t flex items-center justify-between gap-3"
-              style={{ borderColor: 'var(--nashira-outline)' }}
-            >
+            <div className="nashira-dynamic-color-card">
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0"
+                  className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: 'var(--nashira-primary-container)',
-                    borderColor: 'var(--nashira-primary)',
-                    color: 'var(--nashira-on-primary-container)',
+                    backgroundColor: 'var(--nashira-primary-soft)',
+                    color: 'var(--nashira-primary)',
                   }}
                 >
                   <Wand2 className="w-5 h-5" />
@@ -853,7 +816,7 @@ export function LainnyaView({
             </div>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             <div className="flex items-center justify-between gap-2 px-1">
               <h2 className="text-sm font-bold">Palet Warna Material You</h2>
               <span className="text-xs font-medium" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -863,30 +826,42 @@ export function LainnyaView({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="nashira-palette-grid" data-palette-grid="2x5">
               {PALETTE_LIST.map((p) => {
                 const preview = resolvedDark ? p.dark : p.light;
+                const isBurgundy = p.id === 'burgundy';
                 const isSelected = !(dynamicColor && systemDynamicColorAvailable) && palette === p.id;
+                const barBg = isBurgundy ? BURGUNDY_SWATCH_PREVIEW.barBg : preview.background;
+                const pillBg = isBurgundy ? BURGUNDY_SWATCH_PREVIEW.pillBg : preview.primaryContainer;
+                const innerColor = isBurgundy ? BURGUNDY_SWATCH_PREVIEW.inner : preview.primary;
+                const dotColors = isBurgundy
+                  ? BURGUNDY_SWATCH_PREVIEW.dots
+                  : [preview.primary, preview.secondary, preview.tertiary];
+
                 return (
                   <button
                     key={p.id}
                     type="button"
+                    data-palette-card={p.id}
+                    aria-pressed={isSelected}
                     onClick={() => {
                       if (dynamicColor) onChangeDynamicColor(false);
                       onChangePalette(p.id);
                     }}
-                    className="nashira-tap rounded-2xl border p-3 text-left space-y-2 cursor-pointer"
-                    style={{
-                      backgroundColor: isSelected
-                        ? 'color-mix(in srgb, var(--nashira-primary-container) 28%, var(--nashira-surface))'
-                        : 'var(--nashira-surface)',
-                      borderColor: isSelected ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                      boxShadow: isSelected
-                        ? `0 0 0 1.5px ${preview.primary}`
-                        : 'var(--nashira-elevation-1)',
-                    }}
+                    className={`nashira-tap nashira-palette-card ${
+                      isSelected ? 'nashira-palette-card--active' : ''
+                    }`}
                   >
-                    <div className="flex items-center justify-between gap-1.5">
+                    {isBurgundy && (
+                      <span
+                        className="nashira-badge-new nashira-badge-new--card-corner"
+                        data-palette-badge="new"
+                      >
+                        <span className="nashira-badge-new-dot" aria-hidden="true" />
+                        <span>BARU</span>
+                      </span>
+                    )}
+                    <div className="flex items-center justify-between gap-1.5 min-w-0">
                       <span className="font-bold text-xs sm:text-[13px] truncate">{p.label}</span>
                       {isSelected && (
                         <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
@@ -894,22 +869,19 @@ export function LainnyaView({
                     </div>
                     <div
                       aria-hidden="true"
-                      className="h-9 rounded-xl border px-2 flex items-center justify-between gap-1.5"
-                      style={{
-                        backgroundColor: preview.background,
-                        borderColor: preview.outline,
-                      }}
+                      className="nashira-palette-swatch"
+                      style={{ backgroundColor: barBg }}
                     >
                       <div
                         className="h-5 flex-1 rounded-full px-1.5 flex items-center"
-                        style={{ backgroundColor: preview.primaryContainer }}
+                        style={{ backgroundColor: pillBg }}
                       >
-                        <span className="h-1.5 w-8 rounded-full" style={{ backgroundColor: preview.primary }} />
+                        <span className="h-1.5 w-8 rounded-full" style={{ backgroundColor: innerColor }} />
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <span className="w-3 h-3 rounded-full" style={{ backgroundColor: preview.primary }} />
-                        <span className="w-3 h-3 rounded-full" style={{ backgroundColor: preview.secondary }} />
-                        <span className="w-3 h-3 rounded-full" style={{ backgroundColor: preview.tertiary }} />
+                        <span className="w-3 h-3 rounded-full" style={{ backgroundColor: dotColors[0] }} />
+                        <span className="w-3 h-3 rounded-full" style={{ backgroundColor: dotColors[1] }} />
+                        <span className="w-3 h-3 rounded-full" style={{ backgroundColor: dotColors[2] }} />
                       </div>
                     </div>
                     <p className="text-[11px] leading-tight truncate" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -932,6 +904,7 @@ export function LainnyaView({
       <div className="max-w-3xl mx-auto">
         <ProfileSubHeader
           title={t.profile.dataBackup}
+          icon={DatabaseBackup}
           onBack={() => onChangeSubView('menu')}
           backLabel={t.profile.backToProfile}
         />
@@ -951,11 +924,7 @@ export function LainnyaView({
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border p-3.5"
-                  style={{
-                    backgroundColor: 'var(--nashira-surface-container)',
-                    borderColor: 'var(--nashira-outline)',
-                  }}
+                  className="nashira-tonal-subcard p-3.5"
                 >
                   <div className="text-xl font-bold tabular-nums">{stat.val}</div>
                   <div className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -965,13 +934,7 @@ export function LainnyaView({
               ))}
             </div>
 
-            <div
-              className="rounded-2xl border p-4 space-y-2.5"
-              style={{
-                backgroundColor: 'var(--nashira-surface-container-low)',
-                borderColor: 'var(--nashira-outline)',
-              }}
-            >
+            <div className="nashira-tonal-subcard p-4 space-y-2.5">
               <div className="flex items-center gap-1.5 text-xs font-bold">
                 <Lock className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
                 <span>Enkripsi Kata Sandi AES-GCM (Opsional)</span>
@@ -1091,24 +1054,14 @@ export function LainnyaView({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="nashira-tap min-h-[44px] px-5 py-2 rounded-full border text-sm font-medium cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  borderColor: 'var(--nashira-outline)',
-                }}
+                className="nashira-chip-option nashira-tap min-h-[44px] px-5 py-2 text-sm cursor-pointer"
               >
                 {t.settings.importJsonBtn}
               </button>
             </div>
 
             {pendingEncryptedEnvelope && (
-              <div
-                className="rounded-2xl border p-4 space-y-3"
-                style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  borderColor: 'var(--nashira-primary)',
-                }}
-              >
+              <div className="nashira-tonal-subcard nashira-tonal-subcard--active p-4 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--nashira-primary)' }}>
                   <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span>Berkas Cadangan Terenkripsi AES-GCM</span>
@@ -1288,6 +1241,7 @@ export function LainnyaView({
       <div className="max-w-2xl mx-auto">
         <ProfileSubHeader
           title={t.profile.aboutNashira}
+          icon={Info}
           onBack={() => onChangeSubView('menu')}
           backLabel={t.profile.backToProfile}
         />
@@ -1555,7 +1509,7 @@ export function LainnyaView({
                 </li>
               ))}
             </ul>
-            <p className="text-[11px] pt-2 border-t" style={{ borderColor: 'var(--nashira-outline)', color: 'var(--nashira-text-muted)' }}>
+            <p className="text-[11px] pt-2" style={{ color: 'var(--nashira-text-muted)' }}>
               {OFFICIAL_DESCRIPTION_SHORT}
             </p>
           </div>
@@ -1589,19 +1543,12 @@ export function LainnyaView({
 
   return (
     <div className="max-w-2xl mx-auto">
-      <ProfileSubHeader title={t.profile.title} />
+      <ProfileSubHeader title={t.profile.title} icon={UserRound} />
 
       <div className="space-y-5 pt-1">
         {/* Hero Profile Card — non-clickable display summary (edit via Manage Profile / Kelola Profil) */}
         <div
-          className="nashira-group-card relative overflow-hidden w-full p-4 flex items-center gap-3.5 text-left cursor-default select-none"
-          style={{
-            background:
-              'linear-gradient(145deg, color-mix(in srgb, var(--nashira-primary-container) 80%, var(--nashira-surface)) 0%, color-mix(in srgb, var(--nashira-primary) 10%, var(--nashira-surface)) 100%)',
-            borderColor: 'color-mix(in srgb, var(--nashira-primary) 30%, var(--nashira-outline))',
-            boxShadow:
-              '0 10px 28px -14px color-mix(in srgb, var(--nashira-primary) 34%, transparent), var(--nashira-elevation-1)',
-          }}
+          className="nashira-profile-hero-card relative w-full p-4 flex items-center gap-3.5 text-left cursor-default select-none"
         >
           <DynamicProfileHeroBackdrop
             frameId={userProfile.avatarFrameId ?? 'none'}
@@ -1734,15 +1681,11 @@ export function LainnyaView({
                 </span>
               </span>
               <span
-                className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shrink-0"
-                style={{
-                  backgroundColor: prayerTracker.reminderSettings.masterEnabled || quietMode.enabled
-                    ? 'var(--nashira-primary-container)'
-                    : 'var(--nashira-surface-container)',
-                  color: prayerTracker.reminderSettings.masterEnabled || quietMode.enabled
-                    ? 'var(--nashira-on-primary-container)'
-                    : 'var(--nashira-text-muted)',
-                }}
+                className={`nashira-status-pill ${
+                  prayerTracker.reminderSettings.masterEnabled || quietMode.enabled
+                    ? 'nashira-status-pill--active'
+                    : ''
+                }`}
               >
                 {prayerBadge}
               </span>
@@ -1765,13 +1708,7 @@ export function LainnyaView({
                   {t.profile.homeWidgetsSubtitle(widgetSizeLabel)}
                 </span>
               </span>
-              <span
-                className="text-[10.5px] font-bold px-2.5 py-0.5 rounded-full shrink-0 tabular-nums"
-                style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  color: 'var(--nashira-text)',
-                }}
-              >
+              <span className="nashira-status-pill tabular-nums" style={{ color: 'var(--nashira-text)' }}>
                 {widgetSizeLabel}
               </span>
               <ChevronRight className="nashira-profile-chevron" />
@@ -1792,6 +1729,10 @@ export function LainnyaView({
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
                   {t.profile.themePalettesSubtitle(activePaletteMeta.label, PALETTE_LIST.length)}
                 </span>
+              </span>
+              <span className="nashira-badge-new" data-menu-badge="theme-new">
+                <span className="nashira-badge-new-dot" aria-hidden="true" />
+                <span>BARU</span>
               </span>
               <ChevronRight className="nashira-profile-chevron" />
             </button>
@@ -1831,13 +1772,7 @@ export function LainnyaView({
                   {t.profile.languageSubtitle(activeLanguageMeta.name)}
                 </span>
               </span>
-              <span
-                className="text-[10.5px] font-bold px-2 py-0.5 rounded-full shrink-0"
-                style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  color: 'var(--nashira-text-muted)',
-                }}
-              >
+              <span className="nashira-status-pill">
                 {activeLanguageMeta.code}
               </span>
               <ChevronRight className="nashira-profile-chevron" />

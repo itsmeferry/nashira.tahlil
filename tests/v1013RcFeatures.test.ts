@@ -11,11 +11,11 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.13-rc historical docs & active v1.0.17-rc metadata, versionCode 100173, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.3.1');
+  assert.equal(NASHIRA_VERSION, '1.4.0');
   assert.equal(compareAppVersions('1.0.12-rc', 'v1.0.17-rc'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.3.1');
+  assert.equal(pkg.version, '1.4.0');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
@@ -23,14 +23,14 @@ test('v1.0.13-rc historical docs & active v1.0.17-rc metadata, versionCode 10017
     tagName: string;
     targetPackageId: string;
   };
-  assert.equal(versionJson.version, '1.3.1');
-  assert.equal(versionJson.versionCode, 103015);
-  assert.equal(versionJson.tagName, 'v1.3.1');
+  assert.equal(versionJson.version, '1.4.0');
+  assert.equal(versionJson.versionCode, 104005);
+  assert.equal(versionJson.tagName, 'v1.4.0');
   assert.equal(versionJson.targetPackageId, 'com.nashira.fsw');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.3.1'));
-  assert.ok(workflow.includes('103015'));
+  assert.ok(workflow.includes('v1.4.0'));
+  assert.ok(workflow.includes('104005'));
   assert.equal(workflow.includes('"1.0.12-rc": 100114'), false);
 
   const readme = readWorkspaceFile('README.md');
@@ -121,9 +121,8 @@ test('Sticky headers restore frosted-blur fading gradient while preserving z-ind
   const profileCss = readWorkspaceFile('src/styles/profile-settings.css');
   assert.ok(profileCss.includes('z-index: 40;'));
   assert.ok(profileCss.includes('linear-gradient('));
-  assert.ok(profileCss.includes('mask-image:'));
-  assert.ok(profileCss.includes('blur(14px)'));
-  assert.ok(profileCss.includes('border-bottom: none'));
+  assert.ok(profileCss.includes('blur(22px)'));
+  assert.ok(profileCss.includes('border: none;'));
 
   const headerChrome = readWorkspaceFile('src/components/shell/HeaderChrome.tsx');
   assert.ok(headerChrome.includes('-bottom-3'));

@@ -68,6 +68,17 @@ export const NASHIRA_PALETTES: Record<ThemePaletteId, PaletteDefinition> = {
     id: 'slate-monochrome',
     ...tokensJson.palettes['slate-monochrome'],
   },
+  burgundy: {
+    id: 'burgundy',
+    ...tokensJson.palettes.burgundy,
+  },
+};
+
+export const BURGUNDY_SWATCH_PREVIEW = {
+  barBg: '#230D14',
+  pillBg: '#6E142D',
+  inner: '#EE8DA6',
+  dots: ['#EE8DA6', '#D9BAC3', '#E7C39B'] as const,
 };
 
 export const PALETTE_LIST: PaletteDefinition[] = [
@@ -80,6 +91,7 @@ export const PALETTE_LIST: PaletteDefinition[] = [
   NASHIRA_PALETTES['terracotta-coral'],
   NASHIRA_PALETTES['rose-quartz'],
   NASHIRA_PALETTES['slate-monochrome'],
+  NASHIRA_PALETTES.burgundy,
 ];
 
 export const TYPOGRAPHY_TOKENS = tokensJson.typography;

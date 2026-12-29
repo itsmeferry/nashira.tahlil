@@ -50,6 +50,7 @@ import {
   type RealtimeWeatherCondition,
 } from '../services/weatherService';
 import { PrayerCardBackdropSvg } from './PrayerCardBackdropSvg';
+import { ProfileHeaderPill } from './profile';
 
 interface PrayerWidgetModalProps {
   open: boolean;
@@ -571,57 +572,27 @@ export function PrayerWidgetModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-2xl max-h-[90dvh] rounded-t-[28px] sm:rounded-[28px] border flex flex-col overflow-hidden"
+        className="w-full sm:max-w-2xl max-h-[90dvh] rounded-t-[28px] sm:rounded-[28px] flex flex-col overflow-hidden"
         style={{
           backgroundColor: 'var(--nashira-bg)',
-          borderColor: 'var(--nashira-outline)',
           boxShadow: 'var(--nashira-elevation-3)',
         }}
       >
-        {/* Header */}
-        <div
-          className="px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0"
-          style={{
-            backgroundColor: 'var(--nashira-surface)',
-            borderColor: 'var(--nashira-outline)',
-          }}
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: 'var(--nashira-primary-container)',
-                color: 'var(--nashira-on-primary-container)',
-              }}
+        <ProfileHeaderPill
+          inModal
+          title={isEn ? 'Prayer Reminder Widgets' : 'Widget Pengingat Sholat'}
+          icon={LayoutGrid}
+          rightSlot={
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={isEn ? 'Close' : 'Tutup'}
+              className="nashira-profile-back-btn nashira-tap"
             >
-              <LayoutGrid className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold tracking-tight truncate">
-                {isEn ? 'Prayer Reminder Widgets' : 'Widget Pengingat Sholat'}
-              </h2>
-              <p className="text-xs truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                {isEn
-                  ? '3 sizes (2×1, 4×1, 4×2) matching the live mosque & weather card'
-                  : '3 ukuran (2×1, 4×1, 4×2) lengkap nuansa masjid & cuaca real-time'}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={isEn ? 'Close' : 'Tutup'}
-            className="nashira-tap min-h-[40px] min-w-[40px] rounded-full border flex items-center justify-center cursor-pointer shrink-0"
-            style={{
-              backgroundColor: 'var(--nashira-surface-container)',
-              borderColor: 'var(--nashira-outline)',
-              color: 'var(--nashira-text)',
-            }}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+              <X className="w-4 h-4" />
+            </button>
+          }
+        />
 
         <div className="p-4 sm:p-5 space-y-5 overflow-y-auto flex-1 pb-safe">
           {/* Home Card Size Selector */}
@@ -643,13 +614,11 @@ export function PrayerWidgetModal({
                     key={opt.id}
                     type="button"
                     onClick={() => handleUpdatePrefs({ homeSize: opt.id })}
-                    className="nashira-tap rounded-2xl border p-3 text-left space-y-1 cursor-pointer transition-colors"
+                    className={`nashira-tap nashira-tonal-subcard p-3 text-left space-y-1 cursor-pointer transition-colors ${
+                      active ? 'nashira-tonal-subcard--active' : ''
+                    }`}
                     style={{
-                      backgroundColor: active
-                        ? 'var(--nashira-primary-container)'
-                        : 'var(--nashira-surface)',
-                      borderColor: active ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                      color: active ? 'var(--nashira-on-primary-container)' : 'var(--nashira-text)',
+                      color: 'var(--nashira-text)',
                     }}
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -686,12 +655,9 @@ export function PrayerWidgetModal({
                     key={thm.id}
                     type="button"
                     onClick={() => handleUpdatePrefs({ themeStyle: thm.id })}
-                    className="nashira-tap flex-1 min-w-[104px] min-h-[40px] px-3 py-2 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    style={{
-                      backgroundColor: active ? 'var(--nashira-primary)' : 'var(--nashira-surface)',
-                      borderColor: active ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
-                      color: active ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
-                    }}
+                    className={`nashira-chip-option nashira-tap flex-1 min-w-[104px] min-h-[40px] px-3 py-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                      active ? 'nashira-chip-option--active' : ''
+                    }`}
                   >
                     {active && <Check className="w-3.5 h-3.5 shrink-0" />}
                     <span>{thm.label}</span>

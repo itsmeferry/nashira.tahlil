@@ -14,11 +14,11 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.3.1');
-  assert.equal(compareAppVersions('1.0.11-rc', 'v1.3.1'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.0');
+  assert.equal(compareAppVersions('1.0.11-rc', 'v1.4.0'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.3.1');
+  assert.equal(pkg.version, '1.4.0');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
@@ -26,14 +26,14 @@ test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignm
     tagName: string;
     targetPackageId: string;
   };
-  assert.equal(versionJson.version, '1.3.1');
-  assert.equal(versionJson.versionCode, 103015);
-  assert.equal(versionJson.tagName, 'v1.3.1');
+  assert.equal(versionJson.version, '1.4.0');
+  assert.equal(versionJson.versionCode, 104005);
+  assert.equal(versionJson.tagName, 'v1.4.0');
   assert.equal(versionJson.targetPackageId, 'com.nashira.fsw');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.3.1'));
-  assert.ok(workflow.includes('103015'));
+  assert.ok(workflow.includes('v1.4.0'));
+  assert.ok(workflow.includes('104005'));
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('CHANGELOG.md'));
@@ -46,8 +46,8 @@ test('All sticky headers use frosted-blur fading scrim with z-index 40 above scr
   const profileCss = readWorkspaceFile('src/styles/profile-settings.css');
   assert.ok(profileCss.includes('z-index: 40;'));
   assert.ok(profileCss.includes('linear-gradient('));
-  assert.ok(profileCss.includes('blur(14px)'));
-  assert.ok(profileCss.includes('mask-image:'));
+  assert.ok(profileCss.includes('blur(22px)'));
+  assert.ok(profileCss.includes('border: none;'));
 
   const indexCss = readWorkspaceFile('src/index.css');
   const headerScrimMatch = indexCss.match(/\.nashira-header-scrim\s*\{[\s\S]*?\}/);
@@ -61,13 +61,16 @@ test('All sticky headers use frosted-blur fading scrim with z-index 40 above scr
     'src/components/ContinuousReader.tsx',
     'src/features/reading/QuranView.tsx',
     'src/components/NashiraShell.tsx',
-    'src/features/settings/ProfileSubViews.tsx',
   ]) {
     const src = readWorkspaceFile(rel);
     assert.ok(src.includes('z-40'), `Expected sticky header z-40 in ${rel}`);
     assert.equal(src.includes('sticky top-0 z-30'), false, `Found stale z-30 sticky header in ${rel}`);
     assert.equal(src.includes('sticky top-0 z-20'), false, `Found stale z-20 sticky header in ${rel}`);
   }
+  const subViewsSrc = readWorkspaceFile('src/features/settings/ProfileSubViews.tsx');
+  assert.ok(subViewsSrc.includes('ProfileHeaderPill'), 'ProfileSubViews must delegate sticky header to ProfileHeaderPill');
+  assert.equal(subViewsSrc.includes('sticky top-0 z-30'), false);
+  assert.equal(subViewsSrc.includes('sticky top-0 z-20'), false);
 });
 
 test('Settings merged directly into Profile with zero intermediate screen or duplicate rows', () => {
@@ -118,7 +121,7 @@ test('Uniform 6-frame avatar ratio, updated emerald description, tidy Manage Pro
   const globalToast = readWorkspaceFile('src/components/GlobalToast.tsx');
   assert.ok(globalToast.includes('calc(74px + env(safe-area-inset-bottom))'));
   assert.ok(globalToast.includes('min(78vw, 240px)'));
-  assert.ok(globalToast.includes("'var(--nashira-primary-container)'"));
+  assert.ok(globalToast.includes('var(--nashira-primary-container)'));
   assert.equal(globalToast.includes('backdropFilter'), false);
 
   const beranda = readWorkspaceFile('src/features/dashboard/BerandaView.tsx');

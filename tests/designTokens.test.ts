@@ -36,8 +36,8 @@ function contrastRatio(hexA: string, hexB: string): number {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
-test('All nine Android 17 coordinated palettes are complete and meet WCAG AA contrast', () => {
-  assert.equal(PALETTE_LIST.length, 9);
+test('All ten Android 17 coordinated palettes are complete and meet WCAG AA contrast', () => {
+  assert.equal(PALETTE_LIST.length, 10);
   assert.deepEqual(Object.keys(NASHIRA_PALETTES), [
     'nashira-green',
     'mint-lavender',
@@ -48,6 +48,7 @@ test('All nine Android 17 coordinated palettes are complete and meet WCAG AA con
     'terracotta-coral',
     'rose-quartz',
     'slate-monochrome',
+    'burgundy',
   ]);
 
   const requiredColorKeys = [

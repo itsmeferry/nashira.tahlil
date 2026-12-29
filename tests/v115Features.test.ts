@@ -14,10 +14,10 @@ function readText(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
 }
 
-test('v1.3.1 release metadata, versionCode 103015, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.3.1');
+test('v1.3.1 release metadata, versionCode 104005, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.0');
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.3.1');
+  assert.equal(pkg.version, '1.4.0');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -25,21 +25,21 @@ test('v1.3.1 release metadata, versionCode 103015, README, CHANGELOG & workflow 
     tagName: string;
     apkDownloadUrl: string;
   };
-  assert.equal(versionJson.version, '1.3.1');
-  assert.equal(versionJson.versionCode, 103015);
-  assert.equal(versionJson.tagName, 'v1.3.1');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.3.1/nashira-v1.3.1.apk'));
+  assert.equal(versionJson.version, '1.4.0');
+  assert.equal(versionJson.versionCode, 104005);
+  assert.equal(versionJson.tagName, 'v1.4.0');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.0/nashira-v1.4.0.apk'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.3.1": 103015'));
+  assert.ok(workflow.includes('"1.4.0": 104005'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('Version-1.3.1'));
+  assert.ok(readme.includes('Version-1.4.0'));
   assert.ok(readme.includes('Nashira Daily'));
   assert.ok(readme.includes('Kelola Profil'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.3.1]'));
+  assert.ok(changelog.includes('## [1.4.0]'));
 });
 
 test('v1.3.1 removes duplicate Qibla button from prayer clock card and uses Nashira Daily + dynamic quote themes', () => {
@@ -128,8 +128,9 @@ test('v1.3.1 replaces Manage Profile hero card with Personalisasi Profil, adds t
 
   const usernamePill = readText('src/components/profile/UsernamePill.tsx');
   assert.ok(usernamePill.includes('data-username-pill="true"'));
-  assert.ok(usernamePill.includes('var(--nashira-primary-container)'));
-  assert.ok(usernamePill.includes('var(--nashira-on-primary-container)'));
+  assert.ok(usernamePill.includes('var(--nashira-primary-solid)'));
+  assert.ok(usernamePill.includes('var(--nashira-primary-soft)'));
+  assert.ok(usernamePill.includes('var(--nashira-primary)'));
 
   const lainnya = readText('src/features/settings/LainnyaView.tsx');
   assert.ok(lainnya.includes('<UsernamePill'));

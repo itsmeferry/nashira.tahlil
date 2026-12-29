@@ -474,7 +474,7 @@ export function SplashAndOnboardingModal({
               </p>
             </div>
 
-            {/* Theme Mode & 9 Palettes Picker */}
+            {/* Theme Mode & 10 Palettes Picker */}
             <div
               className="rounded-3xl border p-4 space-y-3.5"
               style={{
@@ -524,7 +524,7 @@ export function SplashAndOnboardingModal({
                 })}
               </div>
 
-              {/* 9 Material You Palettes Grid */}
+              {/* 10 Material You Palettes Grid */}
               <div className="grid grid-cols-3 gap-2">
                 {PALETTE_LIST.map((item) => {
                   const selected = palette === item.id;

@@ -195,12 +195,7 @@ export function NashiraShell({
       {/* Android 17 Floating Pill Dock (Mobile Bottom Navigation) */}
       <nav
         aria-label="Navigasi bawah"
-        className="md:hidden fixed bottom-3 inset-x-3 z-30 mx-auto max-w-md rounded-full border h-16 px-2 grid grid-cols-5 items-center backdrop-blur-xl"
-        style={{
-          backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 92%, transparent)',
-          borderColor: 'var(--nashira-outline)',
-          boxShadow: 'var(--nashira-elevation-3)',
-        }}
+        className="nashira-bottom-nav md:hidden fixed bottom-3 inset-x-3 z-30 mx-auto max-w-md h-16 px-2 grid grid-cols-5 items-center"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -218,11 +213,11 @@ export function NashiraShell({
               }}
             >
               <span
-                className="px-3.5 py-1 rounded-full flex items-center justify-center transition-all duration-200"
+                className={`px-3.5 py-1 rounded-full flex items-center justify-center transition-all duration-200 ${
+                  isActive ? 'nashira-bottom-nav-pill' : ''
+                }`}
                 style={{
-                  backgroundColor: isActive
-                    ? 'var(--nashira-primary-container)'
-                    : 'transparent',
+                  backgroundColor: isActive ? undefined : 'transparent',
                   color: isActive
                     ? 'var(--nashira-on-primary-container)'
                     : 'inherit',

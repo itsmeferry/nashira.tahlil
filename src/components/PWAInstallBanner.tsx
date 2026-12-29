@@ -22,12 +22,7 @@ export function PWAInstallCard() {
 
   return (
     <div
-      className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-      style={{
-        backgroundColor: 'var(--nashira-surface)',
-        borderColor: 'var(--nashira-outline)',
-        boxShadow: 'var(--nashira-elevation-1)',
-      }}
+      className="nashira-tonal-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
       <div className="flex items-start gap-3 min-w-0">
         <div
@@ -71,10 +66,10 @@ export function PWAInstallCard() {
           <button
             type="button"
             onClick={() => setShowIOSGuide(true)}
-            className="min-h-[42px] px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap"
+            className="min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap"
             style={{
-              backgroundColor: 'var(--nashira-surface-container)',
-              borderColor: 'var(--nashira-outline)',
+              backgroundColor: 'var(--nashira-surface-2)',
+              color: 'var(--nashira-text)',
             }}
           >
             Panduan iOS
@@ -90,10 +85,9 @@ export function PWAInstallCard() {
               onClick={() => setShowIOSGuide(false)}
             >
               <div
-                className="w-full max-w-sm rounded-3xl border p-6 space-y-4"
+                className="w-full max-w-sm rounded-3xl p-6 space-y-4"
                 style={{
                   backgroundColor: 'var(--nashira-surface)',
-                  borderColor: 'var(--nashira-outline)',
                   boxShadow: 'var(--nashira-elevation-3)',
                 }}
                 onClick={(e) => e.stopPropagation()}
@@ -145,10 +139,9 @@ export function OfflineIndicator() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-20 md:bottom-5 left-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-md"
+      className="nashira-global-toast fixed bottom-20 md:bottom-5 left-4 z-40 flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold"
       style={{
-        backgroundColor: 'var(--nashira-surface-high)',
-        borderColor: 'var(--nashira-primary)',
+        backgroundColor: 'var(--nashira-pill-bg)',
         color: 'var(--nashira-text)',
       }}
     >

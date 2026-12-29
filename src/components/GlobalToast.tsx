@@ -108,15 +108,10 @@ export function GlobalToastHost() {
       : 'calc(74px + env(safe-area-inset-bottom))';
 
   const bgColor = isError
-    ? 'var(--nashira-danger-container)'
+    ? 'color-mix(in srgb, var(--nashira-danger-container) 92%, transparent)'
     : isWarning
-      ? 'color-mix(in srgb, #f59e0b 16%, var(--nashira-surface))'
-      : 'var(--nashira-primary-container)';
-  const borderColor = isError
-    ? 'color-mix(in srgb, var(--nashira-danger) 65%, transparent)'
-    : isWarning
-      ? 'color-mix(in srgb, #d97706 48%, transparent)'
-      : 'color-mix(in srgb, var(--nashira-primary) 50%, transparent)';
+      ? 'color-mix(in srgb, #f59e0b 20%, var(--nashira-surface))'
+      : 'color-mix(in srgb, var(--nashira-primary-container) 90%, transparent)';
   const textColor = isError
     ? 'var(--nashira-danger)'
     : isWarning
@@ -130,18 +125,16 @@ export function GlobalToastHost() {
       aria-live={isError ? 'assertive' : 'polite'}
       data-global-toast="portal"
       data-toast-kind={hasAction ? 'snackbar' : 'toast'}
-      className={`nashira-modal-enter fixed left-1/2 -translate-x-1/2 z-[9999] inline-flex items-center justify-center gap-1.5 border text-[11.5px] font-semibold leading-snug tracking-tight ${
+      className={`nashira-modal-enter nashira-global-toast fixed left-1/2 -translate-x-1/2 z-[9999] inline-flex items-center justify-center gap-1.5 text-[11.5px] font-semibold leading-snug tracking-tight ${
         hasAction
-          ? 'pointer-events-auto rounded-full pl-3 pr-1.5 py-1'
-          : 'pointer-events-none rounded-full px-3 py-1 text-center'
+          ? 'pointer-events-auto pl-3 pr-1.5 py-1'
+          : 'pointer-events-none px-3 py-1 text-center'
       }`}
       style={{
         bottom: bottomStyle,
         maxWidth: 'min(78vw, 240px)',
         backgroundColor: bgColor,
-        borderColor,
         color: textColor,
-        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.14), var(--nashira-elevation-1)',
       }}
     >
       {IconComp && (

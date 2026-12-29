@@ -2,6 +2,23 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.4.0] — 2026-12-28 (Global Floating Header Pill, No-Border System, Palet ke-10 Burgundy & Badge BARU)
+
+### Added & Changed
+- **Global Floating Title Pill `ProfileHeaderPill` (`src/components/profile/ProfileHeaderPill.tsx`, `src/styles/profile-settings.css`, `src/features/settings/LainnyaView.tsx`, `src/features/settings/ManageProfileView.tsx`, `src/features/settings/ProfileSubViews.tsx`, `src/features/reading/BacaanHub.tsx`, `src/components/PrayerWidgetModal.tsx`)**:
+  - Satu komponen header bersama bergaya frosted glass borderless (`border: none`, `border-radius: 999px`, tinggi `38px`, `padding: 0 16px 0 10px`, `backdrop-filter: blur(22px)`, bayangan lembut `0 8px 24px rgba(0,0,0,0.22)`).
+  - Susunan ikon mini `24×24px` (berwarna aksen `primary`), judul halaman `13.5px` (`700`, single-line ellipsis), dan titik aksen `6×6px` berpendar lembut di atas fade backdrop `104px` + tombol kembali frosted `40×40px`.
+  - Diterapkan global pada halaman utama **Profil** dan seluruh sub-menu Profil (**Kelola Profil**, **Jadwal Sholat & Pengingat**, **Layar Utama & Widget**, **Tema & Mode Tampilan**, **Bacaan & Audio**, **Bahasa**, **Keamanan & PIN**, **Cadangan & Data**, **FAQ**, **Kebijakan Privasi**, **Bantuan & Dukungan**, **Masukan**, dan **Tentang NASHIRA**).
+- **Global No-Border System Pure CSS (`src/styles/profile-settings.css`, `src/styles/tokens.css`, `src/components/Android17Controls.tsx`, `src/components/shell/BottomNavigationBar.tsx`, `src/components/NashiraShell.tsx`, `src/components/GlobalToast.tsx`, `src/components/profile/UsernamePill.tsx`, `src/components/PWAInstallBanner.tsx`)**:
+  - Menghilangkan border luar di seluruh kartu menu, hero card (tetap mempertahankan watermark, bingkai, lencana `Verified`, `@username`, dan lokasi), status pill, switch M3, kartu mode tampilan (`Sistem`/`Terang`/`Gelap`), kartu `Material You Dynamic Color`, kartu palet, bottom nav bar, dan toast global menggunakan pemisahan tonal surface & bayangan halus.
+  - Tanpa `backdrop-filter: blur` pada kartu di dalam daftar scroll (`contain: layout style paint`) untuk menjaga performa 60/120Hz.
+- **Palet Warna ke-10 `Burgundy` (`shared/design-tokens/tokens.json`, `public/assets/dynamic/palettes.json`, `src/design-system/tokens.ts`, `src/styles/tokens.css`, `src/components/InsightShareStudioModal.tsx`)**:
+  - Menambahkan palet **`Burgundy`** (*Wine & Champagne mewah hangat*) lengkap token Light & Dark lolos kontras **WCAG AA** pada tata letak grid **`2×5`**.
+  - Memperbarui hitungan dari **9 → 10 Palet** di seluruh antarmuka dan kamus bahasa (`src/data/i18n.ts`, `src/data/languages.ts`).
+- **Badge Pill `BARU`**:
+  - Menambahkan badge gradient borderless (`linear-gradient(135deg, #F06288, #B8174E)`) dengan titik putih berdenyut `4×4px` pada sudut kanan atas kartu palet **Burgundy** serta pada baris **Tema & Mode Tampilan** di menu Profil (subjudul dinamis: `<Nama Palet Aktif> · 10 Palet Material You`).
+- **Bump Versi (`package.json`, `public/version.json`, `shared/domain/models.ts`, `.github/workflows/release-apk.yml`, `README.md`, `CHANGELOG.md`, `docs/VERSIONING.md`)**: Naik ke **`v1.4.0`** (`versionCode = 104005`).
+
 ## [1.3.1] — 2026-12-22 (Host Audio Global Anti-Overlap, Idle Orb 40px, Waveform Real-Time Web Audio API, Auto-Hide & Redesign Preferensi Audio)
 
 ### Fixed & Changed
