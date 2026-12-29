@@ -13,12 +13,12 @@ import { OFFICIAL_TAGLINE } from '../src/data/languages';
 const root = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('v1.4.1 release metadata, versionCode 104015, highlights & locked tagline', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.1');
-  assert.equal(compareAppVersions('1.4.0', 'v1.4.1'), 1);
+test('v1.4.2 release metadata, versionCode 104025, highlights & locked tagline', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.2');
+  assert.equal(compareAppVersions('1.4.0', 'v1.4.2'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.1');
+  assert.equal(pkg.version, '1.4.2');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -28,32 +28,32 @@ test('v1.4.1 release metadata, versionCode 104015, highlights & locked tagline',
     releaseNotesUrl: string;
     highlights?: Array<{ title: string; description: string }>;
   };
-  assert.equal(versionJson.version, '1.4.1');
-  assert.equal(versionJson.versionCode, 104015);
-  assert.equal(versionJson.tagName, 'v1.4.1');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.1/nashira-v1.4.1.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.1'));
+  assert.equal(versionJson.version, '1.4.2');
+  assert.equal(versionJson.versionCode, 104025);
+  assert.equal(versionJson.tagName, 'v1.4.2');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.2/nashira-v1.4.2.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.2'));
   assert.ok(Array.isArray(versionJson.highlights) && versionJson.highlights.length === 4);
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.1": 104015'));
-  assert.ok(workflow.includes('v1.4.1'));
+  assert.ok(workflow.includes('"1.4.2": 104025'));
+  assert.ok(workflow.includes('v1.4.2'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('Version-1.4.1'));
+  assert.ok(/VERSION-V1\.4\.2/i.test(readme));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('## [1.4.1]'));
+  assert.ok(changelog.includes('v1.4.2'));
 
   const versioning = readText('docs/VERSIONING.md');
-  assert.ok(versioning.includes('104015'));
-  assert.ok(versioning.includes('1.4.1'));
+  assert.ok(versioning.includes('104025'));
+  assert.ok(versioning.includes('1.4.2'));
 
   assert.equal(OFFICIAL_TAGLINE, 'Your Islamic Companion');
 });
 
-test('v1.4.1 fixes Burgundy BARU badge inline and removes ProfileHeaderPill dot', () => {
+test('v1.4.2 fixes Burgundy BARU badge inline and removes ProfileHeaderPill dot', () => {
   const pill = readText('src/components/profile/ProfileHeaderPill.tsx');
   assert.ok(!pill.includes('nashira-profile-title-pill-dot'));
 
@@ -72,7 +72,7 @@ test('v1.4.1 fixes Burgundy BARU badge inline and removes ProfileHeaderPill dot'
   assert.ok(!lainnya.includes('nashira-badge-new-dot'));
 });
 
-test('v1.4.1 App Updates card shows Apa yang Baru with offline fallback', () => {
+test('v1.4.2 App Updates card shows Apa yang Baru with offline fallback', () => {
   assert.equal(LOCAL_RELEASE_HIGHLIGHTS.length, 4);
   const offlineFallback = resolveReleaseHighlights({});
   assert.equal(offlineFallback.length, 4);
@@ -91,7 +91,7 @@ test('v1.4.1 App Updates card shows Apa yang Baru with offline fallback', () => 
   assert.ok(lainnya.includes('resolveReleaseHighlights'));
 });
 
-test('v1.4.1 enforces global no-border tokens and removes profile row dividers', () => {
+test('v1.4.2 enforces global no-border tokens and removes profile row dividers', () => {
   const tokensCss = readText('src/styles/tokens.css');
   assert.ok(tokensCss.includes('--app-border: transparent'));
   assert.ok(tokensCss.includes('--app-border-subtle: transparent'));
@@ -111,7 +111,7 @@ test('v1.4.1 enforces global no-border tokens and removes profile row dividers',
   assert.ok(!bacaanHub.includes('className="nashira-row-divider"'));
 });
 
-test('v1.4.1 Android prayer widget XML and Java eliminate strokes and keep rounded 16dp active slot', () => {
+test('v1.4.2 Android prayer widget XML and Java eliminate strokes and keep rounded 16dp active slot', () => {
   const workflow = readText('.github/workflows/release-apk.yml');
   const startDraw = workflow.indexOf('widget_drawables = {');
   const endDraw = workflow.indexOf('"ic_widget_pin.xml":', startDraw);

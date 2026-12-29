@@ -1,6 +1,6 @@
 {
   "name": "NASHIRA",
-  "description": "Your Islamic Companion — Pendamping ibadah Islami harian: Al-Qur'an 30 juz, jadwal sholat & kompas kiblat, dzikir, doa, tasbih digital, Yasin, tahlil, dan mode komunitas opsional.",
+  "description": "Your Islamic Companion — Pendamping ibadah harian yang tenang, lengkap, dan siap menemani tanpa koneksi.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

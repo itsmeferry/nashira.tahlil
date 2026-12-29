@@ -21,6 +21,8 @@ export default defineConfig(() => {
         includeAssets: [
           'icon.svg',
           'apple-touch-icon.png',
+          'favicon-32x32.png',
+          'favicon-64x64.png',
           'nashira-icon.png',
           'nashira-icon-square.png',
           'nashira-icon-transparent.png',
@@ -34,7 +36,7 @@ export default defineConfig(() => {
           name: 'NASHIRA — Your Islamic Companion',
           short_name: 'NASHIRA',
           description:
-            'Teman digital untuk menemani perjalanan ibadah sehari-hari—mulai dari Al-Qur’an 30 juz, jadwal sholat Kemenag RI, maulid, doa & wirid, tahlil, hingga kalender Hijriah dalam satu aplikasi.',
+            'Pendamping ibadah harian yang tenang, lengkap, dan siap menemani tanpa koneksi.',
           theme_color: '#176B55',
           background_color: '#FFFFFF',
           display: 'standalone',

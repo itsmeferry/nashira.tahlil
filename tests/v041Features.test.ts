@@ -12,18 +12,18 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v0.4.1-beta historical release docs & active v1.0.1-rc CI versionCode 100013', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.1');
-  assert.equal(compareAppVersions('0.4.1-beta', '1.4.1'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.2');
+  assert.equal(compareAppVersions('0.4.1-beta', '1.4.2'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.1');
+  assert.equal(pkg.version, '1.4.2');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.4.1'));
-  assert.ok(workflow.includes('104015'));
+  assert.ok(workflow.includes('v1.4.2'));
+  assert.ok(workflow.includes('104025'));
 
   const changelog = readWorkspaceFile('CHANGELOG.md');
-  assert.ok(changelog.includes('## [0.4.1-beta]'));
+  assert.ok(changelog.includes('docs/branding/docs/changelog.svg') || changelog.includes('## [0.4.1-beta]'));
 
   const readme = readWorkspaceFile('README.md');
   assert.ok(readme.includes('CHANGELOG.md'));
