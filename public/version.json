@@ -1,34 +1,34 @@
 {
   "appName": "NASHIRA",
-  "version": "1.4.5",
-  "versionCode": 104055,
-  "tagName": "v1.4.5",
+  "version": "1.4.6",
+  "versionCode": 104065,
+  "tagName": "v1.4.6",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.5/nashira-v1.4.5.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.5",
-  "publishedAt": "2026-12-29T09:50:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.6/nashira-v1.4.6.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.6",
+  "publishedAt": "2026-12-29T13:30:00.000Z",
   "highlights": [
     {
-      "title": "Splash Screen v5 di Layar Launch",
-      "description": "Animasi blur & echo pulse v5 dipindahkan khusus ke layar launch cold start dengan latar solid, sementara halaman 1 Onboarding kembali bersih dan statis."
+      "title": "Fix Splash Native Android 12+",
+      "description": "10 tema starting window per palet terpasang langsung di AndroidManifest agar cold start langsung menampilkan logo & warna tema aktif sejak frame pertama tanpa logo hijau."
     },
     {
-      "title": "Notifikasi Sholat Anti-Dobel",
-      "description": "1 notification ID deterministik per waktu sholat dan tanggal sehingga notifikasi masuk waktu otomatis menggantikan pengingat 10 menit sebelumnya."
+      "title": "Echo Pulse Light Mode Lebih Bersih",
+      "description": "3 layer logo echo pulse pada layar launch dipastikan murni transparan tanpa latar, border, maupun kotak bayangan tipis di mode Terang."
     },
     {
-      "title": "1 Ikon Dinamis di Sebelah Kiri",
-      "description": "Layout notifikasi kustom menampilkan 1 ikon bulat dinamis bertema aktif di sisi kiri tanpa ikon ganda hijau bawaan maupun ikon di kanan."
+      "title": "5 Ikon Bottom Nav Seragam",
+      "description": "Seluruh tab Beranda, Bacaan, Ibadah, Komunitas, dan Profil memakai keluarga SVG baru dalam mode Idle (outline) dan Active (solid filled) adaptif 10 tema."
     },
     {
-      "title": "App Shortcuts Tajam 10 Tema",
-      "description": "Ikon shortcut tekan-tahan Al-Qur’an, Kompas Kiblat, Tasbih Digital, dan Jadwal Sholat kini dirender 108×108 solid bertema aktif bebas kotak putih kosong."
+      "title": "WhatsApp Dukungan Aktif",
+      "description": "Menu Bantuan & Dukungan kini membuka chat WhatsApp pengembang (+62 815-8663-2947) langsung di aplikasi eksternal tanpa toast placeholder."
     }
   ],
   "releaseNotes": [
-    "Memindahkan animasi Dynamic Splash Screen v5 (latar solid, murni logo, rack-focus blur 1.05s, dan 3 echo pulse 6.0s) ke layar launch cold start dan mengembalikan halaman 1 Onboarding menjadi bersih serta statis.",
-    "Menggunakan 1 notification ID deterministik per waktu sholat dan tanggal sehingga notifikasi masuk waktu sholat otomatis menggantikan pengingat 10 menit sebelumnya tanpa menumpuk 2 kartu.",
-    "Menghapus setLargeIcon di sisi kanan dan beralih ke RemoteViews kustom agar hanya tampil 1 ikon bulat dinamis bertema aktif di sebelah kiri (smallIcon status bar tetap monokrom transparan bertinta tema).",
-    "Menghapus meta-data shortcut statis yang bentrok di One UI dan merender ulang dynamic app shortcuts sebagai bitmap 108×108 solid bertema aktif dengan ikon vektor putih kontras tinggi tepat di tengah."
+    "Memasang android:theme per palet (10 Theme.Nashira.Splash.<Palette>) langsung pada seluruh 10 activity-alias di AndroidManifest beserta drawable logo transparan adaptive-foreground-432.png dan dukungan values-v31 / values-night-v31 agar cold start Android 12+ langsung sesuai tema aktif sejak frame pertama tanpa fallback logo hijau.",
+    "Menghapus fallback ikon hijau dari AppTheme.NoActionBarLaunch (warna latar netral & ikon transparan) serta menambahkan background: transparent, border: none, dan box-shadow: none pada echo pulse WebView mode Terang.",
+    "Mengganti seluruh 10 ikon Bottom Navigation (5 tab Idle outline dan Active solid filled) dengan satu keluarga SVG seragam yang mengikuti currentColor seluruh 10 tema.",
+    "Mengaktifkan tombol WhatsApp Dukungan di Bantuan & Dukungan menuju +62 815-8663-2947 (https://wa.me/6281586632947) lewat Intent.ACTION_VIEW native Android / tautan eksternal tanpa toast 'WA belum diatur'."
   ]
 }

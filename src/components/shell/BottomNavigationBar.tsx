@@ -9,74 +9,70 @@ export interface BottomNavigationBarProps {
 }
 
 function renderDockIcon(item: PrimaryNavItem, isActive: boolean) {
-  if (!isActive) {
-    const OutlineIcon = item.icon;
-    return <OutlineIcon className="w-[21px] h-[21px]" strokeWidth={1.85} />;
-  }
-
   switch (item.id) {
     case 'beranda':
-      return (
-        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M11.35 3.22a1 1 0 0 1 1.3 0l8 6.86A1 1 0 0 1 21 10.84V19.5a2 2 0 0 1-2 2h-4.5a.75.75 0 0 1-.75-.75V15a1.75 1.75 0 0 0-3.5 0v5.75a.75.75 0 0 1-.75.75H5a2 2 0 0 1-2-2v-8.66a1 1 0 0 1 .35-.76l8-6.86Z"
-          />
+      return isActive ? (
+        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" fill="currentColor" aria-hidden="true">
+          <path fillRule="evenodd" d="M13.6 3.7a2.6 2.6 0 0 0-3.2 0L5.2 7.9a3.1 3.1 0 0 0-1.15 2.42v6.9A3.2 3.2 0 0 0 7.25 20.4h9.5a3.2 3.2 0 0 0 3.2-3.2v-6.9a3.1 3.1 0 0 0-1.15-2.42L13.6 3.7zM10.5 15.6a.9.9 0 0 0 0 1.8h3a.9.9 0 0 0 0-1.8h-3z" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4.2 10.6a2.6 2.6 0 0 1 1-2l5.2-4.2a2.6 2.6 0 0 1 3.2 0l5.2 4.2a2.6 2.6 0 0 1 1 2v6.6a3 3 0 0 1-3 3H7.2a3 3 0 0 1-3-3v-6.6z" />
+          <path d="M10.4 16.5h3.2" strokeWidth="1.85" />
         </svg>
       );
     case 'bacaan':
-      return (
-        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M3.5 5.25A2.25 2.25 0 0 1 5.75 3H9.5c1.1 0 2.08.55 2.5 1.4.42-.85 1.4-1.4 2.5-1.4h3.75A2.25 2.25 0 0 1 20.5 5.25v12.5A2.25 2.25 0 0 1 18.25 20h-4.1c-.85 0-1.63.38-2.15 1.02a.5.5 0 0 1-.78 0A2.75 2.75 0 0 0 9.07 20H5.75A2.25 2.25 0 0 1 3.5 17.75V5.25Z"
-          />
-          <path
-            stroke="var(--nashira-surface-container-high, #1e2329)"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            d="M12 5.25V19.2"
-          />
+      return isActive ? (
+        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" fill="currentColor" aria-hidden="true">
+          <path d="M11.1 6.2C9.8 4.8 7.9 4.2 5.7 4.2A2.2 2.2 0 0 0 3.5 6.4v10.5a2.2 2.2 0 0 0 2.2 2.2c2.2 0 4 .4 5.4 1.6V6.2z" />
+          <path d="M12.9 6.2c1.3-1.4 3.2-2 5.4-2a2.2 2.2 0 0 1 2.2 2.2v10.5a2.2 2.2 0 0 1-2.2 2.2c-2.2 0-4 .4-5.4 1.6V6.2z" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 6.8C10.7 5.2 8.7 4.5 6 4.5a2.1 2.1 0 0 0-2.1 2.1v10.2A2.1 2.1 0 0 0 6 18.9c2.7 0 4.7.5 6 1.8" />
+          <path d="M12 6.8c1.3-1.6 3.3-2.3 6-2.3a2.1 2.1 0 0 1 2.1 2.1v10.2a2.1 2.1 0 0 1-2.1 2.1c-2.7 0-4.7.5-6 1.8" />
+          <path d="M12 6.8v13.9" />
         </svg>
       );
     case 'ibadah':
-      return (
-        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M12.35 3.1a1 1 0 0 1 .76 1.24 6.75 6.75 0 0 0 8.15 8.15 1 1 0 0 1 1.2 1.25A9.75 9.75 0 1 1 11.1 2.34a1 1 0 0 1 1.25.76Z"
-          />
-          <path
-            fill="currentColor"
-            d="M18.25 3.25a.65.65 0 0 1 1.22 0l.42 1.15 1.15.42a.65.65 0 0 1 0 1.22l-1.15.42-.42 1.15a.65.65 0 0 1-1.22 0l-.42-1.15-1.15-.42a.65.65 0 0 1 0-1.22l1.15-.42.42-1.15Z"
-          />
+      return isActive ? (
+        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" fill="currentColor" aria-hidden="true">
+          <path d="M20.2 14.2a.8.8 0 0 0-.96-.98 6.4 6.4 0 0 1-7.9-7.9.8.8 0 0 0-.98-.96A8.1 8.1 0 1 0 20.2 14.2z" />
+          <path d="M16.9 3.1l.82 2.45 2.45.82-2.45.82-.82 2.45-.82-2.45-2.45-.82 2.45-.82.82-2.45z" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M19.8 14.3A7.8 7.8 0 0 1 9.7 4.2a7.8 7.8 0 1 0 10.1 10.1z" />
+          <path d="M16.8 3.6l.65 1.95L19.4 6.2l-1.95.65-.65 1.95-.65-1.95L14.2 6.2l1.95-.65.65-1.95z" strokeWidth="1.5" />
         </svg>
       );
     case 'komunitas':
-      return (
-        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" aria-hidden="true">
-          <circle cx="9.25" cy="8.25" r="3.25" fill="currentColor" />
-          <path
-            fill="currentColor"
-            d="M3.25 18.25C3.25 15.1 5.95 13 9.25 13s6 2.1 6 5.25a1.25 1.25 0 0 1-1.25 1.25H4.5a1.25 1.25 0 0 1-1.25-1.25Z"
-          />
-          <circle cx="16.5" cy="9.25" r="2.4" fill="currentColor" fillOpacity="0.82" />
-          <path
-            fill="currentColor"
-            fillOpacity="0.82"
-            d="M16.4 13.75c2.45 0 4.35 1.55 4.35 4.1 0 .9-.65 1.65-1.55 1.65h-2.55a.5.5 0 0 1-.48-.64c.16-.56.23-1.17.2-1.82-.05-1.26-.46-2.36-1.15-3.22.38-.05.78-.07 1.18-.07Z"
-          />
+      return isActive ? (
+        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" fill="currentColor" aria-hidden="true">
+          <circle cx="16.3" cy="8.4" r="2.65" />
+          <path d="M16.1 13.4h1.7a3.1 3.1 0 0 1 3.1 3.1v.2a3.1 3.1 0 0 1-3.1 3.1h-2.1a4.7 4.7 0 0 0 .9-2.8c0-1.3-.2-2.5-.5-3.6z" />
+          <circle cx="9.1" cy="7.6" r="3.3" />
+          <rect x="3.3" y="13.1" width="11.6" height="6.7" rx="3.35" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="9.2" cy="7.7" r="3.1" />
+          <rect x="3.5" y="13.2" width="11.4" height="6.4" rx="3.2" />
+          <circle cx="16.2" cy="8.5" r="2.4" />
+          <path d="M17.2 13.7h.8a2.7 2.7 0 0 1 2.7 2.7v.3a2.7 2.7 0 0 1-2.7 2.7h-.7" />
         </svg>
       );
     case 'akun':
     default:
-      return (
-        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" aria-hidden="true">
-          <circle cx="12" cy="8" r="3.85" fill="currentColor" />
-          <path
-            fill="currentColor"
-            d="M4.5 19.25C4.5 15.65 7.85 13.25 12 13.25s7.5 2.4 7.5 6a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5Z"
-          />
+      return isActive ? (
+        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="7.5" r="3.8" />
+          <rect x="4.8" y="13" width="14.4" height="7.2" rx="3.6" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" className="w-[21px] h-[21px]" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="7.5" r="3.6" />
+          <rect x="5" y="13.2" width="14" height="6.8" rx="3.4" />
         </svg>
       );
   }

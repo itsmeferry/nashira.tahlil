@@ -39,6 +39,10 @@ import {
 export { ManageProfileView as MyProfileSubView } from './ManageProfileView';
 
 const DEVELOPER_EMAIL = 'fsurya1992@gmail.com';
+const DEVELOPER_WHATSAPP_LOCAL = '081586632947';
+const DEVELOPER_WHATSAPP_DISPLAY = '+62 815-8663-2947';
+const DEVELOPER_WHATSAPP_INTL = '6281586632947';
+const DEVELOPER_WHATSAPP_URL = `https://wa.me/${DEVELOPER_WHATSAPP_INTL}?text=Assalamu%27alaikum%20Admin%20NASHIRA%2C%20saya%20ingin%20bertanya%20atau%20melaporkan%20kendala%20aplikasi%20NASHIRA.`;
 const REPO_FULL_NAME = 'itsmeferry/nashira.tahlil';
 const REPO_ISSUES_URL = 'https://github.com/itsmeferry/nashira.tahlil/issues';
 
@@ -430,13 +434,31 @@ export function PrivacyPolicySubView({ language = 'ID', onBack }: { language?: A
 export function HelpSupportSubView({
   language = 'ID',
   onBack,
-  onToast,
 }: {
   language?: AppLanguageCode;
   onBack: () => void;
-  onToast: (message: string) => void;
+  onToast?: (message: string) => void;
 }) {
   const t = useAppStrings(language);
+  const openExternalSupportLink = (event: React.MouseEvent<HTMLAnchorElement>, url: string) => {
+    event.preventDefault();
+    const nativeBack = (window as unknown as {
+      NashiraAndroidBack?: { openExternalUrl?: (target: string) => boolean };
+    }).NashiraAndroidBack;
+    if (nativeBack?.openExternalUrl) {
+      try {
+        if (nativeBack.openExternalUrl(url)) {
+          return;
+        }
+      } catch {
+        // Fallback to window.open below
+      }
+    }
+    const opened = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!opened) {
+      window.location.href = url;
+    }
+  };
   return (
     <div className="max-w-2xl mx-auto">
       <ProfileSubHeader title={t.profile.helpSupport} icon={ExternalLink} onBack={onBack} backLabel={t.profile.backToProfile} />
@@ -461,9 +483,12 @@ export function HelpSupportSubView({
               <ExternalLink className="nashira-profile-chevron" />
             </a>
 
-            <button
-              type="button"
-              onClick={() => onToast('WA belum diatur')}
+            <a
+              href={DEVELOPER_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => openExternalSupportLink(event, DEVELOPER_WHATSAPP_URL)}
+              data-whatsapp-number={DEVELOPER_WHATSAPP_LOCAL}
               className="nashira-row-item cursor-pointer"
             >
               <span className="nashira-icon-badge">
@@ -471,12 +496,12 @@ export function HelpSupportSubView({
               </span>
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px] font-medium">{t.profile.whatsappSupport}</span>
-                <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {t.profile.whatsappSupportSubtitle}
+                <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.profile.whatsappSupportSubtitle} · {DEVELOPER_WHATSAPP_DISPLAY}
                 </span>
               </span>
-              <ChevronRight className="nashira-profile-chevron" />
-            </button>
+              <ExternalLink className="nashira-profile-chevron" />
+            </a>
 
             <a
               href={REPO_ISSUES_URL}

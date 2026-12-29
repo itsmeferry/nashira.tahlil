@@ -128,8 +128,11 @@ jobs:
             if [ -f "public/assets/brand-icons/themes/${dir_name}/squircle-512.png" ]; then
               cp -f "public/assets/brand-icons/themes/${dir_name}/squircle-512.png" "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_theme_${slug}.png"
             fi
+            if [ -f "public/assets/brand-icons/themes/${dir_name}/adaptive-foreground-432.png" ]; then
+              cp -f "public/assets/brand-icons/themes/${dir_name}/adaptive-foreground-432.png" "android/app/src/main/res/drawable/ic_splash_logo_${slug}.png"
+            fi
           done
-          ls -lh android/app/src/main/res/raw/ android/app/src/main/res/drawable/notif_scene_*.png android/app/src/main/res/drawable/widget_preview_*.png android/app/src/main/res/drawable/ic_stat_nashira.png dist/audio/
+          ls -lh android/app/src/main/res/raw/ android/app/src/main/res/drawable/notif_scene_*.png android/app/src/main/res/drawable/widget_preview_*.png android/app/src/main/res/drawable/ic_stat_nashira.png android/app/src/main/res/drawable/ic_splash_logo_*.png dist/audio/
 
           python3 - << 'PYEOF'
           import os, re
@@ -303,19 +306,19 @@ jobs:
               if launcher_filter_re.search(manifest):
                   manifest = launcher_filter_re.sub("", manifest, count=1)
                   alias_slugs = [
-                      ("nashira_green", True),
-                      ("mint_lavender", False),
-                      ("samudra_blue", False),
-                      ("lavender_violet", False),
-                      ("lime_citrus", False),
-                      ("krem_hangat", False),
-                      ("terracotta_coral", False),
-                      ("rose_quartz", False),
-                      ("slate_monochrome", False),
-                      ("burgundy", False),
+                      ("nashira_green", "NashiraGreen", True),
+                      ("mint_lavender", "MintLavender", False),
+                      ("samudra_blue", "SamudraBlue", False),
+                      ("lavender_violet", "LavenderViolet", False),
+                      ("lime_citrus", "LimeCitrus", False),
+                      ("krem_hangat", "KremHangat", False),
+                      ("terracotta_coral", "TerracottaCoral", False),
+                      ("rose_quartz", "RoseQuartz", False),
+                      ("slate_monochrome", "SlateMonochrome", False),
+                      ("burgundy", "Burgundy", False),
                   ]
                   alias_blocks = []
-                  for slug, is_default in alias_slugs:
+                  for slug, style_name, is_default in alias_slugs:
                       enabled_val = "true" if is_default else "false"
                       alias_blocks.append(
                           f'        <activity-alias\n'
@@ -325,6 +328,7 @@ jobs:
                           f'            android:exported="true"\n'
                           f'            android:icon="@mipmap/ic_launcher_theme_{slug}"\n'
                           f'            android:roundIcon="@drawable/ic_notif_theme_{slug}"\n'
+                          f'            android:theme="@style/Theme.Nashira.Splash.{style_name}"\n'
                           f'            android:label="@string/app_name">\n'
                           f'            <intent-filter>\n'
                           f'                <action android:name="android.intent.action.MAIN" />\n'
@@ -1728,6 +1732,8 @@ jobs:
           back_java = r"""package com.nashira.fsw;
 
           import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
           import android.webkit.JavascriptInterface;
 
           public class NashiraBackBridge {
@@ -1740,6 +1746,23 @@ jobs:
             @JavascriptInterface
             public void exitApp() {
               activity.runOnUiThread(activity::finish);
+            }
+
+            @JavascriptInterface
+            public boolean openExternalUrl(final String rawUrl) {
+              if (rawUrl == null) return false;
+              final String trimmed = rawUrl.trim();
+              if (!(trimmed.startsWith("https://") || trimmed.startsWith("http://") || trimmed.startsWith("mailto:"))) {
+                return false;
+              }
+              try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(trimmed));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                activity.startActivity(intent);
+                return true;
+              } catch (Throwable ignored) {
+                return false;
+              }
             }
           }
           """
@@ -3255,67 +3278,144 @@ jobs:
           xml_v31_dir = Path("android/app/src/main/res/xml-v31")
           values_dir = Path("android/app/src/main/res/values")
           values_night_dir = Path("android/app/src/main/res/values-night")
+          values_v31_dir = Path("android/app/src/main/res/values-v31")
+          values_night_v31_dir = Path("android/app/src/main/res/values-night-v31")
           drawable_dir.mkdir(parents=True, exist_ok=True)
           layout_dir.mkdir(parents=True, exist_ok=True)
           xml_dir.mkdir(parents=True, exist_ok=True)
           xml_v31_dir.mkdir(parents=True, exist_ok=True)
           values_dir.mkdir(parents=True, exist_ok=True)
           values_night_dir.mkdir(parents=True, exist_ok=True)
+          values_v31_dir.mkdir(parents=True, exist_ok=True)
+          values_night_v31_dir.mkdir(parents=True, exist_ok=True)
 
-          (values_dir / "colors.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<resources>\n'
-              '    <color name="nashira_window_bg">#F5F8F5</color>\n'
-              '    <color name="nashira_notif_title">#10231C</color>\n'
-              '    <color name="nashira_notif_body">#4B6359</color>\n'
-              '    <color name="nashira_notif_time">#6A7F76</color>\n'
-              '</resources>\n',
-              encoding="utf-8",
-          )
-          (values_night_dir / "colors.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<resources>\n'
-              '    <color name="nashira_window_bg">#0E1C17</color>\n'
-              '    <color name="nashira_notif_title">#F2F7F5</color>\n'
-              '    <color name="nashira_notif_body">#B6C7C0</color>\n'
-              '    <color name="nashira_notif_time">#8FA59C</color>\n'
-              '</resources>\n',
-              encoding="utf-8",
-          )
-          (values_dir / "styles.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<resources>\n'
-              '    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">\n'
-              '        <item name="windowActionBar">false</item>\n'
-              '        <item name="windowNoTitle">true</item>\n'
-              '        <item name="android:windowActionBar">false</item>\n'
-              '        <item name="android:windowNoTitle">true</item>\n'
-              '        <item name="android:windowBackground">@color/nashira_window_bg</item>\n'
-              '    </style>\n'
-              '\n'
-              '    <style name="AppTheme.NoActionBar" parent="Theme.Material3.DayNight.NoActionBar">\n'
-              '        <item name="windowActionBar">false</item>\n'
-              '        <item name="windowNoTitle">true</item>\n'
-              '        <item name="android:windowActionBar">false</item>\n'
-              '        <item name="android:windowNoTitle">true</item>\n'
-              '        <item name="android:background">@null</item>\n'
-              '        <item name="android:windowBackground">@color/nashira_window_bg</item>\n'
-              '    </style>\n'
-              '\n'
-              '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n'
-              '        <item name="windowActionBar">false</item>\n'
-              '        <item name="windowNoTitle">true</item>\n'
-              '        <item name="android:windowActionBar">false</item>\n'
-              '        <item name="android:windowNoTitle">true</item>\n'
-              '        <item name="windowSplashScreenBackground">@color/nashira_window_bg</item>\n'
-              '        <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>\n'
-              '        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>\n'
-              '        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>\n'
-              '        <item name="android:windowBackground">@color/nashira_window_bg</item>\n'
-              '    </style>\n'
-              '</resources>\n',
-              encoding="utf-8",
-          )
+          # Exact Light/Dark background tokens mirroring shared/design-tokens/tokens.json
+          splash_palettes = [
+              ("nashira_green", "NashiraGreen", "#F5F8F5", "#0E1C17"),
+              ("mint_lavender", "MintLavender", "#F5F8F7", "#101417"),
+              ("samudra_blue", "SamudraBlue", "#F4F7FB", "#0C141E"),
+              ("lavender_violet", "LavenderViolet", "#F8F6FC", "#13101A"),
+              ("lime_citrus", "LimeCitrus", "#F7F9F1", "#11160B"),
+              ("krem_hangat", "KremHangat", "#FAF7F2", "#18130E"),
+              ("terracotta_coral", "TerracottaCoral", "#FBF6F4", "#1A110F"),
+              ("rose_quartz", "RoseQuartz", "#FCF6F8", "#1A1014"),
+              ("slate_monochrome", "SlateMonochrome", "#F5F6F8", "#101316"),
+              ("burgundy", "Burgundy", "#FCF4F6", "#120A0D"),
+          ]
+
+          light_color_lines = [
+              '<?xml version="1.0" encoding="utf-8"?>',
+              '<resources>',
+              '    <color name="nashira_window_bg">#F5F8F5</color>',
+              '    <color name="nashira_neutral_splash_bg">#F5F6F8</color>',
+              '    <color name="nashira_notif_title">#10231C</color>',
+              '    <color name="nashira_notif_body">#4B6359</color>',
+              '    <color name="nashira_notif_time">#6A7F76</color>',
+          ]
+          dark_color_lines = [
+              '<?xml version="1.0" encoding="utf-8"?>',
+              '<resources>',
+              '    <color name="nashira_window_bg">#0E1C17</color>',
+              '    <color name="nashira_neutral_splash_bg">#101316</color>',
+              '    <color name="nashira_notif_title">#F2F7F5</color>',
+              '    <color name="nashira_notif_body">#B6C7C0</color>',
+              '    <color name="nashira_notif_time">#8FA59C</color>',
+          ]
+          for slug, _style_name, light_bg, dark_bg in splash_palettes:
+              light_color_lines.append(f'    <color name="nashira_splash_bg_{slug}">{light_bg}</color>')
+              dark_color_lines.append(f'    <color name="nashira_splash_bg_{slug}">{dark_bg}</color>')
+          light_color_lines.append('</resources>')
+          dark_color_lines.append('</resources>')
+          (values_dir / "colors.xml").write_text("\n".join(light_color_lines) + "\n", encoding="utf-8")
+          (values_night_dir / "colors.xml").write_text("\n".join(dark_color_lines) + "\n", encoding="utf-8")
+
+          base_styles_lines = [
+              '<?xml version="1.0" encoding="utf-8"?>',
+              '<resources>',
+              '    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">',
+              '        <item name="windowActionBar">false</item>',
+              '        <item name="windowNoTitle">true</item>',
+              '        <item name="android:windowActionBar">false</item>',
+              '        <item name="android:windowNoTitle">true</item>',
+              '        <item name="android:windowBackground">@color/nashira_neutral_splash_bg</item>',
+              '    </style>',
+              '',
+              '    <style name="AppTheme.NoActionBar" parent="Theme.Material3.DayNight.NoActionBar">',
+              '        <item name="windowActionBar">false</item>',
+              '        <item name="windowNoTitle">true</item>',
+              '        <item name="android:windowActionBar">false</item>',
+              '        <item name="android:windowNoTitle">true</item>',
+              '        <item name="android:background">@null</item>',
+              '        <item name="android:windowBackground">@color/nashira_neutral_splash_bg</item>',
+              '    </style>',
+              '',
+              '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">',
+              '        <item name="windowActionBar">false</item>',
+              '        <item name="windowNoTitle">true</item>',
+              '        <item name="android:windowActionBar">false</item>',
+              '        <item name="android:windowNoTitle">true</item>',
+              '        <item name="windowSplashScreenBackground">@color/nashira_neutral_splash_bg</item>',
+              '        <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>',
+              '        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>',
+              '        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>',
+              '        <item name="android:windowBackground">@color/nashira_neutral_splash_bg</item>',
+              '    </style>',
+          ]
+          v31_styles_lines = [
+              '<?xml version="1.0" encoding="utf-8"?>',
+              '<resources>',
+              '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">',
+              '        <item name="windowActionBar">false</item>',
+              '        <item name="windowNoTitle">true</item>',
+              '        <item name="android:windowActionBar">false</item>',
+              '        <item name="android:windowNoTitle">true</item>',
+              '        <item name="android:windowSplashScreenBackground">@color/nashira_neutral_splash_bg</item>',
+              '        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>',
+              '        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>',
+              '        <item name="windowSplashScreenBackground">@color/nashira_neutral_splash_bg</item>',
+              '        <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>',
+              '        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>',
+              '        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>',
+              '        <item name="android:windowBackground">@color/nashira_neutral_splash_bg</item>',
+              '    </style>',
+          ]
+          for slug, style_name, _light_bg, _dark_bg in splash_palettes:
+              base_styles_lines.extend([
+                  '',
+                  f'    <style name="Theme.Nashira.Splash.{style_name}" parent="Theme.SplashScreen">',
+                  '        <item name="windowActionBar">false</item>',
+                  '        <item name="windowNoTitle">true</item>',
+                  '        <item name="android:windowActionBar">false</item>',
+                  '        <item name="android:windowNoTitle">true</item>',
+                  f'        <item name="windowSplashScreenBackground">@color/nashira_splash_bg_{slug}</item>',
+                  '        <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>',
+                  f'        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_{slug}</item>',
+                  '        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>',
+                  f'        <item name="android:windowBackground">@color/nashira_splash_bg_{slug}</item>',
+                  '    </style>',
+              ])
+              v31_styles_lines.extend([
+                  '',
+                  f'    <style name="Theme.Nashira.Splash.{style_name}" parent="Theme.SplashScreen">',
+                  '        <item name="windowActionBar">false</item>',
+                  '        <item name="windowNoTitle">true</item>',
+                  '        <item name="android:windowActionBar">false</item>',
+                  '        <item name="android:windowNoTitle">true</item>',
+                  f'        <item name="android:windowSplashScreenBackground">@color/nashira_splash_bg_{slug}</item>',
+                  '        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>',
+                  f'        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_{slug}</item>',
+                  f'        <item name="windowSplashScreenBackground">@color/nashira_splash_bg_{slug}</item>',
+                  '        <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>',
+                  f'        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_{slug}</item>',
+                  '        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>',
+                  f'        <item name="android:windowBackground">@color/nashira_splash_bg_{slug}</item>',
+                  '    </style>',
+              ])
+          base_styles_lines.append('</resources>')
+          v31_styles_lines.append('</resources>')
+          (values_dir / "styles.xml").write_text("\n".join(base_styles_lines) + "\n", encoding="utf-8")
+          (values_v31_dir / "styles.xml").write_text("\n".join(v31_styles_lines) + "\n", encoding="utf-8")
+          (values_night_v31_dir / "styles.xml").write_text("\n".join(v31_styles_lines) + "\n", encoding="utf-8")
 
           shortcut_strings_xml = "\n".join([
               '<?xml version="1.0" encoding="utf-8"?>',
@@ -5900,7 +6000,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.5}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.6}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             if [ -z "$SIGN_KEYSTORE_B64" ] || [ -z "$SIGN_STORE_PASS" ] || [ -z "$SIGN_KEY_ALIAS" ] || [ -z "$SIGN_KEY_PASS" ]; then
               echo "::error::Missing persistent APK signing secrets (NASHIRA_SIGNING_KEYSTORE_B64, NASHIRA_SIGNING_STORE_PASS, NASHIRA_SIGNING_KEY_ALIAS, NASHIRA_SIGNING_KEY_PASS). Tagged release builds MUST use persistent signing so APK updates never trigger package signature conflicts."
@@ -5932,9 +6032,10 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME") or "v1.4.5"
+          tag = os.environ.get("GITHUB_REF_NAME") or "v1.4.6"
           clean_ver = tag.lstrip("v")
           version_code_overrides = {
+              "1.4.6": 104065,
               "1.4.5": 104055,
               "1.4.4": 104045,
               "1.4.3": 104035,
@@ -5971,7 +6072,7 @@ jobs:
                   stage_offset = 1
               version_code = major * 100000 + minor * 1000 + patch * 10 + stage_offset
           else:
-              version_code = 104055
+              version_code = 104065
 
           gradle_path = Path("android/app/build.gradle")
           text = gradle_path.read_text(encoding="utf-8")
@@ -6021,7 +6122,7 @@ jobs:
           SIGN_KEY_ALIAS: ${{ secrets.NASHIRA_SIGNING_KEY_ALIAS }}
           SIGN_KEY_PASS: ${{ secrets.NASHIRA_SIGNING_KEY_PASS }}
         run: |
-          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.5}"
+          VERSION_TAG="${GITHUB_REF_NAME:-v1.4.6}"
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -6037,7 +6138,7 @@ jobs:
           import os, re
           from pathlib import Path
 
-          tag = os.environ.get("GITHUB_REF_NAME", "v1.4.5").strip()
+          tag = os.environ.get("GITHUB_REF_NAME", "v1.4.6").strip()
           clean_ver = tag.lstrip("v")
           changelog_path = Path("CHANGELOG.md")
           notes = ""

@@ -8,41 +8,41 @@ import { getScopedProfileStorageKey } from '../src/services/profileService';
 
 const read = (rel: string) => fs.readFileSync(rel, 'utf8');
 
-test('v1.4.4 / v1.4.5 release metadata, versionCode 104055, README, CHANGELOG, VERSIONING & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.5');
-  assert.equal(compareAppVersions('1.4.4', 'v1.4.5'), 1);
+test('v1.4.4 / v1.4.6 release metadata, versionCode 104065, README, CHANGELOG, VERSIONING & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.6');
+  assert.equal(compareAppVersions('1.4.4', 'v1.4.6'), 1);
 
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.4.5');
+  assert.equal(pkg.version, '1.4.6');
 
   const versionJson = JSON.parse(read('public/version.json'));
-  assert.equal(versionJson.version, '1.4.5');
-  assert.equal(versionJson.versionCode, 104055);
-  assert.equal(versionJson.tagName, 'v1.4.5');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.5/nashira-v1.4.5.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.5'));
+  assert.equal(versionJson.version, '1.4.6');
+  assert.equal(versionJson.versionCode, 104065);
+  assert.equal(versionJson.tagName, 'v1.4.6');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.6/nashira-v1.4.6.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.6'));
   assert.equal(versionJson.highlights.length, 4);
 
   const workflow = read('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.5": 104055'));
-  assert.ok(workflow.includes('v1.4.5'));
+  assert.ok(workflow.includes('"1.4.6": 104065'));
+  assert.ok(workflow.includes('v1.4.6'));
 
   const readme = read('README.md');
-  assert.ok(readme.includes('VERSION-V1.4.5'));
+  assert.ok(readme.includes('VERSION-V1.4.6'));
   assert.ok(readme.includes('Your Islamic Companion'));
 
   const changelog = read('CHANGELOG.md');
-  assert.ok(changelog.includes('### `v1.4.5`'));
+  assert.ok(changelog.includes('### `v1.4.6`'));
   assert.ok(changelog.includes('### `v1.4.4`'));
-  assert.ok(changelog.includes('### `v1.4.3`'));
+  assert.ok(changelog.includes('### `v1.4.4`'));
   assert.ok(changelog.includes('<details>'));
 
   const versioning = read('docs/VERSIONING.md');
-  assert.ok(versioning.includes('104055'));
-  assert.ok(versioning.includes('1.4.5'));
+  assert.ok(versioning.includes('104065'));
+  assert.ok(versioning.includes('1.4.6'));
 });
 
-test('v1.4.4 Dynamic Splash Screen v5 (moved to cold-start launch in v1.4.5), anti-flash & flat onboarding swatches', () => {
+test('v1.4.4 Dynamic Splash Screen v5 (moved to cold-start launch in v1.4.6), anti-flash & flat onboarding swatches', () => {
   const indexHtml = read('index.html');
   assert.ok(indexHtml.includes("nashira.theme.palette.v1"));
   assert.ok(indexHtml.includes("nashira.theme.mode.v1"));
@@ -68,7 +68,7 @@ test('v1.4.4 Dynamic Splash Screen v5 (moved to cold-start launch in v1.4.5), an
   assert.ok(workflow.includes('webView.setBackgroundColor(savedBgColor)'));
 });
 
-test('v1.4.4 / v1.4.5 dynamic color shortcuts across 10 palettes via Canvas 108x108 bitmap', () => {
+test('v1.4.4 / v1.4.6 dynamic color shortcuts across 10 palettes via Canvas 108x108 bitmap', () => {
   const workflow = read('.github/workflows/release-apk.yml');
   assert.ok(workflow.includes('int size = 108;'));
   assert.ok(workflow.includes('Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)'));

@@ -15,43 +15,43 @@ const root = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const exists = (rel: string) => fs.existsSync(path.join(root, rel));
 
-test('v1.4.5 release metadata, versionCode 104055, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.5');
-  assert.equal(compareAppVersions('1.4.1', 'v1.4.5'), 1);
+test('v1.4.6 release metadata, versionCode 104065, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.6');
+  assert.equal(compareAppVersions('1.4.1', 'v1.4.6'), 1);
 
   const pkg = JSON.parse(readText('package.json'));
-  assert.equal(pkg.version, '1.4.5');
+  assert.equal(pkg.version, '1.4.6');
 
   const versionJson = JSON.parse(readText('public/version.json'));
-  assert.equal(versionJson.version, '1.4.5');
-  assert.equal(versionJson.versionCode, 104055);
-  assert.equal(versionJson.tagName, 'v1.4.5');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.5/nashira-v1.4.5.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.5'));
+  assert.equal(versionJson.version, '1.4.6');
+  assert.equal(versionJson.versionCode, 104065);
+  assert.equal(versionJson.tagName, 'v1.4.6');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.6/nashira-v1.4.6.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.6'));
   assert.equal(versionJson.highlights.length, 4);
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.5": 104055'));
-  assert.ok(workflow.includes('v1.4.5'));
+  assert.ok(workflow.includes('"1.4.6": 104065'));
+  assert.ok(workflow.includes('v1.4.6'));
   assert.ok(workflow.includes('docs/android-launcher-pack/res'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('v1.4.5'));
+  assert.ok(changelog.includes('v1.4.6'));
   assert.ok(changelog.includes('v1.4.1'));
   assert.ok(changelog.includes('v1.4.0'));
   assert.ok(changelog.includes('docs/branding/docs/changelog.svg'));
   assert.ok(changelog.includes('docs/branding/readme/footer.svg'));
   assert.ok(changelog.includes('<details>'));
 
-  // Verify workflow regex extracts v1.4.5 bullets from Package 4 CHANGELOG format
+  // Verify workflow regex extracts v1.4.6 bullets from Package 4 CHANGELOG format
   const match = changelog.match(/^### `v1\.4\.5`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
   assert.ok(match && match[1].trim().length > 0);
   const versioningDoc = readText('docs/VERSIONING.md');
   assert.ok(versioningDoc.includes('Nashira Icon Launcher Pack v2'));
 
   const versioning = readText('docs/VERSIONING.md');
-  assert.ok(versioning.includes('104055'));
-  assert.ok(versioning.includes('1.4.5'));
+  assert.ok(versioning.includes('104065'));
+  assert.ok(versioning.includes('1.4.6'));
 });
 
 test('Icon Launcher Pack v2: master HD logo, 10 dynamic theme icons, PWA icons & Android mipmaps', () => {
@@ -124,7 +124,7 @@ test('Official branding & GitHub README/Docs Nashira Green SVG packs', () => {
   assert.ok(indexHtml.includes('favicon-64x64.png'));
 
   const readme = readText('README.md');
-  assert.ok(readme.includes('VERSION-V1.4.5'));
+  assert.ok(readme.includes('VERSION-V1.4.6'));
   assert.ok(readme.includes('docs/branding/readme/header.svg'));
   assert.ok(readme.includes('docs/branding/readme/footer.svg'));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
