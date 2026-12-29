@@ -73,15 +73,15 @@ function withMockBrowser(fn: () => void) {
 }
 
 test('v1.0.1-rc version bump, CI versionCode 100013, & DECISIONS alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.2');
-  assert.equal(compareAppVersions('0.4.1-beta', '1.4.2'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.3');
+  assert.equal(compareAppVersions('0.4.1-beta', '1.4.3'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.2');
+  assert.equal(pkg.version, '1.4.3');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('v1.4.2'));
-  assert.ok(workflow.includes('104025'));
+  assert.ok(workflow.includes('v1.4.3'));
+  assert.ok(workflow.includes('104035'));
 
   const decisions = readWorkspaceFile('docs/DECISIONS.md');
   assert.ok(decisions.includes('1.0.1-rc'));
@@ -91,7 +91,7 @@ test('v1.0.1-rc version bump, CI versionCode 100013, & DECISIONS alignment', () 
 
 test('Bug Fix 1 & 2: TopAppBar Home alignment & GlobalMiniAudioBar suppressed inside active readers', () => {
   const topAppBar = readWorkspaceFile('src/components/shell/TopAppBar.tsx');
-  assert.ok(topAppBar.includes('size={44}'));
+  assert.ok(topAppBar.includes('size={38}') && topAppBar.includes('variant="circle"'));
   assert.ok(topAppBar.includes('text-[20px] sm:text-[22px] font-semibold tracking-tight leading-none'));
 
   const appSrc = readWorkspaceFile('src/App.tsx');

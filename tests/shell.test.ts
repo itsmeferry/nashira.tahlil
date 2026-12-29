@@ -366,9 +366,10 @@ test('NASHIRA v2.0 Task 01 files, typography, code quality refinements, and scop
       notifModalTsx.includes('Diarsipkan') &&
       notifModalTsx.includes('Tandai semua dibaca') &&
       notifModalTsx.includes('onArchiveNotification') &&
-      notifModalTsx.includes('dragX >= 76') &&
-      notifModalTsx.includes('dragX <= -76'),
-    'NotificationCenterModal must implement Unread/Read/Archived tabs, mark-all-read, and right-delete / left-archive swipes'
+      notifModalTsx.includes('onMarkOneUnread') &&
+      notifModalTsx.includes('requestAnimationFrame') &&
+      notifModalTsx.includes('translate3d'),
+    'NotificationCenterModal must implement Unread/Read/Archived tabs, mark-all-read, and GPU-accelerated right read/unread & left archive/delete swipes'
   );
 
   assert.ok(

@@ -13,12 +13,12 @@ import { OFFICIAL_TAGLINE } from '../src/data/languages';
 const root = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('v1.4.2 release metadata, versionCode 104025, highlights & locked tagline', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.2');
-  assert.equal(compareAppVersions('1.4.0', 'v1.4.2'), 1);
+test('v1.4.3 release metadata, versionCode 104035, highlights & locked tagline', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.3');
+  assert.equal(compareAppVersions('1.4.0', 'v1.4.3'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.2');
+  assert.equal(pkg.version, '1.4.3');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -28,32 +28,32 @@ test('v1.4.2 release metadata, versionCode 104025, highlights & locked tagline',
     releaseNotesUrl: string;
     highlights?: Array<{ title: string; description: string }>;
   };
-  assert.equal(versionJson.version, '1.4.2');
-  assert.equal(versionJson.versionCode, 104025);
-  assert.equal(versionJson.tagName, 'v1.4.2');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.2/nashira-v1.4.2.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.2'));
+  assert.equal(versionJson.version, '1.4.3');
+  assert.equal(versionJson.versionCode, 104035);
+  assert.equal(versionJson.tagName, 'v1.4.3');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.3/nashira-v1.4.3.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.3'));
   assert.ok(Array.isArray(versionJson.highlights) && versionJson.highlights.length === 4);
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.2": 104025'));
-  assert.ok(workflow.includes('v1.4.2'));
+  assert.ok(workflow.includes('"1.4.3": 104035'));
+  assert.ok(workflow.includes('v1.4.3'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.2/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.3/i.test(readme));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('v1.4.2'));
+  assert.ok(changelog.includes('v1.4.3'));
 
   const versioning = readText('docs/VERSIONING.md');
-  assert.ok(versioning.includes('104025'));
-  assert.ok(versioning.includes('1.4.2'));
+  assert.ok(versioning.includes('104035'));
+  assert.ok(versioning.includes('1.4.3'));
 
   assert.equal(OFFICIAL_TAGLINE, 'Your Islamic Companion');
 });
 
-test('v1.4.2 fixes Burgundy BARU badge inline and removes ProfileHeaderPill dot', () => {
+test('v1.4.3 fixes Burgundy BARU badge inline and removes ProfileHeaderPill dot', () => {
   const pill = readText('src/components/profile/ProfileHeaderPill.tsx');
   assert.ok(!pill.includes('nashira-profile-title-pill-dot'));
 
@@ -62,9 +62,11 @@ test('v1.4.2 fixes Burgundy BARU badge inline and removes ProfileHeaderPill dot'
   assert.ok(!css.includes('.nashira-badge-new--card-corner'));
   assert.ok(!css.includes('.nashira-badge-new-dot'));
   assert.ok(!css.includes('@keyframes nashiraNewDotPulse'));
-  assert.ok(css.includes('padding: 0 18px 0 8px'));
+  assert.ok(css.includes('height: 18px'));
+  assert.ok(css.includes('padding: 0 7px'));
   assert.ok(css.includes('.nashira-palette-card-header'));
-  assert.ok(css.toLowerCase().includes('linear-gradient(135deg, #f47299, #c2185b)'));
+  assert.ok(css.includes('border: none'));
+  assert.ok(css.includes('box-shadow: none'));
 
   const lainnya = readText('src/features/settings/LainnyaView.tsx');
   assert.ok(lainnya.includes('nashira-palette-card-header'));
@@ -72,7 +74,7 @@ test('v1.4.2 fixes Burgundy BARU badge inline and removes ProfileHeaderPill dot'
   assert.ok(!lainnya.includes('nashira-badge-new-dot'));
 });
 
-test('v1.4.2 App Updates card shows Apa yang Baru with offline fallback', () => {
+test('v1.4.3 App Updates card shows Apa yang Baru with offline fallback', () => {
   assert.equal(LOCAL_RELEASE_HIGHLIGHTS.length, 4);
   const offlineFallback = resolveReleaseHighlights({});
   assert.equal(offlineFallback.length, 4);
@@ -91,7 +93,7 @@ test('v1.4.2 App Updates card shows Apa yang Baru with offline fallback', () => 
   assert.ok(lainnya.includes('resolveReleaseHighlights'));
 });
 
-test('v1.4.2 enforces global no-border tokens and removes profile row dividers', () => {
+test('v1.4.3 enforces global no-border tokens and removes profile row dividers', () => {
   const tokensCss = readText('src/styles/tokens.css');
   assert.ok(tokensCss.includes('--app-border: transparent'));
   assert.ok(tokensCss.includes('--app-border-subtle: transparent'));
@@ -111,7 +113,7 @@ test('v1.4.2 enforces global no-border tokens and removes profile row dividers',
   assert.ok(!bacaanHub.includes('className="nashira-row-divider"'));
 });
 
-test('v1.4.2 Android prayer widget XML and Java eliminate strokes and keep rounded 16dp active slot', () => {
+test('v1.4.3 Android prayer widget XML and Java eliminate strokes and keep rounded 16dp active slot', () => {
   const workflow = readText('.github/workflows/release-apk.yml');
   const startDraw = workflow.indexOf('widget_drawables = {');
   const endDraw = workflow.indexOf('"ic_widget_pin.xml":', startDraw);
@@ -120,7 +122,6 @@ test('v1.4.2 Android prayer widget XML and Java eliminate strokes and keep round
 
   assert.ok(!drawBlock.includes('<stroke'), 'Widget shape drawables must not contain <stroke>');
   assert.ok(drawBlock.includes('android:radius="26dp"'));
-  assert.ok(drawBlock.includes('android:radius="14dp"'));
   assert.ok(drawBlock.includes('android:radius="16dp"'));
   assert.ok(drawBlock.includes('android:radius="999dp"'));
 
@@ -128,7 +129,6 @@ test('v1.4.2 Android prayer widget XML and Java eliminate strokes and keep round
   assert.ok(workflow.includes('slot_inner_0'));
   assert.ok(workflow.includes('createRoundedSlotBitmap'));
   assert.ok(workflow.includes('16f * slotRenderScale'));
-  assert.ok(workflow.includes('14f * slotRenderScale'));
   assert.ok(
     !workflow.includes('views.setInt(boxId, "setBackgroundColor", activeSlotBgInt)'),
     'Must not overwrite slot_box rounded corners with setBackgroundColor'

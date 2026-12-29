@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import {
   Check,
+  CheckCircle2,
   ImagePlus,
   Loader2,
   Lock,
@@ -988,6 +989,14 @@ export function ManageProfileView({
                       selected ? 'nashira-profile-frame-card--active' : ''
                     } ${unlock.unlocked ? 'cursor-pointer' : 'cursor-not-allowed opacity-80'}`}
                   >
+                    {selected && unlock.unlocked && (
+                      <CheckCircle2
+                        aria-hidden="true"
+                        className="absolute top-2.5 right-2.5 z-20 w-[21px] h-[21px] pointer-events-none"
+                        strokeWidth={1.75}
+                        style={{ color: 'var(--primary)' }}
+                      />
+                    )}
                     <div className="relative">
                       <FramedAvatar
                         frameId={frame.id}
@@ -998,26 +1007,14 @@ export function ManageProfileView({
                       />
                       {!unlock.unlocked && (
                         <span
-                          className="absolute -bottom-0.5 -right-0.5 z-20 w-6 h-6 rounded-full inline-flex items-center justify-center border"
+                          className="absolute -bottom-0.5 -right-0.5 z-20 w-6 h-6 rounded-full inline-flex items-center justify-center border-0"
                           style={{
                             backgroundColor: 'var(--nashira-surface-high)',
-                            borderColor: 'var(--nashira-outline)',
                             color: 'var(--nashira-text-muted)',
+                            boxShadow: 'var(--good-shadow-sm)',
                           }}
                         >
                           <Lock className="w-3 h-3" aria-hidden="true" />
-                        </span>
-                      )}
-                      {selected && unlock.unlocked && (
-                        <span
-                          className="absolute -bottom-0.5 -right-0.5 z-20 w-6 h-6 rounded-full inline-flex items-center justify-center border-2"
-                          style={{
-                            backgroundColor: 'var(--nashira-primary)',
-                            borderColor: 'var(--nashira-surface)',
-                            color: 'var(--nashira-on-primary)',
-                          }}
-                        >
-                          <Check className="w-3.5 h-3.5" strokeWidth={3.2} aria-hidden="true" />
                         </span>
                       )}
                     </div>

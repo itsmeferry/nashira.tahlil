@@ -1,18 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   Archive,
-  ArchiveRestore,
   BellOff,
   BookOpen,
   Bookmark,
   CalendarClock,
-  Check,
   CheckCheck,
   ChevronDown,
   ChevronUp,
   Clock,
   Download,
-  SlidersHorizontal,
+  MailOpen,
   SunMedium,
   SunMoon,
   Trash2,
@@ -122,9 +120,10 @@ interface NotificationCenterModalProps {
   onArchiveNotification?: (item: NotificationFeedItem) => void;
   onUnarchiveNotification?: (item: NotificationFeedItem) => void;
   onMarkOneRead?: (item: NotificationFeedItem) => void;
+  onMarkOneUnread?: (item: NotificationFeedItem) => void;
   onMarkAllRead?: (itemsToMark: NotificationFeedItem[]) => void;
-  onClearAll: (itemsToClear?: NotificationFeedItem[]) => void;
-  onOpenNotificationSettings: () => void;
+  onClearAll?: (itemsToClear?: NotificationFeedItem[]) => void;
+  onOpenNotificationSettings?: () => void;
   onSelectNotification: (item: NotificationFeedItem) => void;
 }
 
@@ -310,56 +309,91 @@ function SwipeableNotificationCard({
   isArchived,
   isRichPrayer,
   isExpanded,
-  deleteLabel,
-  archiveLabel,
-  unarchiveLabel,
-  openActionLabel,
   markReadLabel,
+  markUnreadLabel,
+  archiveLabel,
+  deleteLabel,
   Icon,
   onToggleExpand,
   onSelect,
-  onMarkRead,
-  onDelete,
-  onArchive,
+  onToggleRead,
+  onLeftSwipeAction,
 }: {
   item: NotificationFeedItem;
   unread: boolean;
   isArchived: boolean;
   isRichPrayer: boolean;
   isExpanded: boolean;
-  deleteLabel: string;
-  archiveLabel: string;
-  unarchiveLabel: string;
-  openActionLabel: string;
   markReadLabel: string;
+  markUnreadLabel: string;
+  archiveLabel: string;
+  deleteLabel: string;
   Icon: typeof Clock;
   onToggleExpand: () => void;
   onSelect: () => void;
-  onMarkRead?: () => void;
-  onDelete: () => void;
-  onArchive: () => void;
+  onToggleRead: () => void;
+  onLeftSwipeAction: () => void;
 }) {
-  const [dragX, setDragX] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const [removingAction, setRemovingAction] = useState<'delete' | 'archive' | null>(null);
-
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const leftCueRef = useRef<HTMLSpanElement | null>(null);
+  const rightCueRef = useRef<HTMLSpanElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const dragXRef = useRef(0);
+  const isAnimatingOutRef = useRef(false);
   const startRef = useRef<{ x: number; y: number; pointerId: number; locked: 'h' | 'v' | null } | null>(null);
   const wasSwipedRef = useRef(false);
 
-  const triggerAction = (action: 'delete' | 'archive') => {
-    setRemovingAction(action);
-    setDragging(false);
-    window.setTimeout(() => {
-      if (action === 'delete') {
-        onDelete();
-      } else {
-        onArchive();
-      }
-    }, 180);
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  const applyTransform = (x: number, withTransition: boolean, removingOpacity?: number) => {
+    const card = cardRef.current;
+    const backdrop = backdropRef.current;
+    const leftCue = leftCueRef.current;
+    const rightCue = rightCueRef.current;
+    if (card) {
+      card.style.transition = withTransition
+        ? 'transform 190ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease'
+        : 'none';
+      card.style.transform = `translate3d(${x}px, 0, 0)`;
+      card.style.opacity =
+        removingOpacity !== undefined
+          ? String(removingOpacity)
+          : String(Math.max(0.45, 1 - Math.abs(x) / 320));
+    }
+    if (backdrop) {
+      const right = x >= 0;
+      backdrop.style.backgroundColor = right
+        ? 'color-mix(in srgb, var(--primary) 18%, var(--surface-2))'
+        : isArchived
+          ? 'color-mix(in srgb, #DC2626 20%, var(--surface-2))'
+          : 'color-mix(in srgb, #D97706 18%, var(--surface-2))';
+      backdrop.style.color = right
+        ? 'var(--primary)'
+        : isArchived
+          ? '#EF4444'
+          : 'var(--text-primary)';
+    }
+    if (leftCue) {
+      leftCue.style.opacity = x > 14 ? '1' : '0.28';
+    }
+    if (rightCue) {
+      rightCue.style.opacity = x < -14 ? '1' : '0.28';
+    }
+  };
+
+  const resetPosition = () => {
+    dragXRef.current = 0;
+    applyTransform(0, true, 1);
   };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (isAnimatingOutRef.current) return;
     startRef.current = {
       x: e.clientX,
       y: e.clientY,
@@ -367,11 +401,12 @@ function SwipeableNotificationCard({
       locked: null,
     };
     wasSwipedRef.current = false;
+    dragXRef.current = 0;
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const start = startRef.current;
-    if (!start || removingAction !== null) return;
+    if (!start || isAnimatingOutRef.current) return;
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
 
@@ -379,11 +414,10 @@ function SwipeableNotificationCard({
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if (Math.abs(dx) > Math.abs(dy) * 1.15) {
         start.locked = 'h';
-        setDragging(true);
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
-          // Ignore pointer capture restriction
+          // Ignore pointer capture restrictions
         }
       } else {
         start.locked = 'v';
@@ -393,14 +427,25 @@ function SwipeableNotificationCard({
 
     if (start.locked === 'h') {
       if (Math.abs(dx) > 10) wasSwipedRef.current = true;
-      setDragX(dx);
+      dragXRef.current = dx;
+      if (rafRef.current === null) {
+        rafRef.current = requestAnimationFrame(() => {
+          rafRef.current = null;
+          applyTransform(dragXRef.current, false);
+        });
+      }
     }
   };
 
   const finishSwipe = (e: ReactPointerEvent<HTMLDivElement>) => {
     const start = startRef.current;
     startRef.current = null;
-    if (!start || removingAction !== null) return;
+    if (!start || isAnimatingOutRef.current) return;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    const dx = dragXRef.current;
     if (start.locked === 'h') {
       try {
         if (e.currentTarget.hasPointerCapture(start.pointerId)) {
@@ -409,148 +454,158 @@ function SwipeableNotificationCard({
       } catch {
         // Ignore capture release errors
       }
-      // Swipe Right (dx >= 76) -> Hapus (Delete)
-      if (dragX >= 76) {
-        triggerAction('delete');
+      // Swipe Right (dx >= 78) -> Mark Read / Unread
+      if (dx >= 78) {
+        isAnimatingOutRef.current = true;
+        applyTransform(320, true, 0);
+        window.setTimeout(() => {
+          onToggleRead();
+          isAnimatingOutRef.current = false;
+          resetPosition();
+        }, 170);
         return;
       }
-      // Swipe Left (dx <= -76) -> Arsipkan / Pulihkan (Archive / Unarchive)
-      if (dragX <= -76) {
-        triggerAction('archive');
+      // Swipe Left (dx <= -78) -> Archive (or Delete when already archived)
+      if (dx <= -78) {
+        isAnimatingOutRef.current = true;
+        applyTransform(-340, true, 0);
+        window.setTimeout(() => {
+          onLeftSwipeAction();
+          isAnimatingOutRef.current = false;
+        }, 170);
         return;
       }
     }
-    setDragging(false);
-    setDragX(0);
+    resetPosition();
   };
 
-  const translateOffset =
-    removingAction === 'delete' ? 360 : removingAction === 'archive' ? -360 : dragX;
-  const opacity = removingAction !== null ? 0 : Math.max(0.28, 1 - Math.abs(dragX) / 240);
-  const swipingRight = dragX >= 0;
+  const handleCardTap = () => {
+    if (wasSwipedRef.current) {
+      wasSwipedRef.current = false;
+      return;
+    }
+    onSelect();
+  };
 
   return (
     <div className="relative rounded-3xl overflow-hidden">
-      {/* Bidirectional Swipe Backdrop: Right = Delete (Red) | Left = Archive/Restore (Amber/Tonal) */}
+      {/* GPU-accelerated Bidirectional Swipe Backdrop: Right = Read/Unread | Left = Archive/Delete */}
       <div
+        ref={backdropRef}
         aria-hidden="true"
         className="absolute inset-0 rounded-3xl px-5 flex items-center justify-between text-xs font-bold transition-colors duration-100"
-        style={
-          swipingRight
-            ? {
-                backgroundColor: 'color-mix(in srgb, #DC2626 24%, var(--nashira-surface-container))',
-                color: '#EF4444',
-              }
-            : {
-                backgroundColor: 'color-mix(in srgb, #D97706 24%, var(--nashira-primary-container))',
-                color: 'var(--nashira-on-primary-container)',
-              }
-        }
+        style={{
+          backgroundColor: 'var(--surface-2)',
+          color: 'var(--primary)',
+        }}
       >
-        {/* Left side (revealed when swiping Right -> Delete) */}
         <span
-          className="inline-flex items-center gap-1.5 transition-opacity"
-          style={{ opacity: dragX > 12 || removingAction === 'delete' ? 1 : 0.3 }}
+          ref={leftCueRef}
+          className="inline-flex items-center gap-1.5"
+          style={{ opacity: 0.28 }}
         >
-          <Trash2 className="w-4 h-4" />
-          <span>{deleteLabel}</span>
+          {unread ? <CheckCheck className="w-4 h-4" /> : <MailOpen className="w-4 h-4" />}
+          <span>{unread ? markReadLabel : markUnreadLabel}</span>
         </span>
 
-        {/* Right side (revealed when swiping Left -> Archive / Restore) */}
         <span
-          className="inline-flex items-center gap-1.5 transition-opacity"
-          style={{ opacity: dragX < -12 || removingAction === 'archive' ? 1 : 0.3 }}
+          ref={rightCueRef}
+          className="inline-flex items-center gap-1.5"
+          style={{ opacity: 0.28 }}
         >
-          <span>{isArchived ? unarchiveLabel : archiveLabel}</span>
-          {isArchived ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
+          <span>{isArchived ? deleteLabel : archiveLabel}</span>
+          {isArchived ? <Trash2 className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
         </span>
       </div>
 
-      {/* Sliding Foreground Notification Card */}
+      {/* Sliding Foreground Notification Card (GPU translate3d, zero border, Good Shadow) */}
       <div
+        ref={cardRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishSwipe}
         onPointerCancel={finishSwipe}
+        onClick={handleCardTap}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            onSelect();
+          }
+        }}
         style={{
           touchAction: 'pan-y',
-          transform: `translateX(${translateOffset}px)`,
-          opacity,
-          transition: dragging
-            ? 'none'
-            : 'transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 180ms ease',
-          backgroundColor: 'var(--nashira-surface)',
-          borderColor: unread
-            ? 'color-mix(in srgb, var(--nashira-primary) 55%, var(--nashira-outline))'
-            : 'var(--nashira-outline)',
-          boxShadow: unread ? 'var(--nashira-elevation-1)' : 'none',
+          willChange: 'transform',
+          transform: 'translate3d(0px, 0, 0)',
+          backgroundColor: unread ? 'var(--surface-2)' : 'var(--surface-1)',
+          opacity: unread ? 1 : 0.78,
+          boxShadow: unread ? 'var(--good-shadow-sm)' : 'none',
+          border: 'none',
         }}
-        className="relative z-10 rounded-3xl border overflow-hidden select-none"
+        className="relative z-10 rounded-3xl overflow-hidden select-none cursor-pointer"
       >
-        <div className="p-4 space-y-3">
-          {/* Card Header: Avatar/Icon + Headline + Timestamp + Blue/Primary Unread Dot */}
+        <div className="p-4 space-y-2.5">
+          {/* Clean Header: Icon + Title + Timestamp + 6x6 Unread Dot + Expand Toggle */}
           <div className="flex items-start justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                if (wasSwipedRef.current) {
-                  wasSwipedRef.current = false;
-                  return;
-                }
-                onSelect();
-              }}
-              className="flex items-start gap-3 min-w-0 flex-1 text-left cursor-pointer"
-            >
+            <div className="flex items-start gap-3 min-w-0 flex-1 text-left">
               <div
-                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border"
+                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: isRichPrayer
-                    ? 'var(--nashira-primary-container)'
-                    : unread
-                      ? 'var(--nashira-primary-container)'
-                      : 'var(--nashira-surface-container)',
-                  borderColor: 'var(--nashira-outline)',
-                  color:
-                    isRichPrayer || unread
-                      ? 'var(--nashira-on-primary-container)'
-                      : 'var(--nashira-text-muted)',
+                  backgroundColor: unread
+                    ? 'var(--primary-soft)'
+                    : 'var(--surface-2)',
+                  color: unread
+                    ? 'var(--primary)'
+                    : 'var(--text-secondary)',
                 }}
               >
-                {isRichPrayer ? <NashiraBrandMark size={22} decorative /> : <Icon className="w-4 h-4" />}
+                {isRichPrayer ? <NashiraBrandMark size={24} variant="circle" decorative /> : <Icon className="w-4 h-4" />}
               </div>
 
               <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="text-sm font-bold leading-snug" style={{ color: 'var(--nashira-text)' }}>
+                <div
+                  className="text-sm leading-snug"
+                  style={{
+                    color: unread ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    fontWeight: unread ? 700 : 500,
+                  }}
+                >
                   {item.title}
                 </div>
                 <div
                   className="text-[11px] font-medium flex flex-wrap items-center gap-1.5"
-                  style={{ color: 'var(--nashira-text-muted)' }}
+                  style={{ color: 'var(--text-secondary)' }}
                 >
-                  <span style={{ color: 'var(--nashira-primary)' }}>{item.meta}</span>
+                  <span style={{ color: unread ? 'var(--primary)' : 'var(--text-secondary)' }}>
+                    {item.meta}
+                  </span>
                   <span>•</span>
                   <span className="tabular-nums">{item.timestampLabel}</span>
                 </div>
               </div>
-            </button>
+            </div>
 
-            <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+            <div className="flex items-center gap-2 shrink-0 pt-1">
               {unread && (
                 <span
                   aria-label="Belum dibaca"
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: 'var(--nashira-primary)' }}
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: 'var(--primary)' }}
                 />
               )}
               <button
                 type="button"
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={onToggleExpand}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleExpand();
+                }}
                 aria-label={isExpanded ? 'Ciutkan notifikasi' : 'Bentangkan notifikasi'}
                 className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer nashira-tap"
                 style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  color: 'var(--nashira-text-muted)',
+                  backgroundColor: unread ? 'var(--surface-1)' : 'var(--surface-2)',
+                  color: 'var(--text-secondary)',
                 }}
               >
                 {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -558,39 +613,21 @@ function SwipeableNotificationCard({
             </div>
           </div>
 
-          {/* Inner Message Box + Rich Scene + Contextual Action Row */}
+          {/* Inner Message Body + Rich Scene (No action buttons inside card) */}
           {isExpanded && (
             <div className="space-y-2.5 pl-[52px]">
               <div
-                onClick={() => {
-                  if (wasSwipedRef.current) {
-                    wasSwipedRef.current = false;
-                    return;
-                  }
-                  onSelect();
-                }}
-                className="rounded-2xl border px-3.5 py-2.5 text-xs leading-relaxed cursor-pointer"
+                className="rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed"
                 style={{
-                  backgroundColor: 'var(--nashira-surface-container-low)',
-                  borderColor: 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)',
-                  color: 'var(--nashira-text-muted)',
+                  backgroundColor: unread ? 'var(--surface-1)' : 'var(--surface-2)',
+                  color: 'var(--text-secondary)',
                 }}
               >
                 {item.subtitle}
               </div>
 
               {isRichPrayer && item.sceneUrl && (
-                <div
-                  onClick={() => {
-                    if (wasSwipedRef.current) {
-                      wasSwipedRef.current = false;
-                      return;
-                    }
-                    onSelect();
-                  }}
-                  className="relative rounded-2xl overflow-hidden border cursor-pointer"
-                  style={{ borderColor: 'var(--nashira-outline)' }}
-                >
+                <div className="relative rounded-2xl overflow-hidden">
                   <img
                     src={item.sceneUrl}
                     alt={item.skyBadge ?? 'Suasana Sholat'}
@@ -599,18 +636,18 @@ function SwipeableNotificationCard({
                   <div
                     className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
                     style={{
-                      backgroundColor: 'var(--nashira-surface-container)',
-                      color: 'var(--nashira-text)',
+                      backgroundColor: 'var(--surface-2)',
+                      color: 'var(--text-primary)',
                     }}
                   >
                     <span className="inline-flex items-center gap-1.5 font-semibold">
-                      <SunMedium className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
+                      <SunMedium className="w-3.5 h-3.5" style={{ color: 'var(--primary)' }} />
                       <span>{item.skyBadge}</span>
                     </span>
                     {item.nextPrayerChip && (
                       <span
                         className="tabular-nums font-medium truncate"
-                        style={{ color: 'var(--nashira-text-muted)' }}
+                        style={{ color: 'var(--text-secondary)' }}
                       >
                         {item.nextPrayerChip}
                       </span>
@@ -618,73 +655,6 @@ function SwipeableNotificationCard({
                   </div>
                 </div>
               )}
-
-              {/* Quick Contextual Actions inside card (matching reference Accept/Decline action row) */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={onSelect}
-                    className="nashira-tap min-h-[34px] px-3.5 py-1 rounded-xl text-xs font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--nashira-primary)',
-                      color: 'var(--nashira-on-primary)',
-                    }}
-                  >
-                    {openActionLabel}
-                  </button>
-                  {unread && onMarkRead && (
-                    <button
-                      type="button"
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={onMarkRead}
-                      className="nashira-tap min-h-[34px] px-3 py-1 rounded-xl border text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--nashira-surface-container)',
-                        borderColor: 'var(--nashira-outline)',
-                        color: 'var(--nashira-text)',
-                      }}
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      <span>{markReadLabel}</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => triggerAction('archive')}
-                    aria-label={isArchived ? unarchiveLabel : archiveLabel}
-                    title={isArchived ? unarchiveLabel : archiveLabel}
-                    className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer nashira-tap"
-                    style={{
-                      backgroundColor: 'var(--nashira-surface-container)',
-                      borderColor: 'var(--nashira-outline)',
-                      color: 'var(--nashira-text-muted)',
-                    }}
-                  >
-                    {isArchived ? <ArchiveRestore className="w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5" />}
-                  </button>
-                  <button
-                    type="button"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => triggerAction('delete')}
-                    aria-label={deleteLabel}
-                    title={deleteLabel}
-                    className="w-8 h-8 rounded-xl border flex items-center justify-center cursor-pointer nashira-tap"
-                    style={{
-                      backgroundColor: 'var(--nashira-surface-container)',
-                      borderColor: 'var(--nashira-outline)',
-                      color: '#EF4444',
-                    }}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
             </div>
           )}
         </div>
@@ -705,11 +675,12 @@ export function NotificationCenterModal({
   onRequestNotificationPermission,
   onDismissNotification,
   onArchiveNotification,
-  onUnarchiveNotification,
+  onUnarchiveNotification: _onUnarchiveNotification,
   onMarkOneRead,
+  onMarkOneUnread,
   onMarkAllRead,
-  onClearAll,
-  onOpenNotificationSettings,
+  onClearAll: _onClearAll,
+  onOpenNotificationSettings: _onOpenNotificationSettings,
   onSelectNotification,
 }: NotificationCenterModalProps) {
   const t = useAppStrings(language);
@@ -734,16 +705,15 @@ export function NotificationCenterModal({
     collapseGroup: isEn ? 'Collapse' : 'Ringkas',
     markAllRead: isEn ? 'Mark all as read' : 'Tandai semua dibaca',
     markOneRead: isEn ? 'Mark read' : 'Tandai Dibaca',
-    openBtn: isEn ? 'Open' : 'Buka',
+    markOneUnread: isEn ? 'Mark unread' : 'Belum Dibaca',
     archiveAction: isEn ? 'Archive' : 'Arsipkan',
-    unarchiveAction: isEn ? 'Restore' : 'Pulihkan',
     deleteAction: t.notifications.clearActionBtn || (isEn ? 'Delete' : 'Hapus'),
     swipeGuide: isEn
-      ? 'Swipe right to delete · Swipe left to archive'
-      : 'Geser kanan untuk hapus · Geser kiri untuk arsipkan',
+      ? 'Swipe right to mark read/unread · Swipe left to archive'
+      : 'Geser kanan tandai dibaca/belum · Geser kiri arsipkan',
     swipeGuideArchived: isEn
-      ? 'Swipe right to delete · Swipe left to restore'
-      : 'Geser kanan untuk hapus · Geser kiri untuk pulihkan',
+      ? 'Swipe right to mark read/unread · Swipe left to delete'
+      : 'Geser kanan tandai dibaca/belum · Geser kiri hapus',
     emptyUnreadTitle: isEn ? 'All caught up!' : 'Semua notifikasi sudah dibaca',
     emptyUnreadDesc: isEn
       ? 'New prayer reminders, wirid alerts, and majelis schedules will appear here.'
@@ -863,11 +833,10 @@ export function NotificationCenterModal({
               {title}
             </span>
             <span
-              className="min-w-[22px] h-5 px-1.5 rounded-lg border text-[11px] font-bold inline-flex items-center justify-center tabular-nums"
+              className="min-w-[22px] h-5 px-1.5 rounded-lg text-[11px] font-bold inline-flex items-center justify-center tabular-nums"
               style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
-                color: 'var(--nashira-text)',
+                backgroundColor: 'var(--surface-2)',
+                color: 'var(--text-primary)',
               }}
             >
               {groupItems.length}
@@ -884,7 +853,7 @@ export function NotificationCenterModal({
                 }))
               }
               className="nashira-tap text-xs font-bold cursor-pointer px-2 py-1 rounded-full"
-              style={{ color: 'var(--nashira-primary)' }}
+              style={{ color: 'var(--primary)' }}
             >
               {isGroupExpanded ? copy.collapseGroup : `${copy.viewAll} (${groupItems.length})`}
             </button>
@@ -911,21 +880,30 @@ export function NotificationCenterModal({
                 isArchived={isArchived}
                 isRichPrayer={isRichPrayer}
                 isExpanded={isExpanded}
-                deleteLabel={copy.deleteAction}
-                archiveLabel={copy.archiveAction}
-                unarchiveLabel={copy.unarchiveAction}
-                openActionLabel={copy.openBtn}
                 markReadLabel={copy.markOneRead}
+                markUnreadLabel={copy.markOneUnread}
+                archiveLabel={copy.archiveAction}
+                deleteLabel={copy.deleteAction}
                 Icon={Icon}
                 onToggleExpand={() => toggleExpand(item.id, defaultExpanded)}
-                onSelect={() => onSelectNotification(item)}
-                onMarkRead={onMarkOneRead ? () => onMarkOneRead(item) : undefined}
-                onDelete={() => onDismissNotification(item)}
-                onArchive={() => {
-                  if (isArchived) {
-                    onUnarchiveNotification?.(item);
+                onSelect={() => {
+                  if (unread) onMarkOneRead?.(item);
+                  onSelectNotification(item);
+                }}
+                onToggleRead={() => {
+                  if (unread) {
+                    onMarkOneRead?.(item);
                   } else {
-                    onArchiveNotification?.(item);
+                    onMarkOneUnread?.(item);
+                  }
+                }}
+                onLeftSwipeAction={() => {
+                  if (isArchived) {
+                    onDismissNotification(item);
+                  } else if (onArchiveNotification) {
+                    onArchiveNotification(item);
+                  } else {
+                    onDismissNotification(item);
                   }
                 }}
               />
@@ -936,11 +914,10 @@ export function NotificationCenterModal({
             <button
               type="button"
               onClick={() => setExpandedGroups((prev) => ({ ...prev, [groupKey]: true }))}
-              className="nashira-tap w-full py-2 rounded-2xl border text-[11px] font-semibold cursor-pointer"
+              className="nashira-tap w-full py-2 rounded-2xl text-[11px] font-semibold cursor-pointer"
               style={{
-                backgroundColor: 'var(--nashira-surface-container-low)',
-                borderColor: 'var(--nashira-outline)',
-                color: 'var(--nashira-text-muted)',
+                backgroundColor: 'var(--surface-2)',
+                color: 'var(--text-secondary)',
               }}
             >
               +{groupItems.length - 1} {title.toLowerCase()} lainnya · {copy.viewAll}
@@ -970,24 +947,23 @@ export function NotificationCenterModal({
       aria-modal="true"
       aria-label={t.notifications.title}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 backdrop-blur-sm"
-      style={{ backgroundColor: 'rgba(0,0,0,0.56)' }}
+      style={{ backgroundColor: 'rgba(0,0,0,0.52)' }}
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-lg max-h-[89vh] rounded-t-[32px] sm:rounded-[32px] border flex flex-col overflow-hidden"
+        className="w-full sm:max-w-lg max-h-[89vh] rounded-t-[32px] sm:rounded-[32px] flex flex-col overflow-hidden"
         style={{
-          backgroundColor: 'var(--nashira-bg)',
-          borderColor: 'var(--nashira-outline)',
-          boxShadow: 'var(--nashira-elevation-3)',
+          backgroundColor: 'var(--bg-canvas)',
+          boxShadow: 'var(--good-shadow-fab)',
+          border: 'none',
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Modal Header + 3-Tab Segmented Switcher (Reference Gambar 3 Pattern) */}
+        {/* Top Modal Header + Borderless 3-Tab Segmented Switcher */}
         <div
-          className="px-5 pt-4 pb-3.5 border-b space-y-3 shrink-0"
+          className="px-5 pt-4 pb-3.5 space-y-3 shrink-0"
           style={{
-            backgroundColor: 'var(--nashira-surface)',
-            borderColor: 'var(--nashira-outline)',
+            backgroundColor: 'var(--surface-1)',
           }}
         >
           <div className="flex items-center justify-between gap-3">
@@ -997,7 +973,7 @@ export function NotificationCenterModal({
               </h2>
               <div
                 className="text-[11px] font-medium mt-0.5 tabular-nums truncate"
-                style={{ color: 'var(--nashira-text-muted)' }}
+                style={{ color: 'var(--text-secondary)' }}
               >
                 {headerClock} · {headerDate}
                 {unreadItems.length > 0 ? ` · ${unreadItems.length} ${copy.unreadTab.toLowerCase()}` : ''}
@@ -1008,11 +984,10 @@ export function NotificationCenterModal({
               type="button"
               onClick={onClose}
               aria-label={t.beranda.close}
-              className="min-h-[38px] min-w-[38px] rounded-full border flex items-center justify-center cursor-pointer nashira-tap shrink-0"
+              className="min-h-[38px] min-w-[38px] rounded-full flex items-center justify-center cursor-pointer nashira-tap shrink-0"
               style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
-                color: 'var(--nashira-text)',
+                backgroundColor: 'var(--surface-2)',
+                color: 'var(--text-primary)',
               }}
             >
               <X className="w-4 h-4" />
@@ -1023,10 +998,9 @@ export function NotificationCenterModal({
           <div
             role="tablist"
             aria-label="Filter status notifikasi"
-            className="grid grid-cols-3 gap-1 p-1 rounded-2xl border"
+            className="grid grid-cols-3 gap-1 p-1 rounded-2xl"
             style={{
-              backgroundColor: 'var(--nashira-surface-container-low)',
-              borderColor: 'var(--nashira-outline)',
+              backgroundColor: 'var(--surface-2)',
             }}
           >
             {tabItems.map((tab) => {
@@ -1040,10 +1014,10 @@ export function NotificationCenterModal({
                   onClick={() => setActiveTab(tab.id)}
                   className="nashira-tap min-h-[36px] px-2 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                   style={{
-                    backgroundColor: selected ? 'var(--nashira-surface)' : 'transparent',
-                    color: selected ? 'var(--nashira-text)' : 'var(--nashira-text-muted)',
+                    backgroundColor: selected ? 'var(--surface-1)' : 'transparent',
+                    color: selected ? 'var(--text-primary)' : 'var(--text-secondary)',
                     fontWeight: selected ? 700 : 500,
-                    boxShadow: selected ? 'var(--nashira-elevation-1)' : 'none',
+                    boxShadow: selected ? 'var(--good-shadow-sm)' : 'none',
                   }}
                 >
                   <span className="truncate">{tab.label}</span>
@@ -1051,12 +1025,8 @@ export function NotificationCenterModal({
                     <span
                       className="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold inline-flex items-center justify-center tabular-nums"
                       style={{
-                        backgroundColor: selected
-                          ? 'var(--nashira-primary-container)'
-                          : 'var(--nashira-surface-container)',
-                        color: selected
-                          ? 'var(--nashira-on-primary-container)'
-                          : 'var(--nashira-text-muted)',
+                        backgroundColor: selected ? 'var(--primary-soft)' : 'var(--surface-3)',
+                        color: selected ? 'var(--primary)' : 'var(--text-secondary)',
                       }}
                     >
                       {tab.count}
@@ -1072,17 +1042,11 @@ export function NotificationCenterModal({
         <div className="p-4 space-y-4 overflow-y-auto flex-1">
           {/* Mode Tenang / Saat Majelis Quick Control */}
           <div
-            className="rounded-2xl border p-3.5 space-y-2.5"
+            className="rounded-2xl p-3.5 space-y-2.5"
             style={{
-              backgroundColor: quietMode.enabled
-                ? 'var(--nashira-primary-container)'
-                : 'var(--nashira-surface)',
-              borderColor: quietMode.enabled
-                ? 'var(--nashira-primary)'
-                : 'var(--nashira-outline)',
-              color: quietMode.enabled
-                ? 'var(--nashira-on-primary-container)'
-                : 'var(--nashira-text)',
+              backgroundColor: quietMode.enabled ? 'var(--primary-soft)' : 'var(--surface-1)',
+              color: quietMode.enabled ? 'var(--nashira-on-primary-container)' : 'var(--text-primary)',
+              boxShadow: 'var(--good-shadow-sm)',
             }}
           >
             <div className="flex items-center justify-between gap-2.5">
@@ -1090,12 +1054,8 @@ export function NotificationCenterModal({
                 <span
                   className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: quietMode.enabled
-                      ? 'var(--nashira-primary)'
-                      : 'var(--nashira-surface-container)',
-                    color: quietMode.enabled
-                      ? 'var(--nashira-on-primary)'
-                      : 'var(--nashira-primary)',
+                    backgroundColor: quietMode.enabled ? 'var(--primary)' : 'var(--surface-2)',
+                    color: quietMode.enabled ? 'var(--on-primary)' : 'var(--primary)',
                   }}
                 >
                   <BellOff className="w-4 h-4" />
@@ -1119,12 +1079,8 @@ export function NotificationCenterModal({
                 aria-pressed={quietMode.enabled}
                 className="nashira-tap min-h-[32px] px-3 rounded-full text-[11px] font-bold shrink-0 cursor-pointer"
                 style={{
-                  backgroundColor: quietMode.enabled
-                    ? 'var(--nashira-surface)'
-                    : 'var(--nashira-primary)',
-                  color: quietMode.enabled
-                    ? 'var(--nashira-text)'
-                    : 'var(--nashira-on-primary)',
+                  backgroundColor: quietMode.enabled ? 'var(--surface-1)' : 'var(--primary)',
+                  color: quietMode.enabled ? 'var(--text-primary)' : 'var(--on-primary)',
                 }}
               >
                 {quietMode.enabled ? (isEn ? 'Turn Off' : 'Matikan') : isEn ? 'Enable' : 'Aktifkan'}
@@ -1147,15 +1103,10 @@ export function NotificationCenterModal({
                     onClick={() =>
                       selected ? disableQuietMode() : activatePreset(presetOpt.id)
                     }
-                    className="nashira-tap min-h-[28px] px-2.5 py-1 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors"
+                    className="nashira-tap min-h-[28px] px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors"
                     style={{
-                      backgroundColor: selected
-                        ? 'var(--nashira-primary)'
-                        : 'var(--nashira-surface-container-low)',
-                      borderColor: selected
-                        ? 'var(--nashira-primary)'
-                        : 'var(--nashira-outline)',
-                      color: selected ? 'var(--nashira-on-primary)' : 'var(--nashira-text)',
+                      backgroundColor: selected ? 'var(--primary)' : 'var(--surface-2)',
+                      color: selected ? 'var(--on-primary)' : 'var(--text-primary)',
                     }}
                   >
                     {presetOpt.label}
@@ -1172,10 +1123,9 @@ export function NotificationCenterModal({
 
           {notificationPermission !== 'granted' && onRequestNotificationPermission && (
             <div
-              className="rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+              className="rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5"
               style={{
-                backgroundColor: 'var(--nashira-primary-container)',
-                borderColor: 'var(--nashira-primary)',
+                backgroundColor: 'var(--primary-soft)',
                 color: 'var(--nashira-on-primary-container)',
               }}
             >
@@ -1192,8 +1142,8 @@ export function NotificationCenterModal({
                   }}
                   className="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 cursor-pointer nashira-tap"
                   style={{
-                    backgroundColor: 'var(--nashira-primary)',
-                    color: 'var(--nashira-on-primary)',
+                    backgroundColor: 'var(--primary)',
+                    color: 'var(--on-primary)',
                   }}
                 >
                   Izinkan
@@ -1203,30 +1153,30 @@ export function NotificationCenterModal({
           )}
 
           {visibleItems.length > 0 && (
-            <p className="text-[11px] text-center opacity-75" style={{ color: 'var(--nashira-text-muted)' }}>
+            <p className="text-[11px] text-center opacity-75" style={{ color: 'var(--text-secondary)' }}>
               {activeTab === 'archived' ? copy.swipeGuideArchived : copy.swipeGuide}
             </p>
           )}
 
           {visibleItems.length === 0 ? (
             <div
-              className="rounded-3xl border px-6 py-10 text-center space-y-3"
+              className="rounded-3xl px-6 py-10 text-center space-y-3"
               style={{
-                backgroundColor: 'var(--nashira-surface)',
-                borderColor: 'var(--nashira-outline)',
+                backgroundColor: 'var(--surface-1)',
+                boxShadow: 'var(--good-shadow-sm)',
               }}
             >
               <div
                 className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center"
                 style={{
-                  backgroundColor: 'var(--nashira-surface-container)',
-                  color: 'var(--nashira-text-muted)',
+                  backgroundColor: 'var(--surface-2)',
+                  color: 'var(--text-secondary)',
                 }}
               >
                 <BellOff className="w-6 h-6" />
               </div>
               <div className="font-bold text-sm">{emptyState.title}</div>
-              <p className="text-xs leading-relaxed max-w-xs mx-auto" style={{ color: 'var(--nashira-text-muted)' }}>
+              <p className="text-xs leading-relaxed max-w-xs mx-auto" style={{ color: 'var(--text-secondary)' }}>
                 {emptyState.desc}
               </p>
             </div>
@@ -1238,56 +1188,26 @@ export function NotificationCenterModal({
           )}
         </div>
 
-        {/* Bottom Footer Action Bar (Reference Gambar 3: ✓✓ Mark all as read + Settings + Clear) */}
+        {/* Clean Bottom Footer Bar — ONLY "Tandai semua dibaca" */}
         <div
-          className="px-4 py-3.5 border-t flex flex-wrap items-center justify-between gap-2 shrink-0"
+          className="px-4 py-3 flex items-center justify-center shrink-0"
           style={{
-            backgroundColor: 'var(--nashira-surface)',
-            borderColor: 'var(--nashira-outline)',
+            backgroundColor: 'var(--surface-1)',
           }}
         >
           <button
             type="button"
             disabled={unreadItems.length === 0 || !onMarkAllRead}
             onClick={() => onMarkAllRead?.(unreadItems)}
-            className="nashira-tap min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            style={{ color: 'var(--nashira-text)' }}
+            className="nashira-tap min-h-[40px] px-4 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            style={{
+              backgroundColor: 'var(--primary-soft)',
+              color: 'var(--primary)',
+            }}
           >
-            <CheckCheck className="w-4 h-4" style={{ color: 'var(--nashira-primary)' }} />
+            <CheckCheck className="w-4 h-4" />
             <span>{copy.markAllRead}</span>
           </button>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenNotificationSettings}
-              aria-label={t.notifications.settingsActionBtn}
-              title={t.notifications.settingsActionBtn}
-              className="nashira-tap min-h-[40px] px-3 py-1.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              style={{
-                backgroundColor: 'var(--nashira-surface-container)',
-                borderColor: 'var(--nashira-outline)',
-                color: 'var(--nashira-text)',
-              }}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" style={{ color: 'var(--nashira-primary)' }} />
-              <span className="hidden xs:inline">{isEn ? 'Settings' : 'Atur'}</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={visibleItems.length === 0}
-              onClick={() => onClearAll(visibleItems)}
-              className="nashira-tap min-h-[40px] px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              style={{
-                backgroundColor: 'var(--nashira-primary)',
-                color: 'var(--nashira-on-primary)',
-              }}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>{copy.deleteAction}</span>
-            </button>
-          </div>
         </div>
       </div>
     </div>

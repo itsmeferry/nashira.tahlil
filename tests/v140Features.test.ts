@@ -30,12 +30,12 @@ function contrastRatio(hexA: string, hexB: string): number {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
-test('v1.4.0 release metadata, versionCode 104025, README, CHANGELOG, DESIGN_SYSTEM & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.2');
-  assert.equal(compareAppVersions('1.3.1', 'v1.4.2'), 1);
+test('v1.4.0 release metadata, versionCode 104035, README, CHANGELOG, DESIGN_SYSTEM & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.3');
+  assert.equal(compareAppVersions('1.3.1', 'v1.4.3'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.2');
+  assert.equal(pkg.version, '1.4.3');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -44,29 +44,29 @@ test('v1.4.0 release metadata, versionCode 104025, README, CHANGELOG, DESIGN_SYS
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.4.2');
-  assert.equal(versionJson.versionCode, 104025);
-  assert.equal(versionJson.tagName, 'v1.4.2');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.2/nashira-v1.4.2.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.2'));
+  assert.equal(versionJson.version, '1.4.3');
+  assert.equal(versionJson.versionCode, 104035);
+  assert.equal(versionJson.tagName, 'v1.4.3');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.3/nashira-v1.4.3.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.3'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.2": 104025'));
-  assert.ok(workflow.includes('v1.4.2'));
+  assert.ok(workflow.includes('"1.4.3": 104035'));
+  assert.ok(workflow.includes('v1.4.3'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.2/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.3/i.test(readme));
   assert.ok(readme.includes('10%20PALET%20WARNA'));
   assert.ok(readme.includes('Burgundy'));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('v1.4.2'));
-  assert.ok(changelog.includes('v1.4.2'));
+  assert.ok(changelog.includes('v1.4.3'));
+  assert.ok(changelog.includes('v1.4.3'));
 
   const versioning = readText('docs/VERSIONING.md');
-  assert.ok(versioning.includes('104025'));
-  assert.ok(versioning.includes('1.4.2'));
+  assert.ok(versioning.includes('104035'));
+  assert.ok(versioning.includes('1.4.3'));
 
   const designDoc = readText('docs/DESIGN_SYSTEM.md');
   assert.ok(designDoc.includes('burgundy'));
@@ -128,12 +128,13 @@ test('v1.4.0 ProfileHeaderPill, Global No-Border System CSS, 2x5 palette grid & 
 
   const css = readText('src/styles/profile-settings.css');
   assert.ok(css.includes('height: 38px'));
-  assert.ok(css.includes('padding: 0 18px 0 8px'));
+  assert.ok(css.includes('padding: 0 7px'));
   assert.ok(css.includes('backdrop-filter: blur(22px)'));
-  assert.ok(css.includes('box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22)'));
+  assert.ok(css.includes('var(--good-shadow-md)'));
   assert.ok(css.includes('height: 104px'));
   assert.ok(css.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'));
-  assert.ok(css.toLowerCase().includes('linear-gradient(135deg, #f47299, #c2185b)'));
+  assert.ok(css.includes('border: none'));
+  assert.ok(css.includes('box-shadow: none'));
   assert.ok(!css.includes('nashira-profile-title-pill-dot'));
   assert.ok(css.includes('contain: layout style paint'));
 

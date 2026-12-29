@@ -50,7 +50,7 @@ export function TopAppBar({
               <ArrowLeft className="w-5 h-5" />
             </button>
           ) : showBrandMark ? (
-            <NashiraBrandMark size={44} className="shrink-0 block" />
+            <NashiraBrandMark size={38} variant="circle" className="shrink-0" />
           ) : null}
 
           <div className="min-w-0 flex flex-col justify-center">

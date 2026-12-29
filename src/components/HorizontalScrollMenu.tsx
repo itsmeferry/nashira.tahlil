@@ -78,13 +78,11 @@ export function HorizontalScrollMenu({
         onClick={() => scrollByDir(-1)}
         disabled={!canPrev}
         aria-label={prevAriaLabel}
-        className="nashira-tap shrink-0 w-9 h-9 min-h-[36px] min-w-[36px] rounded-full border backdrop-blur-md flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default transition-all"
+        className="nashira-tap shrink-0 w-9 h-9 min-h-[36px] min-w-[36px] rounded-full border-0 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default transition-all"
         style={{
-          backgroundColor: canPrev
-            ? 'color-mix(in srgb, var(--nashira-surface-container) 88%, transparent)'
-            : 'transparent',
-          borderColor: 'var(--nashira-outline)',
+          backgroundColor: canPrev ? 'var(--surface-1)' : 'transparent',
           color: 'var(--nashira-text)',
+          boxShadow: canPrev ? 'var(--good-shadow-sm)' : 'none',
         }}
       >
         <ChevronLeft className="w-4 h-4" />
@@ -96,7 +94,7 @@ export function HorizontalScrollMenu({
           role="region"
           aria-label={ariaLabel}
           onScroll={syncEdges}
-          className="nashira-horizontal-strip w-full flex items-center gap-2 overflow-x-auto scroll-smooth py-0.5 px-1.5"
+          className="nashira-horizontal-strip ibadah-pill-scroller w-full flex items-center gap-2 overflow-x-auto scroll-smooth py-0.5 px-1.5"
           style={{
             WebkitMaskImage: maskGradient,
             maskImage: maskGradient,
@@ -157,13 +155,11 @@ export function HorizontalScrollMenu({
         onClick={() => scrollByDir(1)}
         disabled={!canNext}
         aria-label={nextAriaLabel}
-        className="nashira-tap shrink-0 w-9 h-9 min-h-[36px] min-w-[36px] rounded-full border backdrop-blur-md flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default transition-all"
+        className="nashira-tap shrink-0 w-9 h-9 min-h-[36px] min-w-[36px] rounded-full border-0 flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-default transition-all"
         style={{
-          backgroundColor: canNext
-            ? 'color-mix(in srgb, var(--nashira-surface-container) 88%, transparent)'
-            : 'transparent',
-          borderColor: 'var(--nashira-outline)',
+          backgroundColor: canNext ? 'var(--surface-1)' : 'transparent',
           color: 'var(--nashira-text)',
+          boxShadow: canNext ? 'var(--good-shadow-sm)' : 'none',
         }}
       >
         <ChevronRight className="w-4 h-4" />

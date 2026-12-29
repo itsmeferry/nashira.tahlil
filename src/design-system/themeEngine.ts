@@ -11,6 +11,7 @@ interface NashiraAndroidThemeBridge {
   isDynamicColorAvailable?: () => boolean;
   getSystemPaletteJson?: (isDark: boolean) => string;
   syncSystemBars?: (isDark: boolean, bgHex: string) => void;
+  syncThemeAppearance?: (paletteId: string, primaryHex: string, isDark: boolean) => void;
 }
 
 const DYNAMIC_CSS_TOKEN_MAP: ReadonlyArray<readonly [string, keyof PaletteColorScheme]> = [
@@ -29,7 +30,6 @@ const DYNAMIC_CSS_TOKEN_MAP: ReadonlyArray<readonly [string, keyof PaletteColorS
   ['--nashira-surface-high', 'surfaceContainerHigh'],
   ['--nashira-text', 'onSurface'],
   ['--nashira-text-muted', 'onSurfaceMuted'],
-  ['--nashira-outline', 'outline'],
 ];
 
 function getNativeThemeBridge(): NashiraAndroidThemeBridge | undefined {
@@ -150,16 +150,19 @@ export function useNashiraTheme() {
           root.style.setProperty(cssVar, val);
         }
       }
+      root.style.setProperty('--nashira-outline', 'transparent');
     } else {
       for (const [cssVar] of DYNAMIC_CSS_TOKEN_MAP) {
         root.style.removeProperty(cssVar);
       }
+      root.style.removeProperty('--nashira-outline');
     }
 
     try {
       nativeBridge?.syncSystemBars?.(resolvedDark, activeScheme.background);
+      nativeBridge?.syncThemeAppearance?.(palette, activeScheme.primary, resolvedDark);
     } catch {
-      // Ignore native system bar sync errors
+      // Ignore native system bar / theme appearance sync errors
     }
 
     const themeMeta = document.querySelector('meta[name="theme-color"]');
