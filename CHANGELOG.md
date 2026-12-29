@@ -14,31 +14,30 @@
 
 ## Riwayat Perubahan Terbaru
 
-Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pembaruan singkat) dan **6 versi sebelumnya** di dalam dropdown agar tetap ringkas.
+Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pembaruan singkat) dan **5 versi sebelumnya** di dalam dropdown agar tetap ringkas.
 
-### `v1.4.4` — 2026-12-29 *(Latest)*
+### `v1.4.5` — 2026-12-29 *(Latest)*
+- Memindahkan **Dynamic Splash Screen `v5`** (latar solid, murni logo, rack-focus blur `1.05s`, dan 3 *echo pulse* `6.0s`) ke **layar launch *cold start*** (`DynamicLaunchSplash`), serta mengembalikan **halaman 1 Onboarding** menjadi bersih dan statis.
+- Memperbaiki **notifikasi sholat dobel** dengan **1 notification ID deterministik** per waktu sholat & tanggal sehingga notifikasi masuk waktu otomatis menggantikan (*replace*) pengingat 10 menit sebelumnya.
+- Menghapus `setLargeIcon` di kanan dan beralih ke layout **`RemoteViews` kustom** agar tampil **1 ikon bulat dinamis bertema aktif di sebelah kiri** (status bar `smallIcon` tetap monokrom transparan bertinta tema).
+- Memperbaiki **app shortcuts tekan-tahan** (*Al-Qur'an*, *Kompas Kiblat*, *Tasbih Digital*, *Jadwal Sholat*) dari kotak putih kosong di One UI dengan melepas *static shortcut meta-data* dan merender bitmap `108×108` solid bertema aktif + vektor putih tengah (`54%`).
+
+### `v1.4.4` — 2026-12-29
 - Menghadirkan **Dynamic Splash Screen v5** (latar solid tanpa lingkaran/pill, rack-focus + 3 lapis *echo pulse*), **swatch warna onboarding datar**, serta **anti-flash cold start Android** yang selaras tema aktif sejak frame pertama.
 - Memperbaiki **app shortcuts tekan-tahan dinamis** (`Al-Qur'an`, `Kiblat`, `Tasbih`, `Jadwal`) agar otomatis mengikuti seluruh **10 palet warna** termasuk **Burgundy**, serta menjadikan **Floating Header Title Pill** **solid (`opacity: 1`)** bebas bocor teks.
 - Menyempurnakan **Notifikasi** (swipe kanan **Hapus** di tab *Sudah Dibaca*, tab *Belum Dibaca* kosong tetap dapat diklik), **Mutaba’ah** (lingkaran cek simetris `22px`, ikon `Sunrise`/`Sunset`), pill **Almarhum/ah** tanpa border, dan seed **Titip Doa** kumulatif **`+2`/hari**.
 - Mendesain ulang form **`Buat akun`** (`@username` + acak + saran Islami, kekuatan sandi 5 segmen & konfirmasi), merampingkan **Morphing Audio Pill** (tutup `×` di atas tengah + highlight kata sinkron `audio.currentTime`), serta menjadikan **Firestore** sumber kebenaran utama **Identitas Profil** per UID.
 
 ### `v1.4.3` — 2026-12-29
-- Menyatukan micro-pill **`BARU`/`NEW`** ke standar Onboarding v4, menegakkan **Global Borderless** dengan sistem **Good Shadow** lembut, dan merekalibrasi **Light Mode** pada seluruh **10 palet warna** agar kontras nyaman.
-- Merapikan menu **Notifikasi** (tanpa tombol duplikat, hanya **`Tandai semua dibaca`**), swipe **GPU 60/120Hz** (kanan baca/belum, kiri arsip/hapus), serta memperbaiki dedupe alarm Android agar tidak muncul berulang.
-- Menghadirkan logo Beranda melingkar adaptif, **`10` ikon launcher dinamis**, ikon notifikasi monokrom + **largeIcon bertema**, serta **app shortcuts dinamis** mengikuti tema aktif.
-- Menyeimbangkan proporsi **Widget Sholat `2×1`, `4×1`, `4×2`**, menghapus efek bounce pada pill scroller **Ibadah**, dan memindahkan centang tipis **`CheckCircle2`** bingkai profil ke pojok kanan atas kartu.
-
-### `v1.4.2` — 2026-12-28
 
 <details>
-<summary><strong>Lihat Riwayat Versi Sebelumnya (6 versi)</strong></summary>
+<summary><strong>Lihat Riwayat Versi Sebelumnya (5 versi)</strong></summary>
 
+- `v1.4.2`
 - `v1.4.1`
 - `v1.4.0`
 - `v1.3.1`
 - `v1.3.0`
-- `v1.2.1`
-- `v1.2.0`
 
 </details>
 

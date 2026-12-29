@@ -17,6 +17,7 @@ import {
 } from '../shared/domain/models';
 import { ApkUpdateModal } from './components/ApkUpdateModal';
 import { BiometricLockGate } from './components/BiometricLockGate';
+import { DynamicLaunchSplash } from './components/DynamicLaunchSplash';
 import { GlobalMiniAudioBar } from './components/GlobalMiniAudioBar';
 import { GlobalToastHost, showGlobalToast } from './components/GlobalToast';
 import { InAppPrayerAlertBanner } from './components/InAppPrayerAlertBanner';
@@ -184,6 +185,7 @@ export default function App() {
   const ext = getLocaleExt(language);
   const [onboardingCompleted, setOnboardingCompleted] = useState<boolean>(loadOnboardingCompleted);
   const [introModalOpen, setIntroModalOpen] = useState<boolean>(() => !loadOnboardingCompleted());
+  const [launchSplashVisible, setLaunchSplashVisible] = useState<boolean>(true);
   const [authUser, setAuthUser] = useState<NashiraAuthUser | null>(loadStoredAuthUser);
   const [profileFullName, setProfileFullName] = useState<string>(
     () => loadUserProfile('').fullName
@@ -2417,8 +2419,16 @@ export default function App() {
         }}
       />
 
-      <BiometricLockGate suppressed={!onboardingCompleted || introModalOpen || showFrontAuthGate} />
+      <BiometricLockGate
+        suppressed={launchSplashVisible || !onboardingCompleted || introModalOpen || showFrontAuthGate}
+      />
       <GlobalToastHost />
+      {launchSplashVisible && (
+        <DynamicLaunchSplash
+          palette={palette}
+          onFinished={() => setLaunchSplashVisible(false)}
+        />
+      )}
     </>
   );
 }

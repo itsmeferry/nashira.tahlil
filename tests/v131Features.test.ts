@@ -19,12 +19,12 @@ import {
 const root = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('v1.3.1 release metadata, versionCode 104045, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.4');
-  assert.equal(compareAppVersions('1.3.0', 'v1.4.4'), 1);
+test('v1.3.1 release metadata, versionCode 104055, README, CHANGELOG & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.5');
+  assert.equal(compareAppVersions('1.3.0', 'v1.4.5'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.4');
+  assert.equal(pkg.version, '1.4.5');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -33,24 +33,24 @@ test('v1.3.1 release metadata, versionCode 104045, README, CHANGELOG & workflow 
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.4.4');
-  assert.equal(versionJson.versionCode, 104045);
-  assert.equal(versionJson.tagName, 'v1.4.4');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.4/nashira-v1.4.4.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.4'));
+  assert.equal(versionJson.version, '1.4.5');
+  assert.equal(versionJson.versionCode, 104055);
+  assert.equal(versionJson.tagName, 'v1.4.5');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.5/nashira-v1.4.5.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.5'));
 
   const workflow = readText('.github/workflows/release-apk.yml');
-  assert.ok(workflow.includes('"1.4.4": 104045'));
+  assert.ok(workflow.includes('"1.4.5": 104055'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.4/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.5/i.test(readme));
   assert.ok(readme.includes('Your Islamic Companion'));
 
   const changelog = readText('CHANGELOG.md');
-  assert.ok(changelog.includes('v1.4.4'));
+  assert.ok(changelog.includes('v1.4.5'));
 
   const versioning = readText('docs/VERSIONING.md');
-  assert.ok(versioning.includes('104045'));
+  assert.ok(versioning.includes('104055'));
 });
 
 test('v1.3.1 enforces strict mutual exclusion in resolveAudioOverlayMode across all routes and behaviors', () => {
