@@ -835,8 +835,6 @@ export function BacaanHub({
               />
             </div>
 
-            <div className="nashira-row-divider" style={{ marginLeft: 16 }} />
-
             <div className="px-4 py-3.5 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-sm font-semibold">Gelombang Suara Dinamis</div>
@@ -939,9 +937,8 @@ export function BacaanHub({
                 label: 'Arti / Terjemahan',
                 desc: 'Default tampilan arti ayat di seluruh bacaan',
               },
-            ].map((item, idx) => (
+            ].map((item) => (
               <div key={item.key}>
-                {idx > 0 && <div className="nashira-row-divider" style={{ marginLeft: 16 }} />}
                 <div className="px-4 py-3.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-sm font-semibold">{item.label}</div>

@@ -154,8 +154,9 @@ body::-webkit-scrollbar,
 }
 
 .nashira-action-pill {
-  background-color: color-mix(in srgb, var(--nashira-surface-container) 88%, transparent);
-  border: 1px solid color-mix(in srgb, var(--nashira-outline) 65%, transparent);
+  background-color: color-mix(in srgb, var(--nashira-surface-container) 90%, transparent);
+  border: none;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -1000,5 +1001,77 @@ body::-webkit-scrollbar,
   animation: nashiraAudioPillExpand 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   will-change: transform, opacity;
 }
+
+/* ============================================================================
+ * Global No-Border System (NASHIRA v1.4.1 — Android 17 Material You Expressive)
+ * Written in pure unlayered CSS so offline Android APK WebView renders 100%
+ * identically to preview. Removes decorative 1px borders/rings/dividers while
+ * preserving :focus-visible keyboard outlines and SVG icon strokes.
+ * No backdrop-filter is added to scroll-list cards for 60/120Hz fluidity.
+ * ============================================================================ */
+
+:root {
+  --app-border: transparent;
+  --app-border-subtle: transparent;
+  --card-border: 0px solid transparent;
+}
+
+.border,
+.border-t,
+.border-b,
+.border-l,
+.border-r,
+.border-x,
+.border-y,
+[class*='border-[var('],
+[class*='border-nashira-'],
+[class*='ring-1'],
+[class*='ring-2'] {
+  border-color: transparent !important;
+  --tw-ring-color: transparent !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+
+.border:not(input[type='checkbox']):not(input[type='radio']) {
+  border-width: 0 !important;
+}
+
+.divide-y > :not(:first-child),
+.divide-x > :not(:first-child) {
+  border-color: transparent !important;
+  border-top-width: 0 !important;
+  border-left-width: 0 !important;
+}
+
+/* Keep crisp, soft diffused ambient elevation on main surface cards inside Beranda & Bacaan */
+main .rounded-3xl:not(.nashira-profile-hero-card):not(.nashira-group-card) {
+  border: none !important;
+  contain: layout style paint;
+}
+
+/* Subtle tonal borderless depth for icon tiles & action chips without adding blur */
+.nashira-action-pill {
+  border: none !important;
+}
+
+.nashira-menu-group-card {
+  border: none;
+  border-radius: 24px;
+  background-color: var(--app-surface-1, var(--nashira-surface));
+  box-shadow: var(--nashira-elevation-soft);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  contain: layout style paint;
+}
+
+/* Restore accessible keyboard focus indicator only */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--nashira-primary);
+  outline-offset: 2px;
+}
+
 
 

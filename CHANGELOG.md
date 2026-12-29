@@ -2,6 +2,25 @@
 
 Seluruh perubahan penting pada proyek **NASHIRA** (`com.nashira.fsw`) dicatat dalam berkas ini sesuai kebijakan versi pada `docs/VERSIONING.md`.
 
+## [1.4.1] — 2026-12-28 (Bugfix Badge Burgundy, ProfileHeaderPill Bersih, Kartu Apa yang Baru, Global No-Border & Widget 4×2)
+
+### Fixed & Changed
+- **Badge `BARU` Kartu Palet `Burgundy` (`src/features/settings/LainnyaView.tsx`, `src/styles/profile-settings.css`)**:
+  - Memindahkan badge **`BARU`** ke dalam baris header flex normal (tanpa `position: absolute` negatif), menghilangkan titik berdenyut di dalam badge, dan menggunakan gradien `linear-gradient(135deg, #F47299, #C2185B)` dengan `box-shadow` lembut.
+  - Saat **Burgundy** aktif, tanda centang tidak lagi bertumpuk dengan badge `BARU` (status aktif ditandai oleh tonal `primary-soft` + glow halus).
+- **Penghapusan Titik Samping `ProfileHeaderPill` (`src/components/profile/ProfileHeaderPill.tsx`, `src/styles/profile-settings.css`)**:
+  - Menghapus elemen `nashira-profile-title-pill-dot` di seluruh menu dan sub-menu **Profil** dengan padding seimbang `0 18px 0 8px` (`height: 38px`, `gap: 9px`, `backdrop-filter: blur(22px)`).
+- **Kartu `Apa yang Baru` pada `Pembaruan Aplikasi` (`src/services/apkUpdateService.ts`, `src/features/settings/LainnyaView.tsx`, `public/version.json`)**:
+  - Menampilkan ringkasan **`Apa yang Baru (vX.Y.Z)`** bernomor (`1–4`) dalam lingkaran tonal `22×22px` di dalam kartu **Pembaruan Aplikasi** (**Tentang NASHIRA**) meskipun aplikasi sudah versi terbaru atau sedang *offline*.
+  - Mendukung pembacaan dinamis field `highlights` dari `public/version.json` / GitHub Releases dengan fallback lokal otomatis.
+- **Global No-Border & Penghapusan Garis Pemisah Baris (`src/index.css`, `src/styles/tokens.css`, `src/styles/profile-settings.css`, `src/features/settings/LainnyaView.tsx`, `src/features/settings/ProfileSubViews.tsx`, `src/features/reading/BacaanHub.tsx`)**:
+  - Menambahkan token `--app-border: transparent`, `--app-border-subtle: transparent`, dan `--card-border: 0px solid transparent` beserta reset pure CSS global tanpa mengganggu `:focus-visible`.
+  - Menghapus seluruh `nashira-row-divider` pada menu Profil, sub-menu Profil, dan kartu preferensi bacaan.
+- **Poles Widget Sholat Homescreen `4×2` & `4×1` (`.github/workflows/release-apk.yml`)**:
+  - Menghapus seluruh `<stroke>` dari drawable widget, menyamakan radius luar `26dp`, pill/tanggal `999dp`, slot tidak aktif `14dp`, dan slot sholat aktif **`16dp`** membulat penuh.
+  - Mengganti `setBackgroundColor` (penyebab sudut tajam) pada `NashiraWidgetHelper.java` dengan rendering bitmap rounded-rect anti-alias (`Canvas.drawRoundRect`) di dalam `FrameLayout` + `ImageView` dengan jarak antarslot `3dp` dan warna dinamis seluruh 10 palet termasuk **Burgundy**.
+- **Bump Versi (`package.json`, `public/version.json`, `shared/domain/models.ts`, `.github/workflows/release-apk.yml`, `README.md`, `CHANGELOG.md`, `docs/VERSIONING.md`)**: Naik ke **`v1.4.1`** (`versionCode = 104015`).
+
 ## [1.4.0] — 2026-12-28 (Global Floating Header Pill, No-Border System, Palet ke-10 Burgundy & Badge BARU)
 
 ### Added & Changed
