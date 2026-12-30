@@ -119,10 +119,13 @@ export interface PrayerAuthorContext {
   locationLabel?: string;
 }
 
-export function getUtcDayKey(date: Date = new Date()): string {
-  const y = date.getUTCFullYear();
-  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(date.getUTCDate()).padStart(2, '0');
+// Hari kuota mengikuti WIB (UTC+7): reset 00.00 WIB, sama dengan
+// currentWibDayKey() di firestore.rules.
+export function getWibDayKey(date: Date = new Date()): string {
+  const wib = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+  const y = wib.getUTCFullYear();
+  const m = String(wib.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(wib.getUTCDate()).padStart(2, '0');
   return `${y}${m}${d}`;
 }
 
@@ -261,7 +264,7 @@ export function saveHiddenSeedIds(ids: Set<string>): void {
   }
 }
 
-export function readLocalDailyCount(userId: string, dayKey: string = getUtcDayKey()): number {
+export function readLocalDailyCount(userId: string, dayKey: string = getWibDayKey()): number {
   if (typeof window === 'undefined') return 0;
   try {
     const raw = window.localStorage.getItem(`${PRAYER_DAILY_QUOTA_LOCAL_SLOT}.${userId}`);
@@ -276,7 +279,7 @@ export function readLocalDailyCount(userId: string, dayKey: string = getUtcDayKe
 export function writeLocalDailyCount(
   userId: string,
   count: number,
-  dayKey: string = getUtcDayKey()
+  dayKey: string = getWibDayKey()
 ): void {
   if (typeof window === 'undefined') return;
   try {
@@ -330,7 +333,7 @@ function mapDocToPrayer(id: string, data: Record<string, unknown>): PrayerReques
         ? Math.max(0, data.commentCount)
         : 0,
     status: data.status === 'removed' ? 'removed' : 'active',
-    dayKey: typeof data.dayKey === 'string' ? data.dayKey : getUtcDayKey(),
+    dayKey: typeof data.dayKey === 'string' ? data.dayKey : getWibDayKey(),
     createdAtMs: tsToMs(data.createdAt),
     updatedAtMs: tsToMs(data.updatedAt),
   };
@@ -370,7 +373,7 @@ export function subscribePrayerRequests(
 }
 
 export async function fetchUserDailyPrayerCount(userId: string): Promise<number> {
-  const dayKey = getUtcDayKey();
+  const dayKey = getWibDayKey();
   const db = getFirebaseDb();
   const auth = getFirebaseAuth();
   if (!db || !auth?.currentUser || auth.currentUser.uid !== userId) {
@@ -415,7 +418,7 @@ export async function createPrayerRequest(params: {
   }
 
   const uid = auth.currentUser.uid;
-  const dayKey = getUtcDayKey();
+  const dayKey = getWibDayKey();
   const quotaId = `${uid}_${dayKey}`;
   const quotaRef = doc(db, 'prayer_daily_quota', quotaId);
   const prayerId = generateId('doa');
@@ -445,7 +448,7 @@ export async function createPrayerRequest(params: {
       authorId: uid,
       authorName: (params.author.displayName || 'Jamaah').slice(0, 80),
       authorFrameId: params.author.frameId ?? 'none',
-      isVerified: Boolean(params.author.isVerified),
+      isVerified: Boolean(params.author.isVerified && auth.currentUser.emailVerified),
       isAnonymous: Boolean(params.isAnonymous),
       category: params.category,
       content: params.content.trim().slice(0, PRAYER_MAX_LENGTH),
@@ -659,7 +662,7 @@ export async function postPrayerComment(params: {
       authorId: auth.currentUser.uid,
       authorName: (params.author.displayName || 'Jamaah').slice(0, 80),
       authorFrameId: params.author.frameId ?? 'none',
-      isVerified: Boolean(params.author.isVerified),
+      isVerified: Boolean(params.author.isVerified && auth.currentUser.emailVerified),
       content: params.content.trim().slice(0, PRAYER_COMMENT_MAX_LENGTH),
       createdAt: serverTimestamp(),
     };
@@ -669,6 +672,7 @@ export async function postPrayerComment(params: {
     batch.set(commentRef, payload);
     batch.update(prayerRef, {
       commentCount: increment(1),
+      lastCommentId: commentId,
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
@@ -698,6 +702,7 @@ export async function deletePrayerComment(params: {
     batch.delete(doc(db, 'prayer_requests', params.prayerId, 'comments', params.commentId));
     batch.update(doc(db, 'prayer_requests', params.prayerId), {
       commentCount: increment(-1),
+      lastCommentId: params.commentId,
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
@@ -732,7 +737,7 @@ export async function submitPrayerReport(params: {
   const db = getFirebaseDb();
   const auth = getFirebaseAuth();
   if (!db || !auth?.currentUser) return { ok: false };
-  const reportId = generateId('rpt');
+  const reportId = `${auth.currentUser.uid}_${params.prayerId}`;
   try {
     const batch = writeBatch(db);
     const payload: Record<string, unknown> = {

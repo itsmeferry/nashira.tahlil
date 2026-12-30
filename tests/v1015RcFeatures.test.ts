@@ -132,7 +132,7 @@ test('Komunitas UI, zero Minta Doa/Sparkles audit, and Firestore hardened schema
     'prayer_reports',
     'prayer_daily_quota',
     'hasNoSpamOrContactInfo',
-    'currentUtcDayKey',
+    'currentWibDayKey',
   ]) {
     assert.ok(rules.includes(col), `firestore.rules missing ${col}`);
   }
