@@ -80,7 +80,7 @@ Seluruh token ini diekspor konsisten di `shared/design-tokens/tokens.json`, `src
 - **Badge Pill `BARU`**: Gradasi `linear-gradient(135deg, #F06288, #B8174E)` tanpa border dengan titik putih berdenyut `4×4px`, tampil pada kartu palet **Burgundy** dan baris **Tema & Mode Tampilan**.
 
 ## 6. Arah Ikon Peluncur (Launcher Icon)
-Ikon resmi NASHIRA (paket lengkap lampiran Pemilik): siluet **kubah masjid dan bulan sabit putih** yang dipeluk lengkung pita putih (*flowing crescent ribbon*) serta **daun hijau limau-zamrud** di atas gradasi hijau Nashira–zamrud, dengan komposisi sentral aman (*safe zone* 80%) untuk *Adaptive Icon* Android (*Foreground*, *Background*, *Monochrome*, *Dark Mode*, *App Drawer*, *Notification*).
+Ikon resmi NASHIRA adalah **Pita N** (pilihan Pemilik 2026-12-06): huruf **N** yang dibentuk pita mengalir gradasi zamrud ke limau, **tanpa sabit, tanpa bintang, tanpa kubah** — lihat makna lengkap di `docs/BRAND.md`. Komposisi sentral aman (*safe zone* 80%) untuk *Adaptive Icon* Android (*Foreground*, *Background*, *Monochrome*, *Dark Mode*, *App Drawer*, *Notification*); warna utama **Nashira Green `#176B55`**.
 - **Aset Web PWA (`public/`)**: `nashira-icon-transparent.png` (ikon transparan tanpa kotak untuk header Home, Navigation Rail, & Splash), `nashira-icon.png` / `nashira-icon-squircle.png` (*squircle* transparan), `nashira-icon-round.png`, `nashira-icon-square.png` (*apple-touch-icon* / Play Store), `nashira-icon-monochrome.png`, `nashira-icon-preview.png`, dan `icon.svg`.
 - **Paket Android Native (`docs/android-launcher-pack/`)**: Berisi paket lengkap 40 berkas (`res/mipmap-anydpi-v26/*`, `res/mipmap-mdpi..xxxhdpi/*`, `master/`, `playstore/`, `custom-launcher-pack/`, `PREVIEW_VERIFICATION.png`, `README_INTEGRASI.md`).
 

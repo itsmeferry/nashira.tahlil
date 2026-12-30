@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 56" width="640" height="56" role="img" aria-label="Bacaan & Tahlil">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 56" width="640" height="56" role="img" aria-label="Bacaan &amp; Tahlil">
   <rect x="0" y="0" width="255" height="56" rx="28" fill="#12201B"/>
   <rect x="0" y="0" width="255" height="56" rx="28" fill="#6EE7B7" fill-opacity="0.11"/>
   <circle cx="28" cy="28" r="17" fill="#0F6B4F"/>
     <g transform="translate(19,19) scale(0.75)" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h5v16H6a2 2 0 0 0-2 2z"/><path d="M20 5a2 2 0 0 0-2-2h-5v16h5a2 2 0 0 1 2 2z"/></g>
-  <text x="58" y="34" font-family="Inter, Segoe UI, Roboto, Arial, sans-serif" font-size="18" font-weight="800" fill="#6EE7B7">Bacaan & Tahlil</text>
+  <text x="58" y="34" font-family="Inter, Segoe UI, Roboto, Arial, sans-serif" font-size="18" font-weight="800" fill="#6EE7B7">Bacaan &amp; Tahlil</text>
 </svg>

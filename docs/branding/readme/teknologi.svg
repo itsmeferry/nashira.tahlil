@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 56" width="640" height="56" role="img" aria-label="Teknologi & Arsitektur">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 56" width="640" height="56" role="img" aria-label="Teknologi &amp; Arsitektur">
   <rect x="0" y="0" width="310" height="56" rx="28" fill="#12201B"/>
   <rect x="0" y="0" width="310" height="56" rx="28" fill="#6EE7B7" fill-opacity="0.11"/>
   <circle cx="28" cy="28" r="17" fill="#0F6B4F"/>
     <g transform="translate(19,19) scale(0.75)" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 3 8 12 13 21 8 12 3"/><polyline points="3 13 12 18 21 13"/></g>
-  <text x="58" y="34" font-family="Inter, Segoe UI, Roboto, Arial, sans-serif" font-size="18" font-weight="800" fill="#6EE7B7">Teknologi & Arsitektur</text>
+  <text x="58" y="34" font-family="Inter, Segoe UI, Roboto, Arial, sans-serif" font-size="18" font-weight="800" fill="#6EE7B7">Teknologi &amp; Arsitektur</text>
 </svg>
