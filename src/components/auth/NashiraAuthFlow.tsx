@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import type { ClipboardEvent, FormEvent, KeyboardEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import {
   Check,
   Dices,
@@ -61,8 +61,9 @@ export interface NashiraAuthFlowProps {
   onFacebookSignIn?: () => Promise<void> | void;
   onEmailSignIn?: (payload: { email: string; password: string }) => Promise<void> | void;
   onEmailSignUp?: (payload: { name: string; username?: string; email: string; password: string }) => Promise<void> | void;
-  onVerifyOtp?: (payload: { email: string; code: string }) => Promise<void> | void;
-  onResendOtp?: (email: string) => Promise<void> | void;
+  verifyEmail?: string;
+  onCheckEmailVerification?: () => Promise<void> | void;
+  onResendEmailVerification?: () => Promise<void> | void;
   onForgotPassword?: (email: string) => void;
   onContinueOffline?: () => void;
   onOpenTerms?: () => void;
@@ -75,8 +76,9 @@ export function NashiraAuthFlow({
   onFacebookSignIn,
   onEmailSignIn,
   onEmailSignUp,
-  onVerifyOtp,
-  onResendOtp,
+  verifyEmail = '',
+  onCheckEmailVerification,
+  onResendEmailVerification,
   onForgotPassword,
   onContinueOffline,
   onOpenTerms,
@@ -123,8 +125,22 @@ export function NashiraAuthFlow({
     passwordsMatch &&
     termsAccepted;
 
-  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '']);
-  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (step !== 'verify') return;
+    setResendCooldown(60);
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [step]);
 
   const triggerToast = (message: string) => {
     showGlobalToast(message, { durationMs: 2200, bottomOffset: 'safe' });
@@ -173,49 +189,7 @@ export function NashiraAuthFlow({
       return;
     }
     await onEmailSignUp?.({ name, username, email, password: regPassword });
-    setOtpDigits(['', '', '', '']);
     setStep('verify');
-    window.setTimeout(() => otpRefs.current[0]?.focus(), 80);
-  };
-
-  const handleOtpChange = (index: number, raw: string) => {
-    const val = raw.replace(/\D/g, '').slice(0, 1);
-    setOtpDigits((prev) => {
-      const next = [...prev];
-      next[index] = val;
-      return next;
-    });
-    if (val && index < 3) {
-      otpRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleOtpKeyDown = (index: number, e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
-      otpRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handleOtpPaste = (e: ClipboardEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const digits = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 4).split('');
-    if (digits.length === 0) return;
-    setOtpDigits([
-      digits[0] ?? '',
-      digits[1] ?? '',
-      digits[2] ?? '',
-      digits[3] ?? '',
-    ]);
-    otpRefs.current[Math.min(digits.length, 3)]?.focus();
-  };
-
-  const handleVerifySubmit = async () => {
-    const code = otpDigits.join('');
-    if (code.length < 4) {
-      triggerToast('Masukkan 4 digit kode');
-      return;
-    }
-    await onVerifyOtp?.({ email: regEmail.trim(), code });
   };
 
   const renderSocialRow = (label: string) => (
@@ -702,8 +676,8 @@ export function NashiraAuthFlow({
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setStep('sign-up')}
-                aria-label="Kembali"
+                onClick={() => setStep('sign-in')}
+                aria-label="Kembali ke Masuk"
                 className="nashira-auth-glass-btn nashira-tap w-10 h-10 rounded-full inline-flex items-center justify-center cursor-pointer"
                 style={{ color: 'var(--nashira-text)' }}
               >
@@ -715,58 +689,53 @@ export function NashiraAuthFlow({
               <span className="w-10" />
             </div>
 
-            <div className="flex flex-col items-center text-center space-y-1.5 -mt-2">
-              <h1 className="text-[24px] font-bold tracking-tight">Verifikasi Kode</h1>
+            <div className="flex flex-col items-center text-center space-y-2 -mt-2">
+              <span
+                className="w-14 h-14 rounded-full inline-flex items-center justify-center"
+                style={{
+                  backgroundColor: 'var(--primary-soft, var(--nashira-primary-container))',
+                  color: 'var(--primary, var(--nashira-primary))',
+                }}
+              >
+                <Mail className="w-6 h-6" aria-hidden="true" />
+              </span>
+              <h1 className="text-[24px] font-bold tracking-tight">Verifikasi Email</h1>
               <p className="text-[13px] leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
-                Masukkan 4 digit kode yang kami kirim ke
+                Kami mengirim tautan verifikasi ke
                 <br />
                 <span className="font-semibold" style={{ color: 'var(--nashira-primary)' }}>
-                  {regEmail.trim() || 'contoh@gmail.com'}
+                  {regEmail.trim() || verifyEmail || 'contoh@gmail.com'}
                 </span>
+                <br />
+                Buka tautan itu untuk mengaktifkan akun, lalu kembali ke sini.
+                Periksa juga folder spam bila belum terlihat.
               </p>
-            </div>
-
-            <div className="flex items-center justify-center gap-3 py-1" onPaste={handleOtpPaste}>
-              {otpDigits.map((digit, idx) => (
-                <input
-                  key={idx}
-                  ref={(el) => {
-                    otpRefs.current[idx] = el;
-                  }}
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={1}
-                  value={digit}
-                  placeholder="–"
-                  aria-label={`Digit ${idx + 1}`}
-                  onChange={(e) => handleOtpChange(idx, e.target.value)}
-                  onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                  className={`nashira-auth-otp ${digit ? 'nashira-auth-otp--filled' : ''}`}
-                />
-              ))}
             </div>
 
             <div className="text-center space-y-1">
               <p className="text-xs" style={{ color: 'var(--nashira-text-muted)' }}>
-                Belum menerima kode OTP?
+                Belum menerima tautan verifikasi?
               </p>
               <button
                 type="button"
+                disabled={resendCooldown > 0}
                 onClick={() => {
-                  void onResendOtp?.(regEmail.trim());
-                  triggerToast('Kode dikirim ulang');
+                  void onResendEmailVerification?.();
+                  setResendCooldown(60);
                 }}
-                className="text-xs font-semibold underline underline-offset-2 cursor-pointer"
+                className="text-xs font-semibold underline underline-offset-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ color: 'var(--nashira-primary)' }}
               >
-                Kirim ulang kode
+                {resendCooldown > 0
+                  ? `Kirim ulang tautan (${resendCooldown} detik)`
+                  : 'Kirim ulang tautan'}
               </button>
             </div>
 
             <button
               type="button"
               disabled={loading}
-              onClick={() => void handleVerifySubmit()}
+              onClick={() => void onCheckEmailVerification?.()}
               className="nashira-tap w-full min-h-[52px] px-6 rounded-full text-sm font-semibold cursor-pointer disabled:opacity-60"
               style={{
                 backgroundColor: 'var(--nashira-primary)',
@@ -774,7 +743,20 @@ export function NashiraAuthFlow({
                 boxShadow: '0 8px 22px color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
               }}
             >
-              Verifikasi
+              {loading ? 'Memeriksa…' : 'Saya Sudah Verifikasi'}
+            </button>
+
+            <button
+              type="button"
+              onClick={onContinueOffline}
+              className="nashira-tap w-full min-h-[44px] px-5 rounded-full text-[12.5px] font-semibold cursor-pointer"
+              style={{
+                backgroundColor: 'var(--nashira-surface-container)',
+                color: 'var(--nashira-text)',
+                border: '1px solid color-mix(in srgb, var(--nashira-outline) 58%, transparent)',
+              }}
+            >
+              Lanjut Tanpa Akun (Mode Offline)
             </button>
           </section>
         )}
