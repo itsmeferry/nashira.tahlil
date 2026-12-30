@@ -24,20 +24,20 @@ function listSourceFiles(dir: string): string[] {
 }
 
 test('v1.0.11-rc release metadata, versionCode 100173, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.9');
-  assert.equal(compareAppVersions('1.0.10-rc', 'v1.4.9'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.10');
+  assert.equal(compareAppVersions('1.0.10-rc', 'v1.4.10'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.9');
+  assert.equal(pkg.version, '1.4.10');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
     versionCode: number;
     tagName: string;
   };
-  assert.equal(versionJson.version, '1.4.9');
-  assert.equal(versionJson.versionCode, 104095);
-  assert.equal(versionJson.tagName, 'v1.4.9');
+  assert.equal(versionJson.version, '1.4.10');
+  assert.equal(versionJson.versionCode, 104105);
+  assert.equal(versionJson.tagName, 'v1.4.10');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml') + readWorkspaceFile('scripts/prepare-android.py') + readWorkspaceFile('scripts/configure-signing.py') + readWorkspaceFile('scripts/release-notes.py');
   assert.ok(workflow.includes('v1.4.6'));
