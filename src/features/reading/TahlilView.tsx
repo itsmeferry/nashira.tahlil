@@ -783,7 +783,7 @@ export function TahlilView({
         className="rounded-2xl border px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
         style={{
           backgroundColor: 'var(--nashira-surface-container-low)',
-          borderColor: 'color-mix(in srgb, var(--nashira-outline) 72%, transparent)',
+          borderColor: 'rgba(0, 0, 0, 0)',
         }}
       >
         <span className="text-[11px] font-bold" style={{ color: 'var(--nashira-text-muted)' }}>
@@ -795,7 +795,7 @@ export function TahlilView({
           className="inline-flex items-center rounded-full p-0.5 border gap-0.5 shrink-0"
           style={{
             backgroundColor: 'var(--nashira-surface)',
-            borderColor: 'color-mix(in srgb, var(--nashira-outline) 75%, transparent)',
+            borderColor: 'rgba(0, 0, 0, 0)',
           }}
         >
           <button
@@ -989,7 +989,7 @@ export function TahlilView({
             className="rounded-full border px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold"
             style={{
               backgroundColor: 'var(--nashira-primary-container)',
-              borderColor: 'color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
+              borderColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.28)',
               color: 'var(--nashira-on-primary-container)',
             }}
           >
@@ -1178,12 +1178,12 @@ export function TahlilView({
                       className="rounded-[24px] border p-3.5 sm:p-4 transition-[transform,border-color,box-shadow] duration-150 select-none"
                       style={{
                         backgroundColor: isMergeTarget
-                          ? 'color-mix(in srgb, var(--nashira-primary-container) 56%, var(--nashira-surface))'
+                          ? 'rgb(calc(var(--nashira-primary-container-r)*0.56 + var(--nashira-surface-r)*0.44), calc(var(--nashira-primary-container-g)*0.56 + var(--nashira-surface-g)*0.44), calc(var(--nashira-primary-container-b)*0.56 + var(--nashira-surface-b)*0.44))'
                           : isMergeSource
-                            ? 'color-mix(in srgb, var(--nashira-primary-container) 42%, var(--nashira-surface))'
+                            ? 'rgb(calc(var(--nashira-primary-container-r)*0.42 + var(--nashira-surface-r)*0.58), calc(var(--nashira-primary-container-g)*0.42 + var(--nashira-surface-g)*0.58), calc(var(--nashira-primary-container-b)*0.42 + var(--nashira-surface-b)*0.58))'
                             : idx % 2 === 0
-                              ? 'color-mix(in srgb, var(--nashira-primary-container) 18%, var(--nashira-surface))'
-                              : 'color-mix(in srgb, var(--nashira-secondary-container) 20%, var(--nashira-surface))',
+                              ? 'rgb(calc(var(--nashira-primary-container-r)*0.18 + var(--nashira-surface-r)*0.82), calc(var(--nashira-primary-container-g)*0.18 + var(--nashira-surface-g)*0.82), calc(var(--nashira-primary-container-b)*0.18 + var(--nashira-surface-b)*0.82))'
+                              : 'rgb(calc(var(--nashira-secondary-container-r)*0.2 + var(--nashira-surface-r)*0.8), calc(var(--nashira-secondary-container-g)*0.2 + var(--nashira-surface-g)*0.8), calc(var(--nashira-secondary-container-b)*0.2 + var(--nashira-surface-b)*0.8))',
                         borderColor:
                           isMergeSource || isMergeTarget ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
                         borderStyle: isMergeTarget ? 'dashed' : 'solid',
@@ -1211,7 +1211,7 @@ export function TahlilView({
                               : 'var(--nashira-primary-container)',
                             borderColor: isMergeSource
                               ? 'var(--nashira-primary)'
-                              : 'color-mix(in srgb, var(--nashira-primary) 26%, transparent)',
+                              : 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.26)',
                             color: isMergeSource
                               ? 'var(--nashira-on-primary)'
                               : 'var(--nashira-on-primary-container)',

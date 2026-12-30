@@ -695,7 +695,7 @@ export function WarisView() {
                 backgroundColor:
                   row.status === 'mahjub'
                     ? 'var(--nashira-surface-container-low)'
-                    : 'color-mix(in srgb, var(--nashira-primary-container) 25%, var(--nashira-surface))',
+                    : 'rgb(calc(var(--nashira-primary-container-r)*0.25 + var(--nashira-surface-r)*0.75), calc(var(--nashira-primary-container-g)*0.25 + var(--nashira-surface-g)*0.75), calc(var(--nashira-primary-container-b)*0.25 + var(--nashira-surface-b)*0.75))',
                 borderColor: 'var(--nashira-outline)',
                 opacity: row.status === 'mahjub' ? 0.72 : 1,
               }}

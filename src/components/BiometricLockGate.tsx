@@ -225,7 +225,7 @@ export function BiometricLockGate({ suppressed = false }: BiometricLockGateProps
             className="text-xs font-medium px-3.5 py-2 rounded-2xl border w-full"
             style={{
               backgroundColor: 'var(--nashira-surface-container)',
-              borderColor: 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)',
+              borderColor: 'rgba(0, 0, 0, 0)',
               color: 'var(--nashira-text)',
             }}
           >
@@ -273,7 +273,7 @@ export function BiometricLockGate({ suppressed = false }: BiometricLockGateProps
                 className="nashira-tap w-full h-[44px] rounded-full text-xs font-semibold inline-flex items-center justify-center gap-2 border cursor-pointer disabled:opacity-60"
                 style={{
                   backgroundColor: 'var(--nashira-surface-container)',
-                  borderColor: 'color-mix(in srgb, var(--nashira-outline) 60%, transparent)',
+                  borderColor: 'rgba(0, 0, 0, 0)',
                   color: 'var(--nashira-text)',
                 }}
               >
@@ -306,7 +306,7 @@ export function BiometricLockGate({ suppressed = false }: BiometricLockGateProps
                 className="nashira-tap w-full h-[44px] rounded-full text-xs font-semibold inline-flex items-center justify-center gap-2 border cursor-pointer"
                 style={{
                   backgroundColor: 'var(--nashira-surface-container)',
-                  borderColor: 'color-mix(in srgb, var(--nashira-outline) 60%, transparent)',
+                  borderColor: 'rgba(0, 0, 0, 0)',
                   color: 'var(--nashira-text)',
                 }}
               >

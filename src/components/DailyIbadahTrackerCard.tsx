@@ -180,7 +180,7 @@ export function DailyIbadahTrackerCard({
               className="nashira-tap min-h-[54px] rounded-2xl border-0 px-1.5 py-2 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors"
               style={{
                 backgroundColor: checked
-                  ? 'color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface))'
+                  ? 'rgb(calc(var(--nashira-primary-container-r)*0.78 + var(--nashira-surface-r)*0.22), calc(var(--nashira-primary-container-g)*0.78 + var(--nashira-surface-g)*0.22), calc(var(--nashira-primary-container-b)*0.78 + var(--nashira-surface-b)*0.22))'
                   : 'var(--nashira-surface-container)',
                 color: checked ? 'var(--nashira-on-primary-container)' : 'var(--nashira-text)',
                 boxShadow: checked ? 'var(--good-shadow-sm)' : 'none',
@@ -191,10 +191,10 @@ export function DailyIbadahTrackerCard({
                 style={{
                   backgroundColor: checked
                     ? 'var(--nashira-primary)'
-                    : 'color-mix(in srgb, var(--nashira-text-muted) 16%, var(--nashira-surface))',
+                    : 'rgb(calc(var(--nashira-text-muted-r)*0.16 + var(--nashira-surface-r)*0.84), calc(var(--nashira-text-muted-g)*0.16 + var(--nashira-surface-g)*0.84), calc(var(--nashira-text-muted-b)*0.16 + var(--nashira-surface-b)*0.84))',
                   color: checked
                     ? 'var(--nashira-on-primary)'
-                    : 'color-mix(in srgb, var(--nashira-text-muted) 52%, transparent)',
+                    : 'rgba(var(--nashira-text-muted-r), var(--nashira-text-muted-g), var(--nashira-text-muted-b), 0.52)',
                   border: 'none',
                   boxShadow: 'none',
                 }}

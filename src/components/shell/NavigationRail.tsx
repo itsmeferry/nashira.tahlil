@@ -30,8 +30,8 @@ export function NavigationRail({
         className="w-full h-full rounded-[28px] border backdrop-blur-xl flex flex-col items-center justify-between py-4 px-1.5"
         style={{
           backgroundColor:
-            'color-mix(in srgb, var(--nashira-surface-container) 88%, var(--nashira-surface))',
-          borderColor: 'color-mix(in srgb, var(--nashira-primary) 16%, var(--nashira-outline))',
+            'rgb(calc(var(--nashira-surface-container-r)*0.88 + var(--nashira-surface-r)*0.12), calc(var(--nashira-surface-container-g)*0.88 + var(--nashira-surface-g)*0.12), calc(var(--nashira-surface-container-b)*0.88 + var(--nashira-surface-b)*0.12))',
+          borderColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.16)',
           boxShadow: 'var(--nashira-elevation-2)',
         }}
       >
@@ -42,7 +42,7 @@ export function NavigationRail({
               onSelect('beranda');
             }}
             aria-label="NASHIRA Beranda"
-            className="nashira-tap min-h-[44px] min-w-[44px] rounded-2xl flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_8%,transparent)]"
+            className="nashira-tap min-h-[44px] min-w-[44px] rounded-2xl flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.08)]"
           >
             <NashiraBrandMark size={40} />
           </button>
@@ -60,7 +60,7 @@ export function NavigationRail({
                     onSelect(item.id);
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  className="nashira-tap w-full min-h-[58px] flex flex-col items-center justify-center gap-1 px-1 py-1.5 rounded-2xl cursor-pointer whitespace-nowrap transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_8%,transparent)]"
+                  className="nashira-tap w-full min-h-[58px] flex flex-col items-center justify-center gap-1 px-1 py-1.5 rounded-2xl cursor-pointer whitespace-nowrap transition-colors duration-200 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.08)]"
                   style={{
                     color: isActive ? 'var(--nashira-primary)' : 'var(--nashira-text-muted)',
                   }}
@@ -75,7 +75,7 @@ export function NavigationRail({
                         ? 'var(--nashira-on-primary-container)'
                         : 'var(--nashira-text-muted)',
                       boxShadow: isActive
-                        ? 'inset 0 0 0 1px color-mix(in srgb, var(--nashira-primary) 18%, transparent)'
+                        ? 'inset 0 0 0 1px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.18)'
                         : 'none',
                     }}
                   >
@@ -96,7 +96,7 @@ export function NavigationRail({
                     style={{
                       backgroundColor: 'var(--nashira-primary)',
                       boxShadow: isActive
-                        ? '0 0 8px color-mix(in srgb, var(--nashira-primary) 60%, transparent)'
+                        ? '0 0 8px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.6)'
                         : 'none',
                     }}
                   />

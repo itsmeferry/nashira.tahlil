@@ -940,8 +940,8 @@ export function PrayerRoomView({
         className="rounded-3xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         style={{
           background:
-            'linear-gradient(135deg, color-mix(in srgb, var(--nashira-primary-container) 55%, var(--nashira-surface)), var(--nashira-surface))',
-          borderColor: 'color-mix(in srgb, var(--nashira-primary) 22%, var(--nashira-outline))',
+            'linear-gradient(135deg, rgb(calc(var(--nashira-primary-container-r)*0.55 + var(--nashira-surface-r)*0.45), calc(var(--nashira-primary-container-g)*0.55 + var(--nashira-surface-g)*0.45), calc(var(--nashira-primary-container-b)*0.55 + var(--nashira-surface-b)*0.45)), var(--nashira-surface))',
+          borderColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.22)',
         }}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -1535,7 +1535,7 @@ export function PrayerRoomView({
               bottom: 'calc(74px + env(safe-area-inset-bottom))',
               backgroundColor: 'var(--nashira-primary)',
               color: 'var(--nashira-on-primary)',
-              boxShadow: '0 4px 14px color-mix(in srgb, var(--nashira-primary) 30%, rgba(0,0,0,0.16))',
+              boxShadow: '0 4px 14px rgba(calc((var(--nashira-primary-r)*0.3 + 0) / 0.412), calc((var(--nashira-primary-g)*0.3 + 0) / 0.412), calc((var(--nashira-primary-b)*0.3 + 0) / 0.412), 0.412)',
             }}
           >
             <PenLine className="w-3.5 h-3.5 shrink-0" />
@@ -1720,7 +1720,7 @@ export function PrayerRoomView({
                   style={{
                     backgroundColor: 'var(--nashira-surface-container-low)',
                     borderColor: composerAnonymous
-                      ? 'color-mix(in srgb, var(--nashira-primary) 50%, var(--nashira-outline))'
+                      ? 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.5)'
                       : 'var(--nashira-outline)',
                   }}
                 >
@@ -1736,7 +1736,7 @@ export function PrayerRoomView({
                     style={{
                       backgroundColor: composerAnonymous
                         ? 'var(--nashira-primary)'
-                        : 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)',
+                        : 'rgba(0, 0, 0, 0)',
                     }}
                   >
                     <span
@@ -1756,8 +1756,8 @@ export function PrayerRoomView({
                     data-quota-exhausted-banner="true"
                     className="rounded-2xl border px-3.5 py-2.5 text-xs font-semibold leading-relaxed"
                     style={{
-                      backgroundColor: 'color-mix(in srgb, #f59e0b 12%, var(--nashira-surface))',
-                      borderColor: 'color-mix(in srgb, #f59e0b 40%, var(--nashira-outline))',
+                      backgroundColor: 'rgb(calc(29.4 + var(--nashira-surface-r)*0.88), calc(18.96 + var(--nashira-surface-g)*0.88), calc(1.32 + var(--nashira-surface-b)*0.88))',
+                      borderColor: 'rgba(245, 158, 11, 0.4)',
                       color: 'var(--nashira-text)',
                     }}
                   >
@@ -2057,9 +2057,9 @@ export function PrayerRoomView({
                                 className={`${bubbleRadius} border px-3.5 py-2.5 min-w-0 flex-1 space-y-1 transition-colors`}
                                 style={{
                                   backgroundColor:
-                                    'color-mix(in srgb, var(--nashira-primary-container) 22%, var(--nashira-surface-container-low))',
+                                    'rgb(calc(var(--nashira-primary-container-r)*0.22 + var(--nashira-surface-container-low-r)*0.78), calc(var(--nashira-primary-container-g)*0.22 + var(--nashira-surface-container-low-g)*0.78), calc(var(--nashira-primary-container-b)*0.22 + var(--nashira-surface-container-low-b)*0.78))',
                                   borderColor:
-                                    'color-mix(in srgb, var(--nashira-primary) 16%, var(--nashira-outline))',
+                                    'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.16)',
                                 }}
                               >
                                 {renderGroupHeader()}
@@ -2122,9 +2122,9 @@ export function PrayerRoomView({
                     className="nashira-tap shrink-0 px-3 py-1.5 rounded-full border text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors"
                     style={{
                       backgroundColor:
-                        'color-mix(in srgb, var(--nashira-primary-container) 55%, var(--nashira-surface))',
+                        'rgb(calc(var(--nashira-primary-container-r)*0.55 + var(--nashira-surface-r)*0.45), calc(var(--nashira-primary-container-g)*0.55 + var(--nashira-surface-g)*0.45), calc(var(--nashira-primary-container-b)*0.55 + var(--nashira-surface-b)*0.45))',
                       borderColor:
-                        'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))',
+                        'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.26)',
                       color: 'var(--nashira-on-primary-container)',
                     }}
                   >
@@ -2223,12 +2223,12 @@ export function PrayerRoomView({
                 <div
                   data-sticker-picker-grid="true"
                   className="nashira-picker-panel-enter shrink-0 pt-2 border-t space-y-2.5"
-                  style={{ borderColor: 'color-mix(in srgb, var(--nashira-outline) 65%, transparent)' }}
+                  style={{ borderColor: 'rgba(0, 0, 0, 0)' }}
                 >
                   <div className="flex items-center gap-1.5 p-1 rounded-full border"
                     style={{
                       backgroundColor: 'var(--nashira-surface-container-low)',
-                      borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
+                      borderColor: 'rgba(0, 0, 0, 0)',
                     }}
                   >
                     <button
@@ -2282,7 +2282,7 @@ export function PrayerRoomView({
                           className="nashira-tap rounded-2xl p-1.5 flex flex-col items-center gap-1 cursor-pointer hover:opacity-90 active:scale-95 transition-transform disabled:opacity-50"
                           style={{
                             backgroundColor:
-                              'color-mix(in srgb, var(--nashira-surface-container-low) 80%, transparent)',
+                              'rgba(var(--nashira-surface-container-low-r), var(--nashira-surface-container-low-g), var(--nashira-surface-container-low-b), 0.8)',
                           }}
                         >
                           <img
@@ -2316,7 +2316,7 @@ export function PrayerRoomView({
                           className="nashira-tap rounded-2xl p-1.5 flex flex-col items-center gap-1 cursor-pointer hover:scale-105 active:scale-95 transition-transform disabled:opacity-50"
                           style={{
                             backgroundColor:
-                              'color-mix(in srgb, var(--nashira-surface-container-low) 80%, transparent)',
+                              'rgba(var(--nashira-surface-container-low-r), var(--nashira-surface-container-low-g), var(--nashira-surface-container-low-b), 0.8)',
                           }}
                         >
                           <img
@@ -2373,8 +2373,8 @@ export function PrayerRoomView({
                   ? Math.max(12, Math.min(window.innerWidth - 246, reactionPickerAnchor.left))
                   : reactionPickerAnchor.left,
                 backgroundColor:
-                  'color-mix(in srgb, var(--nashira-surface-container-low) 94%, var(--nashira-surface))',
-                borderColor: 'color-mix(in srgb, var(--nashira-outline) 78%, transparent)',
+                  'rgb(calc(var(--nashira-surface-container-low-r)*0.94 + var(--nashira-surface-r)*0.06), calc(var(--nashira-surface-container-low-g)*0.94 + var(--nashira-surface-g)*0.06), calc(var(--nashira-surface-container-low-b)*0.94 + var(--nashira-surface-b)*0.06))',
+                borderColor: 'rgba(0, 0, 0, 0)',
                 boxShadow:
                   '0 10px 28px -8px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.12), var(--nashira-elevation-3)',
               }}

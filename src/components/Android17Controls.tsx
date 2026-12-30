@@ -91,7 +91,7 @@ export function Android17Slider({
             aria-hidden="true"
             className="absolute right-0 top-0 bottom-0 w-[18%] min-w-[26px] rounded-r-full transition-opacity duration-150"
             style={{
-              backgroundColor: 'color-mix(in srgb, var(--nashira-tertiary) 36%, var(--nashira-surface-container))',
+              backgroundColor: 'rgb(calc(var(--nashira-tertiary-r)*0.36 + var(--nashira-surface-container-r)*0.64), calc(var(--nashira-tertiary-g)*0.36 + var(--nashira-surface-container-g)*0.64), calc(var(--nashira-tertiary-b)*0.36 + var(--nashira-surface-container-b)*0.64))',
               opacity: percent > 92 ? 0.35 : 0.9,
             }}
           />
@@ -166,7 +166,7 @@ export function Android17ProgressBar({
   height = 'md',
   trackBg = 'var(--nashira-surface-high)',
   fillBg = 'var(--nashira-primary)',
-  stopCapBg = 'color-mix(in srgb, var(--nashira-tertiary) 45%, var(--nashira-surface-container))',
+  stopCapBg = 'rgb(calc(var(--nashira-tertiary-r)*0.45 + var(--nashira-surface-container-r)*0.55), calc(var(--nashira-tertiary-g)*0.45 + var(--nashira-surface-container-g)*0.55), calc(var(--nashira-tertiary-b)*0.45 + var(--nashira-surface-container-b)*0.55))',
   showEndDot = true,
 }: Android17ProgressBarProps) {
   const hClass = height === 'sm' ? 'h-2' : height === 'lg' ? 'h-4' : 'h-3';

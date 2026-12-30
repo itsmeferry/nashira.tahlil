@@ -228,8 +228,8 @@ function CrispReadingLine({
               key={i}
               style={{
                 color: 'var(--nashira-primary)',
-                backgroundColor: 'color-mix(in srgb, var(--nashira-primary) 22%, transparent)',
-                boxShadow: '0 0 0 2px color-mix(in srgb, var(--nashira-primary) 22%, transparent)',
+                backgroundColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.22)',
+                boxShadow: '0 0 0 2px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.22)',
                 borderRadius: '4px',
                 fontWeight: isArabic ? undefined : 700,
               }}
@@ -1077,7 +1077,7 @@ export function ContinuousReader({
               type="button"
               onClick={handleBackAction}
               aria-label={t.nav.back}
-              className={`nashira-tap -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)] ${
+              className={`nashira-tap -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)] ${
                 fullscreen ? 'min-h-[38px] min-w-[38px]' : 'min-h-[44px] min-w-[44px]'
               }`}
               style={{ color: 'var(--nashira-text)' }}
@@ -1112,7 +1112,7 @@ export function ContinuousReader({
               } ${
                 currentBookmarkActive
                   ? ''
-                  : 'hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
+                  : 'hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]'
               }`}
               style={{
                 backgroundColor: currentBookmarkActive
@@ -1132,7 +1132,7 @@ export function ContinuousReader({
             onClick={() => setTocOpen(true)}
             aria-label={t.bacaan.tableOfContents}
             title={t.bacaan.tableOfContents}
-            className={`rounded-full flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)] ${
+            className={`rounded-full flex items-center justify-center cursor-pointer nashira-tap transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)] ${
               fullscreen ? 'w-8 h-8' : 'min-w-[40px] min-h-[40px]'
             }`}
             style={{
@@ -1153,7 +1153,7 @@ export function ContinuousReader({
             } ${
               fullscreen
                 ? ''
-                : 'hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
+                : 'hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]'
             }`}
             style={{
               backgroundColor: fullscreen
@@ -1181,7 +1181,7 @@ export function ContinuousReader({
             } ${
               quickPrefsOpen
                 ? ''
-                : 'hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
+                : 'hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]'
             }`}
             style={{
               backgroundColor: quickPrefsOpen
@@ -1537,7 +1537,7 @@ export function ContinuousReader({
           );
 
           const cardBg = isPlayingThis || isPausedThis
-            ? 'color-mix(in srgb, var(--nashira-primary-container) 48%, var(--nashira-surface))'
+            ? 'rgb(calc(var(--nashira-primary-container-r)*0.48 + var(--nashira-surface-r)*0.52), calc(var(--nashira-primary-container-g)*0.48 + var(--nashira-surface-g)*0.52), calc(var(--nashira-primary-container-b)*0.48 + var(--nashira-surface-b)*0.52))'
             : idx % 2 === 0
               ? 'var(--nashira-surface-container-low)'
               : 'var(--nashira-surface-container)';
@@ -1581,7 +1581,7 @@ export function ContinuousReader({
                 borderColor: isPlayingThis || isPausedThis || elderMode
                   ? 'var(--nashira-primary)'
                   : isSelected
-                    ? 'color-mix(in srgb, var(--nashira-primary) 45%, var(--nashira-outline))'
+                    ? 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.45)'
                     : 'var(--nashira-outline)',
                 boxShadow: isPlayingThis ? 'var(--nashira-elevation-2)' : 'none',
               }}
@@ -1634,7 +1634,7 @@ export function ContinuousReader({
                       }}
                       aria-label={`Hapus bacaan ${item.title}`}
                       title="Hapus bagian ini"
-                      className="nashira-tap w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-colors hover:bg-[color-mix(in_srgb,var(--nashira-error,#ef4444)_15%,transparent)]"
+                      className="nashira-tap w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-colors hover:bg-[rgba(var(--nashira-error-r),_var(--nashira-error-g),_var(--nashira-error-b),_0.15)]"
                       style={{
                         backgroundColor: 'var(--nashira-surface)',
                         borderColor: 'var(--nashira-outline)',
@@ -1783,7 +1783,7 @@ export function ContinuousReader({
                   style={{
                     borderColor: isPlayingThis
                       ? 'var(--nashira-primary)'
-                      : 'color-mix(in srgb, var(--nashira-primary) 55%, transparent)',
+                      : 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.55)',
                   }}
                 >
                   <CrispReadingLine
@@ -1948,7 +1948,7 @@ export function ContinuousReader({
             <div
               className="pointer-events-auto relative overflow-hidden inline-flex items-center gap-0.5 px-1.5 h-[40px] rounded-full border backdrop-blur-xl"
               style={{
-                backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 94%, transparent)',
+                backgroundColor: 'rgba(var(--nashira-surface-high-r), var(--nashira-surface-high-g), var(--nashira-surface-high-b), 0.94)',
                 borderColor: 'var(--nashira-outline)',
                 boxShadow: 'var(--nashira-elevation-3)',
               }}

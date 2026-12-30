@@ -217,7 +217,7 @@ export function RegionPickerModal({
                   style={{
                     borderColor: 'var(--nashira-outline)',
                     backgroundColor: isSelected
-                      ? 'color-mix(in srgb, var(--nashira-primary-container) 34%, var(--nashira-surface))'
+                      ? 'rgb(calc(var(--nashira-primary-container-r)*0.34 + var(--nashira-surface-r)*0.66), calc(var(--nashira-primary-container-g)*0.34 + var(--nashira-surface-g)*0.66), calc(var(--nashira-primary-container-b)*0.34 + var(--nashira-surface-b)*0.66))'
                       : 'transparent',
                   }}
                 >

@@ -728,7 +728,7 @@ export function InsightShareStudioModal({
         className="nashira-sheet-enter relative z-[60] w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] border-t border-x sm:border p-4 sm:p-5 space-y-4 max-h-[92dvh] overflow-y-auto shadow-2xl"
         style={{
           backgroundColor: 'var(--nashira-surface)',
-          borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-outline))',
+          borderColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.26)',
           paddingBottom: 'max(22px, calc(env(safe-area-inset-bottom) + 16px))',
         }}
       >
@@ -761,7 +761,7 @@ export function InsightShareStudioModal({
           className="rounded-3xl p-3 flex flex-col items-center justify-center gap-2 border"
           style={{
             backgroundColor: paletteTokens.bg1,
-            borderColor: 'color-mix(in srgb, var(--nashira-outline) 70%, transparent)',
+            borderColor: 'rgba(0, 0, 0, 0)',
           }}
         >
           <canvas
@@ -841,7 +841,7 @@ export function InsightShareStudioModal({
               className="nashira-tap min-h-[42px] px-3 rounded-full border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
               style={{
                 backgroundColor: 'var(--nashira-primary-container)',
-                borderColor: 'color-mix(in srgb, var(--nashira-primary) 26%, transparent)',
+                borderColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.26)',
                 color: 'var(--nashira-on-primary-container)',
               }}
             >

@@ -84,6 +84,13 @@ import { useKeepScreenOn } from '../../services/wakeLockService';
 import { CleanSelectDropdown } from '../../components/ui/CleanSelectDropdown';
 import { getLocaleExt } from '../../data/localeExtensions';
 import type { AppLanguageCode } from '../../data/languages';
+import {
+  QURAN_LANG_OPTIONS,
+  SURAT_PILIHAN_QUICK,
+  renderHighlightedVerseText,
+  renderTajwidArabic,
+  type QuranIndexTab,
+} from './quranViewHelpers';
 
 interface QuranViewProps {
   language?: AppLanguageCode;
@@ -102,159 +109,6 @@ interface QuranViewProps {
   onReaderActiveChange?: (active: boolean) => void;
   settingsOpenSignal?: number;
   isActiveTab?: boolean;
-}
-
-type QuranIndexTab = 'surah' | 'juz' | 'amma';
-
-const SURAT_PILIHAN_QUICK = [
-  {
-    nomor: 18,
-    name: 'Al-Kahfi',
-    arabic: 'الكهف',
-    meta: '110 Ayat · Makkiyah',
-  },
-  {
-    nomor: 55,
-    name: 'Ar-Rahman',
-    arabic: 'الرحمن',
-    meta: '78 Ayat · Madaniyah',
-  },
-  {
-    nomor: 56,
-    name: "Al-Waqi'ah",
-    arabic: 'الواقعة',
-    meta: '96 Ayat · Makkiyah',
-  },
-  {
-    nomor: 67,
-    name: 'Al-Mulk',
-    arabic: 'الملك',
-    meta: '30 Ayat · Makkiyah',
-  },
-  {
-    nomor: 44,
-    name: 'Ad-Dukhan',
-    arabic: 'الدخان',
-    meta: '59 Ayat · Makkiyah',
-  },
-  {
-    nomor: 31,
-    name: 'Luqman',
-    arabic: 'لقمان',
-    meta: '34 Ayat · Makkiyah',
-  },
-  {
-    nomor: 12,
-    name: 'Yusuf',
-    arabic: 'يوسف',
-    meta: '111 Ayat · Makkiyah',
-  },
-  {
-    nomor: 19,
-    name: 'Maryam',
-    arabic: 'مريم',
-    meta: '98 Ayat · Makkiyah',
-  },
-  {
-    nomor: 94,
-    name: 'Al-Insyirah',
-    arabic: 'الشرح',
-    meta: '8 Ayat · Makkiyah',
-  },
-] as const;
-
-const QURAN_LANG_OPTIONS: { code: QuranTranslationLanguage; label: string }[] = [
-  { code: 'ID', label: 'Indonesia (Kemenag)' },
-  { code: 'EN', label: 'English (Sahih)' },
-  { code: 'MY', label: 'Melayu (Basmeih)' },
-  { code: 'FR', label: 'Français' },
-  { code: 'DE', label: 'Deutsch' },
-  { code: 'TR', label: 'Türkçe' },
-];
-
-
-/**
- * Colorizes subtle Arabic tajwid hints (Allah/shaddah/tanwin/madd) when Tajwid toggle is ON,
- * keeping harakat contiguous inside Arabic runs.
- */
-function renderTajwidArabic(text: string, tajwidEnabled: boolean, isyaratMode: boolean) {
-  if (!tajwidEnabled && !isyaratMode) return text;
-  if (!tajwidEnabled && isyaratMode) {
-    return `${text}  ۝`;
-  }
-  const tokens = text.split(/(\s+)/);
-  return tokens.map((tok, i) => {
-    if (/^\s+$/.test(tok)) return tok;
-    // Madd wajib/jaiz marker (madda above) or Allah lam jalalah
-    if (tok.includes('ٰ') || tok.includes('ٓ') || tok.includes('اللّٰ')) {
-      return (
-        <span key={i} style={{ color: '#0e7490' }}>
-          {tok}
-        </span>
-      );
-    }
-    // Ghunnah / Qalqalah letters with shaddah/sukun
-    if (tok.includes('نّ') || tok.includes('مّ')) {
-      return (
-        <span key={i} style={{ color: '#b45309' }}>
-          {tok}
-        </span>
-      );
-    }
-    if (tok.includes('ْ') && /[قطبجد]ْ/.test(tok)) {
-      return (
-        <span key={i} style={{ color: '#047857' }}>
-          {tok}
-        </span>
-      );
-    }
-    return tok;
-  });
-}
-
-function renderHighlightedVerseText(text: string, ratio: number, isArabic = false) {
-  const tokens = text.split(/(\s+)/);
-  let total = 0;
-  for (const tok of tokens) {
-    if (tok && !/^\s+$/.test(tok)) total += 1;
-  }
-  const activeWordIdx =
-    total > 0
-      ? Math.min(total - 1, Math.max(0, Math.floor(Math.min(0.9999, ratio) * total)))
-      : -1;
-  let cursor = 0;
-  return tokens.map((tok, idx) => {
-    if (!tok || /^\s+$/.test(tok)) return tok;
-    const wIdx = cursor++;
-    if (wIdx === activeWordIdx) {
-      return (
-        <span
-          key={idx}
-          style={{
-            color: 'var(--nashira-primary)',
-            backgroundColor: 'color-mix(in srgb, var(--nashira-primary) 22%, transparent)',
-            boxShadow: '0 0 0 2px color-mix(in srgb, var(--nashira-primary) 22%, transparent)',
-            borderRadius: '4px',
-            fontWeight: isArabic ? undefined : 700,
-          }}
-        >
-          {tok}
-        </span>
-      );
-    }
-    if (wIdx < activeWordIdx) {
-      return (
-        <span key={idx} style={{ color: isArabic ? 'var(--nashira-primary)' : undefined }}>
-          {tok}
-        </span>
-      );
-    }
-    return (
-      <span key={idx} style={{ opacity: 0.6 }}>
-        {tok}
-      </span>
-    );
-  });
 }
 
 export function QuranView({
@@ -1395,7 +1249,7 @@ export function QuranView({
         className={`nashira-scroll-card rounded-3xl ${elderMode ? 'border-2 p-5 sm:p-6 space-y-4' : 'border p-4 sm:p-5 space-y-3'} transition-colors duration-150`}
         style={{
           backgroundColor: isPlaying
-            ? 'color-mix(in srgb, var(--nashira-primary-container) 40%, var(--nashira-surface))'
+            ? 'rgb(calc(var(--nashira-primary-container-r)*0.4 + var(--nashira-surface-r)*0.6), calc(var(--nashira-primary-container-g)*0.4 + var(--nashira-surface-g)*0.6), calc(var(--nashira-primary-container-b)*0.4 + var(--nashira-surface-b)*0.6))'
             : idx % 2 === 0
               ? 'var(--nashira-surface)'
               : 'var(--nashira-surface-container-low)',
@@ -1721,7 +1575,7 @@ export function QuranView({
                   }
                 }}
                 aria-label="Kembali ke daftar Al-Qur'an"
-                className="nashira-tap min-h-[44px] min-w-[44px] -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+                className="nashira-tap min-h-[44px] min-w-[44px] -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]"
                 style={{ color: 'var(--nashira-text)' }}
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -1738,7 +1592,7 @@ export function QuranView({
               <button
                 type="button"
                 onClick={() => setSettingsOpen(true)}
-                className="nashira-tap min-h-[40px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+                className="nashira-tap min-h-[40px] px-3.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]"
                 style={{ color: 'var(--nashira-text)' }}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -1863,7 +1717,7 @@ export function QuranView({
                   }
                 }}
                 aria-label="Kembali ke daftar surah"
-                className="nashira-tap min-h-[44px] min-w-[44px] -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+                className="nashira-tap min-h-[44px] min-w-[44px] -ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]"
                 style={{ color: 'var(--nashira-text)' }}
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -1888,7 +1742,7 @@ export function QuranView({
                   className={`nashira-tap min-h-[40px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors duration-150 ${
                     surahPickerOpen
                       ? ''
-                      : 'hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]'
+                      : 'hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]'
                   }`}
                   style={{
                     backgroundColor: surahPickerOpen
@@ -1911,7 +1765,7 @@ export function QuranView({
                   type="button"
                   onClick={() => setSettingsOpen(true)}
                   aria-label="Pengaturan Al-Qur'an"
-                  className="nashira-tap min-h-[40px] min-w-[40px] px-2.5 sm:px-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+                  className="nashira-tap min-h-[40px] min-w-[40px] px-2.5 sm:px-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]"
                   style={{ color: 'var(--nashira-text)' }}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />

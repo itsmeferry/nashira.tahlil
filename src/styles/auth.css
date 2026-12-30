@@ -4,9 +4,9 @@
 
 .nashira-auth-ambient {
   background:
-    radial-gradient(ellipse 80% 50% at 50% -12%, color-mix(in srgb, var(--nashira-primary) 24%, transparent), transparent 72%),
-    radial-gradient(ellipse 56% 42% at 92% 90%, color-mix(in srgb, var(--nashira-primary) 16%, transparent), transparent 70%),
-    radial-gradient(ellipse 46% 36% at 6% 76%, color-mix(in srgb, var(--nashira-primary-container) 30%, transparent), transparent 70%);
+    radial-gradient(ellipse 80% 50% at 50% -12%, rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.24), transparent 72%),
+    radial-gradient(ellipse 56% 42% at 92% 90%, rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.16), transparent 70%),
+    radial-gradient(ellipse 46% 36% at 6% 76%, rgba(var(--nashira-primary-container-r), var(--nashira-primary-container-g), var(--nashira-primary-container-b), 0.3), transparent 70%);
   transition: background 260ms ease;
 }
 
@@ -32,13 +32,13 @@
 }
 
 .nashira-auth-input::placeholder {
-  color: color-mix(in srgb, var(--nashira-text-muted) 72%, transparent);
+  color: rgba(var(--nashira-text-muted-r), var(--nashira-text-muted-g), var(--nashira-text-muted-b), 0.72);
 }
 
 .nashira-auth-input:focus {
   outline: none;
   background-color: var(--surface-3, var(--nashira-surface-high));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nashira-primary) 40%, transparent);
+  box-shadow: 0 0 0 2px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.4);
 }
 
 .nashira-auth-otp {
@@ -57,12 +57,12 @@
 .nashira-auth-otp:focus {
   outline: none;
   background-color: var(--surface-3, var(--nashira-surface-high));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nashira-primary) 45%, transparent);
+  box-shadow: 0 0 0 2px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.45);
   transform: translateY(-1px);
 }
 
 .nashira-auth-otp--filled {
-  background-color: color-mix(in srgb, var(--nashira-primary-container) 55%, var(--surface-2, var(--nashira-surface-container)));
+  background-color: rgb(calc(var(--nashira-primary-container-r)*0.55 + var(--surface-2-r)*0.45), calc(var(--nashira-primary-container-g)*0.55 + var(--surface-2-g)*0.45), calc(var(--nashira-primary-container-b)*0.55 + var(--surface-2-b)*0.45));
 }
 
 .nashira-auth-social {
@@ -110,7 +110,7 @@
 .nashira-auth-divider {
   height: 1px;
   flex: 1;
-  background-color: color-mix(in srgb, var(--nashira-text-muted) 18%, transparent);
+  background-color: rgba(var(--nashira-text-muted-r), var(--nashira-text-muted-g), var(--nashira-text-muted-b), 0.18);
 }
 
 .nashira-auth-chip-scroll {
@@ -154,7 +154,7 @@
 .nashira-auth-strength-seg {
   height: 100%;
   border-radius: 999px;
-  background-color: color-mix(in srgb, var(--nashira-text-muted) 18%, transparent);
+  background-color: rgba(var(--nashira-text-muted-r), var(--nashira-text-muted-g), var(--nashira-text-muted-b), 0.18);
   transition: background-color 200ms ease;
 }
 

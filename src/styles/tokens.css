@@ -19,7 +19,7 @@
   /* Good Shadow System (Light default — soft, calm, non-glow) */
   --good-shadow-sm: 0 4px 14px -6px rgba(16, 24, 20, 0.07), 0 1px 3px -1px rgba(16, 24, 20, 0.03);
   --good-shadow-md: 0 10px 28px -12px rgba(16, 24, 20, 0.09), 0 2px 6px -2px rgba(16, 24, 20, 0.03);
-  --good-shadow-fab: 0 8px 22px -8px color-mix(in srgb, var(--nashira-primary) 28%, transparent);
+  --good-shadow-fab: 0 8px 22px -8px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.28);
 
   /* Tonal Elevation (Light) mapped to Good Shadow */
   --nashira-elevation-0: none;
@@ -29,7 +29,7 @@
   --nashira-elevation-soft: var(--good-shadow-sm);
 
   /* Alternating Tonal Container Low */
-  --nashira-surface-container-low: color-mix(in srgb, var(--nashira-surface) 58%, var(--nashira-surface-container));
+  --nashira-surface-container-low: rgb(calc(var(--nashira-surface-r)*0.58 + var(--nashira-surface-container-r)*0.42), calc(var(--nashira-surface-g)*0.58 + var(--nashira-surface-container-g)*0.42), calc(var(--nashira-surface-b)*0.58 + var(--nashira-surface-container-b)*0.42));
 
   /* Global Borderless Layered Tonal Tokens (Light default — recalibrated 4-tier hierarchy) */
   --app-border: transparent;
@@ -37,11 +37,11 @@
   --card-border: 0px solid transparent;
   --primary: var(--nashira-primary);
   --on-primary: var(--nashira-on-primary);
-  --primary-soft: color-mix(in srgb, var(--nashira-primary) 12%, transparent);
+  --primary-soft: rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.12);
   --bg-canvas: var(--nashira-bg);
   --surface-1: var(--nashira-surface);
-  --surface-2: color-mix(in srgb, var(--nashira-primary) 8%, #eef2f0);
-  --surface-3: color-mix(in srgb, var(--nashira-primary) 15%, #e3eae6);
+  --surface-2: rgb(calc(var(--nashira-primary-r)*0.08 + 218.96), calc(var(--nashira-primary-g)*0.08 + 222.64), calc(var(--nashira-primary-b)*0.08 + 220.8));
+  --surface-3: rgb(calc(var(--nashira-primary-r)*0.15 + 192.95), calc(var(--nashira-primary-g)*0.15 + 198.9), calc(var(--nashira-primary-b)*0.15 + 195.5));
   --text-primary: var(--nashira-text);
   --text-secondary: var(--nashira-text-muted);
   --app-surface-0: var(--bg-canvas);
@@ -52,20 +52,33 @@
   --app-primary-soft: var(--primary-soft);
   --nashira-surface-2: var(--surface-2);
   --nashira-surface-3: var(--surface-3);
-  --nashira-pill-bg: color-mix(in srgb, #ffffff 90%, var(--surface-2));
+  --nashira-pill-bg: rgb(calc(229.5 + var(--surface-2-r)*0.1), calc(229.5 + var(--surface-2-g)*0.1), calc(229.5 + var(--surface-2-b)*0.1));
   --nashira-primary-solid: var(--nashira-primary);
   --nashira-primary-soft: var(--primary-soft);
-  --nashira-primary-glow: color-mix(in srgb, var(--nashira-primary) 18%, transparent);
+  --nashira-primary-glow: rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.18);
   --nashira-nav-bg: rgba(255, 255, 255, 0.92);
   --nashira-nav-pill: var(--nashira-primary-container);
-  --nashira-hero-gradient: linear-gradient(135deg, color-mix(in srgb, var(--nashira-primary-container) 82%, var(--nashira-surface)) 0%, var(--nashira-surface) 62%, color-mix(in srgb, var(--nashira-primary) 12%, var(--nashira-primary-container)) 100%);
+  --nashira-hero-gradient: linear-gradient(135deg, rgb(calc(var(--nashira-primary-container-r)*0.82 + var(--nashira-surface-r)*0.18), calc(var(--nashira-primary-container-g)*0.82 + var(--nashira-surface-g)*0.18), calc(var(--nashira-primary-container-b)*0.82 + var(--nashira-surface-b)*0.18)) 0%, var(--nashira-surface) 62%, rgb(calc(var(--nashira-primary-r)*0.12 + var(--nashira-primary-container-r)*0.88), calc(var(--nashira-primary-g)*0.12 + var(--nashira-primary-container-g)*0.88), calc(var(--nashira-primary-b)*0.12 + var(--nashira-primary-container-b)*0.88)) 100%);
+
+  /* RGB channels for derived tokens (WebView-safe replacement for color-mix) */
+  --primary-r: var(--nashira-primary-r); --primary-g: var(--nashira-primary-g); --primary-b: var(--nashira-primary-b);
+  --surface-1-r: var(--nashira-surface-r); --surface-1-g: var(--nashira-surface-g); --surface-1-b: var(--nashira-surface-b);
+  --surface-2-r: calc(var(--nashira-primary-r)*0.08 + 218.96); --surface-2-g: calc(var(--nashira-primary-g)*0.08 + 222.64); --surface-2-b: calc(var(--nashira-primary-b)*0.08 + 220.8);
+  --surface-3-r: calc(var(--nashira-primary-r)*0.15 + 192.95); --surface-3-g: calc(var(--nashira-primary-g)*0.15 + 198.9); --surface-3-b: calc(var(--nashira-primary-b)*0.15 + 195.5);
+  --nashira-surface-2-r: var(--surface-2-r); --nashira-surface-2-g: var(--surface-2-g); --nashira-surface-2-b: var(--surface-2-b);
+  --nashira-surface-3-r: var(--surface-3-r); --nashira-surface-3-g: var(--surface-3-g); --nashira-surface-3-b: var(--surface-3-b);
+  --nashira-surface-container-low-r: calc(var(--nashira-surface-r)*0.58 + var(--nashira-surface-container-r)*0.42);
+  --nashira-surface-container-low-g: calc(var(--nashira-surface-g)*0.58 + var(--nashira-surface-container-g)*0.42);
+  --nashira-surface-container-low-b: calc(var(--nashira-surface-b)*0.58 + var(--nashira-surface-container-b)*0.42);
+  --nashira-error: #ef4444;
+  --nashira-error-r: 239; --nashira-error-g: 68; --nashira-error-b: 68;
 }
 
 .dark {
   /* Good Shadow System (Dark — calm ambient depth, no heavy black blobs) */
   --good-shadow-sm: 0 4px 16px -8px rgba(0, 0, 0, 0.22);
   --good-shadow-md: 0 10px 30px -14px rgba(0, 0, 0, 0.28);
-  --good-shadow-fab: 0 8px 22px -10px color-mix(in srgb, var(--nashira-primary) 22%, transparent);
+  --good-shadow-fab: 0 8px 22px -10px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.22);
 
   /* Tonal Elevation (Dark) mapped to Good Shadow */
   --nashira-elevation-0: none;
@@ -75,394 +88,607 @@
   --nashira-elevation-soft: var(--good-shadow-sm);
 
   /* Global Borderless Layered Tonal Tokens (Dark default) */
-  --primary-soft: color-mix(in srgb, var(--nashira-primary) 16%, transparent);
+  --primary-soft: rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.16);
   --bg-canvas: var(--nashira-bg);
   --surface-1: var(--nashira-surface);
   --surface-2: var(--nashira-surface-container);
   --surface-3: var(--nashira-surface-high);
+  --surface-2-r: var(--nashira-surface-container-r); --surface-2-g: var(--nashira-surface-container-g); --surface-2-b: var(--nashira-surface-container-b);
+  --surface-3-r: var(--nashira-surface-high-r); --surface-3-g: var(--nashira-surface-high-g); --surface-3-b: var(--nashira-surface-high-b);
   --app-primary-soft: var(--primary-soft);
-  --nashira-pill-bg: color-mix(in srgb, var(--nashira-surface) 82%, transparent);
+  --nashira-pill-bg: rgba(var(--nashira-surface-r), var(--nashira-surface-g), var(--nashira-surface-b), 0.82);
   --nashira-primary-soft: var(--primary-soft);
-  --nashira-primary-glow: color-mix(in srgb, var(--nashira-primary) 20%, transparent);
-  --nashira-nav-bg: color-mix(in srgb, var(--nashira-surface) 88%, transparent);
-  --nashira-nav-pill: color-mix(in srgb, var(--nashira-primary) 22%, var(--nashira-surface-container));
-  --nashira-hero-gradient: linear-gradient(135deg, color-mix(in srgb, var(--nashira-primary-container) 70%, var(--nashira-surface)) 0%, var(--nashira-surface) 62%, color-mix(in srgb, var(--nashira-primary) 16%, var(--nashira-surface-high)) 100%);
+  --nashira-primary-glow: rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.2);
+  --nashira-nav-bg: rgba(var(--nashira-surface-r), var(--nashira-surface-g), var(--nashira-surface-b), 0.88);
+  --nashira-nav-pill: rgb(calc(var(--nashira-primary-r)*0.22 + var(--nashira-surface-container-r)*0.78), calc(var(--nashira-primary-g)*0.22 + var(--nashira-surface-container-g)*0.78), calc(var(--nashira-primary-b)*0.22 + var(--nashira-surface-container-b)*0.78));
+  --nashira-hero-gradient: linear-gradient(135deg, rgb(calc(var(--nashira-primary-container-r)*0.7 + var(--nashira-surface-r)*0.3), calc(var(--nashira-primary-container-g)*0.7 + var(--nashira-surface-g)*0.3), calc(var(--nashira-primary-container-b)*0.7 + var(--nashira-surface-b)*0.3)) 0%, var(--nashira-surface) 62%, rgb(calc(var(--nashira-primary-r)*0.16 + var(--nashira-surface-high-r)*0.84), calc(var(--nashira-primary-g)*0.16 + var(--nashira-surface-high-g)*0.84), calc(var(--nashira-primary-b)*0.16 + var(--nashira-surface-high-b)*0.84)) 100%);
 }
 
 /* 1. Nashira Green (Default — Emerald & Mint) */
 :root,
 [data-palette='nashira-green'] {
   --nashira-primary: #176b55;
+  --nashira-primary-r: 23; --nashira-primary-g: 107; --nashira-primary-b: 85;
   --nashira-on-primary: #ffffff;
   --nashira-primary-container: #cfefe2;
+  --nashira-primary-container-r: 207; --nashira-primary-container-g: 239; --nashira-primary-container-b: 226;
   --nashira-on-primary-container: #0a382b;
+  --nashira-on-primary-container-r: 10; --nashira-on-primary-container-g: 56; --nashira-on-primary-container-b: 43;
   --nashira-secondary: #4c6c53;
   --nashira-on-secondary: #ffffff;
   --nashira-secondary-container: #d8e7db;
+  --nashira-secondary-container-r: 216; --nashira-secondary-container-g: 231; --nashira-secondary-container-b: 219;
   --nashira-on-secondary-container: #152a1a;
   --nashira-tertiary: #876643;
-  --nashira-bg: color-mix(in srgb, #176b55 3%, #f1f5f3);
+  --nashira-tertiary-r: 135; --nashira-tertiary-g: 102; --nashira-tertiary-b: 67;
+  --nashira-bg: #eaf1ee;
+  --nashira-bg-r: 234; --nashira-bg-g: 241; --nashira-bg-b: 238;
   --nashira-surface: #ffffff;
-  --nashira-surface-container: color-mix(in srgb, #176b55 8%, #eef2f0);
-  --nashira-surface-high: color-mix(in srgb, #176b55 15%, #e3eae6);
+  --nashira-surface-r: 255; --nashira-surface-g: 255; --nashira-surface-b: 255;
+  --nashira-surface-container: #dde7e4;
+  --nashira-surface-container-r: 221; --nashira-surface-container-g: 231; --nashira-surface-container-b: 228;
+  --nashira-surface-high: #c4d7d0;
+  --nashira-surface-high-r: 196; --nashira-surface-high-g: 215; --nashira-surface-high-b: 208;
   --nashira-text: #12201b;
+  --nashira-text-r: 18; --nashira-text-g: 32; --nashira-text-b: 27;
   --nashira-text-muted: #476056;
+  --nashira-text-muted-r: 71; --nashira-text-muted-g: 96; --nashira-text-muted-b: 86;
   --nashira-outline: transparent;
 }
 
 .dark,
 .dark[data-palette='nashira-green'] {
   --nashira-primary: #6ad6b4;
+  --nashira-primary-r: 106; --nashira-primary-g: 214; --nashira-primary-b: 180;
   --nashira-on-primary: #063729;
   --nashira-primary-container: #104c3d;
+  --nashira-primary-container-r: 16; --nashira-primary-container-g: 76; --nashira-primary-container-b: 61;
   --nashira-on-primary-container: #c6f4e4;
+  --nashira-on-primary-container-r: 198; --nashira-on-primary-container-g: 244; --nashira-on-primary-container-b: 228;
   --nashira-secondary: #9ac0a2;
   --nashira-on-secondary: #122b18;
   --nashira-secondary-container: #29412f;
+  --nashira-secondary-container-r: 41; --nashira-secondary-container-g: 65; --nashira-secondary-container-b: 47;
   --nashira-on-secondary-container: #d4ead9;
   --nashira-tertiary: #d8b38b;
+  --nashira-tertiary-r: 216; --nashira-tertiary-g: 179; --nashira-tertiary-b: 139;
   --nashira-bg: #0e1c17;
+  --nashira-bg-r: 14; --nashira-bg-g: 28; --nashira-bg-b: 23;
   --nashira-surface: #122720;
+  --nashira-surface-r: 18; --nashira-surface-g: 39; --nashira-surface-b: 32;
   --nashira-surface-container: #19332b;
+  --nashira-surface-container-r: 25; --nashira-surface-container-g: 51; --nashira-surface-container-b: 43;
   --nashira-surface-high: #214036;
+  --nashira-surface-high-r: 33; --nashira-surface-high-g: 64; --nashira-surface-high-b: 54;
   --nashira-text: #e7f0eb;
+  --nashira-text-r: 231; --nashira-text-g: 240; --nashira-text-b: 235;
   --nashira-text-muted: #a5bab0;
+  --nashira-text-muted-r: 165; --nashira-text-muted-g: 186; --nashira-text-muted-b: 176;
   --nashira-outline: transparent;
 }
 
 /* 2. Mint & Lavender (Pastel Mint, Periwinkle & Charcoal) */
 [data-palette='mint-lavender'] {
   --nashira-primary: #1b6b5a;
+  --nashira-primary-r: 27; --nashira-primary-g: 107; --nashira-primary-b: 90;
   --nashira-on-primary: #ffffff;
   --nashira-primary-container: #d2f3ea;
+  --nashira-primary-container-r: 210; --nashira-primary-container-g: 243; --nashira-primary-container-b: 234;
   --nashira-on-primary-container: #0a362c;
+  --nashira-on-primary-container-r: 10; --nashira-on-primary-container-g: 54; --nashira-on-primary-container-b: 44;
   --nashira-secondary: #565384;
   --nashira-on-secondary: #ffffff;
   --nashira-secondary-container: #e3e1f6;
+  --nashira-secondary-container-r: 227; --nashira-secondary-container-g: 225; --nashira-secondary-container-b: 246;
   --nashira-on-secondary-container: #1f1d3f;
   --nashira-tertiary: #6d6185;
-  --nashira-bg: color-mix(in srgb, #1b6b5a 3%, #f1f5f3);
+  --nashira-tertiary-r: 109; --nashira-tertiary-g: 97; --nashira-tertiary-b: 133;
+  --nashira-bg: #ebf1ee;
+  --nashira-bg-r: 235; --nashira-bg-g: 241; --nashira-bg-b: 238;
   --nashira-surface: #ffffff;
-  --nashira-surface-container: color-mix(in srgb, #1b6b5a 8%, #eef2f0);
-  --nashira-surface-high: color-mix(in srgb, #1b6b5a 15%, #e3eae6);
+  --nashira-surface-r: 255; --nashira-surface-g: 255; --nashira-surface-b: 255;
+  --nashira-surface-container: #dde7e4;
+  --nashira-surface-container-r: 221; --nashira-surface-container-g: 231; --nashira-surface-container-b: 228;
+  --nashira-surface-high: #c5d7d1;
+  --nashira-surface-high-r: 197; --nashira-surface-high-g: 215; --nashira-surface-high-b: 209;
   --nashira-text: #12201d;
+  --nashira-text-r: 18; --nashira-text-g: 32; --nashira-text-b: 29;
   --nashira-text-muted: #455956;
+  --nashira-text-muted-r: 69; --nashira-text-muted-g: 89; --nashira-text-muted-b: 86;
   --nashira-outline: transparent;
 }
 
 .dark[data-palette='mint-lavender'] {
   --nashira-primary: #7be3c6;
+  --nashira-primary-r: 123; --nashira-primary-g: 227; --nashira-primary-b: 198;
   --nashira-on-primary: #07382b;
   --nashira-primary-container: #144f42;
+  --nashira-primary-container-r: 20; --nashira-primary-container-g: 79; --nashira-primary-container-b: 66;
   --nashira-on-primary-container: #d0f6ea;
+  --nashira-on-primary-container-r: 208; --nashira-on-primary-container-g: 246; --nashira-on-primary-container-b: 234;
   --nashira-secondary: #b9b4f2;
   --nashira-on-secondary: #1f1b4a;
   --nashira-secondary-container: #33305c;
+  --nashira-secondary-container-r: 51; --nashira-secondary-container-g: 48; --nashira-secondary-container-b: 92;
   --nashira-on-secondary-container: #e6e4fa;
   --nashira-tertiary: #c5b8ea;
+  --nashira-tertiary-r: 197; --nashira-tertiary-g: 184; --nashira-tertiary-b: 234;
   --nashira-bg: #101417;
+  --nashira-bg-r: 16; --nashira-bg-g: 20; --nashira-bg-b: 23;
   --nashira-surface: #171d21;
+  --nashira-surface-r: 23; --nashira-surface-g: 29; --nashira-surface-b: 33;
   --nashira-surface-container: #20282e;
+  --nashira-surface-container-r: 32; --nashira-surface-container-g: 40; --nashira-surface-container-b: 46;
   --nashira-surface-high: #29333b;
+  --nashira-surface-high-r: 41; --nashira-surface-high-g: 51; --nashira-surface-high-b: 59;
   --nashira-text: #ebf0f2;
+  --nashira-text-r: 235; --nashira-text-g: 240; --nashira-text-b: 242;
   --nashira-text-muted: #a8b3bd;
+  --nashira-text-muted-r: 168; --nashira-text-muted-g: 179; --nashira-text-muted-b: 189;
   --nashira-outline: transparent;
 }
 
 /* 3. Samudra Blue (Ocean & Sky Blue) */
 [data-palette='samudra-blue'] {
   --nashira-primary: #315b85;
+  --nashira-primary-r: 49; --nashira-primary-g: 91; --nashira-primary-b: 133;
   --nashira-on-primary: #ffffff;
   --nashira-primary-container: #d4e4f6;
+  --nashira-primary-container-r: 212; --nashira-primary-container-g: 228; --nashira-primary-container-b: 246;
   --nashira-on-primary-container: #0e2842;
+  --nashira-on-primary-container-r: 14; --nashira-on-primary-container-g: 40; --nashira-on-primary-container-b: 66;
   --nashira-secondary: #466077;
   --nashira-on-secondary: #ffffff;
   --nashira-secondary-container: #dae4ee;
+  --nashira-secondary-container-r: 218; --nashira-secondary-container-g: 228; --nashira-secondary-container-b: 238;
   --nashira-on-secondary-container: #152636;
   --nashira-tertiary: #846546;
-  --nashira-bg: color-mix(in srgb, #29527c 3.5%, #f1f4f7);
+  --nashira-tertiary-r: 132; --nashira-tertiary-g: 101; --nashira-tertiary-b: 70;
+  --nashira-bg: #eaeef3;
+  --nashira-bg-r: 234; --nashira-bg-g: 238; --nashira-bg-b: 243;
   --nashira-surface: #ffffff;
-  --nashira-surface-container: color-mix(in srgb, #29527c 8%, #edf1f5);
-  --nashira-surface-high: color-mix(in srgb, #29527c 15%, #e2e8f0);
+  --nashira-surface-r: 255; --nashira-surface-g: 255; --nashira-surface-b: 255;
+  --nashira-surface-container: #dde4eb;
+  --nashira-surface-container-r: 221; --nashira-surface-container-g: 228; --nashira-surface-container-b: 235;
+  --nashira-surface-high: #c6d2df;
+  --nashira-surface-high-r: 198; --nashira-surface-high-g: 210; --nashira-surface-high-b: 223;
   --nashira-text: #121c26;
+  --nashira-text-r: 18; --nashira-text-g: 28; --nashira-text-b: 38;
   --nashira-text-muted: #425668;
+  --nashira-text-muted-r: 66; --nashira-text-muted-g: 86; --nashira-text-muted-b: 104;
   --nashira-outline: transparent;
 }
 
 .dark[data-palette='samudra-blue'] {
   --nashira-primary: #8cc0f5;
+  --nashira-primary-r: 140; --nashira-primary-g: 192; --nashira-primary-b: 245;
   --nashira-on-primary: #0a2a4a;
   --nashira-primary-container: #1f4469;
+  --nashira-primary-container-r: 31; --nashira-primary-container-g: 68; --nashira-primary-container-b: 105;
   --nashira-on-primary-container: #d6e8fa;
+  --nashira-on-primary-container-r: 214; --nashira-on-primary-container-g: 232; --nashira-on-primary-container-b: 250;
   --nashira-secondary: #9bb5cc;
   --nashira-on-secondary: #132738;
   --nashira-secondary-container: #293e52;
+  --nashira-secondary-container-r: 41; --nashira-secondary-container-g: 62; --nashira-secondary-container-b: 82;
   --nashira-on-secondary-container: #d7e6f3;
   --nashira-tertiary: #d3b290;
+  --nashira-tertiary-r: 211; --nashira-tertiary-g: 178; --nashira-tertiary-b: 144;
   --nashira-bg: #0c141e;
+  --nashira-bg-r: 12; --nashira-bg-g: 20; --nashira-bg-b: 30;
   --nashira-surface: #121f2e;
+  --nashira-surface-r: 18; --nashira-surface-g: 31; --nashira-surface-b: 46;
   --nashira-surface-container: #1a2a3c;
+  --nashira-surface-container-r: 26; --nashira-surface-container-g: 42; --nashira-surface-container-b: 60;
   --nashira-surface-high: #23364c;
+  --nashira-surface-high-r: 35; --nashira-surface-high-g: 54; --nashira-surface-high-b: 76;
   --nashira-text: #e6eef6;
+  --nashira-text-r: 230; --nashira-text-g: 238; --nashira-text-b: 246;
   --nashira-text-muted: #a3b6c9;
+  --nashira-text-muted-r: 163; --nashira-text-muted-g: 182; --nashira-text-muted-b: 201;
   --nashira-outline: transparent;
 }
 
 /* 4. Lavender Violet (Soft Violet & Iris) */
 [data-palette='lavender-violet'] {
   --nashira-primary: #624699;
+  --nashira-primary-r: 98; --nashira-primary-g: 70; --nashira-primary-b: 153;
   --nashira-on-primary: #ffffff;
   --nashira-primary-container: #e8ddfc;
+  --nashira-primary-container-r: 232; --nashira-primary-container-g: 221; --nashira-primary-container-b: 252;
   --nashira-on-primary-container: #251347;
+  --nashira-on-primary-container-r: 37; --nashira-on-primary-container-g: 19; --nashira-on-primary-container-b: 71;
   --nashira-secondary: #56506f;
   --nashira-on-secondary: #ffffff;
   --nashira-secondary-container: #e6e1f2;
+  --nashira-secondary-container-r: 230; --nashira-secondary-container-g: 225; --nashira-secondary-container-b: 242;
   --nashira-on-secondary-container: #201c33;
   --nashira-tertiary: #824f74;
-  --nashira-bg: color-mix(in srgb, #5b3f91 3.5%, #f4f2f7);
+  --nashira-tertiary-r: 130; --nashira-tertiary-g: 79; --nashira-tertiary-b: 116;
+  --nashira-bg: #efecf3;
+  --nashira-bg-r: 239; --nashira-bg-g: 236; --nashira-bg-b: 243;
   --nashira-surface: #ffffff;
-  --nashira-surface-container: color-mix(in srgb, #5b3f91 8%, #efeef3);
-  --nashira-surface-high: color-mix(in srgb, #5b3f91 15%, #e5e2ec);
+  --nashira-surface-r: 255; --nashira-surface-g: 255; --nashira-surface-b: 255;
+  --nashira-surface-container: #e3e0eb;
+  --nashira-surface-container-r: 227; --nashira-surface-container-g: 224; --nashira-surface-container-b: 235;
+  --nashira-surface-high: #d0cade;
+  --nashira-surface-high-r: 208; --nashira-surface-high-g: 202; --nashira-surface-high-b: 222;
   --nashira-text: #191524;
+  --nashira-text-r: 25; --nashira-text-g: 21; --nashira-text-b: 36;
   --nashira-text-muted: #4d4661;
+  --nashira-text-muted-r: 77; --nashira-text-muted-g: 70; --nashira-text-muted-b: 97;
   --nashira-outline: transparent;
 }
 
 .dark[data-palette='lavender-violet'] {
   --nashira-primary: #cdb6ff;
+  --nashira-primary-r: 205; --nashira-primary-g: 182; --nashira-primary-b: 255;
   --nashira-on-primary: #2e1659;
   --nashira-primary-container: #472e77;
+  --nashira-primary-container-r: 71; --nashira-primary-container-g: 46; --nashira-primary-container-b: 119;
   --nashira-on-primary-container: #ede4ff;
+  --nashira-on-primary-container-r: 237; --nashira-on-primary-container-g: 228; --nashira-on-primary-container-b: 255;
   --nashira-secondary: #c2bbd9;
   --nashira-on-secondary: #231e38;
   --nashira-secondary-container: #38324f;
+  --nashira-secondary-container-r: 56; --nashira-secondary-container-g: 50; --nashira-secondary-container-b: 79;
   --nashira-on-secondary-container: #eae5f7;
   --nashira-tertiary: #e5a9d3;
+  --nashira-tertiary-r: 229; --nashira-tertiary-g: 169; --nashira-tertiary-b: 211;
   --nashira-bg: #13101a;
+  --nashira-bg-r: 19; --nashira-bg-g: 16; --nashira-bg-b: 26;
   --nashira-surface: #1b1726;
+  --nashira-surface-r: 27; --nashira-surface-g: 23; --nashira-surface-b: 38;
   --nashira-surface-container: #252033;
+  --nashira-surface-container-r: 37; --nashira-surface-container-g: 32; --nashira-surface-container-b: 51;
   --nashira-surface-high: #302941;
+  --nashira-surface-high-r: 48; --nashira-surface-high-g: 41; --nashira-surface-high-b: 65;
   --nashira-text: #efebf8;
+  --nashira-text-r: 239; --nashira-text-g: 235; --nashira-text-b: 248;
   --nashira-text-muted: #b5adc9;
+  --nashira-text-muted-r: 181; --nashira-text-muted-g: 173; --nashira-text-muted-b: 201;
   --nashira-outline: transparent;
 }
 
 /* 5. Lime Citrus (Chartreuse & Olive Segar) */
 [data-palette='lime-citrus'] {
   --nashira-primary: #4e6b15;
+  --nashira-primary-r: 78; --nashira-primary-g: 107; --nashira-primary-b: 21;
   --nashira-on-primary: #ffffff;
   --nashira-primary-container: #ddf1a6;
+  --nashira-primary-container-r: 221; --nashira-primary-container-g: 241; --nashira-primary-container-b: 166;
   --nashira-on-primary-container: #1d2b03;
+  --nashira-on-primary-container-r: 29; --nashira-on-primary-container-g: 43; --nashira-on-primary-container-b: 3;
   --nashira-secondary: #515e38;
   --nashira-on-secondary: #ffffff;
   --nashira-secondary-container: #e0ead0;
+  --nashira-secondary-container-r: 224; --nashira-secondary-container-g: 234; --nashira-secondary-container-b: 208;
   --nashira-on-secondary-container: #1d2610;
   --nashira-tertiary: #29684e;
-  --nashira-bg: color-mix(in srgb, #476212 3.5%, #f3f5f0);
+  --nashira-tertiary-r: 41; --nashira-tertiary-g: 104; --nashira-tertiary-b: 78;
+  --nashira-bg: #edf0e8;
+  --nashira-bg-r: 237; --nashira-bg-g: 240; --nashira-bg-b: 232;
   --nashira-surface: #ffffff;
-  --nashira-surface-container: color-mix(in srgb, #476212 8%, #eff2eb);
-  --nashira-surface-high: color-mix(in srgb, #476212 15%, #e5eade);
+  --nashira-surface-r: 255; --nashira-surface-g: 255; --nashira-surface-b: 255;
+  --nashira-surface-container: #e2e6da;
+  --nashira-surface-container-r: 226; --nashira-surface-container-g: 230; --nashira-surface-container-b: 218;
+  --nashira-surface-high: #cdd6bf;
+  --nashira-surface-high-r: 205; --nashira-surface-high-g: 214; --nashira-surface-high-b: 191;
   --nashira-text: #182012;
+  --nashira-text-r: 24; --nashira-text-g: 32; --nashira-text-b: 18;
   --nashira-text-muted: #495439;
+  --nashira-text-muted-r: 73; --nashira-text-muted-g: 84; --nashira-text-muted-b: 57;
   --nashira-outline: transparent;
 }
 
 .dark[data-palette='lime-citrus'] {
   --nashira-primary: #bee66c;
+  --nashira-primary-r: 190; --nashira-primary-g: 230; --nashira-primary-b: 108;
   --nashira-on-primary: #1f2e03;
   --nashira-primary-container: #39520b;
+  --nashira-primary-container-r: 57; --nashira-primary-container-g: 82; --nashira-primary-container-b: 11;
   --nashira-on-primary-container: #e5f7b9;
+  --nashira-on-primary-container-r: 229; --nashira-on-primary-container-g: 247; --nashira-on-primary-container-b: 185;
   --nashira-secondary: #b9c99b;
   --nashira-on-secondary: #1d270e;
   --nashira-secondary-container: #333f20;
+  --nashira-secondary-container-r: 51; --nashira-secondary-container-g: 63; --nashira-secondary-container-b: 32;
   --nashira-on-secondary-container: #e2edd0;
   --nashira-tertiary: #7cd6af;
+  --nashira-tertiary-r: 124; --nashira-tertiary-g: 214; --nashira-tertiary-b: 175;
   --nashira-bg: #11160b;
+  --nashira-bg-r: 17; --nashira-bg-g: 22; --nashira-bg-b: 11;
   --nashira-surface: #192011;
+  --nashira-surface-r: 25; --nashira-surface-g: 32; --nashira-surface-b: 17;
   --nashira-surface-container: #222b18;
+  --nashira-surface-container-r: 34; --nashira-surface-container-g: 43; --nashira-surface-container-b: 24;
   --nashira-surface-high: #2d3820;
+  --nashira-surface-high-r: 45; --nashira-surface-high-g: 56; --nashira-surface-high-b: 32;
   --nashira-text: #ecf2e1;
+  --nashira-text-r: 236; --nashira-text-g: 242; --nashira-text-b: 225;
   --nashira-text-muted: #b0bca0;
+  --nashira-text-muted-r: 176; --nashira-text-muted-g: 188; --nashira-text-muted-b: 160;
   --nashira-outline: transparent;
 }
 
 /* 6. Krem Hangat (Warm Sand & Amber) */
 [data-palette='krem-hangat'] {
   --nashira-primary: #7c5b3a;
+  --nashira-primary-r: 124; --nashira-primary-g: 91; --nashira-primary-b: 58;
   --nashira-on-primary: #ffffff;
   --nashira-primary-container: #f0decb;
+  --nashira-primary-container-r: 240; --nashira-primary-container-g: 222; --nashira-primary-container-b: 203;
   --nashira-on-primary-container: #301f0d;
+  --nashira-on-primary-container-r: 48; --nashira-on-primary-container-g: 31; --nashira-on-primary-container-b: 13;
   --nashira-secondary: #536654;
   --nashira-on-secondary: #ffffff;
   --nashira-secondary-container: #dfe7df;
+  --nashira-secondary-container-r: 223; --nashira-secondary-container-g: 231; --nashira-secondary-container-b: 223;
   --nashira-on-secondary-container: #19271a;
   --nashira-tertiary: #176b55;
-  --nashira-bg: color-mix(in srgb, #725232 3.5%, #f5f3ef);
+  --nashira-tertiary-r: 23; --nashira-tertiary-g: 107; --nashira-tertiary-b: 85;
+  --nashira-bg: #f0ede8;
+  --nashira-bg-r: 240; --nashira-bg-g: 237; --nashira-bg-b: 232;
   --nashira-surface: #ffffff;
-  --nashira-surface-container: color-mix(in srgb, #725232 8%, #f1ede8);
-  --nashira-surface-high: color-mix(in srgb, #725232 15%, #e8e1d9);
+  --nashira-surface-r: 255; --nashira-surface-g: 255; --nashira-surface-b: 255;
+  --nashira-surface-container: #e7e1d9;
+  --nashira-surface-container-r: 231; --nashira-surface-container-g: 225; --nashira-surface-container-b: 217;
+  --nashira-surface-high: #d6ccc0;
+  --nashira-surface-high-r: 214; --nashira-surface-high-g: 204; --nashira-surface-high-b: 192;
   --nashira-text: #211912;
+  --nashira-text-r: 33; --nashira-text-g: 25; --nashira-text-b: 18;
   --nashira-text-muted: #594b3e;
+  --nashira-text-muted-r: 89; --nashira-text-muted-g: 75; --nashira-text-muted-b: 62;
   --nashira-outline: transparent;
 }
 
 .dark[data-palette='krem-hangat'] {
   --nashira-primary: #e3bc93;
+  --nashira-primary-r: 227; --nashira-primary-g: 188; --nashira-primary-b: 147;
   --nashira-on-primary: #3d260f;
   --nashira-primary-container: #5c4023;
+  --nashira-primary-container-r: 92; --nashira-primary-container-g: 64; --nashira-primary-container-b: 35;
   --nashira-on-primary-container: #f8e7d5;
+  --nashira-on-primary-container-r: 248; --nashira-on-primary-container-g: 231; --nashira-on-primary-container-b: 213;
   --nashira-secondary: #a6bea7;
   --nashira-on-secondary: #172a18;
   --nashira-secondary-container: #2d402e;
+  --nashira-secondary-container-r: 45; --nashira-secondary-container-g: 64; --nashira-secondary-container-b: 46;
   --nashira-on-secondary-container: #dceadc;
   --nashira-tertiary: #6ad6b4;
+  --nashira-tertiary-r: 106; --nashira-tertiary-g: 214; --nashira-tertiary-b: 180;
   --nashira-bg: #18130e;
+  --nashira-bg-r: 24; --nashira-bg-g: 19; --nashira-bg-b: 14;
   --nashira-surface: #221b14;
+  --nashira-surface-r: 34; --nashira-surface-g: 27; --nashira-surface-b: 20;
   --nashira-surface-container: #2d241b;
+  --nashira-surface-container-r: 45; --nashira-surface-container-g: 36; --nashira-surface-container-b: 27;
   --nashira-surface-high: #382d22;
+  --nashira-surface-high-r: 56; --nashira-surface-high-g: 45; --nashira-surface-high-b: 34;
   --nashira-text: #f3ece3;
+  --nashira-text-r: 243; --nashira-text-g: 236; --nashira-text-b: 227;
   --nashira-text-muted: #bfb1a2;
+  --nashira-text-muted-r: 191; --nashira-text-muted-g: 177; --nashira-text-muted-b: 162;
   --nashira-outline: transparent;
 }
 
 /* 7. Terracotta Coral (Peach & Clay) */
 [data-palette='terracotta-coral'] {
   --nashira-primary: #a64430;
+  --nashira-primary-r: 166; --nashira-primary-g: 68; --nashira-primary-b: 48;
   --nashira-on-primary: #ffffff;
   --nashira-primary-container: #f9d8cf;
+  --nashira-primary-container-r: 249; --nashira-primary-container-g: 216; --nashira-primary-container-b: 207;
   --nashira-on-primary-container: #401007;
+  --nashira-on-primary-container-r: 64; --nashira-on-primary-container-g: 16; --nashira-on-primary-container-b: 7;
   --nashira-secondary: #704c43;
   --nashira-on-secondary: #ffffff;
   --nashira-secondary-container: #f1ded9;
+  --nashira-secondary-container-r: 241; --nashira-secondary-container-g: 222; --nashira-secondary-container-b: 217;
   --nashira-on-secondary-container: #2d1a15;
   --nashira-tertiary: #846032;
-  --nashira-bg: color-mix(in srgb, #9e3d29 3.5%, #f5f2f0);
+  --nashira-tertiary-r: 132; --nashira-tertiary-g: 96; --nashira-tertiary-b: 50;
+  --nashira-bg: #f2ece9;
+  --nashira-bg-r: 242; --nashira-bg-g: 236; --nashira-bg-b: 233;
   --nashira-surface: #ffffff;
-  --nashira-surface-container: color-mix(in srgb, #9e3d29 8%, #f1ecea);
-  --nashira-surface-high: color-mix(in srgb, #9e3d29 15%, #e8dfdc);
+  --nashira-surface-r: 255; --nashira-surface-g: 255; --nashira-surface-b: 255;
+  --nashira-surface-container: #eadedb;
+  --nashira-surface-container-r: 234; --nashira-surface-container-g: 222; --nashira-surface-container-b: 219;
+  --nashira-surface-high: #ddc7c1;
+  --nashira-surface-high-r: 221; --nashira-surface-high-g: 199; --nashira-surface-high-b: 193;
   --nashira-text: #241614;
+  --nashira-text-r: 36; --nashira-text-g: 22; --nashira-text-b: 20;
   --nashira-text-muted: #5d4540;
+  --nashira-text-muted-r: 93; --nashira-text-muted-g: 69; --nashira-text-muted-b: 64;
   --nashira-outline: transparent;
 }
 
 .dark[data-palette='terracotta-coral'] {
   --nashira-primary: #ffb4a3;
+  --nashira-primary-r: 255; --nashira-primary-g: 180; --nashira-primary-b: 163;
   --nashira-on-primary: #4c160b;
   --nashira-primary-container: #7d2f20;
+  --nashira-primary-container-r: 125; --nashira-primary-container-g: 47; --nashira-primary-container-b: 32;
   --nashira-on-primary-container: #ffe0d8;
+  --nashira-on-primary-container-r: 255; --nashira-on-primary-container-g: 224; --nashira-on-primary-container-b: 216;
   --nashira-secondary: #dec0b8;
   --nashira-on-secondary: #341e19;
   --nashira-secondary-container: #4b312b;
+  --nashira-secondary-container-r: 75; --nashira-secondary-container-g: 49; --nashira-secondary-container-b: 43;
   --nashira-on-secondary-container: #f7e3de;
   --nashira-tertiary: #e4be8d;
+  --nashira-tertiary-r: 228; --nashira-tertiary-g: 190; --nashira-tertiary-b: 141;
   --nashira-bg: #1a110f;
+  --nashira-bg-r: 26; --nashira-bg-g: 17; --nashira-bg-b: 15;
   --nashira-surface: #251917;
+  --nashira-surface-r: 37; --nashira-surface-g: 25; --nashira-surface-b: 23;
   --nashira-surface-container: #31221f;
+  --nashira-surface-container-r: 49; --nashira-surface-container-g: 34; --nashira-surface-container-b: 31;
   --nashira-surface-high: #3e2b27;
+  --nashira-surface-high-r: 62; --nashira-surface-high-g: 43; --nashira-surface-high-b: 39;
   --nashira-text: #f6eae7;
+  --nashira-text-r: 246; --nashira-text-g: 234; --nashira-text-b: 231;
   --nashira-text-muted: #c6afa9;
+  --nashira-text-muted-r: 198; --nashira-text-muted-g: 175; --nashira-text-muted-b: 169;
   --nashira-outline: transparent;
 }
 
 /* 8. Rose Quartz (Sakura & Soft Rose) */
 [data-palette='rose-quartz'] {
   --nashira-primary: #9e4062;
+  --nashira-primary-r: 158; --nashira-primary-g: 64; --nashira-primary-b: 98;
   --nashira-on-primary: #ffffff;
   --nashira-primary-container: #f8d8e3;
+  --nashira-primary-container-r: 248; --nashira-primary-container-g: 216; --nashira-primary-container-b: 227;
   --nashira-on-primary-container: #3c0e1f;
+  --nashira-on-primary-container-r: 60; --nashira-on-primary-container-g: 14; --nashira-on-primary-container-b: 31;
   --nashira-secondary: #6c4c58;
   --nashira-on-secondary: #ffffff;
   --nashira-secondary-container: #f0dfe6;
+  --nashira-secondary-container-r: 240; --nashira-secondary-container-g: 223; --nashira-secondary-container-b: 230;
   --nashira-on-secondary-container: #2c1820;
   --nashira-tertiary: #755380;
-  --nashira-bg: color-mix(in srgb, #95385a 3.5%, #f5f2f4);
+  --nashira-tertiary-r: 117; --nashira-tertiary-g: 83; --nashira-tertiary-b: 128;
+  --nashira-bg: #f2ebef;
+  --nashira-bg-r: 242; --nashira-bg-g: 235; --nashira-bg-b: 239;
   --nashira-surface: #ffffff;
-  --nashira-surface-container: color-mix(in srgb, #95385a 8%, #f1ecef);
-  --nashira-surface-high: color-mix(in srgb, #95385a 15%, #e8dfe4);
+  --nashira-surface-r: 255; --nashira-surface-g: 255; --nashira-surface-b: 255;
+  --nashira-surface-container: #eadee3;
+  --nashira-surface-container-r: 234; --nashira-surface-container-g: 222; --nashira-surface-container-b: 227;
+  --nashira-surface-high: #dcc6cf;
+  --nashira-surface-high-r: 220; --nashira-surface-high-g: 198; --nashira-surface-high-b: 207;
   --nashira-text: #22151a;
+  --nashira-text-r: 34; --nashira-text-g: 21; --nashira-text-b: 26;
   --nashira-text-muted: #5b454e;
+  --nashira-text-muted-r: 91; --nashira-text-muted-g: 69; --nashira-text-muted-b: 78;
   --nashira-outline: transparent;
 }
 
 .dark[data-palette='rose-quartz'] {
   --nashira-primary: #ffb1cb;
+  --nashira-primary-r: 255; --nashira-primary-g: 177; --nashira-primary-b: 203;
   --nashira-on-primary: #491227;
   --nashira-primary-container: #752b46;
+  --nashira-primary-container-r: 117; --nashira-primary-container-g: 43; --nashira-primary-container-b: 70;
   --nashira-on-primary-container: #ffe0eb;
+  --nashira-on-primary-container-r: 255; --nashira-on-primary-container-g: 224; --nashira-on-primary-container-b: 235;
   --nashira-secondary: #dfbfc9;
   --nashira-on-secondary: #331d25;
   --nashira-secondary-container: #4a313a;
+  --nashira-secondary-container-r: 74; --nashira-secondary-container-g: 49; --nashira-secondary-container-b: 58;
   --nashira-on-secondary-container: #f7e3ea;
   --nashira-tertiary: #d4b4df;
+  --nashira-tertiary-r: 212; --nashira-tertiary-g: 180; --nashira-tertiary-b: 223;
   --nashira-bg: #1a1014;
+  --nashira-bg-r: 26; --nashira-bg-g: 16; --nashira-bg-b: 20;
   --nashira-surface: #25181d;
+  --nashira-surface-r: 37; --nashira-surface-g: 24; --nashira-surface-b: 29;
   --nashira-surface-container: #312127;
+  --nashira-surface-container-r: 49; --nashira-surface-container-g: 33; --nashira-surface-container-b: 39;
   --nashira-surface-high: #3e2b32;
+  --nashira-surface-high-r: 62; --nashira-surface-high-g: 43; --nashira-surface-high-b: 50;
   --nashira-text: #f6eaee;
+  --nashira-text-r: 246; --nashira-text-g: 234; --nashira-text-b: 238;
   --nashira-text-muted: #c4aeb6;
+  --nashira-text-muted-r: 196; --nashira-text-muted-g: 174; --nashira-text-muted-b: 182;
   --nashira-outline: transparent;
 }
 
 /* 9. Slate Monochrome (Minimalist Graphite & Mist) */
 [data-palette='slate-monochrome'] {
   --nashira-primary: #3d4956;
+  --nashira-primary-r: 61; --nashira-primary-g: 73; --nashira-primary-b: 86;
   --nashira-on-primary: #ffffff;
   --nashira-primary-container: #dce4ec;
+  --nashira-primary-container-r: 220; --nashira-primary-container-g: 228; --nashira-primary-container-b: 236;
   --nashira-on-primary-container: #141c24;
+  --nashira-on-primary-container-r: 20; --nashira-on-primary-container-g: 28; --nashira-on-primary-container-b: 36;
   --nashira-secondary: #515c66;
   --nashira-on-secondary: #ffffff;
   --nashira-secondary-container: #e2e7ec;
+  --nashira-secondary-container-r: 226; --nashira-secondary-container-g: 231; --nashira-secondary-container-b: 236;
   --nashira-on-secondary-container: #1b2228;
   --nashira-tertiary: #465f59;
-  --nashira-bg: color-mix(in srgb, #374350 3%, #f1f3f5);
+  --nashira-tertiary-r: 70; --nashira-tertiary-g: 95; --nashira-tertiary-b: 89;
+  --nashira-bg: #ebeef0;
+  --nashira-bg-r: 235; --nashira-bg-g: 238; --nashira-bg-b: 240;
   --nashira-surface: #ffffff;
-  --nashira-surface-container: color-mix(in srgb, #374350 8%, #edf0f2);
-  --nashira-surface-high: color-mix(in srgb, #374350 15%, #e2e6ea);
+  --nashira-surface-r: 255; --nashira-surface-g: 255; --nashira-surface-b: 255;
+  --nashira-surface-container: #dee2e5;
+  --nashira-surface-container-r: 222; --nashira-surface-container-g: 226; --nashira-surface-container-b: 229;
+  --nashira-surface-high: #c8ced3;
+  --nashira-surface-high-r: 200; --nashira-surface-high-g: 206; --nashira-surface-high-b: 211;
   --nashira-text: #14191e;
+  --nashira-text-r: 20; --nashira-text-g: 25; --nashira-text-b: 30;
   --nashira-text-muted: #46505b;
+  --nashira-text-muted-r: 70; --nashira-text-muted-g: 80; --nashira-text-muted-b: 91;
   --nashira-outline: transparent;
 }
 
 .dark[data-palette='slate-monochrome'] {
   --nashira-primary: #b9c6d4;
+  --nashira-primary-r: 185; --nashira-primary-g: 198; --nashira-primary-b: 212;
   --nashira-on-primary: #19222c;
   --nashira-primary-container: #313d49;
+  --nashira-primary-container-r: 49; --nashira-primary-container-g: 61; --nashira-primary-container-b: 73;
   --nashira-on-primary-container: #e3eaf2;
+  --nashira-on-primary-container-r: 227; --nashira-on-primary-container-g: 234; --nashira-on-primary-container-b: 242;
   --nashira-secondary: #b2bcc6;
   --nashira-on-secondary: #1b2229;
   --nashira-secondary-container: #313840;
+  --nashira-secondary-container-r: 49; --nashira-secondary-container-g: 56; --nashira-secondary-container-b: 64;
   --nashira-on-secondary-container: #e2e7ec;
   --nashira-tertiary: #9ec0b8;
+  --nashira-tertiary-r: 158; --nashira-tertiary-g: 192; --nashira-tertiary-b: 184;
   --nashira-bg: #101316;
+  --nashira-bg-r: 16; --nashira-bg-g: 19; --nashira-bg-b: 22;
   --nashira-surface: #181d22;
+  --nashira-surface-r: 24; --nashira-surface-g: 29; --nashira-surface-b: 34;
   --nashira-surface-container: #222830;
+  --nashira-surface-container-r: 34; --nashira-surface-container-g: 40; --nashira-surface-container-b: 48;
   --nashira-surface-high: #2c333c;
+  --nashira-surface-high-r: 44; --nashira-surface-high-g: 51; --nashira-surface-high-b: 60;
   --nashira-text: #eaecef;
+  --nashira-text-r: 234; --nashira-text-g: 236; --nashira-text-b: 239;
   --nashira-text-muted: #a6aeb7;
+  --nashira-text-muted-r: 166; --nashira-text-muted-g: 174; --nashira-text-muted-b: 183;
   --nashira-outline: transparent;
 }
 
 /* 10. Burgundy (Wine & Champagne mewah hangat) */
 [data-palette='burgundy'] {
   --nashira-primary: #801531;
+  --nashira-primary-r: 128; --nashira-primary-g: 21; --nashira-primary-b: 49;
   --nashira-on-primary: #ffffff;
   --nashira-primary-container: #f4dae2;
+  --nashira-primary-container-r: 244; --nashira-primary-container-g: 218; --nashira-primary-container-b: 226;
   --nashira-on-primary-container: #4a0b1c;
+  --nashira-on-primary-container-r: 74; --nashira-on-primary-container-g: 11; --nashira-on-primary-container-b: 28;
   --nashira-secondary: #684350;
   --nashira-on-secondary: #ffffff;
   --nashira-secondary-container: #f2e2e8;
+  --nashira-secondary-container-r: 242; --nashira-secondary-container-g: 226; --nashira-secondary-container-b: 232;
   --nashira-on-secondary-container: #2a0d16;
   --nashira-tertiary: #966a44;
-  --nashira-bg: color-mix(in srgb, #801531 3.5%, #f5f1f2);
+  --nashira-tertiary-r: 150; --nashira-tertiary-g: 106; --nashira-tertiary-b: 68;
+  --nashira-bg: #f1e9eb;
+  --nashira-bg-r: 241; --nashira-bg-g: 233; --nashira-bg-b: 235;
   --nashira-surface: #ffffff;
-  --nashira-surface-container: color-mix(in srgb, #801531 8%, #f1ecee);
-  --nashira-surface-high: color-mix(in srgb, #801531 15%, #e8dfe2);
+  --nashira-surface-r: 255; --nashira-surface-g: 255; --nashira-surface-b: 255;
+  --nashira-surface-container: #e8dbdf;
+  --nashira-surface-container-r: 232; --nashira-surface-container-g: 219; --nashira-surface-container-b: 223;
+  --nashira-surface-high: #d8c1c7;
+  --nashira-surface-high-r: 216; --nashira-surface-high-g: 193; --nashira-surface-high-b: 199;
   --nashira-text: #240d14;
+  --nashira-text-r: 36; --nashira-text-g: 13; --nashira-text-b: 20;
   --nashira-text-muted: #64404b;
+  --nashira-text-muted-r: 100; --nashira-text-muted-g: 64; --nashira-text-muted-b: 75;
   --nashira-outline: transparent;
-  --nashira-surface-2: color-mix(in srgb, #801531 8%, #f1ecee);
-  --nashira-surface-3: color-mix(in srgb, #801531 15%, #e8dfe2);
-  --nashira-pill-bg: color-mix(in srgb, #ffffff 90%, #f1ecee);
+  --nashira-surface-2: #e8dbdf;
+  --nashira-surface-2-r: 232; --nashira-surface-2-g: 219; --nashira-surface-2-b: 223;
+  --nashira-surface-3: #d8c1c7;
+  --nashira-surface-3-r: 216; --nashira-surface-3-g: 193; --nashira-surface-3-b: 199;
+  --nashira-pill-bg: #fefdfd;
   --nashira-primary-solid: #801531;
   --nashira-primary-soft: rgba(128, 21, 49, 0.11);
   --nashira-primary-glow: rgba(128, 21, 49, 0.18);
@@ -473,23 +699,36 @@
 
 .dark[data-palette='burgundy'] {
   --nashira-primary: #e8829c;
+  --nashira-primary-r: 232; --nashira-primary-g: 130; --nashira-primary-b: 156;
   --nashira-on-primary: #2e0510;
   --nashira-primary-container: #591b2c;
+  --nashira-primary-container-r: 89; --nashira-primary-container-g: 27; --nashira-primary-container-b: 44;
   --nashira-on-primary-container: #fadde5;
+  --nashira-on-primary-container-r: 250; --nashira-on-primary-container-g: 221; --nashira-on-primary-container-b: 229;
   --nashira-secondary: #d9bac3;
   --nashira-on-secondary: #361822;
   --nashira-secondary-container: #372029;
+  --nashira-secondary-container-r: 55; --nashira-secondary-container-g: 32; --nashira-secondary-container-b: 41;
   --nashira-on-secondary-container: #f5e3e8;
   --nashira-tertiary: #e7c39b;
+  --nashira-tertiary-r: 231; --nashira-tertiary-g: 195; --nashira-tertiary-b: 155;
   --nashira-bg: #120a0d;
+  --nashira-bg-r: 18; --nashira-bg-g: 10; --nashira-bg-b: 13;
   --nashira-surface: #1e1216;
+  --nashira-surface-r: 30; --nashira-surface-g: 18; --nashira-surface-b: 22;
   --nashira-surface-container: #2b1a21;
+  --nashira-surface-container-r: 43; --nashira-surface-container-g: 26; --nashira-surface-container-b: 33;
   --nashira-surface-high: #38222b;
+  --nashira-surface-high-r: 56; --nashira-surface-high-g: 34; --nashira-surface-high-b: 43;
   --nashira-text: #f9eef1;
+  --nashira-text-r: 249; --nashira-text-g: 238; --nashira-text-b: 241;
   --nashira-text-muted: #c2a6b0;
+  --nashira-text-muted-r: 194; --nashira-text-muted-g: 166; --nashira-text-muted-b: 176;
   --nashira-outline: transparent;
   --nashira-surface-2: #2b1a21;
+  --nashira-surface-2-r: 43; --nashira-surface-2-g: 26; --nashira-surface-2-b: 33;
   --nashira-surface-3: #38222b;
+  --nashira-surface-3-r: 56; --nashira-surface-3-g: 34; --nashira-surface-3-b: 43;
   --nashira-pill-bg: rgba(31, 18, 23, 0.82);
   --nashira-primary-solid: #7a142d;
   --nashira-primary-soft: rgba(232, 130, 156, 0.16);

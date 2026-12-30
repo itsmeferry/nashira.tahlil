@@ -648,7 +648,7 @@ export function ManageProfileView({
               transform: `translateX(${activeTabIndex * 100}%)`,
               transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
               backgroundColor: 'var(--nashira-primary)',
-              boxShadow: '0 4px 14px -4px color-mix(in srgb, var(--nashira-primary) 55%, transparent)',
+              boxShadow: '0 4px 14px -4px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.55)',
             }}
           />
           {TAB_ITEMS.map((item) => {
@@ -701,7 +701,7 @@ export function ManageProfileView({
               <span
                 className="shrink-0 px-2.5 py-1 rounded-full text-[10.5px] font-bold whitespace-nowrap"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface))',
+                  backgroundColor: 'rgb(calc(var(--nashira-primary-container-r)*0.78 + var(--nashira-surface-r)*0.22), calc(var(--nashira-primary-container-g)*0.78 + var(--nashira-surface-g)*0.22), calc(var(--nashira-primary-container-b)*0.78 + var(--nashira-surface-b)*0.22))',
                   color: 'var(--nashira-primary)',
                 }}
               >
@@ -748,9 +748,9 @@ export function ManageProfileView({
                       style={{
                         backgroundColor: selected
                           ? 'var(--nashira-primary)'
-                          : 'color-mix(in srgb, var(--nashira-outline) 55%, transparent)',
+                          : 'rgba(0, 0, 0, 0)',
                         boxShadow: selected
-                          ? '0 8px 20px -8px color-mix(in srgb, var(--nashira-primary) 65%, transparent)'
+                          ? '0 8px 20px -8px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.65)'
                           : 'none',
                       }}
                     >
@@ -804,9 +804,9 @@ export function ManageProfileView({
                   style={{
                     backgroundColor: isInitialsSelected
                       ? 'var(--nashira-primary)'
-                      : 'color-mix(in srgb, var(--nashira-outline) 55%, transparent)',
+                      : 'rgba(0, 0, 0, 0)',
                     boxShadow: isInitialsSelected
-                      ? '0 8px 20px -8px color-mix(in srgb, var(--nashira-primary) 65%, transparent)'
+                      ? '0 8px 20px -8px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.65)'
                       : 'none',
                   }}
                 >
@@ -814,7 +814,7 @@ export function ManageProfileView({
                     className="w-full h-full rounded-full flex items-center justify-center text-xl font-extrabold"
                     style={{
                       background:
-                        'linear-gradient(145deg, var(--nashira-primary-container), color-mix(in srgb, var(--nashira-primary) 30%, var(--nashira-primary-container)))',
+                        'linear-gradient(145deg, var(--nashira-primary-container), rgb(calc(var(--nashira-primary-r)*0.3 + var(--nashira-primary-container-r)*0.7), calc(var(--nashira-primary-g)*0.3 + var(--nashira-primary-container-g)*0.7), calc(var(--nashira-primary-b)*0.3 + var(--nashira-primary-container-b)*0.7)))',
                       color: 'var(--nashira-on-primary-container)',
                     }}
                   >
@@ -860,9 +860,9 @@ export function ManageProfileView({
                   style={{
                     backgroundColor: isCustomSelected
                       ? 'var(--nashira-primary)'
-                      : 'color-mix(in srgb, var(--nashira-outline) 55%, transparent)',
+                      : 'rgba(0, 0, 0, 0)',
                     boxShadow: isCustomSelected
-                      ? '0 8px 20px -8px color-mix(in srgb, var(--nashira-primary) 65%, transparent)'
+                      ? '0 8px 20px -8px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.65)'
                       : 'none',
                   }}
                 >
@@ -877,7 +877,7 @@ export function ManageProfileView({
                       className="w-full h-full rounded-full flex flex-col items-center justify-center gap-0.5 border border-dashed"
                       style={{
                         backgroundColor: 'var(--nashira-surface-container-low)',
-                        borderColor: 'color-mix(in srgb, var(--nashira-primary) 42%, var(--nashira-outline))',
+                        borderColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.42)',
                         color: 'var(--nashira-primary)',
                       }}
                     >
@@ -916,7 +916,7 @@ export function ManageProfileView({
                 <span
                   className="w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface))',
+                    backgroundColor: 'rgb(calc(var(--nashira-primary-container-r)*0.78 + var(--nashira-surface-r)*0.22), calc(var(--nashira-primary-container-g)*0.78 + var(--nashira-surface-g)*0.22), calc(var(--nashira-primary-container-b)*0.78 + var(--nashira-surface-b)*0.22))',
                     color: 'var(--nashira-primary)',
                   }}
                 >
@@ -934,7 +934,7 @@ export function ManageProfileView({
               <span
                 className="px-2.5 py-1 rounded-full text-[10.5px] font-bold shrink-0 whitespace-nowrap"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface))',
+                  backgroundColor: 'rgb(calc(var(--nashira-primary-container-r)*0.78 + var(--nashira-surface-r)*0.22), calc(var(--nashira-primary-container-g)*0.78 + var(--nashira-surface-g)*0.22), calc(var(--nashira-primary-container-b)*0.78 + var(--nashira-surface-b)*0.22))',
                   color: 'var(--nashira-primary)',
                 }}
               >
@@ -1235,7 +1235,7 @@ export function ManageProfileView({
                     onClick={handleRandomBio}
                     className="nashira-tap h-7 px-3 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
                     style={{
-                      backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface))',
+                      backgroundColor: 'rgb(calc(var(--nashira-primary-container-r)*0.78 + var(--nashira-surface-r)*0.22), calc(var(--nashira-primary-container-g)*0.78 + var(--nashira-surface-g)*0.22), calc(var(--nashira-primary-container-b)*0.78 + var(--nashira-surface-b)*0.22))',
                       color: 'var(--nashira-primary)',
                     }}
                   >
@@ -1442,7 +1442,7 @@ export function ManageProfileView({
                 className="h-full rounded-full transition-all duration-300 ease-out"
                 style={{
                   width: `${verification.percent}%`,
-                  background: 'linear-gradient(90deg, var(--nashira-primary), color-mix(in srgb, var(--nashira-primary) 65%, #34D399))',
+                  background: 'linear-gradient(90deg, var(--nashira-primary), rgb(calc(var(--nashira-primary-r)*0.65 + 18.2), calc(var(--nashira-primary-g)*0.65 + 73.85), calc(var(--nashira-primary-b)*0.65 + 53.55)))',
                 }}
               />
             </div>
@@ -1521,8 +1521,8 @@ export function ManageProfileView({
               backgroundColor: 'var(--nashira-primary)',
               color: 'var(--nashira-on-primary)',
               boxShadow: isDirty
-                ? '0 14px 30px -10px color-mix(in srgb, var(--nashira-primary) 72%, transparent), 0 0 0 2px color-mix(in srgb, var(--nashira-primary) 28%, transparent)'
-                : '0 8px 20px -10px color-mix(in srgb, var(--nashira-primary) 42%, transparent)',
+                ? '0 14px 30px -10px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.72), 0 0 0 2px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.28)'
+                : '0 8px 20px -10px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.42)',
             }}
           >
             {saving ? (

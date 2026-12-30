@@ -497,7 +497,7 @@ export function SemuaMenuModal({
                           ? 'var(--nashira-primary-container)'
                           : tonalRole === 1
                             ? 'var(--nashira-secondary-container)'
-                            : 'color-mix(in srgb, var(--nashira-tertiary) 18%, var(--nashira-primary-container))';
+                            : 'rgb(calc(var(--nashira-tertiary-r)*0.18 + var(--nashira-primary-container-r)*0.82), calc(var(--nashira-tertiary-g)*0.18 + var(--nashira-primary-container-g)*0.82), calc(var(--nashira-tertiary-b)*0.18 + var(--nashira-primary-container-b)*0.82))';
                       const iconFg =
                         tonalRole === 1
                           ? 'var(--nashira-on-secondary-container)'
@@ -521,7 +521,7 @@ export function SemuaMenuModal({
                             style={{
                               backgroundColor: iconBg,
                               color: iconFg,
-                              borderColor: 'color-mix(in srgb, var(--nashira-primary) 16%, transparent)',
+                              borderColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.16)',
                             }}
                           >
                             <Icon className="w-5 h-5" />

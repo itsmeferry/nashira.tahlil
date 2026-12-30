@@ -34,8 +34,8 @@ export function NavigationSidebar({
         className="w-full h-full rounded-[28px] border backdrop-blur-xl flex flex-col justify-between p-4"
         style={{
           backgroundColor:
-            'color-mix(in srgb, var(--nashira-surface-container) 88%, var(--nashira-surface))',
-          borderColor: 'color-mix(in srgb, var(--nashira-primary) 16%, var(--nashira-outline))',
+            'rgb(calc(var(--nashira-surface-container-r)*0.88 + var(--nashira-surface-r)*0.12), calc(var(--nashira-surface-container-g)*0.88 + var(--nashira-surface-g)*0.12), calc(var(--nashira-surface-container-b)*0.88 + var(--nashira-surface-b)*0.12))',
+          borderColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.16)',
           boxShadow: 'var(--nashira-elevation-2)',
         }}
       >
@@ -45,7 +45,7 @@ export function NavigationSidebar({
             onClick={() => {
               onSelect('beranda');
             }}
-            className="nashira-tap w-full flex items-center gap-3 px-2 py-2 rounded-2xl text-left cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_8%,transparent)]"
+            className="nashira-tap w-full flex items-center gap-3 px-2 py-2 rounded-2xl text-left cursor-pointer transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.08)]"
           >
             <NashiraBrandMark size={40} />
             <div className="min-w-0">
@@ -72,7 +72,7 @@ export function NavigationSidebar({
                     onSelect(item.id);
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  className="nashira-tap w-full min-h-[48px] px-4 rounded-full flex items-center justify-between gap-3 text-sm text-left cursor-pointer whitespace-nowrap transition-all duration-200 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_8%,transparent)]"
+                  className="nashira-tap w-full min-h-[48px] px-4 rounded-full flex items-center justify-between gap-3 text-sm text-left cursor-pointer whitespace-nowrap transition-all duration-200 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.08)]"
                   style={{
                     backgroundColor: isActive
                       ? 'var(--nashira-primary-container)'
@@ -82,7 +82,7 @@ export function NavigationSidebar({
                       : 'var(--nashira-text-muted)',
                     fontWeight: isActive ? 600 : 500,
                     boxShadow: isActive
-                      ? 'inset 0 0 0 1px color-mix(in srgb, var(--nashira-primary) 18%, transparent)'
+                      ? 'inset 0 0 0 1px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.18)'
                       : 'none',
                   }}
                 >
@@ -102,7 +102,7 @@ export function NavigationSidebar({
                     style={{
                       backgroundColor: 'var(--nashira-primary)',
                       boxShadow: isActive
-                        ? '0 0 8px color-mix(in srgb, var(--nashira-primary) 65%, transparent)'
+                        ? '0 0 8px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.65)'
                         : 'none',
                     }}
                   />

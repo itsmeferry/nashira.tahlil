@@ -108,10 +108,10 @@ export function GlobalToastHost() {
       : 'calc(74px + env(safe-area-inset-bottom))';
 
   const bgColor = isError
-    ? 'color-mix(in srgb, var(--nashira-danger-container) 92%, transparent)'
+    ? 'rgba(var(--nashira-danger-container-r), var(--nashira-danger-container-g), var(--nashira-danger-container-b), 0.92)'
     : isWarning
-      ? 'color-mix(in srgb, #f59e0b 20%, var(--nashira-surface))'
-      : 'color-mix(in srgb, var(--nashira-primary-container) 90%, transparent)';
+      ? 'rgb(calc(49 + var(--nashira-surface-r)*0.8), calc(31.6 + var(--nashira-surface-g)*0.8), calc(2.2 + var(--nashira-surface-b)*0.8))'
+      : 'rgba(var(--nashira-primary-container-r), var(--nashira-primary-container-g), var(--nashira-primary-container-b), 0.9)';
   const textColor = isError
     ? 'var(--nashira-danger)'
     : isWarning

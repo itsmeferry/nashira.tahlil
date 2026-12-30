@@ -512,7 +512,7 @@ export function QiblaCompassView({
           backgroundColor: 'var(--nashira-surface)',
           borderColor: isAligned ? alignedAccentColor : 'var(--nashira-outline)',
           boxShadow: isAligned
-            ? '0 0 0 1px color-mix(in srgb, #16A34A 40%, transparent), 0 12px 30px -12px color-mix(in srgb, #16A34A 45%, transparent)'
+            ? '0 0 0 1px rgba(22, 163, 74, 0.4), 0 12px 30px -12px rgba(22, 163, 74, 0.45)'
             : 'var(--nashira-elevation-1)',
         }}
       >
@@ -548,8 +548,8 @@ export function QiblaCompassView({
           <div
             className="w-full max-w-md rounded-2xl border px-3.5 py-2 text-xs font-medium inline-flex items-center justify-center gap-2"
             style={{
-              backgroundColor: 'color-mix(in srgb, #F59E0B 14%, var(--nashira-surface-container))',
-              borderColor: 'color-mix(in srgb, #D97706 45%, var(--nashira-outline))',
+              backgroundColor: 'rgb(calc(34.3 + var(--nashira-surface-container-r)*0.86), calc(22.12 + var(--nashira-surface-container-g)*0.86), calc(1.54 + var(--nashira-surface-container-b)*0.86))',
+              borderColor: 'rgba(217, 119, 6, 0.45)',
               color: 'var(--nashira-text)',
             }}
           >
@@ -796,7 +796,7 @@ export function QiblaCompassView({
             className="nashira-tap w-full min-h-[46px] px-4 rounded-2xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
             style={{
               backgroundColor: 'var(--nashira-primary-container)',
-              borderColor: 'color-mix(in srgb, var(--nashira-primary) 45%, var(--nashira-outline))',
+              borderColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.45)',
               color: 'var(--nashira-on-primary-container)',
             }}
           >
@@ -895,10 +895,10 @@ export function QiblaCompassView({
             className="rounded-2xl border px-3.5 py-2.5 text-left text-xs leading-relaxed flex items-start gap-2.5"
             style={{
               backgroundColor: isLowAccuracy
-                ? 'color-mix(in srgb, #F59E0B 14%, var(--nashira-surface-container))'
+                ? 'rgb(calc(34.3 + var(--nashira-surface-container-r)*0.86), calc(22.12 + var(--nashira-surface-container-g)*0.86), calc(1.54 + var(--nashira-surface-container-b)*0.86))'
                 : 'var(--nashira-surface-container)',
               borderColor: isLowAccuracy
-                ? 'color-mix(in srgb, #D97706 45%, var(--nashira-outline))'
+                ? 'rgba(217, 119, 6, 0.45)'
                 : 'var(--nashira-outline)',
               color: isLowAccuracy ? 'var(--nashira-text)' : 'var(--nashira-text-muted)',
             }}

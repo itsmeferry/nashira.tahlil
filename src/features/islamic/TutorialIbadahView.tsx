@@ -191,7 +191,7 @@ export function TutorialIbadahView({
                           className="rounded-2xl border p-3.5 space-y-2"
                           style={{
                             backgroundColor: checked
-                              ? 'color-mix(in srgb, var(--nashira-primary-container) 30%, var(--nashira-surface))'
+                              ? 'rgb(calc(var(--nashira-primary-container-r)*0.3 + var(--nashira-surface-r)*0.7), calc(var(--nashira-primary-container-g)*0.3 + var(--nashira-surface-g)*0.7), calc(var(--nashira-primary-container-b)*0.3 + var(--nashira-surface-b)*0.7))'
                               : 'var(--nashira-surface-container-low)',
                             borderColor: checked ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
                           }}

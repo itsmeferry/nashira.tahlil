@@ -124,9 +124,9 @@ export function InAppPrayerAlertBanner({
       data-prayer-toast="brief"
       className="nashira-view-enter fixed top-3 left-1/2 -translate-x-1/2 z-[60] w-[calc(100vw-24px)] max-w-md rounded-2xl border overflow-hidden"
       style={{
-        backgroundColor: 'color-mix(in srgb, var(--nashira-surface) 94%, transparent)',
+        backgroundColor: 'rgba(var(--nashira-surface-r), var(--nashira-surface-g), var(--nashira-surface-b), 0.94)',
         backdropFilter: 'blur(14px)',
-        borderColor: 'color-mix(in srgb, var(--nashira-primary) 55%, var(--nashira-outline))',
+        borderColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.55)',
         boxShadow: 'var(--nashira-elevation-3)',
       }}
     >

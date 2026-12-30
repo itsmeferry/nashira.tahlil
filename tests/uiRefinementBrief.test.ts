@@ -126,10 +126,13 @@ test('GlobalToast supports compact icon + interactive snackbar action, FramedAva
   assert.ok(berandaSrc.includes('uniformFrameSlot'));
 
   const backdropSrc = readText('src/components/profile/DynamicProfileHeroBackdrop.tsx');
-  assert.ok(backdropSrc.includes('#C89B3C')); // gold-amber cahaya-tilawah
-  assert.ok(backdropSrc.includes('#6E8F8A')); // silver-emerald istiqomah-dzikir
-  assert.ok(backdropSrc.includes('#B88E3A')); // brass rub-el-hizb khatam-majelis
-  assert.ok(backdropSrc.includes('#10B981')); // emerald-minimal dual tone
+  // Warna aksen kini channel RGB (pengganti color-mix, tahap 14):
+  // #C89B3C 60% -> 120/93/36, #6E8F8A 56% -> 61.6/80.08/77.28,
+  // #B88E3A 54% -> 99.36/76.68/31.32, #10B981 42% -> 6.72/77.7/54.18.
+  assert.ok(backdropSrc.includes('calc(120 + var(--nashira-primary-r)*0.4)')); // gold-amber cahaya-tilawah
+  assert.ok(backdropSrc.includes('calc(61.6 + var(--nashira-primary-r)*0.44)')); // silver-emerald istiqomah-dzikir
+  assert.ok(backdropSrc.includes('calc(99.36 + var(--nashira-primary-r)*0.46)')); // brass rub-el-hizb khatam-majelis
+  assert.ok(backdropSrc.includes('calc(6.72 + var(--nashira-primary-r)*0.58)')); // emerald-minimal dual tone
   assert.ok(backdropSrc.includes('STAGGERED_BRICK_SLOTS'));
 
   const cssSrc = readText('src/index.css');

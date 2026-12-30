@@ -33,6 +33,7 @@ import {
 } from '../data/languages';
 import { getBrandIconUrl } from '../design-system/brandIcons';
 import { PALETTE_LIST, getPaletteScheme } from '../design-system/tokens';
+import { hexWithAlpha, mixHexColors } from '../design-system/colorMix';
 import type {
   GpsDetectionStatus,
   LocationPermissionState,
@@ -313,7 +314,7 @@ export function SplashAndOnboardingModal({
         aria-hidden="true"
         className="nashira-onb-ambient"
         style={{
-          background: `radial-gradient(circle at 50% 24%, color-mix(in srgb, ${modeTokens.primary} ${resolvedDark ? '18%' : '12%'}, transparent), transparent 54%)`,
+          background: `radial-gradient(circle at 50% 24%, ${hexWithAlpha(modeTokens.primary, resolvedDark ? 0.18 : 0.12)}, transparent 54%)`,
         }}
       />
 
@@ -542,7 +543,7 @@ export function SplashAndOnboardingModal({
                       <span
                         className="nashira-onb-pal-swatch"
                         style={{
-                          backgroundColor: selected ? swatch : `color-mix(in srgb, ${swatch} 84%, ${swatchContainer})`,
+                          backgroundColor: selected ? swatch : mixHexColors(swatch, 0.84, swatchContainer),
                           border: 'none',
                           boxShadow: 'none',
                         }}

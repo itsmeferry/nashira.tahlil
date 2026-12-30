@@ -117,7 +117,7 @@ export function BottomNavigationBar({
               className={`nashira-tap relative h-[44px] flex items-center justify-center rounded-full cursor-pointer whitespace-nowrap transition-[padding,background-color,color,transform,box-shadow] duration-250 ease-out ${
                 isActive
                   ? 'nashira-bottom-nav-pill px-3.5 sm:px-4 gap-2 shrink-0'
-                  : 'w-[44px] shrink-0 hover:bg-[color-mix(in_srgb,var(--nashira-text)_7%,transparent)]'
+                  : 'w-[44px] shrink-0 hover:bg-[rgba(var(--nashira-text-r),_var(--nashira-text-g),_var(--nashira-text-b),_0.07)]'
               }`}
               style={{
                 backgroundColor: isActive ? undefined : 'transparent',

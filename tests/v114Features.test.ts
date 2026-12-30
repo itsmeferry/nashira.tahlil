@@ -44,7 +44,7 @@ test('v1.3.1 repeating NASHIRA brand pattern applies ONLY to Profile Hero Card a
   assert.ok(backdrop.includes('BRAND_PATTERN_ROWS'));
   assert.ok(backdrop.includes('BRAND_PIXEL_ACCENTS'));
   assert.ok(backdrop.includes('dark:opacity-'));
-  assert.ok(backdrop.includes('var(--nashira-surface)'));
+  assert.ok(backdrop.includes('var(--nashira-surface-r)')); // channel RGB pengganti color-mix
   assert.ok(backdrop.includes('STAGGERED_BRICK_SLOTS'));
 
   const lainnya = readText('src/features/settings/LainnyaView.tsx');

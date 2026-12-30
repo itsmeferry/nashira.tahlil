@@ -30,7 +30,7 @@ export function HeaderPillDivider() {
       aria-hidden="true"
       className="w-px h-4 shrink-0"
       style={{
-        backgroundColor: 'color-mix(in srgb, var(--nashira-outline) 50%, transparent)',
+        backgroundColor: 'rgba(0, 0, 0, 0)',
       }}
     />
   );

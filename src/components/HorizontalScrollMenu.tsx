@@ -111,7 +111,7 @@ export function HorizontalScrollMenu({
               className="pointer-events-none absolute inset-y-0 left-0 w-10 rounded-full"
               style={{
                 background:
-                  'radial-gradient(ellipse 100% 85% at 0% 50%, var(--nashira-bg) 0%, color-mix(in srgb, var(--nashira-bg) 72%, transparent) 44%, transparent 100%)',
+                  'radial-gradient(ellipse 100% 85% at 0% 50%, var(--nashira-bg) 0%, rgba(var(--nashira-bg-r), var(--nashira-bg-g), var(--nashira-bg-b), 0.72) 44%, transparent 100%)',
                 WebkitMaskImage: leftRoundedFadeMask,
                 maskImage: leftRoundedFadeMask,
               }}
@@ -121,7 +121,7 @@ export function HorizontalScrollMenu({
               className="pointer-events-none absolute inset-y-0.5 left-0 w-3.5 rounded-full backdrop-blur-[2px]"
               style={{
                 background:
-                  'linear-gradient(to right, color-mix(in srgb, var(--nashira-bg) 55%, transparent), transparent)',
+                  'linear-gradient(to right, rgba(var(--nashira-bg-r), var(--nashira-bg-g), var(--nashira-bg-b), 0.55), transparent)',
               }}
             />
           </>
@@ -133,7 +133,7 @@ export function HorizontalScrollMenu({
               className="pointer-events-none absolute inset-y-0 right-0 w-10 rounded-full"
               style={{
                 background:
-                  'radial-gradient(ellipse 100% 85% at 100% 50%, var(--nashira-bg) 0%, color-mix(in srgb, var(--nashira-bg) 72%, transparent) 44%, transparent 100%)',
+                  'radial-gradient(ellipse 100% 85% at 100% 50%, var(--nashira-bg) 0%, rgba(var(--nashira-bg-r), var(--nashira-bg-g), var(--nashira-bg-b), 0.72) 44%, transparent 100%)',
                 WebkitMaskImage: rightRoundedFadeMask,
                 maskImage: rightRoundedFadeMask,
               }}
@@ -143,7 +143,7 @@ export function HorizontalScrollMenu({
               className="pointer-events-none absolute inset-y-0.5 right-0 w-3.5 rounded-full backdrop-blur-[2px]"
               style={{
                 background:
-                  'linear-gradient(to left, color-mix(in srgb, var(--nashira-bg) 55%, transparent), transparent)',
+                  'linear-gradient(to left, rgba(var(--nashira-bg-r), var(--nashira-bg-g), var(--nashira-bg-b), 0.55), transparent)',
               }}
             />
           </>
