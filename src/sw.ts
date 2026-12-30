@@ -32,6 +32,25 @@ self.addEventListener('activate', (event) => {
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST ?? []);
 
+// Bundled offline Qur'an JSON (public/quran/): cache-first so the PWA keeps
+// every surah/tafsir it has opened available offline. The APK ships the
+// files locally and needs no network at all for reading.
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && url.pathname.includes('/quran/'),
+  new CacheFirst({
+    cacheName: 'nashira-quran-bundle',
+    plugins: [
+      new ExpirationPlugin({
+        maxEntries: 260,
+        maxAgeSeconds: 60 * 60 * 24 * 365,
+      }),
+      new CacheableResponsePlugin({
+        statuses: [0, 200],
+      }),
+    ],
+  })
+);
+
 registerRoute(
   ({ url }) => url.origin === 'https://fonts.googleapis.com',
   new CacheFirst({

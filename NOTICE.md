@@ -36,6 +36,7 @@
 | Layanan / Sumber | Fungsi |
 | :--- | :--- |
 | **Kemenag RI / Data Publik Islam** | Rujukan jadwal sholat dan konten keislaman Nusantara. |
+| **EQuran.id API v2 / Kemenag RI (LPMQ)** | Teks Al-Qur'an Mushaf Standar Indonesia, transliterasi Latin, terjemahan Bahasa Indonesia, dan tafsir Kemenag yang dibundel offline di `public/quran/` (sumber data Al-Qur'an EQuran.id adalah Kementerian Agama RI). Terjemahan dan tafsir Kemenag adalah © LPMQ — ditampilkan apa adanya dengan atribusi; redistribusi komersial memerlukan izin resmi. Audio murottal tetap streaming dari CDN EQuran.id dan tidak dibundel. |
 | **BMKG** | Informasi prakiraan cuaca untuk latar dinamis Beranda. |
 | **GitHub Actions & Releases** | Otomasi build APK Android dan distribusi rilis stabil. |
 | **Shields.io** | Pembuatan badge status, navigasi, dan tautan dokumen pada dokumentasi repositori. |

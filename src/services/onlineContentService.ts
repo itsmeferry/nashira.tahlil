@@ -16,7 +16,7 @@ const quranTranslationCacheKey = (nomor: number, lang: QuranTranslationLanguage)
 const DOA_CATALOG_CACHE_KEY = 'nashira.online.doa.catalog.v1';
 const HUSNA_CATALOG_CACHE_KEY = 'nashira.online.husna.catalog.v1';
 
-export type ContentFetchSource = 'online' | 'cached';
+export type ContentFetchSource = 'online' | 'cached' | 'bundled';
 
 export interface QuranSurahSummary {
   nomor: number;
@@ -339,7 +339,140 @@ async function fetchJsonWithTimeout(url: string, timeoutMs = 8000): Promise<unkn
   }
 }
 
+
+// =============================================================================
+// Bundled offline Qur'an (audit tahap 8): 114 surah Arabic + Latin +
+// Indonesian translation (Kemenag) and per-ayah tafsir ship inside the app
+// as lazy-loaded JSON under public/quran/ (scripts/build-quran-bundle.py,
+// source EQuran.id API v2 / Kemenag RI). Reading, juz, and verse search work
+// with no network and no prior cache. Audio stays streaming: per-ayah URLs
+// are derived, not bundled. Online endpoints remain as fallback only.
+// =============================================================================
+
+export const QURAN_BUNDLE_SOURCE_LABEL = 'Mushaf Standar Indonesia · Terjemah Kemenag RI (offline)';
+
+type BundledAyatRow = [number, string, string, string];
+
+function bundledQuranUrl(file: string): string {
+  const base =
+    typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
+      ? import.meta.env.BASE_URL
+      : '/';
+  return `${base}quran/${file}`;
+}
+
+async function fetchBundledJson(file: string): Promise<unknown> {
+  const resp = await fetch(bundledQuranUrl(file), {
+    headers: { Accept: 'application/json' },
+  });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  return resp.json();
+}
+
+export function ayahAudioUrl(surahNumber: number, ayahNumber: number): string {
+  const s = String(surahNumber).padStart(3, '0');
+  const a = String(ayahNumber).padStart(3, '0');
+  return `https://cdn.equran.id/audio-partial/Misyari-Rasyid-Al-Afasi/${s}${a}.mp3`;
+}
+
+export function parseBundledSurahList(payload: unknown): QuranSurahSummary[] | null {
+  if (!Array.isArray(payload) || payload.length < 114) return null;
+  const items: QuranSurahSummary[] = [];
+  for (const row of payload) {
+    if (!row || typeof row !== 'object') continue;
+    const r = row as Record<string, unknown>;
+    const nomor = Number(r.nomor);
+    if (!Number.isFinite(nomor) || nomor < 1 || nomor > 114) continue;
+    const juzMeta = getSurahJuzMeta(nomor);
+    items.push({
+      nomor,
+      nama: typeof r.nama === 'string' ? r.nama : '',
+      namaLatin: typeof r.namaLatin === 'string' ? r.namaLatin : `Surah ${nomor}`,
+      jumlahAyat: Number(r.jumlahAyat ?? 0),
+      tempatTurun: typeof r.tempatTurun === 'string' ? r.tempatTurun : '',
+      arti: typeof r.arti === 'string' ? r.arti : '',
+      deskripsi: typeof r.deskripsi === 'string' ? r.deskripsi : '',
+      juzRange: juzMeta.juzRange,
+      juzNumbers: juzMeta.juzNumbers,
+    });
+  }
+  return items.length >= 114 ? items : null;
+}
+
+export function parseBundledSurahDetail(
+  payload: unknown,
+  cachedAt = new Date(0).toISOString()
+): QuranSurahDetail | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const d = payload as Record<string, unknown>;
+  const nomor = Number(d.nomor);
+  if (!Number.isFinite(nomor) || nomor < 1 || nomor > 114) return null;
+  if (!Array.isArray(d.ayat) || d.ayat.length === 0) return null;
+  const ayat: QuranAyahItem[] = [];
+  for (const row of d.ayat as BundledAyatRow[]) {
+    if (!Array.isArray(row) || row.length < 4) continue;
+    const nomorAyat = Number(row[0]);
+    const teksArab = typeof row[1] === 'string' ? row[1] : '';
+    if (!Number.isFinite(nomorAyat) || !teksArab.trim()) continue;
+    ayat.push({
+      nomorAyat,
+      teksArab,
+      teksLatin: typeof row[2] === 'string' ? row[2] : '',
+      teksIndonesia: typeof row[3] === 'string' ? row[3] : '',
+      // Streaming only; derived URL, audio itself is not bundled offline.
+      audioUrl: ayahAudioUrl(nomor, nomorAyat),
+    });
+  }
+  if (ayat.length === 0) return null;
+  const juzMeta = getSurahJuzMeta(nomor);
+  return {
+    nomor,
+    nama: typeof d.nama === 'string' ? d.nama : '',
+    namaLatin: typeof d.namaLatin === 'string' ? d.namaLatin : `Surah ${nomor}`,
+    jumlahAyat: Number(d.jumlahAyat ?? ayat.length),
+    tempatTurun: typeof d.tempatTurun === 'string' ? d.tempatTurun : '',
+    arti: typeof d.arti === 'string' ? d.arti : '',
+    deskripsi: typeof d.deskripsi === 'string' ? d.deskripsi : '',
+    juzRange: juzMeta.juzRange,
+    juzNumbers: juzMeta.juzNumbers,
+    ayat,
+    sourceLabel: QURAN_BUNDLE_SOURCE_LABEL,
+    cachedAt,
+  };
+}
+
+const bundledSurahMemo = new Map<number, QuranSurahDetail>();
+
+async function loadBundledSurahDetail(
+  surahNumber: number
+): Promise<QuranSurahDetail | null> {
+  const memo = bundledSurahMemo.get(surahNumber);
+  if (memo) return memo;
+  try {
+    const parsed = parseBundledSurahDetail(
+      await fetchBundledJson(`surah-${surahNumber}.json`)
+    );
+    if (parsed) bundledSurahMemo.set(surahNumber, parsed);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadQuranSurahList(): Promise<CachedCatalogResult<QuranSurahSummary[]>> {
+  try {
+    const bundled = parseBundledSurahList(await fetchBundledJson('index.json'));
+    if (bundled) {
+      return {
+        items: bundled,
+        source: 'bundled',
+        sourceAttribution: QURAN_BUNDLE_SOURCE_LABEL,
+        cachedAt: new Date(0).toISOString(),
+      };
+    }
+  } catch {
+    // Bundle unavailable (e.g. partial web deploy): fall through to online/cache.
+  }
   const cached = await readVersionedCache<QuranSurahSummary[]>(QURAN_LIST_CACHE_KEY);
   try {
     const raw = await fetchJsonWithTimeout('https://equran.id/api/v2/surat');
@@ -415,6 +548,15 @@ export async function loadQuranSurahList(): Promise<CachedCatalogResult<QuranSur
 export async function loadQuranSurahDetail(
   surahNumber: number
 ): Promise<CachedCatalogResult<QuranSurahDetail>> {
+  const bundled = await loadBundledSurahDetail(surahNumber);
+  if (bundled) {
+    return {
+      items: bundled,
+      source: 'bundled',
+      sourceAttribution: QURAN_BUNDLE_SOURCE_LABEL,
+      cachedAt: bundled.cachedAt,
+    };
+  }
   const key = quranSurahCacheKey(surahNumber);
   const cached = await readVersionedCache<QuranSurahDetail>(key);
 
@@ -827,12 +969,56 @@ function structureTafsirEntry(ayat: number, rawText: string, sourceLabel: string
 export async function loadSurahTafsir(
   surahNumber: number
 ): Promise<Record<number, QuranAyahTafsir>> {
+  try {
+    const rows = await fetchBundledJson(`tafsir-${surahNumber}.json`);
+    if (Array.isArray(rows) && rows.length > 0) {
+      const map: Record<number, QuranAyahTafsir> = {};
+      for (const row of rows as Array<[number, string]>) {
+        if (!Array.isArray(row)) continue;
+        const ayatNum = Number(row[0]);
+        const text = typeof row[1] === 'string' ? row[1] : '';
+        if (Number.isFinite(ayatNum) && ayatNum >= 1 && text) {
+          map[ayatNum] = structureTafsirEntry(
+            ayatNum,
+            text,
+            'Tafsir Al-Qur’an Kemenag RI (Wajiz & Tahlili, offline)'
+          );
+        }
+      }
+      if (Object.keys(map).length > 0) return map;
+    }
+  } catch {
+    // Bundle unavailable: persistent cache / online below.
+  }
   const key = quranTafsirCacheKey(surahNumber);
   const cached = await readVersionedCache<Record<number, QuranAyahTafsir>>(key);
   if (cached?.data && Object.keys(cached.data).length > 0) {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      return cached.data;
+    // Persistent cache: serve immediately, refresh in background when online.
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      void fetchJsonWithTimeout(`https://equran.id/api/v2/tafsir/${surahNumber}`)
+        .then(async (raw) => {
+          const arr = (raw as { data?: { tafsir?: Array<{ ayat?: number; teks?: string }> } })
+            ?.data?.tafsir;
+          if (!Array.isArray(arr) || arr.length === 0) return;
+          const map: Record<number, QuranAyahTafsir> = {};
+          for (const item of arr) {
+            const ayatNum = Number(item.ayat);
+            const text = typeof item.teks === 'string' ? stripHtmlTags(item.teks) : '';
+            if (Number.isFinite(ayatNum) && ayatNum >= 1 && text) {
+              map[ayatNum] = structureTafsirEntry(
+                ayatNum,
+                text,
+                'Tafsir Al-Qur’an (Wajiz & Tahlili)'
+              );
+            }
+          }
+          if (Object.keys(map).length > 0) {
+            await writeVersionedCache(key, map, 'Tafsir Al-Qur’an (Wajiz & Tahlili)', false);
+          }
+        })
+        .catch(() => undefined);
     }
+    return cached.data;
   }
 
   try {
@@ -1028,59 +1214,46 @@ export async function searchQuranVersesOnlineOrCached(
     }
   }
 
-  // 3. Search previously cached surahs + fetch popular surahs if needed
-  const prioritySurahs = [1, 36, 56, 67, 94, 18, 55, 2, 112, 113, 114];
-  const checked = new Set<number>();
-
-  for (let s = 1; s <= 114; s++) {
-    const cached = await readVersionedCache<QuranSurahDetail>(quranSurahCacheKey(s));
-    if (cached?.data?.ayat) {
-      checked.add(s);
-      for (const a of cached.data.ayat) {
-        if (
-          a.teksIndonesia.toLowerCase().includes(qLower) ||
-          a.teksLatin.toLowerCase().includes(qLower) ||
-          a.teksArab.includes(q)
-        ) {
-          hits.push({
-            surahNumber: cached.data.nomor,
-            surahNameLatin: cached.data.namaLatin,
-            surahArabic: cached.data.nama,
-            ayahNumber: a.nomorAyat,
-            teksArab: a.teksArab,
-            teksLatin: a.teksLatin,
-            teksIndonesia: a.teksIndonesia,
-          });
-          if (hits.length >= 50) return hits;
-        }
+  // 3. Search the full bundled Qur'an offline (all 114 surah, lazy per file,
+  // memoized after first load). Falls back to any cached surah if a bundled
+  // file is unavailable.
+  const matches = (detail: QuranSurahDetail) => {
+    for (const a of detail.ayat) {
+      if (
+        a.teksIndonesia.toLowerCase().includes(qLower) ||
+        a.teksLatin.toLowerCase().includes(qLower) ||
+        a.teksArab.includes(q)
+      ) {
+        hits.push({
+          surahNumber: detail.nomor,
+          surahNameLatin: detail.namaLatin,
+          surahArabic: detail.nama,
+          ayahNumber: a.nomorAyat,
+          teksArab: a.teksArab,
+          teksLatin: a.teksLatin,
+          teksIndonesia: a.teksIndonesia,
+        });
+        if (hits.length >= 50) return true;
       }
     }
-  }
+    return false;
+  };
 
-  for (const s of prioritySurahs) {
-    if (checked.has(s)) continue;
-    try {
-      const res = await loadQuranSurahDetail(s);
-      for (const a of res.items.ayat) {
-        if (
-          a.teksIndonesia.toLowerCase().includes(qLower) ||
-          a.teksLatin.toLowerCase().includes(qLower) ||
-          a.teksArab.includes(q)
-        ) {
-          hits.push({
-            surahNumber: res.items.nomor,
-            surahNameLatin: res.items.namaLatin,
-            surahArabic: res.items.nama,
-            ayahNumber: a.nomorAyat,
-            teksArab: a.teksArab,
-            teksLatin: a.teksLatin,
-            teksIndonesia: a.teksIndonesia,
-          });
-          if (hits.length >= 50) return hits;
-        }
-      }
-    } catch {
-      // Ignore network hiccup for single priority surah
+  for (let batchStart = 1; batchStart <= 114; batchStart += 12) {
+    const batch: number[] = [];
+    for (let sNo = batchStart; sNo < Math.min(115, batchStart + 12); sNo++) {
+      batch.push(sNo);
+    }
+    const details = await Promise.all(
+      batch.map(async (sNo) => {
+        const bundled = await loadBundledSurahDetail(sNo);
+        if (bundled) return bundled;
+        const cached = await readVersionedCache<QuranSurahDetail>(quranSurahCacheKey(sNo));
+        return cached?.data ?? null;
+      })
+    );
+    for (const detail of details) {
+      if (detail && matches(detail)) return hits;
     }
   }
 
