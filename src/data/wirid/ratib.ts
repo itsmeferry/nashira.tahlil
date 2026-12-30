@@ -72,6 +72,29 @@
 //    kebiasaan Habib Munzir al-Musawa sebelum melantunkannya). Ini BUKAN
 //    Ratib al-Muhdhar dan diberi label jujur demikian; bila Ferry/guru
 //    punya kitab teks ratibnya, entri ini yang pertama diganti.
+//    Pencarian mendalam ulang 2026-12-30 (atas perintah Ferry) tetap TIDAK
+//    menemukan teks lengkap berprovenans: nama/tradisi terbukti (pengantar
+//    booklet Ratib al-Attas Melayu menyebut Ratib al-Haddad/al-Aidrus/
+//    al-Muhdhor; skripsi IAIN Ponorogo 2024 & IAIN Purwokerto 2021 mendaftar
+//    jenisnya tanpa teks; Majelis Gubah Al Habsyi Surabaya rutin membacanya
+//    bulanan; booklet cetak "Buku Ratib" berisi Haddad/Athas/Al-Muhdhor
+//    dijual Carousell/Tokopedia, penerbit tak teridentifikasi), tetapi teks
+//    Arab/urutan/bilangan/doa penutup tidak ada di salawat.com, HISANIYAH,
+//    NU Online, Alkhoirot/LilMuslimin/PISS-KTB, alhabibumar.com/Darul
+//    Mustofa & Khulashah al-Madad, Majmu' Syarif, Kumpulan Ratib Qultum,
+//    Raudhah/Mihrab, koleksi archive.org kitab Hadhramaut, BaAlawi.com,
+//    Google Books, maupun repositori kampus; pencarian Arab persis
+//    "راتب المحضار" hanya menghasilkan berita gaji dan Ratib al-Attas.
+//    Satu-satunya halaman mengklaim teksnya, arrahmah.co.id/amalan/
+//    4-ratib-al-muhdhor, DITOLAK: elipsis literal (tidak lengkap), tanpa
+//    sitasi kitab, frasa khasnya tidak ditemukan di sumber lain, bilangan
+//    100x menyimpang dari pola ratib Hadhramaut — indikasi draf AI.
+//    Yang perlu disuplai Ferry: scan booklet "Buku Ratib" (sampul, daftar
+//    isi, halaman Al-Muhdhor), kitab yang dipakai Majelis Gubah Al Habsyi,
+//    atau cetakan majmu' ratib pesantren Habaib lama. Identitas jangan
+//    tertukar: Imam Umar al-Muhdhar bin Abdurrahman as-Saqqaf (w. 833 H,
+//    Tarim) vs Umar al-Muhdhar bin Abu Bakar bin Salim (w. 997 H) vs Umar
+//    bin Abdurrahman al-Attas (penyusun Ratib al-Attas).
 // 6) an-Nur Nusantara — GAP JUJUR: "Ratib Kiai Nusantara (Tawassul
 //    Masyaikh)" pada data lama adalah komposit karangan, tidak ditemukan
 //    naskah kanoniknya. Diganti ratib Nusantara yang nyata dan bersumber:

@@ -6,7 +6,7 @@ import { BUILTIN_SHALAWAT_LIST } from '../src/data/shalawatData.ts';
 
 // Audit tahap 6: Wirid/Ratib full texts. Before: 93 entries but ~119 sections,
 // most non-shalawat entries were 1-line snippets/summaries. After: same 93
-// entries / 8 categories, 852 sections of sourced full text.
+// entries / 8 categories, 861 sections of sourced full text.
 const EXPECTED_SECTIONS: Record<string, number> = {
   'wirid-harian': 83,
   shalawat: 241,
@@ -15,7 +15,7 @@ const EXPECTED_SECTIONS: Record<string, number> = {
   ratib: 131,
   hizib: 101,
   dalail: 147,
-  manaqib: 65,
+  manaqib: 74,
 };
 
 test('tahap6: 93 wirid entries, honest per-category counts', () => {
