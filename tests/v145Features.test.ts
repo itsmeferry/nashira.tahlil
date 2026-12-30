@@ -68,7 +68,7 @@ test('v1.4.6 Item 1: Dynamic Splash Screen v5 lives on cold-start launch, NOT On
   assert.ok(css.includes('@keyframes nashiraSplashEchoPulse'));
 });
 
-test('v1.4.6 Item 2: Single deterministic prayer notification ID & single LEFT dynamic themed icon via RemoteViews', () => {
+test('v1.4.6 Item 2: Single deterministic prayer notification ID & exactly one displayed icon (system small icon only)', () => {
   const prayerSvc = read('src/services/prayerNotificationService.ts');
   assert.ok(prayerSvc.includes('computeDeterministicPrayerNotifId'));
   assert.ok(prayerSvc.includes('extractDateKeyFromTrigger'));
@@ -83,7 +83,16 @@ test('v1.4.6 Item 2: Single deterministic prayer notification ID & single LEFT d
   assert.ok(workflow.includes('setCustomBigContentView'));
   assert.ok(workflow.includes('setCustomHeadsUpContentView'));
   assert.ok(!workflow.includes('DecoratedCustomViewStyle'));
-  assert.ok(!workflow.includes('setLargeIcon(appIconBitmap)'));
+  // Exactly one icon is displayed: Android/One UI draws setSmallIcon in the
+  // notification header, so the custom RemoteViews must not add a second icon
+  // (no left icon view, no large icon) — otherwise the icon shows twice.
+  assert.ok(workflow.includes('.setSmallIcon(smallIconRes)'));
+  assert.ok(!workflow.includes('notif_left_icon'));
+  assert.ok(!workflow.includes('setLargeIcon'));
+  assert.ok(!workflow.includes('renderCircularIconBitmap'));
+  // Custom views stay for the scene banner and the stop-adzan button.
+  assert.ok(workflow.includes('notif_scene_image'));
+  assert.ok(workflow.includes('notif_stop_btn'));
 });
 
 test('v1.4.6 Item 3: Dynamic 108x108 Canvas shortcuts without immutable static manifest metadata', () => {

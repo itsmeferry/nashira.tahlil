@@ -1074,27 +1074,6 @@ jobs:
               return (Math.abs(h) % 800000) + 20000;
             }
 
-            private static Bitmap renderCircularIconBitmap(Bitmap src, int sizePx, int fallbackColor) {
-              Bitmap out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
-              Canvas canvas = new Canvas(out);
-              Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-              float r = sizePx / 2f;
-              if (src != null) {
-                Bitmap scaled = Bitmap.createScaledBitmap(src, sizePx, sizePx, true);
-                android.graphics.BitmapShader shader = new android.graphics.BitmapShader(
-                    scaled,
-                    android.graphics.Shader.TileMode.CLAMP,
-                    android.graphics.Shader.TileMode.CLAMP
-                );
-                paint.setShader(shader);
-                canvas.drawCircle(r, r, r, paint);
-              } else {
-                paint.setColor(fallbackColor);
-                canvas.drawCircle(r, r, r, paint);
-              }
-              return out;
-            }
-
             public static android.app.Notification buildStyledNotification(
                 Context context,
                 String title,
@@ -1121,26 +1100,12 @@ jobs:
               if (smallIconRes == 0) smallIconRes = fallbackIconRes;
 
               SharedPreferences themePrefs = context.getSharedPreferences("nashira_theme_prefs", Context.MODE_PRIVATE);
-              String activePaletteSlug = themePrefs.getString("active_palette_slug", "nashira_green");
               String activePrimaryHex = themePrefs.getString("active_primary_hex", "#176B55");
               int accentColor = Color.parseColor("#176B55");
               try {
                 if (activePrimaryHex != null && activePrimaryHex.startsWith("#")) {
                   accentColor = Color.parseColor(activePrimaryHex);
                 }
-              } catch (Throwable ignored) {}
-
-              int themeIconRes = context.getResources().getIdentifier(
-                  "ic_notif_theme_" + activePaletteSlug,
-                  "drawable",
-                  context.getPackageName()
-              );
-              if (themeIconRes == 0) themeIconRes = fallbackIconRes;
-
-              Bitmap leftIconBitmap = null;
-              try {
-                Bitmap rawTheme = BitmapFactory.decodeResource(context.getResources(), themeIconRes);
-                leftIconBitmap = renderCircularIconBitmap(rawTheme, 128, accentColor);
               } catch (Throwable ignored) {}
 
               String sceneName = resolveSceneDrawableName(prayerKey);
@@ -1166,7 +1131,9 @@ jobs:
               boolean isApkUpdate = "apk-update".equals(prayerKey) || "apk-update".equals(routeTarget);
               boolean isDailyInsight = "daily-insight".equals(prayerKey) || "daily-insight".equals(routeTarget);
 
-              // Custom RemoteViews: strictly ONE dynamic circular themed icon on the LEFT (no right setLargeIcon, no duplicate default green icon)
+              // Custom RemoteViews carry text/banner/button only. The single displayed icon is
+              // setSmallIcon below, drawn by Android/One UI in the notification header;
+              // adding an icon inside the custom layout would show a second, duplicate icon.
               int collapsedLayoutId = context.getResources().getIdentifier("notif_custom_collapsed", "layout", context.getPackageName());
               int expandedLayoutId = context.getResources().getIdentifier("notif_custom_expanded", "layout", context.getPackageName());
               String timeLabel = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
@@ -1192,20 +1159,12 @@ jobs:
                 RemoteViews collapsedRv = new RemoteViews(context.getPackageName(), collapsedLayoutId);
                 RemoteViews expandedRv = new RemoteViews(context.getPackageName(), expandedLayoutId);
 
-                int iconViewId = context.getResources().getIdentifier("notif_left_icon", "id", context.getPackageName());
                 int titleViewId = context.getResources().getIdentifier("notif_title", "id", context.getPackageName());
                 int bodyViewId = context.getResources().getIdentifier("notif_body", "id", context.getPackageName());
                 int timeViewId = context.getResources().getIdentifier("notif_time", "id", context.getPackageName());
                 int sceneViewId = context.getResources().getIdentifier("notif_scene_image", "id", context.getPackageName());
                 int stopBtnId = context.getResources().getIdentifier("notif_stop_btn", "id", context.getPackageName());
 
-                if (leftIconBitmap != null) {
-                  collapsedRv.setImageViewBitmap(iconViewId, leftIconBitmap);
-                  expandedRv.setImageViewBitmap(iconViewId, leftIconBitmap);
-                } else {
-                  collapsedRv.setImageViewResource(iconViewId, themeIconRes);
-                  expandedRv.setImageViewResource(iconViewId, themeIconRes);
-                }
                 collapsedRv.setTextViewText(titleViewId, title);
                 collapsedRv.setTextViewText(bodyViewId, body);
                 collapsedRv.setTextViewText(timeViewId, timeLabel);
@@ -4329,19 +4288,10 @@ jobs:
               android:paddingEnd="14dp"
               android:paddingTop="10dp"
               android:paddingBottom="10dp">
-
-              <ImageView
-                  android:id="@+id/notif_left_icon"
-                  android:layout_width="42dp"
-                  android:layout_height="42dp"
-                  android:scaleType="centerCrop"
-                  android:contentDescription="@null" />
-
               <LinearLayout
                   android:layout_width="0dp"
                   android:layout_height="wrap_content"
                   android:layout_weight="1"
-                  android:layout_marginStart="12dp"
                   android:orientation="vertical">
 
                   <LinearLayout
@@ -4397,19 +4347,10 @@ jobs:
                   android:layout_height="wrap_content"
                   android:gravity="center_vertical"
                   android:orientation="horizontal">
-
-                  <ImageView
-                      android:id="@+id/notif_left_icon"
-                      android:layout_width="42dp"
-                      android:layout_height="42dp"
-                      android:scaleType="centerCrop"
-                      android:contentDescription="@null" />
-
                   <LinearLayout
                       android:layout_width="0dp"
                       android:layout_height="wrap_content"
                       android:layout_weight="1"
-                      android:layout_marginStart="12dp"
                       android:orientation="vertical">
 
                       <LinearLayout
