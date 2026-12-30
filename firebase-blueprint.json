@@ -18,17 +18,20 @@
           "maxLength": 20,
           "pattern": "^$|^[a-z0-9._]{4,20}$"
         },
+        "bio": { "type": "string", "maxLength": 120 },
         "email": { "type": "string", "format": "email", "maxLength": 160 },
         "dateOfBirth": { "type": "string", "maxLength": 20 },
         "gender": { "type": "string", "enum": ["", "Laki-laki", "Perempuan"] },
+        "phoneCountryCode": { "type": "string", "maxLength": 8 },
         "phone": { "type": "string", "maxLength": 32 },
         "city": { "type": "string", "maxLength": 120 },
         "majelisName": { "type": "string", "maxLength": 140 },
         "role": {
           "type": "string",
-          "enum": ["Jamaah", "Pengurus / Admin", "Imam / Qari", "Pembawa Acara"]
+          "enum": ["Jamaah", "Santri", "Pengurus Majelis", "Imam Tahlil", "Pengurus / Admin", "Imam / Qari", "Pembawa Acara"]
         },
         "avatarUrl": { "type": "string", "maxLength": 600 },
+        "avatarPresetId": { "type": "string", "maxLength": 40 },
         "avatarFrameId": {
           "type": "string",
           "enum": [
@@ -104,6 +107,7 @@
         "content": { "type": "string", "minLength": 8, "maxLength": 350 },
         "amenCount": { "type": "number" },
         "commentCount": { "type": "number" },
+        "lastCommentId": { "type": "string", "maxLength": 128 },
         "status": { "type": "string", "enum": ["active", "removed"] },
         "dayKey": { "type": "string", "pattern": "^[0-9]{8}$", "minLength": 8, "maxLength": 8 },
         "createdAt": { "type": "string", "format": "date-time" },

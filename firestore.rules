@@ -76,10 +76,27 @@ service cloud.firestore {
       ];
     }
 
-    function currentUtcDayKey() {
-      return string(request.time.year())
-        + (request.time.month() < 10 ? '0' : '') + string(request.time.month())
-        + (request.time.day() < 10 ? '0' : '') + string(request.time.day());
+    // Kuota harian mengikuti hari WIB (UTC+7) sesuai janji UI "reset 00.00 WIB".
+    function currentWibDayKey() {
+      let wib = request.time + duration.value(7, 'h');
+      return string(wib.year())
+        + (wib.month() < 10 ? '0' : '') + string(wib.month())
+        + (wib.day() < 10 ? '0' : '') + string(wib.day());
+    }
+
+    // Klaim centang terverifikasi hanya sah bila token Auth benar-benar terverifikasi.
+    function canClaimVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // @username pada postingan tidak boleh meniru username yang sudah diklaim orang lain,
+    // dan @itsmefsw hanya untuk akun developer terverifikasi.
+    function canUseAuthorUsername(data) {
+      return !('authorUsername' in data)
+        || (isValidUsername(data.authorUsername)
+          && (data.authorUsername != 'itsmefsw' || isDeveloperAccount())
+          && (!exists(/databases/$(database)/documents/usernames/$(data.authorUsername))
+            || get(/databases/$(database)/documents/usernames/$(data.authorUsername)).data.ownerId == request.auth.uid));
     }
 
     function hasNoSpamOrContactInfo(text) {
@@ -116,6 +133,7 @@ service cloud.firestore {
         && data.ownerId == request.auth.uid
         && data.fullName is string && data.fullName.size() <= 120
         && (!('username' in data) || (data.username is string && (data.username == '' || isValidUsername(data.username))))
+        && (!('username' in data) || data.username != 'itsmefsw' || isDeveloperAccount())
         && (!('bio' in data) || (data.bio is string && data.bio.size() <= 120))
         && data.email is string && data.email.size() <= 160
         && (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 20))
@@ -143,6 +161,7 @@ service cloud.firestore {
           'content',
           'amenCount',
           'commentCount',
+          'lastCommentId',
           'status',
           'dayKey',
           'createdAt',
@@ -181,6 +200,7 @@ service cloud.firestore {
         && hasNoSpamOrContactInfo(data.content)
         && data.amenCount is int && data.amenCount >= 0
         && data.commentCount is int && data.commentCount >= 0
+        && (!('lastCommentId' in data) || (data.lastCommentId is string && isValidId(data.lastCommentId)))
         && isValidPrayerStatus(data.status)
         && data.dayKey is string && data.dayKey.matches('^[0-9]{8}$')
         && data.createdAt is timestamp
@@ -222,7 +242,7 @@ service cloud.firestore {
       return data.keys().hasAll(['userId', 'dayKey', 'count', 'lastPrayerId', 'updatedAt'])
         && data.keys().hasOnly(['userId', 'dayKey', 'count', 'lastPrayerId', 'updatedAt'])
         && data.userId == request.auth.uid
-        && data.dayKey == currentUtcDayKey()
+        && data.dayKey == currentWibDayKey()
         && quotaId == request.auth.uid + '_' + data.dayKey
         && data.count is int && data.count >= 1 && (data.count <= 3 || isDeveloperAccount())
         && data.lastPrayerId is string && isValidId(data.lastPrayerId)
@@ -270,7 +290,7 @@ service cloud.firestore {
 
     // Unique @username reservation index (single-doc get only; no listing, owner-only claim/release)
     match /usernames/{username} {
-      allow get: if isValidUsername(username);
+      allow get: if isSignedIn() && isValidUsername(username);
       allow list: if false;
 
       allow create: if isSignedIn()
@@ -293,7 +313,7 @@ service cloud.firestore {
 
     // Per-user UTC daily quota enforcing max 3 prayer posts/day atomically
     match /prayer_daily_quota/{quotaId} {
-      allow get: if isSignedIn() && isValidId(quotaId) && quotaId == request.auth.uid + '_' + currentUtcDayKey();
+      allow get: if isSignedIn() && isValidId(quotaId) && quotaId == request.auth.uid + '_' + currentWibDayKey();
       allow list: if false;
 
       allow create: if isSignedIn()
@@ -328,15 +348,18 @@ service cloud.firestore {
         && incoming().authorId == request.auth.uid
         && incoming().amenCount == 0
         && incoming().commentCount == 0
+        && !('lastCommentId' in incoming())
+        && (!incoming().isVerified || canClaimVerified())
+        && canUseAuthorUsername(incoming())
         && incoming().status == 'active'
-        && incoming().dayKey == currentUtcDayKey()
+        && incoming().dayKey == currentWibDayKey()
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
           isDeveloperAccount()
           || (
-            getAfter(/databases/$(database)/documents/prayer_daily_quota/$(request.auth.uid + '_' + currentUtcDayKey())).data.lastPrayerId == prayerId
-            && getAfter(/databases/$(database)/documents/prayer_daily_quota/$(request.auth.uid + '_' + currentUtcDayKey())).data.count <= 3
+            getAfter(/databases/$(database)/documents/prayer_daily_quota/$(request.auth.uid + '_' + currentWibDayKey())).data.lastPrayerId == prayerId
+            && getAfter(/databases/$(database)/documents/prayer_daily_quota/$(request.auth.uid + '_' + currentWibDayKey())).data.count <= 3
           )
         );
 
@@ -374,13 +397,25 @@ service cloud.firestore {
               )
             )
           )
-          // Tier 2b: Comment counter increment/decrement (+1 / -1) on active prayer
+          // Tier 2b: Comment counter (+1 / -1) wajib berpasangan dengan dokumen
+          // komentar persis yang dibuat/dihapus dalam batch yang sama
+          // (lastCommentId), jadi counter tidak bisa digelembungkan loop update.
           || (
             existing().status == 'active'
-            && incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['commentCount', 'lastCommentId', 'updatedAt'])
+            && 'lastCommentId' in incoming()
             && (
-              incoming().commentCount == existing().commentCount + 1
-              || (incoming().commentCount == existing().commentCount - 1 && incoming().commentCount >= 0)
+              (
+                incoming().commentCount == existing().commentCount + 1
+                && !exists(/databases/$(database)/documents/prayer_requests/$(prayerId)/comments/$(incoming().lastCommentId))
+                && existsAfter(/databases/$(database)/documents/prayer_requests/$(prayerId)/comments/$(incoming().lastCommentId))
+              )
+              || (
+                incoming().commentCount == existing().commentCount - 1
+                && incoming().commentCount >= 0
+                && exists(/databases/$(database)/documents/prayer_requests/$(prayerId)/comments/$(incoming().lastCommentId))
+                && !existsAfter(/databases/$(database)/documents/prayer_requests/$(prayerId)/comments/$(incoming().lastCommentId))
+              )
             )
           )
         );
@@ -390,7 +425,7 @@ service cloud.firestore {
       // Subcollection: Aamiin reactions (1 doc per user, atomic with parent amenCount)
       match /amens/{userId} {
         allow get: if isValidId(prayerId) && isValidId(userId) && isSignedIn() && request.auth.uid == userId;
-        allow list: if isSignedIn();
+        allow list: if false;
 
         allow create: if isValidId(prayerId)
           && isValidId(userId)
@@ -422,6 +457,7 @@ service cloud.firestore {
           && isValidId(prayerId)
           && isValidId(commentId)
           && isValidPrayerComment(incoming())
+          && (!incoming().isVerified || canClaimVerified())
           && incoming().createdAt == request.time
           && get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.status == 'active'
           && getAfter(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.commentCount
@@ -436,7 +472,10 @@ service cloud.firestore {
             existing().authorId == request.auth.uid
             || get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.authorId == request.auth.uid
             || isDeveloperAccount()
-          );
+          )
+          && getAfter(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.commentCount
+            == get(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.commentCount - 1
+          && getAfter(/databases/$(database)/documents/prayer_requests/$(prayerId)).data.lastCommentId == commentId;
       }
     }
 
@@ -447,6 +486,8 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && isValidId(reportId)
         && isValidPrayerReport(incoming())
+        && reportId == request.auth.uid + '_' + incoming().prayerId
+        && exists(/databases/$(database)/documents/prayer_requests/$(incoming().prayerId))
         && incoming().createdAt == request.time;
     }
 
