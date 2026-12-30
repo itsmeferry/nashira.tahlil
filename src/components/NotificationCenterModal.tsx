@@ -138,6 +138,7 @@ export function buildNotificationFeed(params: {
   notificationsStrings?: AppStrings['notifications'];
   prePrayer10mEnabled?: boolean;
   wiridReminderEnabled?: boolean;
+  now?: Date;
 }): NotificationFeedItem[] {
   const {
     prayerSchedule,
@@ -150,12 +151,15 @@ export function buildNotificationFeed(params: {
     notificationsStrings = APP_I18N.ID.notifications,
     prePrayer10mEnabled = true,
     wiridReminderEnabled = true,
+    now = new Date(),
   } = params;
 
   const list: NotificationFeedItem[] = [];
   const tz = regionSelection.region.timezone;
-  const nowParts = getZoneCalendarParts(new Date(), tz);
+  const nowMs = now.getTime();
+  const nowParts = getZoneCalendarParts(now, tz);
   const nowMinutes = nowParts.hour * 60 + nowParts.minute;
+  const dateStamp = `${nowParts.year}-${String(nowParts.month).padStart(2, '0')}-${String(nowParts.day).padStart(2, '0')}`;
 
   // 1. Priority APK Update notification if newer release detected
   if (apkCheck.status === 'update-available' && apkCheck.release) {
@@ -171,11 +175,11 @@ export function buildNotificationFeed(params: {
   }
 
   // 2. 10-minute Pre-Prayer Reminder when approaching next prayer window
-  const msRemaining = prayerSchedule.nextPrayerTimestampMs - Date.now();
+  const msRemaining = prayerSchedule.nextPrayerTimestampMs - nowMs;
   const nextPrayerName = prayerNames[prayerSchedule.nextPrayerKey];
   if (prePrayer10mEnabled && msRemaining > 0 && msRemaining <= 15 * 60 * 1000) {
     list.push({
-      id: `notif-pre10m-${prayerSchedule.nextPrayerKey}-${prayerSchedule.nextPrayerTimeFormatted}`,
+      id: `notif-pre10m-${dateStamp}-${prayerSchedule.nextPrayerKey}`,
       category: 'prayer',
       title: notificationsStrings.prePrayerTitle(
         nextPrayerName,
@@ -188,46 +192,60 @@ export function buildNotificationFeed(params: {
     });
   }
 
-  // 3. Atmospheric Rich Prayer Notification matching real-time period
-  const currentPeriod = resolveCurrentAtmospherePrayer(prayerSchedule);
+  // 3. Atmospheric Rich Prayer Notification — hanya tampil setelah waktunya tiba.
+  // Periode suasana bergeser lebih awal (mis. pagi sudah disebut Dzuhur), jadi
+  // kartu "waktunya tiba" tidak boleh muncul/count unread sebelum jam shalatnya.
+  const currentPeriod = resolveCurrentAtmospherePrayer(prayerSchedule, nowMs);
   const atmosphere = getPrayerAtmosphere(currentPeriod);
   const currentSlot = prayerSchedule.slots.find((s) => s.key === currentPeriod);
+  const subuhSlot = prayerSchedule.slots.find((s) => s.key === 'subuh');
+  // Sebelum Subuh, periode Isya adalah Isya semalam yang sudah tiba.
+  const isYesterdayIsya =
+    currentPeriod === 'isya' && subuhSlot !== undefined && nowMs < subuhSlot.timestampMs;
+  const prayerDue =
+    isYesterdayIsya || (currentSlot !== undefined && currentSlot.timestampMs <= nowMs);
 
-  list.push({
-    id: `notif-prayer-${currentPeriod}-${prayerSchedule.nextPrayerKey}-${prayerSchedule.nextPrayerTimeFormatted}`,
-    category: 'prayer',
-    title: atmosphere.headline,
-    subtitle: atmosphere.reflection,
-    meta: notificationsStrings.metaPrayer,
-    timestampLabel: `${currentSlot?.timeFormatted ?? prayerSchedule.nextPrayerTimeFormatted} ${tz}`,
-    actionType: 'prayer-modal',
-    atmospherePrayerKey: currentPeriod,
-    sceneUrl: atmosphere.sceneUrl,
-    skyBadge: atmosphere.skyBadge,
-    nextPrayerChip: `${nextPrayerName} · ${prayerSchedule.nextPrayerTimeFormatted} ${tz} · ${regionSelection.region.name}`,
-  });
+  if (prayerDue && currentSlot) {
+    list.push({
+      id: `notif-prayer-${dateStamp}-${currentPeriod}`,
+      category: 'prayer',
+      title: atmosphere.headline,
+      subtitle: atmosphere.reflection,
+      meta: notificationsStrings.metaPrayer,
+      timestampLabel: `${currentSlot.timeFormatted} ${tz}`,
+      actionType: 'prayer-modal',
+      atmospherePrayerKey: currentPeriod,
+      sceneUrl: atmosphere.sceneUrl,
+      skyBadge: atmosphere.skyBadge,
+      nextPrayerChip: `${nextPrayerName} · ${prayerSchedule.nextPrayerTimeFormatted} ${tz} · ${regionSelection.region.name}`,
+    });
+  }
 
-  // 4. Daily Wirid & Doa Pagi / Sore scheduled cleanly between prayer windows
+  // 4. Daily Wirid & Doa Pagi / Petang — hanya tampil setelah jam wiridnya tiba,
+  // label periode mengikuti jendela yang sudah due (pagi sampai wirid petang due).
   if (wiridReminderEnabled) {
     const wiridTimes = resolveOptimalWiridTimes(prayerSchedule);
-    const dzuhurSlot = prayerSchedule.slots.find((s) => s.key === 'dzuhur');
-    const [dzH, dzM] = (dzuhurSlot?.timeFormatted ?? '12:00').split(':').map(Number);
-    const dzuhurMin = Number.isFinite(dzH) && Number.isFinite(dzM) ? dzH * 60 + dzM : 12 * 60;
-    const isAfternoonWindow = nowMinutes >= dzuhurMin + 45 && nowMinutes < 20 * 60;
-    list.push({
-      id: `notif-wirid-${isAfternoonWindow ? 'sore' : 'pagi'}-${nowParts.year}-${nowParts.month}-${nowParts.day}`,
-      category: 'wirid',
-      title: isAfternoonWindow
-        ? notificationsStrings.wiridPetangTitle
-        : notificationsStrings.wiridPagiTitle,
-      subtitle: isAfternoonWindow
-        ? notificationsStrings.wiridPetangSubtitle
-        : notificationsStrings.wiridPagiSubtitle,
-      meta: notificationsStrings.metaWirid,
-      timestampLabel: `${isAfternoonWindow ? wiridTimes.soreFormatted : wiridTimes.pagiFormatted} ${tz}`,
-      actionType: 'wirid-pagi-petang',
-      targetId: isAfternoonWindow ? 'petang' : 'pagi',
-    });
+    const pagiMin = wiridTimes.pagiHour * 60 + wiridTimes.pagiMinute;
+    const soreMin = wiridTimes.soreHour * 60 + wiridTimes.soreMinute;
+    const wiridPeriod: 'pagi' | 'petang' | null =
+      nowMinutes >= soreMin ? 'petang' : nowMinutes >= pagiMin ? 'pagi' : null;
+    if (wiridPeriod) {
+      const isPetang = wiridPeriod === 'petang';
+      list.push({
+        id: `notif-wirid-${isPetang ? 'sore' : 'pagi'}-${dateStamp}`,
+        category: 'wirid',
+        title: isPetang
+          ? notificationsStrings.wiridPetangTitle
+          : notificationsStrings.wiridPagiTitle,
+        subtitle: isPetang
+          ? notificationsStrings.wiridPetangSubtitle
+          : notificationsStrings.wiridPagiSubtitle,
+        meta: notificationsStrings.metaWirid,
+        timestampLabel: `${isPetang ? wiridTimes.soreFormatted : wiridTimes.pagiFormatted} ${tz}`,
+        actionType: 'wirid-pagi-petang',
+        targetId: wiridPeriod,
+      });
+    }
   }
 
   // 5. Gathering & Officers Notification
