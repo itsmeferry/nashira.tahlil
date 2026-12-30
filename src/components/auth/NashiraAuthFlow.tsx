@@ -205,18 +205,6 @@ export function NashiraAuthFlow({
       <div className="flex items-center justify-center gap-4">
         <button
           type="button"
-          onClick={() => triggerToast('Coming soon')}
-          aria-label="Masuk dengan Apple (Segera hadir)"
-          className="nashira-auth-social nashira-tap cursor-pointer opacity-75 hover:opacity-100"
-          style={{ color: 'var(--nashira-text)' }}
-        >
-          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M16.365 12.64c-.022-2.094 1.71-3.104 1.787-3.153-.974-1.426-2.49-1.621-3.028-1.643-1.288-.13-2.515.758-3.168.758-.654 0-1.664-.739-2.735-.719-1.407.021-2.703.818-3.428 2.078-1.461 2.536-.373 6.294 1.05 8.352.696 1.007 1.525 2.138 2.616 2.097 1.05-.042 1.448-.679 2.717-.679 1.269 0 1.626.679 2.737.658 1.13-.021 1.847-1.027 2.538-2.037.8-1.169 1.129-2.301 1.149-2.36-.025-.011-2.212-.85-2.235-3.352ZM14.28 6.45c.578-.7.968-1.674.862-2.644-.833.034-1.84.555-2.437 1.255-.535.619-1.004 1.61-.878 2.561.929.072 1.875-.472 2.453-1.172Z" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
           disabled={loading}
           onClick={() => void onGoogleSignIn?.()}
           aria-label="Lanjutkan dengan Google"

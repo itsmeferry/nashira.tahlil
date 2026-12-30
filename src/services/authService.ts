@@ -1,7 +1,10 @@
 import {
+  FacebookAuthProvider,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  fetchSignInMethodsForEmail,
   getRedirectResult,
+  linkWithCredential,
   onAuthStateChanged,
   reload,
   sendEmailVerification,
@@ -47,6 +50,19 @@ interface NashiraAndroidGoogleAuthBridge {
   signOut?: () => void;
 }
 
+interface NashiraAndroidFacebookAuthBridge {
+  isAvailable?: () => boolean;
+  signIn?: () => void;
+  signOut?: () => void;
+}
+
+interface NativeFacebookAuthEventDetail {
+  ok?: boolean;
+  accessToken?: string;
+  cancelled?: boolean;
+  message?: string;
+}
+
 interface NativeGoogleAuthEventDetail {
   ok?: boolean;
   idToken?: string;
@@ -61,6 +77,7 @@ interface NativeGoogleAuthEventDetail {
 declare global {
   interface Window {
     NashiraAndroidGoogleAuth?: NashiraAndroidGoogleAuthBridge;
+    NashiraAndroidFacebookAuth?: NashiraAndroidFacebookAuthBridge;
     Capacitor?: {
       isNativePlatform?: () => boolean;
       getPlatform?: () => string;
@@ -74,6 +91,42 @@ function getNativeGoogleAuthBridge(): NashiraAndroidGoogleAuthBridge | null {
   if (!bridge || typeof bridge.signIn !== 'function') return null;
   if (typeof bridge.isAvailable === 'function' && !bridge.isAvailable()) return null;
   return bridge;
+}
+
+function getNativeFacebookAuthBridge(): NashiraAndroidFacebookAuthBridge | null {
+  if (typeof window === 'undefined') return null;
+  const bridge = window.NashiraAndroidFacebookAuth;
+  if (!bridge || typeof bridge.signIn !== 'function') return null;
+  if (typeof bridge.isAvailable === 'function' && !bridge.isAvailable()) return null;
+  return bridge;
+}
+
+function requestNativeFacebookAccessToken(
+  bridge: NashiraAndroidFacebookAuthBridge
+): Promise<NativeFacebookAuthEventDetail> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (detail: NativeFacebookAuthEventDetail) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener('nashira-native-facebook-auth', handleEvent as EventListener);
+      resolve(detail);
+    };
+    const handleEvent = (event: Event) => {
+      const custom = event as CustomEvent<NativeFacebookAuthEventDetail>;
+      finish(custom.detail ?? { ok: false, message: 'Respons login Facebook kosong.' });
+    };
+    const timer = window.setTimeout(() => {
+      finish({ ok: false, message: 'Waktu tunggu login Facebook habis. Silakan coba lagi.' });
+    }, 120_000);
+    window.addEventListener('nashira-native-facebook-auth', handleEvent as EventListener);
+    try {
+      bridge.signIn?.();
+    } catch {
+      finish({ ok: false, message: 'Gagal membuka halaman masuk Facebook.' });
+    }
+  });
 }
 
 function isNativeAndroidWebView(): boolean {
@@ -186,12 +239,15 @@ function mapFirebaseUser(
   user: User,
   fallbackProvider: 'google' | 'facebook' | 'email' = 'email'
 ): NashiraAuthUser {
-  const providerId = user.providerData[0]?.providerId ?? '';
-  const provider: NashiraAuthUser['provider'] = providerId.includes('google')
-    ? 'google'
-    : providerId.includes('facebook')
-      ? 'facebook'
-      : fallbackProvider;
+  const providerIds = (user.providerData ?? []).map((entry) => entry.providerId ?? '');
+  const provider: NashiraAuthUser['provider'] =
+    fallbackProvider !== 'email' && providerIds.some((id) => id.includes(fallbackProvider))
+      ? fallbackProvider
+      : providerIds.some((id) => id.includes('google'))
+        ? 'google'
+        : providerIds.some((id) => id.includes('facebook'))
+          ? 'facebook'
+          : fallbackProvider;
   return {
     uid: user.uid,
     displayName: user.displayName || (user.email ? user.email.split('@')[0] : 'Jamaah NASHIRA'),
@@ -333,7 +389,16 @@ export function getFriendlyFirebaseError(
       ? String((error as { code?: unknown }).code ?? '')
       : '';
   if (code === 'auth/account-exists-with-different-credential') {
-    return 'Email ini sudah terdaftar menggunakan metode masuk lain (misalnya Google atau Email). Silakan masuk dengan metode yang sudah terdaftar.';
+    return 'Email ini sudah terdaftar menggunakan metode masuk lain (misalnya Google atau Email). Silakan masuk dengan metode yang sudah terdaftar, Facebook akan ditautkan otomatis.';
+  }
+  if (code === 'auth/credential-already-in-use') {
+    return 'Akun Facebook ini sudah tertaut ke akun NASHIRA lain. Masuk dengan akun tersebut atau gunakan Facebook lain.';
+  }
+  if (code === 'auth/provider-already-linked') {
+    return 'Facebook sudah tertaut ke akun ini.';
+  }
+  if (code === 'auth/invalid-oauth-client-id' || code === 'auth/invalid-app-credential') {
+    return 'Konfigurasi login Facebook belum benar di Firebase/Meta. Hubungi pengembang.';
   }
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
     return `Proses masuk ${providerLabel} dibatalkan.`;
@@ -413,6 +478,109 @@ function readPendingOAuthRedirect(): 'google' | 'facebook' | null {
   }
 }
 
+
+const PENDING_FACEBOOK_LINK_KEY = 'nashira_auth_pending_facebook_link_v1';
+
+function authErrorCode(error: unknown): string {
+  return typeof error === 'object' && error !== null && 'code' in error
+    ? String((error as { code?: unknown }).code ?? '')
+    : '';
+}
+
+function authErrorEmail(error: unknown): string {
+  if (typeof error !== 'object' || error === null) return '';
+  const customData = (error as { customData?: { email?: unknown } }).customData;
+  return typeof customData?.email === 'string' ? customData.email : '';
+}
+
+/** Remember the Facebook access token from a credential conflict so it can be
+ * linked automatically after the user signs in with the existing method. */
+function rememberPendingFacebookLink(error: unknown): void {
+  try {
+    const credential = FacebookAuthProvider.credentialFromError(error as never);
+    const accessToken = credential?.accessToken;
+    if (!accessToken || typeof window === 'undefined') return;
+    window.sessionStorage.setItem(
+      PENDING_FACEBOOK_LINK_KEY,
+      JSON.stringify({ accessToken, at: Date.now() })
+    );
+  } catch {
+    // No pending credential on this error; the message still guides the user.
+  }
+}
+
+export async function tryLinkPendingFacebookCredential(user: User): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  let accessToken = '';
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_FACEBOOK_LINK_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { accessToken?: unknown; at?: unknown };
+    // Facebook user tokens are short-lived; only link within 30 minutes.
+    if (typeof parsed.at !== 'number' || Date.now() - parsed.at > 30 * 60_000) {
+      window.sessionStorage.removeItem(PENDING_FACEBOOK_LINK_KEY);
+      return false;
+    }
+    accessToken = typeof parsed.accessToken === 'string' ? parsed.accessToken : '';
+  } catch {
+    return false;
+  }
+  if (!accessToken) return false;
+  if ((user.providerData ?? []).some((entry) => entry.providerId?.includes('facebook'))) {
+    window.sessionStorage.removeItem(PENDING_FACEBOOK_LINK_KEY);
+    return false;
+  }
+  try {
+    await linkWithCredential(user, FacebookAuthProvider.credential(accessToken));
+    window.sessionStorage.removeItem(PENDING_FACEBOOK_LINK_KEY);
+    return true;
+  } catch {
+    // Keep the pending token for one more sign-in attempt within its window.
+    return false;
+  }
+}
+
+/** Friendly conflict message naming the method the email already uses. */
+export async function describeCredentialConflict(error: unknown): Promise<string> {
+  rememberPendingFacebookLink(error);
+  const email = authErrorEmail(error);
+  const auth = getFirebaseAuth();
+  if (email && auth) {
+    try {
+      const methods = await fetchSignInMethodsForEmail(auth, email);
+      const label = methods.includes('google.com')
+        ? 'Google'
+        : methods.includes('password')
+          ? 'Email dan kata sandi'
+          : methods.includes('facebook.com')
+            ? 'Facebook'
+            : '';
+      if (label) {
+        return `Email ${email} sudah terdaftar lewat ${label}. Masuk dengan ${label}, Facebook akan ditautkan otomatis ke akun yang sama.`;
+      }
+    } catch {
+      // Email enumeration protection can hide methods; fall through.
+    }
+  }
+  return getFriendlyFirebaseError(error, 'Facebook');
+}
+
+async function facebookSignInErrorResult(error: unknown): Promise<AuthActionResult> {
+  if (authErrorCode(error) === 'auth/account-exists-with-different-credential') {
+    return {
+      ok: false,
+      message: await describeCredentialConflict(error),
+      isFirebaseLive: true,
+    };
+  }
+  return {
+    ok: false,
+    cancelled: isCancelledPopupError(error),
+    message: getFriendlyFirebaseError(error, 'Facebook'),
+    isFirebaseLive: true,
+  };
+}
+
 /**
  * Completes a pending Google or Facebook redirect sign-in on mobile/WebView/PWA browsers.
  */
@@ -429,6 +597,7 @@ export async function consumeAuthRedirectResult(): Promise<AuthActionResult | nu
     }
     const fallback = pendingProvider ?? 'google';
     markPendingOAuthRedirect(null);
+    await tryLinkPendingFacebookCredential(result.user);
     const user = mapFirebaseUser(result.user, fallback);
     saveStoredAuthUser(user);
     return {
@@ -440,6 +609,7 @@ export async function consumeAuthRedirectResult(): Promise<AuthActionResult | nu
   } catch (error) {
     const label = pendingProvider === 'facebook' ? 'Facebook' : 'Google';
     markPendingOAuthRedirect(null);
+    if (pendingProvider === 'facebook') return facebookSignInErrorResult(error);
     return {
       ok: false,
       cancelled: isCancelledPopupError(error),
@@ -489,6 +659,7 @@ export async function signInWithGoogle(): Promise<AuthActionResult> {
     try {
       const credential = GoogleAuthProvider.credential(nativeRes.idToken);
       const cred = await signInWithCredential(auth, credential);
+      await tryLinkPendingFacebookCredential(cred.user);
       const user = mapFirebaseUser(cred.user, 'google');
       saveStoredAuthUser(user);
       return {
@@ -518,6 +689,7 @@ export async function signInWithGoogle(): Promise<AuthActionResult> {
   const provider = createGoogleProvider();
   try {
     const cred = await signInWithPopup(auth, provider);
+    await tryLinkPendingFacebookCredential(cred.user);
     const user = mapFirebaseUser(cred.user, 'google');
     saveStoredAuthUser(user);
     return {
@@ -557,9 +729,15 @@ export async function signInWithGoogle(): Promise<AuthActionResult> {
 }
 
 /**
- * Facebook Sign-In via Firebase FacebookAuthProvider (scopes: email, public_profile).
- * Uses `signInWithPopup` as primary with automatic `signInWithRedirect` fallback
- * when popups are blocked or running inside mobile WebView / standalone PWA.
+ * Facebook Sign-In:
+ * - Inside the Android APK, uses the native Facebook SDK bridge
+ *   (`NashiraAndroidFacebookAuth`) + `signInWithCredential`, mirroring Google.
+ *   The web popup/redirect flow cannot complete inside the Capacitor WebView
+ *   (Firebase auth handler + third-party storage), so without the bridge the
+ *   APK says so honestly instead of opening a broken flow.
+ * - On Web / PWA, uses `signInWithPopup` with `signInWithRedirect` fallback.
+ * Credential conflicts (same email via Google/Email) name the existing method
+ * and link Facebook automatically after signing in with that method.
  */
 export async function signInWithFacebook(): Promise<AuthActionResult> {
   const auth = getFirebaseAuth();
@@ -568,6 +746,53 @@ export async function signInWithFacebook(): Promise<AuthActionResult> {
       ok: false,
       message: getFirebaseConfigErrorMessage(),
       isFirebaseLive: false,
+    };
+  }
+
+  const nativeBridge = getNativeFacebookAuthBridge();
+  if (nativeBridge) {
+    const nativeRes = await requestNativeFacebookAccessToken(nativeBridge);
+    if (!nativeRes.ok || !nativeRes.accessToken) {
+      return {
+        ok: false,
+        cancelled: Boolean(nativeRes.cancelled),
+        message: nativeRes.message || 'Login Facebook dibatalkan atau gagal.',
+        isFirebaseLive: true,
+      };
+    }
+    try {
+      const credential = FacebookAuthProvider.credential(nativeRes.accessToken);
+      const cred = await signInWithCredential(auth, credential);
+      const user = mapFirebaseUser(cred.user, 'facebook');
+      saveStoredAuthUser(user);
+      return {
+        ok: true,
+        user,
+        message: `Berhasil masuk sebagai ${user.displayName}.`,
+        isFirebaseLive: true,
+      };
+    } catch (error) {
+      if (authErrorCode(error) === 'auth/account-exists-with-different-credential') {
+        // Native token is not on the error object; remember it for linking.
+        try {
+          window.sessionStorage.setItem(
+            PENDING_FACEBOOK_LINK_KEY,
+            JSON.stringify({ accessToken: nativeRes.accessToken, at: Date.now() })
+          );
+        } catch {
+          // Ignore storage errors; message still guides the user.
+        }
+      }
+      return facebookSignInErrorResult(error);
+    }
+  }
+
+  if (isNativeAndroidWebView()) {
+    return {
+      ok: false,
+      message:
+        'Login Facebook di aplikasi Android memerlukan konfigurasi Meta (App ID) pada build APK. Gunakan Google, Email/Password, atau Lanjut Tanpa Akun (Mode Offline).',
+      isFirebaseLive: true,
     };
   }
 
@@ -583,7 +808,7 @@ export async function signInWithFacebook(): Promise<AuthActionResult> {
       isFirebaseLive: true,
     };
   } catch (error) {
-    if (shouldFallbackToRedirect(error) || (isNativeAndroidWebView() && !isCancelledPopupError(error))) {
+    if (shouldFallbackToRedirect(error)) {
       try {
         markPendingOAuthRedirect('facebook');
         await signInWithRedirect(auth, provider);
@@ -595,20 +820,10 @@ export async function signInWithFacebook(): Promise<AuthActionResult> {
         };
       } catch (redirectError) {
         markPendingOAuthRedirect(null);
-        return {
-          ok: false,
-          cancelled: isCancelledPopupError(redirectError),
-          message: getFriendlyFirebaseError(redirectError, 'Facebook'),
-          isFirebaseLive: true,
-        };
+        return facebookSignInErrorResult(redirectError);
       }
     }
-    return {
-      ok: false,
-      cancelled: isCancelledPopupError(error),
-      message: getFriendlyFirebaseError(error, 'Facebook'),
-      isFirebaseLive: true,
-    };
+    return facebookSignInErrorResult(error);
   }
 }
 
@@ -660,6 +875,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
           isFirebaseLive: true,
         };
       }
+      await tryLinkPendingFacebookCredential(cred.user);
       saveStoredAuthUser(user);
       return {
         ok: true,
@@ -867,6 +1083,12 @@ export async function sendPasswordReset(email: string): Promise<AuthActionResult
 }
 
 export async function signOutUser(): Promise<void> {
+  const facebookBridge = getNativeFacebookAuthBridge();
+  try {
+    facebookBridge?.signOut?.();
+  } catch {
+    // Ignore native signOut error
+  }
   const nativeBridge = getNativeGoogleAuthBridge();
   if (nativeBridge && typeof nativeBridge.signOut === 'function') {
     try {
