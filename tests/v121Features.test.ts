@@ -51,7 +51,7 @@ test('v1.3.1 release metadata, versionCode 104065, README, CHANGELOG & workflow 
   assert.ok(versionJson.apkDownloadUrl.includes('v1.4.7/nashira-v1.4.7.apk'));
   assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.7'));
 
-  const workflow = readText('.github/workflows/release-apk.yml');
+  const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('"1.4.6": 104065'));
   assert.ok(workflow.includes('nashira_daily'));
 
@@ -222,7 +222,7 @@ test('v1.3.1 PrayerWidget dynamic themes differentiate Material You & Dark Elega
   assert.ok(modalSrc.includes('requestPinAndroidWidget(size, prefs.themeStyle)'));
   assert.ok(modalSrc.includes('DarkElegantMosqueWatermark'));
 
-  const workflow = readText('.github/workflows/release-apk.yml');
+  const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('boolean useSkyPhoto = !isMaterialYou && !isDarkElegant;'));
   assert.ok(workflow.includes('public boolean requestPinWidget(String size, String themeStyle)'));
 });

@@ -28,7 +28,7 @@ test('v1.0.17-rc release metadata, CI versionCode 100173, native Google Sign-In 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
   assert.equal(pkg.version, '1.4.7');
 
-  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
+  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml') + readWorkspaceFile('scripts/prepare-android.py') + readWorkspaceFile('scripts/configure-signing.py') + readWorkspaceFile('scripts/release-notes.py');
   assert.ok(workflow.includes('v1.4.6'));
   assert.ok(workflow.includes('104065'));
   assert.ok(workflow.includes('play-services-auth'));
@@ -190,7 +190,7 @@ test('Offline audio cache orphan detection, UI wiring, widget accuracy, and Mate
   assert.ok(lainnya.includes('Cloud Sync'));
   assert.ok(lainnya.includes('AES-GCM'));
 
-  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
+  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml') + readWorkspaceFile('scripts/prepare-android.py') + readWorkspaceFile('scripts/configure-signing.py') + readWorkspaceFile('scripts/release-notes.py');
   assert.ok(workflow.includes('parseSlotMinutes'));
   assert.ok(workflow.includes('slotObj.put("isNext", idx == computedNext)'));
 

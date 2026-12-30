@@ -21,7 +21,7 @@ test('v1.4.7 release metadata, versionCode 104075, README, CHANGELOG (3 visible 
   assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.7'));
   assert.equal(versionJson.highlights.length, 4);
 
-  const workflow = read('.github/workflows/release-apk.yml');
+  const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
   assert.ok(workflow.includes('"1.4.6": 104065'));
   assert.ok(workflow.includes('v1.4.6'));
 
@@ -75,7 +75,7 @@ test('v1.4.6 Item 2: Single deterministic prayer notification ID & exactly one d
   assert.ok(prayerSvc.includes('displayNotifId'));
   assert.ok(prayerSvc.includes('dateKey'));
 
-  const workflow = read('.github/workflows/release-apk.yml');
+  const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
   assert.ok(workflow.includes('resolveDisplayNotifId'));
   assert.ok(workflow.includes('notif_custom_collapsed.xml'));
   assert.ok(workflow.includes('notif_custom_expanded.xml'));
@@ -96,7 +96,7 @@ test('v1.4.6 Item 2: Single deterministic prayer notification ID & exactly one d
 });
 
 test('v1.4.6 Item 3: Dynamic 108x108 Canvas shortcuts without immutable static manifest metadata', () => {
-  const workflow = read('.github/workflows/release-apk.yml');
+  const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
   assert.ok(workflow.includes('int size = 108;'));
   assert.ok(workflow.includes('Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)'));
   assert.ok(workflow.includes('pickReadableGlyphColor'));

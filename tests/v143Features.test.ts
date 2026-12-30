@@ -24,7 +24,7 @@ test('v1.4.7 release metadata, versionCode 104075, README, CHANGELOG, VERSIONING
   assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.7'));
   assert.ok(Array.isArray(versionJson.highlights) && versionJson.highlights.length === 4);
 
-  const workflow = readText('.github/workflows/release-apk.yml');
+  const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('"1.4.6": 104065'));
   assert.ok(workflow.includes('v1.4.6'));
 
@@ -97,7 +97,7 @@ test('v1.4.6 polishes Beranda circular logo, Ibadah zero-bounce scroller, Notifi
 });
 
 test('v1.4.6 Android native dynamic icons, monochrome notifications, dedupe guard & widget polish', () => {
-  const workflow = readText('.github/workflows/release-apk.yml');
+  const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('ic_stat_nashira'));
   assert.ok(workflow.includes('ic_notif_theme_'));
   assert.ok(workflow.includes('MainActivityAlias_nashira_green'));

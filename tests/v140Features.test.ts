@@ -50,7 +50,7 @@ test('v1.4.0 release metadata, versionCode 104065, README, CHANGELOG, DESIGN_SYS
   assert.ok(versionJson.apkDownloadUrl.includes('v1.4.7/nashira-v1.4.7.apk'));
   assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.7'));
 
-  const workflow = readText('.github/workflows/release-apk.yml');
+  const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('"1.4.6": 104065'));
   assert.ok(workflow.includes('v1.4.6'));
 

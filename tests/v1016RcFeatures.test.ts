@@ -51,7 +51,7 @@ test('v1.0.16-rc historical docs & active v1.0.17-rc metadata, versionCode 10017
   const workflow = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
-  );
+  ) + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflow.includes('v1.4.6'));
   assert.ok(workflow.includes('104065'));
 

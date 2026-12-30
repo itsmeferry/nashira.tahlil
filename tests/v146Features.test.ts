@@ -21,7 +21,7 @@ test('v1.4.7 release metadata, versionCode 104075, README, CHANGELOG (3 visible 
   assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.7'));
   assert.equal(versionJson.highlights.length, 4);
 
-  const workflow = read('.github/workflows/release-apk.yml');
+  const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
   assert.ok(workflow.includes('"1.4.6": 104065'));
   assert.ok(workflow.includes('"1.4.5": 104055'));
   assert.ok(workflow.includes('v1.4.6'));
@@ -49,7 +49,7 @@ test('v1.4.7 release metadata, versionCode 104075, README, CHANGELOG (3 visible 
 });
 
 test('v1.4.6 Item 1: Per-palette Android 12+ native splash themes on all 10 activity-alias entries & Echo Pulse polish', () => {
-  const workflow = read('.github/workflows/release-apk.yml');
+  const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
   const expectedStyles = [
     'NashiraGreen',
     'MintLavender',
@@ -109,7 +109,7 @@ test('v1.4.6 Item 3: WhatsApp Dukungan opens +62 815-8663-2947 externally withou
   assert.ok(subViews.includes('https://wa.me/'));
   assert.ok(subViews.includes('openExternalUrl'));
 
-  const workflow = read('.github/workflows/release-apk.yml');
+  const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
   assert.ok(workflow.includes('public boolean openExternalUrl(final String rawUrl)'));
   assert.ok(workflow.includes('Intent.ACTION_VIEW'));
 });

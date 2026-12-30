@@ -81,7 +81,7 @@ test('2-Step Verification shows Coming soon pill, biometric uses native verifica
   assert.ok(profileSubViews.includes('checkBiometricAvailability'));
   assert.ok(profileSubViews.includes('verifyBiometricIdentity'));
 
-  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
+  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml') + readWorkspaceFile('scripts/prepare-android.py') + readWorkspaceFile('scripts/configure-signing.py') + readWorkspaceFile('scripts/release-notes.py');
   assert.ok(workflow.includes('android.permission.USE_BIOMETRIC'));
   assert.ok(workflow.includes('android.permission.USE_FINGERPRINT'));
   assert.ok(workflow.includes('NashiraBiometricBridge'));
