@@ -60,7 +60,8 @@ test('Facebook Login via Firebase FacebookAuthProvider with popup + redirect fal
   assert.ok(authFlowSrc.includes('onFacebookSignIn'));
   assert.ok(authFlowSrc.includes('Lanjutkan dengan Facebook'));
   assert.ok(authFlowSrc.includes('Lanjutkan dengan Google'));
-  assert.ok(authFlowSrc.includes('Masuk dengan Apple (Segera hadir)'));
+  // Audit tahap 10: Apple 'Coming soon' label-only removed (no Apple Developer account).
+  assert.equal(authFlowSrc.includes('Masuk dengan Apple'), false);
   assert.ok(authFlowSrc.includes('Lanjut Tanpa Akun (Mode Offline)'));
 
   const authModalSrc = readWorkspaceFile('src/components/auth/NashiraAuthModal.tsx');
