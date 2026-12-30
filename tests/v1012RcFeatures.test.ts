@@ -60,7 +60,6 @@ test('All sticky headers use frosted-blur fading scrim with z-index 40 above scr
     'src/components/shell/TopAppBar.tsx',
     'src/components/ContinuousReader.tsx',
     'src/features/reading/QuranView.tsx',
-    'src/components/NashiraShell.tsx',
   ]) {
     const src = readWorkspaceFile(rel);
     assert.ok(src.includes('z-40'), `Expected sticky header z-40 in ${rel}`);

@@ -719,17 +719,7 @@ test('v0.3.7-beta unified gradient scrim headers & HeaderActionPill across Conti
   assert.ok(qHeaders[1].includes('<HeaderPillDivider />'));
   assert.ok(qHeaders[1].includes('top-[50px]'));
 
-  const legacyShellSrc = fs.readFileSync(
-    path.join(process.cwd(), 'src/components/NashiraShell.tsx'),
-    'utf8'
-  );
-  const legStart = legacyShellSrc.indexOf('<header');
-  const legEnd = legacyShellSrc.indexOf('</header>', legStart);
-  const legHeader = legacyShellSrc.slice(legStart, legEnd);
-  assert.equal(legHeader.includes('border-b'), false);
-  assert.equal(legHeader.includes('elevation-1'), false);
-  assert.ok(legHeader.includes('<HeaderScrimLayer />'));
-  assert.ok(legHeader.includes('<HeaderActionPill>'));
+  // NashiraShell legacy dihapus audit tahap 13; shell aktif AppShell/TopAppBar.
 });
 
 test('v0.3.8-beta Home-only Notification/Theme pill & Quran TopAppBar Cari Ayat + Pengaturan pill', () => {
