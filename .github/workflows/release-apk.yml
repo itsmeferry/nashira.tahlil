@@ -256,6 +256,13 @@ jobs:
               )
               manifest = manifest.replace("</application>", boot_receiver_decl + "    </application>", 1)
 
+          if "NashiraScheduleMaintenanceReceiver" not in manifest:
+              maintenance_receiver_decl = (
+                  '        <receiver android:name=".NashiraScheduleMaintenanceReceiver" '
+                  'android:enabled="true" android:exported="false" />\n'
+              )
+              manifest = manifest.replace("</application>", maintenance_receiver_decl + "    </application>", 1)
+
           if "NashiraAdzanService" not in manifest:
               service_decl = (
                   '        <service\n'
@@ -797,6 +804,9 @@ jobs:
                   : NashiraNotificationBridge.resolveDisplayNotifId(prayerKey, dateKey, notifId);
               NashiraNotificationBridge.ensureAllChannels(context);
               NashiraNotificationBridge.postNotification(context, title, body, channelId, prayerKey, resolvedId, routeTarget);
+          // Renewal check: extends the armed horizon before it runs out,
+          // so adzan keeps coming even if the app is never opened again.
+          NashiraNotificationBridge.maybeTopUpSchedule(context);
             }
           }
           """
@@ -809,9 +819,9 @@ jobs:
           import android.content.Intent;
 
           // Audit tahap 7: AlarmManager alarms are wiped by reboot and can shift on
-          // timezone/clock changes or app update. The last synced 14-day schedule is
-          // persisted by NashiraNotificationBridge, so this receiver re-arms every
-          // still-future alarm without the user opening the app.
+          // timezone/clock changes or app update. The stored location+method config
+          // lets NashiraNotificationBridge recompute and re-arm the horizon here,
+          // without the user opening the app.
           public class NashiraBootReceiver extends BroadcastReceiver {
             @Override
             public void onReceive(Context context, Intent intent) {
@@ -822,6 +832,549 @@ jobs:
           }
           """
           (pkg_dir / "NashiraBootReceiver.java").write_text(boot_receiver_java, encoding="utf-8")
+
+          prayer_engine_java = r"""package com.nashira.fsw;
+          
+          import java.util.ArrayList;
+          import java.util.Calendar;
+          import java.util.Collections;
+          import java.util.Comparator;
+          import java.util.HashSet;
+          import java.util.List;
+          import java.util.Locale;
+          import java.util.Set;
+          import java.util.TimeZone;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          
+          // Audit tahap 7 (revisi tanpa batas): native prayer-time engine. It recomputes
+          // every future date's realtime adzan times from the stored coordinates and
+          // Kemenag method parameters, so renewal never copies today's clock times and
+          // never needs the app to be opened. Solar calculation ported from the adhan
+          // library (MIT License, Copyright (c) 2016 Batoul Apps) with the exact
+          // parameters the JS side uses: Singapore base, Fajr angle 20, Isha angle 18,
+          // Shafi'i Asr, ihtiyati +2 minutes (Dzuhur +3 total), rounding up.
+          // Line-for-line mirror: src/services/prayerEnginePort.ts (parity-tested).
+          public class NashiraPrayerScheduleEngine {
+            public static final int HORIZON_DAYS = 14;
+          
+            private static final String[] PRAYER_KEYS = {"subuh", "dzuhur", "ashar", "maghrib", "isya"};
+            private static final String[] PRAYER_LABELS = {"Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"};
+          
+            // ---- solar math (adhan port) ----
+          
+            private static double dtr(double degrees) { return degrees * Math.PI / 180.0; }
+            private static double rtd(double radians) { return radians * 180.0 / Math.PI; }
+            private static double normalizeToScale(double num, double max) {
+              return num - max * Math.floor(num / max);
+            }
+            private static double unwindAngle(double angle) { return normalizeToScale(angle, 360.0); }
+            private static double quadrantShiftAngle(double angle) {
+              if (angle >= -180 && angle <= 180) return angle;
+              return angle - 360 * Math.round(angle / 360);
+            }
+          
+            private static double julianDay(int year, int month, int day) {
+              int y = month > 2 ? year : year - 1;
+              int m = month > 2 ? month : month + 12;
+              double d = day;
+              int a = y / 100;
+              int b = 2 - a + a / 4;
+              int i0 = (int) (365.25 * (y + 4716));
+              int i1 = (int) (30.6001 * (m + 1));
+              return i0 + i1 + d + b - 1524.5;
+            }
+          
+            private static double julianCentury(double jd) { return (jd - 2451545.0) / 36525; }
+          
+            private static double meanSolarLongitude(double t) {
+              return unwindAngle(280.4664567 + 36000.76983 * t + 0.0003032 * t * t);
+            }
+            private static double meanLunarLongitude(double t) {
+              return unwindAngle(218.3165 + 481267.8813 * t);
+            }
+            private static double ascendingLunarNodeLongitude(double t) {
+              return unwindAngle(125.04452 - 1934.136261 * t + 0.0020708 * t * t + t * t * t / 450000);
+            }
+            private static double meanSolarAnomaly(double t) {
+              return unwindAngle(357.52911 + 35999.05029 * t - 0.0001537 * t * t);
+            }
+            private static double solarEquationOfTheCenter(double t, double meanAnomaly) {
+              double mrad = dtr(meanAnomaly);
+              double term1 = (1.914602 - 0.004817 * t - 0.000014 * t * t) * Math.sin(mrad);
+              double term2 = (0.019993 - 0.000101 * t) * Math.sin(2 * mrad);
+              double term3 = 0.000289 * Math.sin(3 * mrad);
+              return term1 + term2 + term3;
+            }
+            private static double apparentSolarLongitude(double t, double meanLongitude) {
+              double longitude = meanLongitude + solarEquationOfTheCenter(t, meanSolarAnomaly(t));
+              double omega = 125.04 - 1934.136 * t;
+              double lambda = longitude - 0.00569 - 0.00478 * Math.sin(dtr(omega));
+              return unwindAngle(lambda);
+            }
+            private static double meanObliquityOfTheEcliptic(double t) {
+              return 23.439291 - 0.013004167 * t - 0.0000001639 * t * t + 0.0000005036 * t * t * t;
+            }
+            private static double apparentObliquityOfTheEcliptic(double t, double meanObliquity) {
+              double o = 125.04 - 1934.136 * t;
+              return meanObliquity + 0.00256 * Math.cos(dtr(o));
+            }
+            private static double meanSiderealTime(double t) {
+              double jd = t * 36525 + 2451545.0;
+              double theta = 280.46061837 + 360.98564736629 * (jd - 2451545)
+                  + 0.000387933 * t * t - t * t * t / 38710000;
+              return unwindAngle(theta);
+            }
+            private static double nutationInLongitude(double t, double l0, double lp, double omega) {
+              double term1 = -17.2 / 3600 * Math.sin(dtr(omega));
+              double term2 = 1.32 / 3600 * Math.sin(2 * dtr(l0));
+              double term3 = 0.23 / 3600 * Math.sin(2 * dtr(lp));
+              double term4 = 0.21 / 3600 * Math.sin(2 * dtr(omega));
+              return term1 - term2 - term3 + term4;
+            }
+            private static double nutationInObliquity(double t, double l0, double lp, double omega) {
+              double term1 = 9.2 / 3600 * Math.cos(dtr(omega));
+              double term2 = 0.57 / 3600 * Math.cos(2 * dtr(l0));
+              double term3 = 0.1 / 3600 * Math.cos(2 * dtr(lp));
+              double term4 = 0.09 / 3600 * Math.cos(2 * dtr(omega));
+              return term1 + term2 + term3 - term4;
+            }
+          
+            private static class Solar {
+              double declination;
+              double rightAscension;
+              double apparentSiderealTime;
+            }
+          
+            private static Solar solarCoordinates(double jd) {
+              double t = julianCentury(jd);
+              double l0 = meanSolarLongitude(t);
+              double lp = meanLunarLongitude(t);
+              double omega = ascendingLunarNodeLongitude(t);
+              double lambda = dtr(apparentSolarLongitude(t, l0));
+              double theta0 = meanSiderealTime(t);
+              double dPsi = nutationInLongitude(t, l0, lp, omega);
+              double dEpsilon = nutationInObliquity(t, l0, lp, omega);
+              double epsilon0 = meanObliquityOfTheEcliptic(t);
+              double epsilonApparent = dtr(apparentObliquityOfTheEcliptic(t, epsilon0));
+              Solar s = new Solar();
+              s.declination = rtd(Math.asin(Math.sin(epsilonApparent) * Math.sin(lambda)));
+              s.rightAscension = unwindAngle(rtd(Math.atan2(
+                  Math.cos(epsilonApparent) * Math.sin(lambda), Math.cos(lambda))));
+              s.apparentSiderealTime =
+                  theta0 + dPsi * 3600 * Math.cos(dtr(epsilon0 + dEpsilon)) / 3600;
+              return s;
+            }
+          
+            private static double interpolate(double y2, double y1, double y3, double n) {
+              double a = y2 - y1;
+              double b = y3 - y2;
+              double c = b - a;
+              return y2 + n / 2 * (a + b + n * c);
+            }
+            private static double interpolateAngles(double y2, double y1, double y3, double n) {
+              double a = unwindAngle(y2 - y1);
+              double b = unwindAngle(y3 - y2);
+              double c = b - a;
+              return y2 + n / 2 * (a + b + n * c);
+            }
+            private static double altitudeOfCelestialBody(double lat, double decl, double hourAngle) {
+              double term1 = Math.sin(dtr(lat)) * Math.sin(dtr(decl));
+              double term2 = Math.cos(dtr(lat)) * Math.cos(dtr(decl)) * Math.cos(dtr(hourAngle));
+              return rtd(Math.asin(term1 + term2));
+            }
+            private static double approximateTransit(double longitude, double sidereal, double ra) {
+              double lw = longitude * -1;
+              double m0 = normalizeToScale((ra + lw - sidereal) / 360, 1);
+              double expected = normalizeToScale((12.0 - longitude / 15.0) / 24.0, 1);
+              if (m0 - expected > 0.5) return m0 - 1.0;
+              if (expected - m0 > 0.5) return m0 + 1.0;
+              return m0;
+            }
+          
+            private static class SolarDay {
+              double approxTransit;
+              double transit;
+              double sunrise;
+              double sunset;
+              Solar solar;
+              Solar prevSolar;
+              Solar nextSolar;
+              double latitude;
+              double longitude;
+            }
+          
+            private static double correctedTransit(SolarDay day) {
+              double m0 = day.approxTransit;
+              double lw = day.longitude * -1;
+              double theta = unwindAngle(day.solar.apparentSiderealTime + 360.985647 * m0);
+              double a = unwindAngle(interpolateAngles(day.solar.rightAscension,
+                  day.prevSolar.rightAscension, day.nextSolar.rightAscension, m0));
+              double h = quadrantShiftAngle(theta - lw - a);
+              double dm = h / -360;
+              return (m0 + dm) * 24;
+            }
+          
+            private static double correctedHourAngle(SolarDay day, double angle, boolean afterTransit) {
+              double m0 = day.approxTransit;
+              double lw = day.longitude * -1;
+              double term1 = Math.sin(dtr(angle))
+                  - Math.sin(dtr(day.latitude)) * Math.sin(dtr(day.solar.declination));
+              double term2 = Math.cos(dtr(day.latitude)) * Math.cos(dtr(day.solar.declination));
+              double h0 = rtd(Math.acos(term1 / term2));
+              double m = afterTransit ? m0 + h0 / 360 : m0 - h0 / 360;
+              double theta = unwindAngle(day.solar.apparentSiderealTime + 360.985647 * m);
+              double a = unwindAngle(interpolateAngles(day.solar.rightAscension,
+                  day.prevSolar.rightAscension, day.nextSolar.rightAscension, m));
+              double delta = interpolate(day.solar.declination,
+                  day.prevSolar.declination, day.nextSolar.declination, m);
+              double h = theta - lw - a;
+              double altitude = altitudeOfCelestialBody(day.latitude, delta, h);
+              double term3 = altitude - angle;
+              double term4 = 360 * Math.cos(dtr(delta)) * Math.cos(dtr(day.latitude))
+                  * Math.sin(dtr(h));
+              double dm = term3 / term4;
+              return (m + dm) * 24;
+            }
+          
+            private static SolarDay solarDay(double lat, double lng, int year, int month, int dom) {
+              double jd = julianDay(year, month, dom);
+              SolarDay day = new SolarDay();
+              day.solar = solarCoordinates(jd);
+              day.prevSolar = solarCoordinates(jd - 1);
+              day.nextSolar = solarCoordinates(jd + 1);
+              day.latitude = lat;
+              day.longitude = lng;
+              day.approxTransit = approximateTransit(lng, day.solar.apparentSiderealTime,
+                  day.solar.rightAscension);
+              double solarAltitude = -50.0 / 60.0;
+              day.transit = correctedTransit(day);
+              day.sunrise = correctedHourAngle(day, solarAltitude, false);
+              day.sunset = correctedHourAngle(day, solarAltitude, true);
+              return day;
+            }
+          
+            private static long utcMsFromHours(int year, int month, int dom, double hoursFloat) {
+              int hours = (int) Math.floor(hoursFloat);
+              int minutes = (int) Math.floor((hoursFloat - hours) * 60);
+              int seconds = (int) Math.floor((hoursFloat - (hours + minutes / 60.0)) * 3600);
+              Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+              cal.clear();
+              cal.set(year, month - 1, dom, hours, minutes, seconds);
+              return cal.getTimeInMillis();
+            }
+          
+            private static long roundedMinuteUp(long ms) {
+              Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+              cal.setTimeInMillis(ms);
+              int seconds = cal.get(Calendar.SECOND);
+              return ms + (60 - seconds) * 1000L;
+            }
+          
+            private static long roundedMinuteNearest(long ms) {
+              Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+              cal.setTimeInMillis(ms);
+              int seconds = cal.get(Calendar.SECOND);
+              int offset = seconds >= 30 ? 60 - seconds : -seconds;
+              return ms + offset * 1000L;
+            }
+          
+            // Raw day: [fajr, sunrise, dhuhr, asr, maghrib, isha] epoch ms.
+            private static long[] rawDayTimes(double lat, double lng, int year, int month, int dom) {
+              SolarDay day = solarDay(lat, lng, year, month, dom);
+              Calendar tomorrowCal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+              tomorrowCal.clear();
+              tomorrowCal.set(year, month - 1, dom);
+              tomorrowCal.add(Calendar.DAY_OF_MONTH, 1);
+              int ty = tomorrowCal.get(Calendar.YEAR);
+              int tm = tomorrowCal.get(Calendar.MONTH) + 1;
+              int td = tomorrowCal.get(Calendar.DAY_OF_MONTH);
+              SolarDay tomorrow = solarDay(lat, lng, ty, tm, td);
+          
+              long dhuhrTime = utcMsFromHours(year, month, dom, day.transit);
+              long sunriseTime = utcMsFromHours(year, month, dom, day.sunrise);
+              long sunsetTime = utcMsFromHours(year, month, dom, day.sunset);
+          
+              double tangent = Math.abs(lat - day.solar.declination);
+              double inverse = 1 + Math.tan(dtr(tangent));
+              double asrAngle = rtd(Math.atan(1.0 / inverse));
+              long asrTime = utcMsFromHours(year, month, dom,
+                  correctedHourAngle(day, asrAngle, true));
+          
+              long tomorrowSunrise = utcMsFromHours(ty, tm, td, tomorrow.sunrise);
+              double nightSeconds = (tomorrowSunrise - sunsetTime) / 1000.0;
+          
+              long fajrTime = utcMsFromHours(year, month, dom,
+                  correctedHourAngle(day, -20, false));
+              long safeFajr = sunriseTime - (long) (nightSeconds / 2 * 1000);
+              if (safeFajr > fajrTime) fajrTime = safeFajr;
+          
+              long ishaTime = utcMsFromHours(year, month, dom,
+                  correctedHourAngle(day, -18, true));
+              long safeIsha = sunsetTime + (long) (nightSeconds / 2 * 1000);
+              if (safeIsha < ishaTime) ishaTime = safeIsha;
+          
+              long minute = 60 * 1000L;
+              return new long[]{
+                  roundedMinuteUp(fajrTime + 2 * minute),
+                  roundedMinuteUp(sunriseTime),
+                  roundedMinuteUp(dhuhrTime + 3 * minute),
+                  roundedMinuteUp(asrTime + 2 * minute),
+                  roundedMinuteUp(sunsetTime + 2 * minute),
+                  roundedMinuteUp(ishaTime + 2 * minute),
+              };
+            }
+          
+            // Day times: [subuh, sunrise, dzuhur, ashar, maghrib, isya, tahajud, dhuha].
+            public static long[] computeDayTimes(double lat, double lng, int year, int month, int dom) {
+              long[] today = rawDayTimes(lat, lng, year, month, dom);
+              Calendar prevCal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+              prevCal.clear();
+              prevCal.set(year, month - 1, dom);
+              prevCal.add(Calendar.DAY_OF_MONTH, -1);
+              long[] prev = rawDayTimes(lat, lng, prevCal.get(Calendar.YEAR),
+                  prevCal.get(Calendar.MONTH) + 1, prevCal.get(Calendar.DAY_OF_MONTH));
+              double nightDurationSeconds = (today[0] - prev[4]) / 1000.0;
+              long tahajud = roundedMinuteNearest(
+                  prev[4] + (long) (nightDurationSeconds * (2.0 / 3.0) * 1000));
+              long dhuha = today[1] + 20 * 60 * 1000L;
+              return new long[]{today[0], today[1], today[2], today[3], today[4], today[5],
+                  tahajud, dhuha};
+            }
+          
+            // ---- item generation (mirrors buildReminderItemsForDay in JS) ----
+          
+            private static int alarmIdFor(String itemId) {
+              int h = ("alarm_" + itemId).hashCode();
+              return (Math.abs(h) % 800000) + 100000;
+            }
+          
+            private static int displayIdFor(String prayerKey, String dateKey, int alarmId) {
+              boolean isPrayer = "subuh".equals(prayerKey) || "dzuhur".equals(prayerKey)
+                  || "ashar".equals(prayerKey) || "maghrib".equals(prayerKey)
+                  || "isya".equals(prayerKey) || "wirid-pagi".equals(prayerKey)
+                  || "wirid-sore".equals(prayerKey);
+              if (!isPrayer) return alarmId;
+              int h = ("prayer_" + prayerKey + "_" + dateKey).hashCode();
+              return (Math.abs(h) % 800000) + 20000;
+            }
+          
+            private static String zoneHHmm(long ms, int offsetHours) {
+              Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+              cal.setTimeInMillis(ms + offsetHours * 3600 * 1000L);
+              return String.format(Locale.US, "%02d:%02d",
+                  cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE));
+            }
+          
+            private static int zoneMinuteOfDay(long ms, int offsetHours) {
+              Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+              cal.setTimeInMillis(ms + offsetHours * 3600 * 1000L);
+              return cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+            }
+          
+            private static long zoneTimestampMs(int year, int month, int dom,
+                int hour, int minute, int offsetHours) {
+              Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+              cal.clear();
+              cal.set(year, month - 1, dom, hour - offsetHours, minute, 0);
+              return cal.getTimeInMillis();
+            }
+          
+            private static JSONObject item(String id, String prayerKey, String kind,
+                String routeTarget, String title, String body, long triggerAtMs,
+                String dateKey) throws Exception {
+              int alarmId = alarmIdFor(id);
+              JSONObject obj = new JSONObject();
+              obj.put("id", alarmId);
+              obj.put("displayNotifId", displayIdFor(prayerKey, dateKey, alarmId));
+              obj.put("dateKey", dateKey);
+              obj.put("kind", kind);
+              obj.put("prayerKey", prayerKey);
+              obj.put("routeTarget", routeTarget);
+              obj.put("title", title);
+              obj.put("body", body);
+              obj.put("triggerAtMs", triggerAtMs);
+              return obj;
+            }
+          
+            /**
+             * Builds the next HORIZON_DAYS of reminder items from the stored config.
+             * Adzan, pre-10m, wirid and sunnah are computed per date; Nashira Daily
+             * items are taken from the precomputed table inside the same window.
+             */
+            public static JSONArray buildHorizonItems(JSONObject config, JSONArray dailyTable,
+                long nowMs) throws Exception {
+              List<JSONObject> out = new ArrayList<>();
+              Set<String> seen = new HashSet<>();
+              if (config == null || !config.optBoolean("masterEnabled", true)) {
+                return new JSONArray();
+              }
+              double lat = config.optDouble("latitude", 0);
+              double lng = config.optDouble("longitude", 0);
+              int offsetHours = config.optInt("timezoneOffsetHours", 7);
+              String tzLabel = config.optString("timezoneLabel", "WIB");
+              String regionLabel = config.optString("regionName", "") + " (" + tzLabel + ")";
+              int leadMinutes = config.optInt("leadMinutes", 0);
+              JSONObject enabled = config.optJSONObject("enabled");
+              JSONObject sunnahEnabled = config.optJSONObject("sunnahEnabled");
+              JSONObject atmosphere = config.optJSONObject("atmosphere");
+              boolean pre10 = config.optBoolean("prePrayer10mEnabled", true);
+              boolean wirid = config.optBoolean("wiridReminderEnabled", true);
+          
+              Calendar zoneNow = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+              zoneNow.setTimeInMillis(nowMs + offsetHours * 3600 * 1000L);
+              int startYear = zoneNow.get(Calendar.YEAR);
+              int startMonth = zoneNow.get(Calendar.MONTH) + 1;
+              int startDom = zoneNow.get(Calendar.DAY_OF_MONTH);
+          
+              for (int dayOffset = 0; dayOffset < HORIZON_DAYS; dayOffset++) {
+                Calendar dayCal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+                dayCal.clear();
+                dayCal.set(startYear, startMonth - 1, startDom);
+                dayCal.add(Calendar.DAY_OF_MONTH, dayOffset);
+                int year = dayCal.get(Calendar.YEAR);
+                int month = dayCal.get(Calendar.MONTH) + 1;
+                int dom = dayCal.get(Calendar.DAY_OF_MONTH);
+                String dateStamp = String.format(Locale.US, "%04d-%02d-%02d", year, month, dom);
+                long[] t = computeDayTimes(lat, lng, year, month, dom);
+                long[] slots = {t[0], t[2], t[3], t[4], t[5]};
+          
+                for (int i = 0; i < PRAYER_KEYS.length; i++) {
+                  String key = PRAYER_KEYS[i];
+                  if (enabled != null && !enabled.optBoolean(key, true)) continue;
+                  String time = zoneHHmm(slots[i], offsetHours);
+                  JSONObject atmo = atmosphere != null ? atmosphere.optJSONObject(key) : null;
+                  String headline = atmo != null ? atmo.optString("headline", "") : "";
+                  String reflection = atmo != null ? atmo.optString("reflection", "") : "";
+                  String title = leadMinutes == 0
+                      ? headline + " (" + time + " " + tzLabel + ")"
+                      : leadMinutes + " Menit Menuju " + PRAYER_LABELS[i] + " \u00b7 " + time;
+                  String body = leadMinutes == 0
+                      ? reflection + " (" + regionLabel + ")"
+                      : "Persiapkan diri menuju waktu " + PRAYER_LABELS[i] + " di " + regionLabel + ".";
+                  addItem(out, seen, item(dateStamp + ":" + key + ":" + leadMinutes, key,
+                      "prayer", "ibadah", title, body,
+                      slots[i] - leadMinutes * 60 * 1000L, dateStamp), nowMs);
+                  if (pre10) {
+                    addItem(out, seen, item(dateStamp + ":" + key + ":pre10m", key,
+                        "pre-prayer", "ibadah",
+                        "Pengingat 10 Menit Sebelum " + PRAYER_LABELS[i] + " (" + time + ")",
+                        "Persiapkan wudhu dan tenangkan hati menuju sholat \u00b7 " + regionLabel + ".",
+                        slots[i] - 10 * 60 * 1000L, dateStamp), nowMs);
+                  }
+                }
+          
+                if (wirid) {
+                  int dhuhaMin = zoneMinuteOfDay(t[7], offsetHours);
+                  int dzuhurMin = zoneMinuteOfDay(t[2], offsetHours);
+                  int asharMin = zoneMinuteOfDay(t[3], offsetHours);
+                  int maghribMin = zoneMinuteOfDay(t[4], offsetHours);
+                  int pagiRaw = (int) Math.round(dhuhaMin + (dzuhurMin - dhuhaMin) * 0.42);
+                  int pagiMin = Math.max(dhuhaMin + 90, Math.min(dzuhurMin - 90, pagiRaw));
+                  int soreRaw = (int) Math.round((asharMin + maghribMin) / 2.0);
+                  int soreMin = Math.max(asharMin + 45, Math.min(maghribMin - 45, soreRaw));
+                  String pagiFmt = String.format(Locale.US, "%02d:%02d", pagiMin / 60, pagiMin % 60);
+                  String soreFmt = String.format(Locale.US, "%02d:%02d", soreMin / 60, soreMin % 60);
+                  addItem(out, seen, item(dateStamp + ":wirid-pagi", "wirid-pagi", "wirid",
+                      "wirid-pagi",
+                      "Waktunya Wirid & Doa Pagi Hari (" + pagiFmt + " " + tzLabel + ")",
+                      "Di antara waktu Dhuha & Dzuhur \u00b7 Ketuk untuk membuka Dzikir & Doa Pagi.",
+                      zoneTimestampMs(year, month, dom, pagiMin / 60, pagiMin % 60, offsetHours),
+                      dateStamp), nowMs);
+                  addItem(out, seen, item(dateStamp + ":wirid-sore", "wirid-sore", "wirid",
+                      "wirid-petang",
+                      "Waktunya Wirid & Doa Sore Hari (" + soreFmt + " " + tzLabel + ")",
+                      "Di antara waktu Ashar & Maghrib \u00b7 Ketuk untuk membuka Dzikir & Doa Petang.",
+                      zoneTimestampMs(year, month, dom, soreMin / 60, soreMin % 60, offsetHours),
+                      dateStamp), nowMs);
+                }
+          
+                boolean tahajudEnabled = sunnahEnabled == null
+                    || sunnahEnabled.optBoolean("tahajud", true);
+                boolean dhuhaEnabled = sunnahEnabled == null
+                    || sunnahEnabled.optBoolean("dhuha", true);
+                if (tahajudEnabled) {
+                  addItem(out, seen, item(dateStamp + ":sunnah:tahajud", "tahajud", "sunnah",
+                      "ibadah",
+                      "Waktu Sholat Sunnah Tahajud (" + zoneHHmm(t[6], offsetHours) + " "
+                          + tzLabel + ")",
+                      "Sepertiga malam akhir hingga Subuh \u00b7 Bangun sejenak bermunajat di "
+                          + regionLabel + ".",
+                      t[6], dateStamp), nowMs);
+                }
+                if (dhuhaEnabled) {
+                  addItem(out, seen, item(dateStamp + ":sunnah:dhuha", "dhuha", "sunnah",
+                      "ibadah",
+                      "Waktu Sholat Sunnah Dhuha (" + zoneHHmm(t[7], offsetHours) + " "
+                          + tzLabel + ")",
+                      "Waktu Dhuha hingga sebelum Dzuhur \u00b7 Raih keberkahan pagi di "
+                          + regionLabel + ".",
+                      t[7], dateStamp), nowMs);
+                }
+              }
+          
+              if (config.optBoolean("dailyInsightEnabled", true) && dailyTable != null) {
+                boolean quietManual = config.optBoolean("quietManual", false);
+                long quietExpires = config.isNull("quietExpiresAtMs")
+                    ? 0L : config.optLong("quietExpiresAtMs", 0L);
+                long windowEnd = nowMs + HORIZON_DAYS * 24L * 3600 * 1000;
+                for (int i = 0; i < dailyTable.length(); i++) {
+                  JSONObject daily = dailyTable.optJSONObject(i);
+                  if (daily == null) continue;
+                  long trigger = daily.optLong("triggerAtMs", 0L);
+                  if (trigger <= nowMs + 1500 || trigger > windowEnd) continue;
+                  if (quietManual) continue;
+                  if (quietExpires > 0 && trigger < quietExpires) continue;
+                  String dedupeKey = "daily:" + trigger;
+                  if (!seen.add(dedupeKey)) continue;
+                  out.add(daily);
+                }
+              }
+          
+              Collections.sort(out, new Comparator<JSONObject>() {
+                @Override
+                public int compare(JSONObject a, JSONObject b) {
+                  long diff = a.optLong("triggerAtMs", 0L) - b.optLong("triggerAtMs", 0L);
+                  return diff < 0 ? -1 : (diff > 0 ? 1 : 0);
+                }
+              });
+              JSONArray result = new JSONArray();
+              for (JSONObject obj : out) result.put(obj);
+              return result;
+            }
+          
+            private static void addItem(List<JSONObject> out, Set<String> seen, JSONObject obj,
+                long nowMs) {
+              long trigger = obj.optLong("triggerAtMs", 0L);
+              if (trigger <= nowMs + 1500) return;
+              String dedupeKey = obj.optInt("id", 0) + ":" + trigger;
+              if (!seen.add(dedupeKey)) return;
+              out.add(obj);
+            }
+          }
+          """
+          (pkg_dir / "NashiraPrayerScheduleEngine.java").write_text(prayer_engine_java, encoding="utf-8")
+
+          maintenance_receiver_java = r"""package com.nashira.fsw;
+          
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          
+          // Audit tahap 7 (revisi tanpa batas): daily maintenance alarm. It checks the
+          // armed horizon and, once less than 7 days remain, recomputes and re-arms the
+          // next 14 days from the stored config. Together with the firing-receiver and
+          // boot-receiver checks, renewal survives even if one trigger is missed.
+          public class NashiraScheduleMaintenanceReceiver extends BroadcastReceiver {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+              if (context == null) return;
+              NashiraNotificationBridge.ensureAllChannels(context);
+              NashiraNotificationBridge.maybeTopUpSchedule(context);
+            }
+          }
+          """
+          (pkg_dir / "NashiraScheduleMaintenanceReceiver.java").write_text(maintenance_receiver_java, encoding="utf-8")
 
           notifier_java = r"""package com.nashira.fsw;
 
@@ -1384,6 +1937,12 @@ jobs:
             public static boolean reschedulePersistedAlarms(Context context) {
               try {
                 SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                String configJson = prefs.getString("schedule_config_json", "");
+                if (configJson != null && !configJson.isEmpty()) {
+                  // Recompute from stored location+method: correct after reboot,
+                  // timezone/clock change and app update, no app open needed.
+                  return topUpSchedule(context, true);
+                }
                 String itemsJson = prefs.getString("scheduled_items_json", "");
                 if (itemsJson == null || itemsJson.isEmpty()) return false;
                 String channelId = prefs.getString("scheduled_channel_id", "nashira_general");
@@ -1407,8 +1966,16 @@ jobs:
                 if (am == null) return false;
 
                 int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-                // Cancel legacy fixed ids plus every alarm id from the previous sync,
-                // so a changed schedule never leaves stale multi-day alarms behind.
+                JSONArray arr = (itemsJson == null || itemsJson.isEmpty())
+                    ? new JSONArray() : new JSONArray(itemsJson);
+                java.util.Set<Integer> newIds = new java.util.HashSet<>();
+                for (int i = 0; i < arr.length(); i++) {
+                  int newId = arr.getJSONObject(i).optInt("id", 0);
+                  if (newId > 0) newIds.add(newId);
+                }
+                // Cancel legacy fixed ids plus previous ids that are not part of
+                // the new set. Ids that stay are replaced in place by re-arming,
+                // so a top-up never leaves a window with no alarms armed.
                 java.util.Set<Integer> cancelIds = new java.util.HashSet<>();
                 int[] knownIds = new int[]{1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1021, 1022, 1023, 1024, 1025, 1026};
                 for (int id : knownIds) cancelIds.add(id);
@@ -1423,14 +1990,12 @@ jobs:
                     // Previous payload unreadable; legacy ids above still cancelled.
                   }
                 }
+                cancelIds.removeAll(newIds);
                 for (int id : cancelIds) {
                   Intent cancelIntent = new Intent(context, NashiraPrayerAlarmReceiver.class);
                   PendingIntent pi = PendingIntent.getBroadcast(context, id, cancelIntent, piFlags);
                   am.cancel(pi);
                 }
-
-                if (itemsJson == null || itemsJson.isEmpty()) return true;
-                JSONArray arr = new JSONArray(itemsJson);
                 for (int i = 0; i < arr.length(); i++) {
                   JSONObject obj = arr.getJSONObject(i);
                   int id = obj.optInt("id", 1001 + i);
@@ -1477,6 +2042,131 @@ jobs:
                 return true;
               } catch (Throwable ignored) {
                 return false;
+              }
+            }
+
+            // Audit tahap 7 (revisi tanpa batas): JS syncs location+method config
+            // once; native then computes each future date's adzan times itself and
+            // renews the armed horizon indefinitely without the app being opened.
+            @JavascriptInterface
+            public boolean syncScheduleConfigJson(String configJson, String dailyTableJson,
+                String channelId, boolean vibrate) {
+              try {
+                SharedPreferences prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                prefs.edit()
+                    .putString("schedule_config_json", configJson == null ? "" : configJson)
+                    .putString("daily_table_json", dailyTableJson == null ? "" : dailyTableJson)
+                    .putString("scheduled_channel_id", channelId == null ? "nashira_general" : channelId)
+                    .putBoolean("scheduled_vibrate", vibrate)
+                    .apply();
+                return topUpSchedule(activity, true);
+              } catch (Throwable ignored) {
+                return false;
+              }
+            }
+
+            public static boolean maybeTopUpSchedule(Context context) {
+              return topUpSchedule(context, false);
+            }
+
+            private static boolean topUpSchedule(Context context, boolean force) {
+              try {
+                SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                String configJson = prefs.getString("schedule_config_json", "");
+                if (configJson == null || configJson.isEmpty()) {
+                  return false;
+                }
+                JSONObject config = new JSONObject(configJson);
+                String channelId = prefs.getString("scheduled_channel_id", "nashira_general");
+                boolean vibrate = prefs.getBoolean("scheduled_vibrate", false);
+                if (!config.optBoolean("masterEnabled", true)) {
+                  String previousItemsJson = prefs.getString("scheduled_items_json", "");
+                  cancelMaintenanceAlarm(context);
+                  prefs.edit()
+                      .putString("scheduled_items_json", "")
+                      .putLong("schedule_horizon_end_ms", 0L)
+                      .apply();
+                  return scheduleItemsJson(context, "[]", channelId, vibrate, previousItemsJson);
+                }
+                long nowMs = System.currentTimeMillis();
+                long horizonEndMs = prefs.getLong("schedule_horizon_end_ms", 0L);
+                // Renew once less than 7 days of armed horizon remain; the daily
+                // maintenance alarm, every firing alarm and the boot receiver all
+                // run this check, so one missed trigger cannot stop adzan.
+                if (!force && horizonEndMs - nowMs > 7L * 24 * 3600 * 1000) {
+                  armMaintenanceAlarm(context, config);
+                  return true;
+                }
+                String dailyTableJson = prefs.getString("daily_table_json", "");
+                JSONArray dailyTable = (dailyTableJson == null || dailyTableJson.isEmpty())
+                    ? new JSONArray() : new JSONArray(dailyTableJson);
+                JSONArray items = NashiraPrayerScheduleEngine.buildHorizonItems(
+                    config, dailyTable, nowMs);
+                String previousItemsJson = prefs.getString("scheduled_items_json", "");
+                boolean ok = scheduleItemsJson(context, items.toString(), channelId,
+                    vibrate, previousItemsJson);
+                if (ok) {
+                  prefs.edit()
+                      .putString("scheduled_items_json", items.toString())
+                      .putLong("schedule_horizon_end_ms",
+                          nowMs + NashiraPrayerScheduleEngine.HORIZON_DAYS * 24L * 3600 * 1000)
+                      .putLong("schedule_last_topup_ms", nowMs)
+                      .apply();
+                  armMaintenanceAlarm(context, config);
+                }
+                return ok;
+              } catch (Throwable ignored) {
+                return false;
+              }
+            }
+
+            private static void armMaintenanceAlarm(Context context, JSONObject config) {
+              try {
+                AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                if (am == null) return;
+                int offsetHours = config.optInt("timezoneOffsetHours", 7);
+                long nowMs = System.currentTimeMillis();
+                // Next 00:05 in the stored region timezone.
+                java.util.Calendar zoneNow = java.util.Calendar.getInstance(
+                    java.util.TimeZone.getTimeZone("UTC"));
+                zoneNow.setTimeInMillis(nowMs + offsetHours * 3600 * 1000L);
+                java.util.Calendar next = java.util.Calendar.getInstance(
+                    java.util.TimeZone.getTimeZone("UTC"));
+                next.clear();
+                next.set(zoneNow.get(java.util.Calendar.YEAR),
+                    zoneNow.get(java.util.Calendar.MONTH),
+                    zoneNow.get(java.util.Calendar.DAY_OF_MONTH),
+                    0 - offsetHours, 5, 0);
+                long triggerAt = next.getTimeInMillis();
+                if (triggerAt <= nowMs + 60 * 1000L) {
+                  triggerAt += 24L * 3600 * 1000;
+                }
+                Intent intent = new Intent(context, NashiraScheduleMaintenanceReceiver.class);
+                int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                PendingIntent pi = PendingIntent.getBroadcast(context, 990001, intent, piFlags);
+                boolean canExact = true;
+                if (Build.VERSION.SDK_INT >= 31) {
+                  canExact = am.canScheduleExactAlarms();
+                }
+                if (canExact) {
+                  am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                } else {
+                  am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+                }
+              } catch (Throwable ignored) {
+                // Firing/boot receivers still renew even if maintenance arming fails.
+              }
+            }
+
+            private static void cancelMaintenanceAlarm(Context context) {
+              try {
+                AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                if (am == null) return;
+                Intent intent = new Intent(context, NashiraScheduleMaintenanceReceiver.class);
+                int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                PendingIntent pi = PendingIntent.getBroadcast(context, 990001, intent, piFlags);
+                am.cancel(pi);
+              } catch (Throwable ignored) {
               }
             }
 
