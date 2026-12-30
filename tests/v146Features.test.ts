@@ -6,19 +6,19 @@ import { compareAppVersions } from '../src/services/apkUpdateService';
 
 const read = (rel: string) => fs.readFileSync(rel, 'utf8');
 
-test('v1.4.10 release metadata, versionCode 104105, README, CHANGELOG (3 visible + 5 details) & VERSIONING', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.10');
-  assert.equal(compareAppVersions('1.4.6', 'v1.4.10'), 1);
+test('v1.4.11 release metadata, versionCode 104115, README, CHANGELOG (3 visible + 5 details) & VERSIONING', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.11');
+  assert.equal(compareAppVersions('1.4.6', 'v1.4.11'), 1);
 
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.4.10');
+  assert.equal(pkg.version, '1.4.11');
 
   const versionJson = JSON.parse(read('public/version.json'));
-  assert.equal(versionJson.version, '1.4.10');
-  assert.equal(versionJson.versionCode, 104105);
-  assert.equal(versionJson.tagName, 'v1.4.10');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.10/nashira-v1.4.10.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.10'));
+  assert.equal(versionJson.version, '1.4.11');
+  assert.equal(versionJson.versionCode, 104115);
+  assert.equal(versionJson.tagName, 'v1.4.11');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.11/nashira-v1.4.11.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.11'));
   assert.equal(versionJson.highlights.length, 4);
 
   const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
@@ -27,7 +27,7 @@ test('v1.4.10 release metadata, versionCode 104105, README, CHANGELOG (3 visible
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = read('README.md');
-  assert.ok(readme.includes('VERSION-V1.4.10'));
+  assert.ok(readme.includes('VERSION-V1.4.11'));
   assert.ok(readme.includes('Your Islamic Companion'));
 
   const changelog = read('CHANGELOG.md');
@@ -39,9 +39,9 @@ test('v1.4.10 release metadata, versionCode 104105, README, CHANGELOG (3 visible
   const archiveCount = (archiveSection.match(/^- `v\d+\.\d+\.\d+`/gm) || []).length;
   assert.equal(visibleCount, 3, 'CHANGELOG must show 3 latest versions outside <details>');
   assert.equal(archiveCount, 5, 'CHANGELOG must archive 5 older versions inside <details>');
-  assert.ok(visibleSection.includes('### `v1.4.8`'));
   assert.ok(visibleSection.includes('### `v1.4.9`'));
   assert.ok(visibleSection.includes('### `v1.4.10`'));
+  assert.ok(visibleSection.includes('### `v1.4.11`'));
 
   const versioning = read('docs/VERSIONING.md');
   assert.ok(versioning.includes('104065'));

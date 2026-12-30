@@ -1487,43 +1487,36 @@ export function PrayerRoomView({
           })}
 
           </div>
+
+          {totalPages > 1 && (
+            <div data-prayer-pagination="true">
+              <PaginationPillNo3
+                currentPage={safePage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                navAriaLabel={isEn ? 'Prayer feed pagination' : 'Navigasi halaman Ruang Doa'}
+                prevAriaLabel={isEn ? 'Previous page' : 'Halaman sebelumnya'}
+                nextAriaLabel={isEn ? 'Next page' : 'Halaman selanjutnya'}
+                pageAriaLabel={(page) => (isEn ? `Page ${page}` : `Halaman ${page}`)}
+              />
+            </div>
+          )}
         </div>
       )}
 
-      {/* Dock bawah rapat: Scrim fade pelindung + Pagination Pill No. 3 (gap 10px) + FAB Titip Doa (gap 10px ke Bottom Nav) */}
+      {/* Hanya FAB Titip Doa yang tetap fixed di pojok kanan bawah */}
       {isVisible &&
         typeof document !== 'undefined' &&
         createPortal(
-          <>
-            <div aria-hidden="true" className="komunitas-bottom-fade" />
-            <div className="komunitas-action-dock">
-              {totalPages > 1 && (
-                <div data-prayer-pagination="true" className="w-full flex justify-center">
-                  <PaginationPillNo3
-                    currentPage={safePage}
-                    totalPages={totalPages}
-                    onPageChange={handlePageChange}
-                    navAriaLabel={isEn ? 'Prayer feed pagination' : 'Navigasi halaman Ruang Doa'}
-                    prevAriaLabel={isEn ? 'Previous page' : 'Halaman sebelumnya'}
-                    nextAriaLabel={isEn ? 'Next page' : 'Halaman selanjutnya'}
-                    pageAriaLabel={(page) => (isEn ? `Page ${page}` : `Halaman ${page}`)}
-                  />
-                </div>
-              )}
-
-              <div className="fab-row">
-                <button
-                  type="button"
-                  onClick={openComposerModal}
-                  data-prayer-room-fab="true"
-                  className="fab-titip-doa font-bold text-xs sm:text-[13px]"
-                >
-                  <PenLine className="w-3.5 h-3.5 shrink-0" />
-                  <span>{ext.prayerRoom.fabLabel}</span>
-                </button>
-              </div>
-            </div>
-          </>,
+          <button
+            type="button"
+            onClick={openComposerModal}
+            data-prayer-room-fab="true"
+            className="fab-titip-doa font-bold text-xs sm:text-[13px]"
+          >
+            <PenLine className="w-3.5 h-3.5 shrink-0" />
+            <span>{ext.prayerRoom.fabLabel}</span>
+          </button>,
           document.body
         )}
 

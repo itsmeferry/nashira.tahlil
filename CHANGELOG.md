@@ -16,26 +16,26 @@
 
 Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pembaruan singkat) dan **5 versi sebelumnya** di dalam dropdown agar tetap ringkas.
 
-### `v1.4.10` — 2026-12-30 *(Latest)*
+### `v1.4.11` — 2026-12-30 *(Latest)*
+- **Pagination Pill No. 3 statis (in-flow)**: memindahkan `PaginationPillNo3` keluar dari pembungkus `position: fixed` ke dalam aliran scroll tepat di bawah kartu doa terakhir (`position: static; margin-top: 20px; margin-bottom: 8px;`) agar tidak lagi menutupi teks kartu saat di-scroll.
+- **Hanya FAB `Titip Doa` yang `fixed`**: menghapus `.komunitas-action-dock` dan *scrim fade* tinggi sehingga area baca lebih lega, dan membiarkan tombol **Titip Doa** mengambang rata kanan bawah (`right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 40; height: 44px; padding: 0 18px 0 15px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);`).
+- **Tampilan No. 3 & *smooth scroll* tetap**: lingkaran `<`/`>` (`40px`), kapsul angka `1 2 3 … 9`, `React.startTransition`, dan *auto-scroll* halus ke kartu pertama tidak berubah.
+
+### `v1.4.10` — 2026-12-30
 - **FAB Titip Doa rata kanan & flat solid**: membungkus tombol **Titip Doa** di dalam baris khusus `.fab-row` (`justify-content: flex-end`) tepat di bawah **Pagination Pill No. 3** dengan tinggi `44px`, *padding* `0 18px 0 15px`, warna solid tema aktif, dan `box-shadow: 0 8px 20px rgba(0, 0, 0, 0.30)` tanpa *inset shadow*, *glow*, maupun *gradient*.
 - **Jarak bawah rapat & presisi**: menghilangkan celah kosong berlebih di atas pagination akibat akumulasi *padding* `AppShell` dan wrapper daftar, sehingga jarak **kartu terakhir → Pagination No. 3 = `18px`**, **Pagination → FAB = `10px`**, dan **FAB → Bottom Nav = `10px`** secara konsisten di semua ukuran layar.
 - **Tetap mempertahankan Pagination No. 3 & *smooth scroll***: lingkaran `<`/`>` (`40px`), kapsul angka *sliding window*, `React.startTransition`, dan *auto-scroll* halus ke kartu pertama tidak berubah.
 
 ### `v1.4.9` — 2026-12-30
-- **Pagination Pill No. 3 (Komunitas / Ruang Doa)**: mengganti pagination dots + tombol `Selanjutnya >` menjadi **lingkaran `<`**, **kapsul angka *sliding window*** (`1 2 3 … 9`), dan **lingkaran aksen `>`** tanpa caption `Hal X / Y`, lengkap getar haptik ringan dan dukungan penuh 10 palet Material You (Terang/Gelap) tanpa border maupun `backdrop-filter: blur`.
-- **Dock bawah rapat & *auto-scroll* halus**: menyatukan Pagination Pill No. 3 + tombol **Titip Doa** rapat (`10px` Pagination → Titip Doa → Bottom Nav) dengan *scrim fade* solid dan *padding* bawah daftar `204px`, transisi GPU `page-feed-enter` `200ms`, serta *auto-scroll* halus ke kartu doa pertama via `React.startTransition()` yang menghormati `prefers-reduced-motion`.
-- **Stabilitas React / Vite**: menambahkan `resolve.dedupe` dan `optimizeDeps.include` untuk seluruh *entrypoint* React/React DOM guna mencegah benturan instance React (`Invalid hook call` pada `PrayerCardBackdropSvg`).
-
-### `v1.4.8` — 2026-12-30
 
 <details>
 <summary><strong>Lihat Riwayat Versi Sebelumnya (5 versi)</strong></summary>
 
+- `v1.4.8`
 - `v1.4.7`
 - `v1.4.6`
 - `v1.4.5`
 - `v1.4.4`
-- `v1.4.3`
 
 </details>
 
