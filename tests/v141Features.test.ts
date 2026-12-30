@@ -14,11 +14,11 @@ const root = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 test('v1.4.6 release metadata, versionCode 104065, highlights & locked tagline', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.7');
-  assert.equal(compareAppVersions('1.4.0', 'v1.4.7'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.8');
+  assert.equal(compareAppVersions('1.4.0', 'v1.4.8'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.7');
+  assert.equal(pkg.version, '1.4.8');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -28,11 +28,11 @@ test('v1.4.6 release metadata, versionCode 104065, highlights & locked tagline',
     releaseNotesUrl: string;
     highlights?: Array<{ title: string; description: string }>;
   };
-  assert.equal(versionJson.version, '1.4.7');
-  assert.equal(versionJson.versionCode, 104075);
-  assert.equal(versionJson.tagName, 'v1.4.7');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.7/nashira-v1.4.7.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.7'));
+  assert.equal(versionJson.version, '1.4.8');
+  assert.equal(versionJson.versionCode, 104085);
+  assert.equal(versionJson.tagName, 'v1.4.8');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.8/nashira-v1.4.8.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.8'));
   assert.ok(Array.isArray(versionJson.highlights) && versionJson.highlights.length === 4);
 
   const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
@@ -40,7 +40,7 @@ test('v1.4.6 release metadata, versionCode 104065, highlights & locked tagline',
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.7/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.8/i.test(readme));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
 
   const changelog = readText('CHANGELOG.md');

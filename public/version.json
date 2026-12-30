@@ -1,34 +1,37 @@
 {
   "appName": "NASHIRA",
-  "version": "1.4.7",
-  "versionCode": 104075,
-  "tagName": "v1.4.7",
+  "version": "1.4.8",
+  "versionCode": 104085,
+  "tagName": "v1.4.8",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.7/nashira-v1.4.7.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.7",
-  "publishedAt": "2026-12-30T02:50:04.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.8/nashira-v1.4.8.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.8",
+  "publishedAt": "2026-12-30T07:31:09.000Z",
   "highlights": [
     {
-      "title": "Notifikasi Satu Ikon",
-      "description": "Notifikasi sholat, Nashira Daily, dan adzan kini menampilkan tepat satu ikon Nashira, tidak lagi dobel berdampingan di panel notifikasi HP."
+      "title": "Adzan Tanpa Batas",
+      "description": "Pengingat sholat dihitung per tanggal dan memperpanjang sendiri, tetap berbunyi meski aplikasi tidak dibuka berhari-hari dan setelah HP reboot."
     },
     {
-      "title": "Teks Notifikasi Lebih Lega",
-      "description": "Judul dan isi notifikasi memakai lebar penuh tanpa celah kosong bekas ikon kedua, sehingga lebih mudah dibaca sekilas."
+      "title": "Al-Qur'an Offline Penuh",
+      "description": "Teks Arab, latin, terjemah, dan tafsir 6.236 ayat kini terbundel, bisa dibaca dan dicari tanpa jaringan."
     },
     {
-      "title": "Banner Shalat Tetap Tampil",
-      "description": "Gambar banner waktu shalat pada notifikasi yang dibuka tetap utuh seperti sebelumnya."
+      "title": "Naskah Maulid dan Wirid Penuh",
+      "description": "137 fasal Maulid dan 861 bagian Wirid/Ratib lengkap Arab, latin, dan terjemah dari sumber terpercaya."
     },
     {
-      "title": "Pengingat Tetap Sama",
-      "description": "Suara, jadwal, channel, dan tombol Hentikan Adzan tidak berubah; yang diperbaiki hanya tampilan ikon dan jarak teksnya."
+      "title": "Pagination Komunitas Baru",
+      "description": "Navigasi halaman Ruang Doa jadi tombol lingkaran, indikator titik, dan pill Selanjutnya mengikuti warna tema."
     }
   ],
   "releaseNotes": [
-    "Menghapus ikon bulat tambahan pada layout notifikasi Android sehingga yang tampil hanya satu ikon Nashira bawaan sistem, tidak lagi terlihat dobel di panel notifikasi.",
-    "Menyesuaikan ukuran dan jarak teks notifikasi agar judul serta isi memakai lebar penuh dengan rapi tanpa celah kosong bekas ikon kedua.",
-    "Banner gambar waktu shalat pada notifikasi yang dibuka tetap tampil utuh seperti sebelumnya.",
-    "Suara, jadwal pengingat, channel notifikasi, dan tombol Hentikan Adzan tetap sama; perbaikan ini murni pada tampilan ikon dan teks."
+    "Verifikasi email kini sungguhan lewat tautan Firebase; pusat notifikasi hanya menampilkan pengingat yang sudah jatuh tempo.",
+    "Adzan, pengingat 10 menit, wirid, tahajud, dan dhuha terjadwal native per tanggal tanpa batas, mengikuti jam tiap harinya.",
+    "Al-Qur'an, terjemah Indonesia, dan tafsir 6.236 ayat tersedia offline penuh; audio murottal tetap streaming.",
+    "Maulid 137 fasal dan Wirid/Ratib 861 bagian lengkap Arab, latin, dan terjemah. Ratib al-Muhdhar belum ditemukan teks lengkapnya dari sumber valid, entrinya berlabel jujur.",
+    "Seed Ruang Doa masuk 2 per hari secara acak dan lengkap, urutan terbaru di atas.",
+    "Pagination Komunitas baru 3 elemen mengikuti tema, branding Pita N tanpa sabit, dan pembersihan kode di balik layar.",
+    "Catatan: aturan keamanan Firestore baru diaktifkan setelah APK ini terpasang, dan login Facebook native aktif setelah konfigurasi Meta selesai."
   ]
 }
