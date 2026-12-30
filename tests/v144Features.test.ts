@@ -8,19 +8,19 @@ import { getScopedProfileStorageKey } from '../src/services/profileService';
 
 const read = (rel: string) => fs.readFileSync(rel, 'utf8');
 
-test('v1.4.4 / v1.4.6 release metadata, versionCode 104065, README, CHANGELOG, VERSIONING & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.6');
-  assert.equal(compareAppVersions('1.4.4', 'v1.4.6'), 1);
+test('v1.4.4 / v1.4.7 release metadata, versionCode 104075, README, CHANGELOG, VERSIONING & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.7');
+  assert.equal(compareAppVersions('1.4.4', 'v1.4.7'), 1);
 
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.4.6');
+  assert.equal(pkg.version, '1.4.7');
 
   const versionJson = JSON.parse(read('public/version.json'));
-  assert.equal(versionJson.version, '1.4.6');
-  assert.equal(versionJson.versionCode, 104065);
-  assert.equal(versionJson.tagName, 'v1.4.6');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.6/nashira-v1.4.6.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.6'));
+  assert.equal(versionJson.version, '1.4.7');
+  assert.equal(versionJson.versionCode, 104075);
+  assert.equal(versionJson.tagName, 'v1.4.7');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.7/nashira-v1.4.7.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.7'));
   assert.equal(versionJson.highlights.length, 4);
 
   const workflow = read('.github/workflows/release-apk.yml');
@@ -28,13 +28,13 @@ test('v1.4.4 / v1.4.6 release metadata, versionCode 104065, README, CHANGELOG, V
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = read('README.md');
-  assert.ok(readme.includes('VERSION-V1.4.6'));
+  assert.ok(readme.includes('VERSION-V1.4.7'));
   assert.ok(readme.includes('Your Islamic Companion'));
 
   const changelog = read('CHANGELOG.md');
+  assert.ok(changelog.includes('### `v1.4.7`'));
   assert.ok(changelog.includes('### `v1.4.6`'));
-  assert.ok(changelog.includes('### `v1.4.4`'));
-  assert.ok(changelog.includes('### `v1.4.4`'));
+  assert.ok(changelog.includes('### `v1.4.5`'));
   assert.ok(changelog.includes('<details>'));
 
   const versioning = read('docs/VERSIONING.md');
