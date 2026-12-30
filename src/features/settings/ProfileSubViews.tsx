@@ -370,7 +370,7 @@ export function FaqSubView({ language = 'ID', onBack }: { language?: AppLanguage
                 <div
                   className="px-4 pb-4 pt-2 text-xs leading-relaxed"
                   style={{
-                    backgroundColor: 'color-mix(in srgb, var(--nashira-surface-2) 55%, transparent)',
+                    backgroundColor: 'rgba(var(--nashira-surface-2-r), var(--nashira-surface-2-g), var(--nashira-surface-2-b), 0.55)',
                     color: 'var(--nashira-text-muted)',
                   }}
                 >

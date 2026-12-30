@@ -84,7 +84,7 @@ test('v1.4.4 / v1.4.6 dynamic color shortcuts across 10 palettes via Canvas 108x
 test('v1.4.4 solid header pill, notification fixes, Mutabaah & cumulative Titip Doa', () => {
   const css = read('src/styles/profile-settings.css');
   assert.ok(css.includes('.nashira-profile-title-pill'));
-  assert.ok(css.includes('color-mix(in srgb, var(--primary) 6%, #FFFFFF)'));
+  assert.ok(css.includes('rgb(calc(var(--primary-r)*0.06 + 239.7)'), 'pill memakai campuran channel RGB pengganti color-mix');
 
   const notif = read('src/components/NotificationCenterModal.tsx');
   assert.ok(notif.includes('Hapus'));

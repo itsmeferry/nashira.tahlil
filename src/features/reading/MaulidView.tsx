@@ -375,7 +375,7 @@ export function MaulidView({
               }}
               className="nashira-tap rounded-3xl border p-4 sm:p-5 text-left flex items-start justify-between gap-3 cursor-pointer"
               style={{
-                backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 30%, var(--nashira-surface))',
+                backgroundColor: 'rgb(calc(var(--nashira-primary-container-r)*0.3 + var(--nashira-surface-r)*0.7), calc(var(--nashira-primary-container-g)*0.3 + var(--nashira-surface-g)*0.7), calc(var(--nashira-primary-container-b)*0.3 + var(--nashira-surface-b)*0.7))',
                 borderColor: 'var(--nashira-primary)',
               }}
             >

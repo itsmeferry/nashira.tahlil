@@ -1023,21 +1023,21 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
               const bgColor = isSelected
                 ? 'var(--nashira-primary)'
                 : isToday
-                  ? 'color-mix(in srgb, var(--nashira-primary) 12%, var(--nashira-surface-container-low))'
+                  ? 'rgb(calc(var(--nashira-primary-r)*0.12 + var(--nashira-surface-container-low-r)*0.88), calc(var(--nashira-primary-g)*0.12 + var(--nashira-surface-container-low-g)*0.88), calc(var(--nashira-primary-b)*0.12 + var(--nashira-surface-container-low-b)*0.88))'
                   : isAyyamulBidh
-                    ? 'color-mix(in srgb, #F59E0B 10%, var(--nashira-surface-container-low))'
+                    ? 'rgb(calc(24.5 + var(--nashira-surface-container-low-r)*0.9), calc(15.8 + var(--nashira-surface-container-low-g)*0.9), calc(1.1 + var(--nashira-surface-container-low-b)*0.9))'
                     : natHoliday
-                      ? 'color-mix(in srgb, #DC2626 8%, var(--nashira-surface-container-low))'
+                      ? 'rgb(calc(17.6 + var(--nashira-surface-container-low-r)*0.92), calc(3.04 + var(--nashira-surface-container-low-g)*0.92), calc(3.04 + var(--nashira-surface-container-low-b)*0.92))'
                       : 'var(--nashira-surface-container-low)';
 
               const borderColor =
                 isSelected || isToday
                   ? 'var(--nashira-primary)'
                   : isAyyamulBidh
-                    ? 'color-mix(in srgb, #F59E0B 65%, var(--nashira-outline))'
+                    ? 'rgba(245, 158, 11, 0.65)'
                     : natHoliday
-                      ? 'color-mix(in srgb, #DC2626 50%, var(--nashira-outline))'
-                      : 'color-mix(in srgb, var(--nashira-outline) 80%, transparent)';
+                      ? 'rgba(220, 38, 38, 0.5)'
+                      : 'rgba(0, 0, 0, 0)';
 
               const gregorianColor = isSelected
                 ? 'var(--nashira-on-primary)'
@@ -1212,7 +1212,7 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
                 className="rounded-2xl border px-3 py-2 text-center shrink-0 min-w-[58px]"
                 style={{
                   backgroundColor: 'var(--nashira-primary-container)',
-                  borderColor: 'color-mix(in srgb, var(--nashira-primary) 35%, transparent)',
+                  borderColor: 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.35)',
                   color: 'var(--nashira-on-primary-container)',
                 }}
               >
@@ -1230,7 +1230,7 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
                   <span
                     className="px-2.5 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1"
                     style={{
-                      backgroundColor: 'color-mix(in srgb, #F59E0B 18%, transparent)',
+                      backgroundColor: 'rgba(245, 158, 11, 0.18)',
                       color: '#B45309',
                     }}
                   >
@@ -1242,7 +1242,7 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
                   <span
                     className="px-2.5 py-1 rounded-full text-[10px] font-bold"
                     style={{
-                      backgroundColor: 'color-mix(in srgb, #2563EB 15%, transparent)',
+                      backgroundColor: 'rgba(37, 99, 235, 0.15)',
                       color: '#1D4ED8',
                     }}
                   >
@@ -1259,7 +1259,7 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
                   <span
                     className="px-2.5 py-1 rounded-full text-[10px] font-bold"
                     style={{
-                      backgroundColor: 'color-mix(in srgb, #DC2626 14%, transparent)',
+                      backgroundColor: 'rgba(220, 38, 38, 0.14)',
                       color: '#DC2626',
                     }}
                   >
@@ -1336,8 +1336,8 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
                       key={ag.id}
                       className="rounded-2xl border p-2.5 space-y-0.5"
                       style={{
-                        backgroundColor: 'color-mix(in srgb, #10B981 12%, transparent)',
-                        borderColor: 'color-mix(in srgb, #10B981 40%, transparent)',
+                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                        borderColor: 'rgba(16, 185, 129, 0.4)',
                       }}
                     >
                       <div className="text-xs font-bold leading-snug">{ag.title}</div>

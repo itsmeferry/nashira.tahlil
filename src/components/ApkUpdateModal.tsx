@@ -176,7 +176,7 @@ export function ApkUpdateModal({
                   className="rounded-2xl border p-3.5 text-xs space-y-2"
                   style={{
                     backgroundColor: 'var(--nashira-surface-container)',
-                    borderColor: 'color-mix(in srgb, #dc2626 40%, var(--nashira-outline))',
+                    borderColor: 'rgba(220, 38, 38, 0.4)',
                   }}
                 >
                   <p className="font-semibold" style={{ color: 'var(--nashira-text)' }}>

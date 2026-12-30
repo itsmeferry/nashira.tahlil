@@ -1323,7 +1323,7 @@ export function LainnyaView({
             className="nashira-group-card p-6 flex flex-col items-center text-center space-y-3"
             style={{
               background:
-                'linear-gradient(145deg, color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface)), var(--nashira-surface))',
+                'linear-gradient(145deg, rgb(calc(var(--nashira-primary-container-r)*0.78 + var(--nashira-surface-r)*0.22), calc(var(--nashira-primary-container-g)*0.78 + var(--nashira-surface-g)*0.22), calc(var(--nashira-primary-container-b)*0.78 + var(--nashira-surface-b)*0.22)), var(--nashira-surface))',
             }}
           >
             <NashiraBrandMark size={68} className="drop-shadow-md" />

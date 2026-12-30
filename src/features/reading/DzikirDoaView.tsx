@@ -592,7 +592,7 @@ export function DzikirDoaView({
                 className="rounded-3xl border p-4 sm:p-5 space-y-3"
                 style={{
                   backgroundColor: done
-                    ? 'color-mix(in srgb, var(--nashira-primary-container) 34%, var(--nashira-surface))'
+                    ? 'rgb(calc(var(--nashira-primary-container-r)*0.34 + var(--nashira-surface-r)*0.66), calc(var(--nashira-primary-container-g)*0.34 + var(--nashira-surface-g)*0.66), calc(var(--nashira-primary-container-b)*0.34 + var(--nashira-surface-b)*0.66))'
                     : 'var(--nashira-surface)',
                   borderColor: done ? 'var(--nashira-primary)' : 'var(--nashira-outline)',
                 }}
@@ -746,7 +746,7 @@ export function DzikirDoaView({
               onClick={() => onOpenQuranSurah(56)}
               className="nashira-tap w-full rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer"
               style={{
-                backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 35%, var(--nashira-surface))',
+                backgroundColor: 'rgb(calc(var(--nashira-primary-container-r)*0.35 + var(--nashira-surface-r)*0.65), calc(var(--nashira-primary-container-g)*0.35 + var(--nashira-surface-g)*0.65), calc(var(--nashira-primary-container-b)*0.35 + var(--nashira-surface-b)*0.65))',
                 borderColor: 'var(--nashira-primary)',
               }}
             >
@@ -777,7 +777,7 @@ export function DzikirDoaView({
                 className="rounded-3xl border p-4 sm:p-5 space-y-3"
                 style={{
                   backgroundColor: done
-                    ? 'color-mix(in srgb, var(--nashira-primary-container) 36%, var(--nashira-surface))'
+                    ? 'rgb(calc(var(--nashira-primary-container-r)*0.36 + var(--nashira-surface-r)*0.64), calc(var(--nashira-primary-container-g)*0.36 + var(--nashira-surface-g)*0.64), calc(var(--nashira-primary-container-b)*0.36 + var(--nashira-surface-b)*0.64))'
                     : idx % 2 === 0
                       ? 'var(--nashira-surface)'
                       : 'var(--nashira-surface-container-low)',
@@ -1071,7 +1071,7 @@ export function DzikirDoaView({
               onClick={() => onOpenShalawatItem('shl_35_li_khamsatun')}
               className="nashira-tap w-full rounded-2xl border px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer"
               style={{
-                backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 35%, var(--nashira-surface))',
+                backgroundColor: 'rgb(calc(var(--nashira-primary-container-r)*0.35 + var(--nashira-surface-r)*0.65), calc(var(--nashira-primary-container-g)*0.35 + var(--nashira-surface-g)*0.65), calc(var(--nashira-primary-container-b)*0.35 + var(--nashira-surface-b)*0.65))',
                 borderColor: 'var(--nashira-primary)',
               }}
             >

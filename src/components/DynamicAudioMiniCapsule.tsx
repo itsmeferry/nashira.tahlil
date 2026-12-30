@@ -83,10 +83,10 @@ export function DynamicAudioMiniCapsule({
         transition:
           'width 360ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 220ms ease, box-shadow 220ms ease',
         backgroundColor:
-          'color-mix(in srgb, var(--nashira-surface-container-high, var(--nashira-surface)) 94%, transparent)',
+          'rgba(var(--nashira-surface-r), var(--nashira-surface-g), var(--nashira-surface-b), 0.94)',
         borderColor: isPlaying
-          ? 'color-mix(in srgb, var(--nashira-primary) 52%, var(--nashira-outline))'
-          : 'color-mix(in srgb, var(--nashira-outline) 78%, transparent)',
+          ? 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.52)'
+          : 'rgba(0, 0, 0, 0)',
         boxShadow: 'var(--nashira-elevation-3)',
       }}
     >
@@ -111,7 +111,7 @@ export function DynamicAudioMiniCapsule({
             cy="18"
             r={ringRadius}
             fill="none"
-            stroke="color-mix(in srgb, var(--nashira-primary) 22%, transparent)"
+            stroke="rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.22)"
             strokeWidth="2.5"
           />
           <circle
@@ -208,7 +208,7 @@ export function DynamicAudioMiniCapsule({
           aria-label="Tutup dan hentikan audio"
           className="nashira-tap w-[28px] h-[28px] rounded-full flex items-center justify-center cursor-pointer"
           style={{
-            backgroundColor: 'color-mix(in srgb, var(--nashira-surface-container) 88%, transparent)',
+            backgroundColor: 'rgba(var(--nashira-surface-container-r), var(--nashira-surface-container-g), var(--nashira-surface-container-b), 0.88)',
             color: 'var(--nashira-text-muted)',
           }}
         >

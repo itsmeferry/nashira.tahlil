@@ -1807,7 +1807,7 @@ export default function App() {
         }}
         aria-label={ext.header.qiblaTitle}
         title={ext.header.qiblaTitle}
-        className="nashira-tap w-[38px] h-[38px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="nashira-tap w-[38px] h-[38px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]"
         style={{ color: 'var(--nashira-text)' }}
       >
         <Compass className="w-[18px] h-[18px]" />
@@ -1820,7 +1820,7 @@ export default function App() {
         }}
         aria-label={t.notifications.title}
         title={t.notifications.title}
-        className="relative nashira-tap w-[38px] h-[38px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="relative nashira-tap w-[38px] h-[38px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]"
         style={{ color: 'var(--nashira-text)' }}
       >
         <Bell className="w-[18px] h-[18px]" />
@@ -1845,7 +1845,7 @@ export default function App() {
         }}
         aria-label={resolvedDark ? t.nav.lightMode : t.nav.darkMode}
         title={resolvedDark ? ext.header.lightModeTitle : ext.header.darkModeTitle}
-        className="nashira-tap w-[38px] h-[38px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="nashira-tap w-[38px] h-[38px] rounded-full flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]"
         style={{ color: 'var(--nashira-text)' }}
       >
         {resolvedDark ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
@@ -1860,7 +1860,7 @@ export default function App() {
         }}
         aria-label={ext.header.searchAyah}
         title={ext.header.searchAyah}
-        className="nashira-tap h-[34px] sm:h-[40px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="nashira-tap h-[34px] sm:h-[40px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]"
         style={{ color: 'var(--nashira-primary)' }}
       >
         <Search className="w-3.5 h-3.5 shrink-0" />
@@ -1876,7 +1876,7 @@ export default function App() {
         }}
         aria-label={ext.header.quranSettings}
         title={ext.header.quranSettings}
-        className="nashira-tap h-[34px] sm:h-[40px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+        className="nashira-tap h-[34px] sm:h-[40px] px-1.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]"
         style={{ color: 'var(--nashira-text)' }}
       >
         <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />

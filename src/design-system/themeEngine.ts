@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getBrandIconUrl } from './brandIcons';
 import type { ThemeMode, ThemePaletteId } from '../../shared/domain/models';
 import { NASHIRA_PALETTES, type PaletteColorScheme } from './tokens';
+import { parseHexColor } from './colorMix';
 
 const STORAGE_PALETTE_KEY = 'nashira.theme.palette.v1';
 const STORAGE_MODE_KEY = 'nashira.theme.mode.v1';
@@ -155,12 +156,23 @@ export function useNashiraTheme() {
         const val = nativeSystemScheme[schemeKey];
         if (val) {
           root.style.setProperty(cssVar, val);
+          // Keep RGB channel tokens in sync so rgba()/calc() blends that
+          // replaced color-mix() follow the dynamic system palette.
+          const rgb = parseHexColor(val);
+          if (rgb) {
+            root.style.setProperty(`${cssVar}-r`, String(rgb.r));
+            root.style.setProperty(`${cssVar}-g`, String(rgb.g));
+            root.style.setProperty(`${cssVar}-b`, String(rgb.b));
+          }
         }
       }
       root.style.setProperty('--nashira-outline', 'transparent');
     } else {
       for (const [cssVar] of DYNAMIC_CSS_TOKEN_MAP) {
         root.style.removeProperty(cssVar);
+        root.style.removeProperty(`${cssVar}-r`);
+        root.style.removeProperty(`${cssVar}-g`);
+        root.style.removeProperty(`${cssVar}-b`);
       }
       root.style.removeProperty('--nashira-outline');
     }

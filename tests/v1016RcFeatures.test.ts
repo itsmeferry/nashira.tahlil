@@ -152,8 +152,12 @@ test('v1.0.16-rc QuranView Portal settings, 9 featured surahs (no Yasin), Juz Am
   assert.ok(quranSrc.includes('data-quran-featured-carousel="true"'));
   assert.ok(quranSrc.includes('CleanSelectDropdown'));
   assert.equal(quranSrc.includes("name: 'Yasin'"), false);
+  const quranHelpersSrc = fs.readFileSync(
+    path.join(process.cwd(), 'src/features/reading/quranViewHelpers.tsx'),
+    'utf8'
+  );
   for (const num of [18, 55, 56, 67, 44, 31, 12, 19, 94]) {
-    assert.ok(quranSrc.includes(`nomor: ${num}`), `Missing featured surah ${num}`);
+    assert.ok(quranHelpersSrc.includes(`nomor: ${num}`), `Missing featured surah ${num}`);
   }
   assert.equal(quranSrc.includes('Juz Amma (Juz 30)'), false);
 });

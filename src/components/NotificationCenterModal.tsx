@@ -386,10 +386,10 @@ function SwipeableNotificationCard({
     if (backdrop) {
       const right = x >= 0;
       backdrop.style.backgroundColor = right
-        ? 'color-mix(in srgb, var(--primary) 18%, var(--surface-2))'
+        ? 'rgb(calc(var(--primary-r)*0.18 + var(--surface-2-r)*0.82), calc(var(--primary-g)*0.18 + var(--surface-2-g)*0.82), calc(var(--primary-b)*0.18 + var(--surface-2-b)*0.82))'
         : isArchived
-          ? 'color-mix(in srgb, #DC2626 20%, var(--surface-2))'
-          : 'color-mix(in srgb, #D97706 18%, var(--surface-2))';
+          ? 'rgb(calc(44 + var(--surface-2-r)*0.8), calc(7.6 + var(--surface-2-g)*0.8), calc(7.6 + var(--surface-2-b)*0.8))'
+          : 'rgb(calc(39.06 + var(--surface-2-r)*0.82), calc(21.42 + var(--surface-2-g)*0.82), calc(1.08 + var(--surface-2-b)*0.82))';
       backdrop.style.color = right
         ? 'var(--primary)'
         : isArchived
@@ -513,7 +513,7 @@ function SwipeableNotificationCard({
         aria-hidden="true"
         className="absolute inset-0 rounded-3xl px-5 flex items-center justify-between text-xs font-bold transition-colors duration-100"
         style={{
-          backgroundColor: !unread && !isArchived ? 'color-mix(in srgb, var(--nashira-danger, #ba1a1a) 14%, var(--surface-2))' : 'var(--surface-2)',
+          backgroundColor: !unread && !isArchived ? 'rgb(calc(var(--nashira-danger-r)*0.14 + var(--surface-2-r)*0.86), calc(var(--nashira-danger-g)*0.14 + var(--surface-2-g)*0.86), calc(var(--nashira-danger-b)*0.14 + var(--surface-2-b)*0.86))' : 'var(--surface-2)',
           color: !unread && !isArchived ? 'var(--nashira-danger, #ba1a1a)' : 'var(--primary)',
         }}
       >

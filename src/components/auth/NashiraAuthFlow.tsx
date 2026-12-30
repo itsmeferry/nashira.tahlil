@@ -319,7 +319,7 @@ export function NashiraAuthFlow({
                 style={{
                   backgroundColor: 'var(--nashira-primary)',
                   color: 'var(--nashira-on-primary)',
-                  boxShadow: '0 8px 22px color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
+                  boxShadow: '0 8px 22px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.28)',
                 }}
               >
                 {loading ? 'Memproses…' : 'Masuk'}
@@ -348,7 +348,7 @@ export function NashiraAuthFlow({
                 style={{
                   backgroundColor: 'var(--nashira-surface-container)',
                   color: 'var(--nashira-text)',
-                  border: '1px solid color-mix(in srgb, var(--nashira-outline) 58%, transparent)',
+                  border: '1px solid rgba(0, 0, 0, 0)',
                 }}
               >
                 Lanjut Tanpa Akun (Mode Offline)
@@ -537,7 +537,7 @@ export function NashiraAuthFlow({
                         style={{
                           backgroundColor: rule.ok
                             ? 'var(--primary, var(--nashira-primary))'
-                            : 'color-mix(in srgb, var(--nashira-text-muted) 16%, transparent)',
+                            : 'rgba(var(--nashira-text-muted-r), var(--nashira-text-muted-g), var(--nashira-text-muted-b), 0.16)',
                           color: rule.ok ? 'var(--on-primary, #fff)' : 'transparent',
                         }}
                       >
@@ -728,7 +728,7 @@ export function NashiraAuthFlow({
               style={{
                 backgroundColor: 'var(--nashira-primary)',
                 color: 'var(--nashira-on-primary)',
-                boxShadow: '0 8px 22px color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
+                boxShadow: '0 8px 22px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.28)',
               }}
             >
               {loading ? 'Memeriksa…' : 'Saya Sudah Verifikasi'}
@@ -741,7 +741,7 @@ export function NashiraAuthFlow({
               style={{
                 backgroundColor: 'var(--nashira-surface-container)',
                 color: 'var(--nashira-text)',
-                border: '1px solid color-mix(in srgb, var(--nashira-outline) 58%, transparent)',
+                border: '1px solid rgba(0, 0, 0, 0)',
               }}
             >
               Lanjut Tanpa Akun (Mode Offline)

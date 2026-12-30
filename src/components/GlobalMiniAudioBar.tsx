@@ -182,7 +182,7 @@ export function GlobalMiniAudioBar({
             role="status"
             className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-2xl border backdrop-blur-xl text-[11px] font-medium max-w-[calc(100vw-32px)] sm:max-w-sm"
             style={{
-              backgroundColor: 'color-mix(in srgb, var(--nashira-surface-high) 96%, transparent)',
+              backgroundColor: 'rgba(var(--nashira-surface-high-r), var(--nashira-surface-high-g), var(--nashira-surface-high-b), 0.96)',
               borderColor: 'var(--nashira-primary)',
               boxShadow: 'var(--nashira-elevation-3)',
               color: 'var(--nashira-text)',
@@ -225,7 +225,7 @@ export function GlobalMiniAudioBar({
               backgroundColor: 'var(--nashira-primary)',
               color: 'var(--nashira-on-primary)',
               boxShadow:
-                '0 5px 18px color-mix(in srgb, var(--nashira-primary) 40%, transparent), var(--nashira-elevation-3)',
+                '0 5px 18px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.4), var(--nashira-elevation-3)',
             }}
           >
             <Play className="w-4 h-4 fill-current ml-0.5" />
@@ -307,7 +307,7 @@ export function GlobalMiniAudioBar({
                     rx="20.5"
                     ry="20.5"
                     fill="none"
-                    stroke="color-mix(in srgb, var(--nashira-text-muted) 22%, transparent)"
+                    stroke="rgba(var(--nashira-text-muted-r), var(--nashira-text-muted-g), var(--nashira-text-muted-b), 0.22)"
                     strokeWidth="2.2"
                   />
                   <rect

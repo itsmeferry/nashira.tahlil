@@ -530,7 +530,7 @@ export function PrayerReminderPanel({
             backgroundColor: 'var(--nashira-surface)',
             borderColor:
               notificationPermission === 'granted'
-                ? 'color-mix(in srgb, var(--nashira-primary) 45%, var(--nashira-outline))'
+                ? 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.45)'
                 : 'var(--nashira-outline)',
           }}
         >

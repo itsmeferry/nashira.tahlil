@@ -32,7 +32,7 @@ export function ApkDownloadProgressCard({
       style={{
         backgroundColor: 'var(--nashira-surface-container)',
         borderColor: isDone
-          ? 'color-mix(in srgb, var(--nashira-primary) 55%, var(--nashira-outline))'
+          ? 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.55)'
           : 'var(--nashira-outline)',
       }}
       aria-live="polite"

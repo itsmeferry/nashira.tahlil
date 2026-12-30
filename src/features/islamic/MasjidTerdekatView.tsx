@@ -974,7 +974,7 @@ export function MasjidTerdekatView({ prayerTracker }: MasjidTerdekatViewProps) {
                         borderColor:
                           m.kind === 'mushola'
                             ? 'var(--nashira-outline)'
-                            : 'color-mix(in srgb, var(--nashira-primary) 28%, transparent)',
+                            : 'rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.28)',
                         color:
                           m.kind === 'mushola'
                             ? 'var(--nashira-on-secondary-container, var(--nashira-text))'

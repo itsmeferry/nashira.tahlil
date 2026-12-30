@@ -43,7 +43,7 @@ export function SlidingSegmentedPill<T extends string>({
       } ${className}`}
       style={{
         backgroundColor: 'var(--nashira-surface-container)',
-        borderColor: 'color-mix(in srgb, var(--nashira-outline) 85%, transparent)',
+        borderColor: 'rgba(0, 0, 0, 0)',
       }}
     >
       {/* Single sliding active thumb */}
@@ -55,7 +55,7 @@ export function SlidingSegmentedPill<T extends string>({
           transform: activeIndex === 1 ? 'translateX(100%)' : 'translateX(0%)',
           transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
           backgroundColor: 'var(--nashira-primary)',
-          boxShadow: '0 2px 8px color-mix(in srgb, var(--nashira-primary) 30%, transparent)',
+          boxShadow: '0 2px 8px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.3)',
         }}
       />
 

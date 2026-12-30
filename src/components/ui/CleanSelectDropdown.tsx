@@ -191,7 +191,7 @@ export function CleanSelectDropdown({
               width: `${coords.width}px`,
               maxHeight: `${coords.maxHeight}px`,
               backgroundColor: 'var(--nashira-surface)',
-              borderColor: 'color-mix(in srgb, var(--nashira-outline) 90%, transparent)',
+              borderColor: 'rgba(0, 0, 0, 0)',
               boxShadow: '0 16px 40px rgba(0,0,0,0.18), 0 4px 12px rgba(0,0,0,0.08)',
               transformOrigin: coords.placement === 'top' ? 'bottom center' : 'top center',
             }}
@@ -210,10 +210,10 @@ export function CleanSelectDropdown({
                     onChange(opt.value);
                     setOpen(false);
                   }}
-                  className="w-full rounded-2xl px-3.5 py-2.5 text-left transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[color-mix(in_srgb,var(--nashira-primary)_8%,transparent)]"
+                  className="w-full rounded-2xl px-3.5 py-2.5 text-left transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.08)]"
                   style={{
                     backgroundColor: isSelected
-                      ? 'color-mix(in srgb, var(--nashira-primary-container) 78%, var(--nashira-surface))'
+                      ? 'rgb(calc(var(--nashira-primary-container-r)*0.78 + var(--nashira-surface-r)*0.22), calc(var(--nashira-primary-container-g)*0.78 + var(--nashira-surface-g)*0.22), calc(var(--nashira-primary-container-b)*0.78 + var(--nashira-surface-b)*0.22))'
                       : 'transparent',
                     color: isSelected ? 'var(--nashira-primary)' : 'var(--nashira-text)',
                   }}

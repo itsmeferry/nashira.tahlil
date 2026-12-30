@@ -44,7 +44,7 @@ export function TopAppBar({
               type="button"
               onClick={onBack}
               aria-label={backLabel}
-              className="nashira-tap min-h-[40px] min-w-[38px] sm:min-h-[44px] sm:min-w-[44px] -ml-1.5 sm:-ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--nashira-primary)_10%,transparent)]"
+              className="nashira-tap min-h-[40px] min-w-[38px] sm:min-h-[44px] sm:min-w-[44px] -ml-1.5 sm:-ml-2 rounded-full flex items-center justify-center cursor-pointer shrink-0 transition-colors duration-150 hover:bg-[rgba(var(--nashira-primary-r),_var(--nashira-primary-g),_var(--nashira-primary-b),_0.1)]"
               style={{ color: 'var(--nashira-text)' }}
             >
               <ArrowLeft className="w-5 h-5" />

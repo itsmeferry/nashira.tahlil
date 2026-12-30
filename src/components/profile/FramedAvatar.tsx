@@ -70,7 +70,7 @@ export function FramedAvatar({
             height: innerSize,
             border: hasFrame
               ? 'none'
-              : '1.5px solid color-mix(in srgb, var(--nashira-primary) 35%, transparent)',
+              : '1.5px solid rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.35)',
           }}
         />
       ) : (
@@ -81,11 +81,11 @@ export function FramedAvatar({
             height: innerSize,
             fontSize,
             background:
-              'linear-gradient(145deg, var(--nashira-primary-container), color-mix(in srgb, var(--nashira-primary) 26%, var(--nashira-primary-container)))',
+              'linear-gradient(145deg, var(--nashira-primary-container), rgb(calc(var(--nashira-primary-r)*0.26 + var(--nashira-primary-container-r)*0.74), calc(var(--nashira-primary-g)*0.26 + var(--nashira-primary-container-g)*0.74), calc(var(--nashira-primary-b)*0.26 + var(--nashira-primary-container-b)*0.74)))',
             color: 'var(--nashira-on-primary-container)',
             border: hasFrame
               ? 'none'
-              : '1.5px solid color-mix(in srgb, var(--nashira-primary) 35%, transparent)',
+              : '1.5px solid rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.35)',
           }}
         >
           {initials}

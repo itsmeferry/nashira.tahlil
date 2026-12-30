@@ -44,10 +44,10 @@ const BRAND_PIXEL_ACCENTS: ReadonlyArray<{
 
 function resolveBrandPixelColor(tone: 'primary' | 'container' | 'blend'): string {
   if (tone === 'container') {
-    return 'color-mix(in srgb, var(--nashira-primary) 52%, var(--nashira-primary-container))';
+    return 'rgb(calc(var(--nashira-primary-r)*0.52 + var(--nashira-primary-container-r)*0.48), calc(var(--nashira-primary-g)*0.52 + var(--nashira-primary-container-g)*0.48), calc(var(--nashira-primary-b)*0.52 + var(--nashira-primary-container-b)*0.48))';
   }
   if (tone === 'blend') {
-    return 'color-mix(in srgb, var(--nashira-primary) 78%, var(--nashira-on-primary-container))';
+    return 'rgb(calc(var(--nashira-primary-r)*0.78 + var(--nashira-on-primary-container-r)*0.22), calc(var(--nashira-primary-g)*0.78 + var(--nashira-on-primary-container-g)*0.22), calc(var(--nashira-primary-b)*0.78 + var(--nashira-on-primary-container-b)*0.22))';
   }
   return 'var(--nashira-primary)';
 }
@@ -119,7 +119,7 @@ export function DynamicProfileHeroBackdrop({
           className="absolute inset-0 opacity-95 dark:opacity-65"
           style={{
             background:
-              'linear-gradient(125deg, color-mix(in srgb, var(--nashira-primary) 18%, transparent) 0%, color-mix(in srgb, var(--nashira-primary-container) 10%, transparent) 45%, color-mix(in srgb, var(--nashira-primary) 22%, transparent) 100%)',
+              'linear-gradient(125deg, rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.18) 0%, rgba(var(--nashira-primary-container-r), var(--nashira-primary-container-g), var(--nashira-primary-container-b), 0.1) 45%, rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.22) 100%)',
           }}
         />
 
@@ -141,7 +141,7 @@ export function DynamicProfileHeroBackdrop({
                   className="block w-[88px] h-[88px] sm:w-[94px] sm:h-[94px] shrink-0"
                   style={{
                     background:
-                      'linear-gradient(135deg, var(--nashira-primary) 0%, color-mix(in srgb, var(--nashira-primary) 55%, var(--nashira-primary-container)) 100%)',
+                      'linear-gradient(135deg, var(--nashira-primary) 0%, rgb(calc(var(--nashira-primary-r)*0.55 + var(--nashira-primary-container-r)*0.45), calc(var(--nashira-primary-g)*0.55 + var(--nashira-primary-container-g)*0.45), calc(var(--nashira-primary-b)*0.55 + var(--nashira-primary-container-b)*0.45)) 100%)',
                     WebkitMaskImage: "url('/nashira-icon-transparent.png')",
                     maskImage: "url('/nashira-icon-transparent.png')",
                     WebkitMaskSize: 'contain',
@@ -178,7 +178,7 @@ export function DynamicProfileHeroBackdrop({
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, color-mix(in srgb, var(--nashira-surface) 18%, transparent) 0%, color-mix(in srgb, var(--nashira-surface) 74%, transparent) 22%, color-mix(in srgb, var(--nashira-surface) 82%, transparent) 58%, color-mix(in srgb, var(--nashira-surface) 48%, transparent) 74%, color-mix(in srgb, var(--nashira-surface) 10%, transparent) 100%)',
+              'linear-gradient(90deg, rgba(var(--nashira-surface-r), var(--nashira-surface-g), var(--nashira-surface-b), 0.18) 0%, rgba(var(--nashira-surface-r), var(--nashira-surface-g), var(--nashira-surface-b), 0.74) 22%, rgba(var(--nashira-surface-r), var(--nashira-surface-g), var(--nashira-surface-b), 0.82) 58%, rgba(var(--nashira-surface-r), var(--nashira-surface-g), var(--nashira-surface-b), 0.48) 74%, rgba(var(--nashira-surface-r), var(--nashira-surface-g), var(--nashira-surface-b), 0.1) 100%)',
           }}
         />
       </div>
@@ -190,8 +190,8 @@ export function DynamicProfileHeroBackdrop({
   }
 
   if (frameId === 'emerald-minimal') {
-    const primaryTone = 'color-mix(in srgb, #10B981 42%, var(--nashira-primary))';
-    const secondaryTone = 'color-mix(in srgb, #6EE7B7 46%, var(--nashira-primary))';
+    const primaryTone = 'rgb(calc(6.72 + var(--nashira-primary-r)*0.58), calc(77.7 + var(--nashira-primary-g)*0.58), calc(54.18 + var(--nashira-primary-b)*0.58))';
+    const secondaryTone = 'rgb(calc(50.6 + var(--nashira-primary-r)*0.54), calc(106.26 + var(--nashira-primary-g)*0.54), calc(84.18 + var(--nashira-primary-b)*0.54))';
     return (
       <div
         aria-hidden="true"
@@ -207,7 +207,7 @@ export function DynamicProfileHeroBackdrop({
               style={{
                 ...slotPositionStyle(slot, isMid ? 64 : 58),
                 border: `${isMid ? 3 : 2.5}px solid ${idx % 2 === 0 ? primaryTone : secondaryTone}`,
-                boxShadow: `inset 0 0 0 7px color-mix(in srgb, ${secondaryTone} 32%, transparent)`,
+                boxShadow: 'inset 0 0 0 7px rgba(calc(50.6 + var(--nashira-primary-r)*0.54), calc(106.26 + var(--nashira-primary-g)*0.54), calc(84.18 + var(--nashira-primary-b)*0.54), 0.32)',
               }}
             />
           );
@@ -218,8 +218,8 @@ export function DynamicProfileHeroBackdrop({
 
   if (frameId === 'cahaya-tilawah') {
     // Warm gold-amber blended gently with theme primary (matches frame's open Al-Qur'an & crescent identity)
-    const goldTone = 'color-mix(in srgb, #C89B3C 60%, var(--nashira-primary))';
-    const softAmber = 'color-mix(in srgb, #E6BE68 58%, var(--nashira-primary))';
+    const goldTone = 'rgb(calc(120 + var(--nashira-primary-r)*0.4), calc(93 + var(--nashira-primary-g)*0.4), calc(36 + var(--nashira-primary-b)*0.4))';
+    const softAmber = 'rgb(calc(133.4 + var(--nashira-primary-r)*0.42), calc(110.2 + var(--nashira-primary-g)*0.42), calc(60.32 + var(--nashira-primary-b)*0.42))';
     return (
       <div
         aria-hidden="true"
@@ -265,8 +265,8 @@ export function DynamicProfileHeroBackdrop({
 
   if (frameId === 'istiqomah-dzikir') {
     // Cool silver-emerald tone matching frame's tasbih beads identity
-    const silverEmerald = 'color-mix(in srgb, #6E8F8A 56%, var(--nashira-primary))';
-    const silverHint = 'color-mix(in srgb, #9FB5B2 58%, var(--nashira-primary))';
+    const silverEmerald = 'rgb(calc(61.6 + var(--nashira-primary-r)*0.44), calc(80.08 + var(--nashira-primary-g)*0.44), calc(77.28 + var(--nashira-primary-b)*0.44))';
+    const silverHint = 'rgb(calc(92.22 + var(--nashira-primary-r)*0.42), calc(104.98 + var(--nashira-primary-g)*0.42), calc(103.24 + var(--nashira-primary-b)*0.42))';
     return (
       <div
         aria-hidden="true"
@@ -300,8 +300,8 @@ export function DynamicProfileHeroBackdrop({
 
   if (frameId === 'khatam-majelis') {
     // Deep emerald mosque silhouettes anchored cleanly at bottom + precision brass Rub el Hizb stars in staggered grid
-    const mosqueTone = 'color-mix(in srgb, #0F766E 38%, var(--nashira-primary))';
-    const starTone = 'color-mix(in srgb, #B88E3A 54%, var(--nashira-primary))';
+    const mosqueTone = 'rgb(calc(5.7 + var(--nashira-primary-r)*0.62), calc(44.84 + var(--nashira-primary-g)*0.62), calc(41.8 + var(--nashira-primary-b)*0.62))';
+    const starTone = 'rgb(calc(99.36 + var(--nashira-primary-r)*0.46), calc(76.68 + var(--nashira-primary-g)*0.46), calc(31.32 + var(--nashira-primary-b)*0.46))';
     return (
       <div
         aria-hidden="true"

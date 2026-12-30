@@ -290,7 +290,7 @@ export function BacaanHub({
             onClick={() => onChangeSubView({ type: 'quran', surahNumber: null })}
             className="nashira-tap rounded-3xl border p-4 sm:p-5 text-left flex items-center justify-between gap-3 cursor-pointer"
             style={{
-              backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 50%, var(--nashira-surface))',
+              backgroundColor: 'rgb(calc(var(--nashira-primary-container-r)*0.5 + var(--nashira-surface-r)*0.5), calc(var(--nashira-primary-container-g)*0.5 + var(--nashira-surface-g)*0.5), calc(var(--nashira-primary-container-b)*0.5 + var(--nashira-surface-b)*0.5))',
               borderColor: 'var(--nashira-primary)',
               boxShadow: 'var(--nashira-elevation-1)',
             }}
@@ -487,7 +487,7 @@ export function BacaanHub({
           onClick={() => onChangeSubView({ type: 'shalawat', selectedId: null })}
           className="w-full rounded-3xl border p-5 flex items-center justify-between gap-4 text-left cursor-pointer transition-transform active:scale-[0.99]"
           style={{
-            backgroundColor: 'color-mix(in srgb, var(--nashira-primary-container) 32%, var(--nashira-surface))',
+            backgroundColor: 'rgb(calc(var(--nashira-primary-container-r)*0.32 + var(--nashira-surface-r)*0.68), calc(var(--nashira-primary-container-g)*0.32 + var(--nashira-surface-g)*0.68), calc(var(--nashira-primary-container-b)*0.32 + var(--nashira-surface-b)*0.68))',
             borderColor: 'var(--nashira-outline)',
             boxShadow: 'var(--nashira-elevation-1)',
           }}

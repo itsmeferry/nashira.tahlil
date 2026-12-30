@@ -333,8 +333,8 @@ export function PanduanSholatView({
           style={{
             backgroundColor:
               group === 'wajib'
-                ? 'color-mix(in srgb, var(--nashira-primary-container) 32%, var(--nashira-surface))'
-                : 'color-mix(in srgb, var(--nashira-secondary-container) 34%, var(--nashira-surface))',
+                ? 'rgb(calc(var(--nashira-primary-container-r)*0.32 + var(--nashira-surface-r)*0.68), calc(var(--nashira-primary-container-g)*0.32 + var(--nashira-surface-g)*0.68), calc(var(--nashira-primary-container-b)*0.32 + var(--nashira-surface-b)*0.68))'
+                : 'rgb(calc(var(--nashira-secondary-container-r)*0.34 + var(--nashira-surface-r)*0.66), calc(var(--nashira-secondary-container-g)*0.34 + var(--nashira-surface-g)*0.66), calc(var(--nashira-secondary-container-b)*0.34 + var(--nashira-surface-b)*0.66))',
             borderColor: 'var(--nashira-primary)',
           }}
         >
