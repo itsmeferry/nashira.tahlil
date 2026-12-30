@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronLeft,
-  ChevronRight,
   Flag,
   Keyboard,
   MapPin,
@@ -18,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { FramedAvatar } from '../../components/profile/FramedAvatar';
+import { PaginationPill } from '../../components/ui/PaginationPill';
 import { UsernamePill } from '../../components/profile/UsernamePill';
 import { VerifiedSealIcon } from '../../components/profile/VerifiedSealIcon';
 import { SlidingSegmentedPill } from '../../components/ui/SlidingSegmentedPill';
@@ -383,7 +382,8 @@ export function PrayerRoomView({
     const clamped = Math.max(1, Math.min(totalPages, nextPage));
     setCurrentPage(clamped);
     window.requestAnimationFrame(() => {
-      feedTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      feedTopRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     });
   };
 
@@ -1473,51 +1473,22 @@ export function PrayerRoomView({
             );
           })}
 
-          {/* Modern Dynamic-Theme Pagination Pill (max 10 posts/page) */}
+          {/* Pagination 3 elemen: lingkaran sebelumnya, kapsul titik, pill selanjutnya.
+              In-flow di akhir daftar; padding bawah lega agar tidak tertutup FAB Titip Doa. */}
           {totalPages > 1 && (
-            <nav
-              aria-label={isEn ? 'Prayer feed pagination' : 'Navigasi halaman Ruang Doa'}
-              data-prayer-pagination="true"
-              className="flex items-center justify-center pt-2 pb-1"
-            >
-              <div
-                className="inline-flex items-center gap-1 p-1 rounded-full border shadow-sm"
-                style={{
-                  backgroundColor: 'var(--nashira-surface)',
-                  borderColor: 'var(--nashira-outline)',
-                }}
-              >
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => goToPage(safePage - 1)}
-                  className="nashira-tap min-h-[36px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  style={{ color: 'var(--nashira-text)' }}
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                  <span>{ext.prayerRoom.paginationPrev}</span>
-                </button>
-                <span
-                  className="px-3 py-1 rounded-full text-xs font-bold tabular-nums whitespace-nowrap"
-                  style={{
-                    backgroundColor: 'var(--nashira-primary-container)',
-                    color: 'var(--nashira-on-primary-container)',
-                  }}
-                >
-                  {ext.prayerRoom.paginationLabel(safePage, totalPages)}
-                </span>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => goToPage(safePage + 1)}
-                  className="nashira-tap min-h-[36px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                  style={{ color: 'var(--nashira-text)' }}
-                >
-                  <span>{ext.prayerRoom.paginationNext}</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </nav>
+            <div data-prayer-pagination="true" className="pt-2 pb-24">
+              <PaginationPill
+                currentPage={safePage}
+                totalPages={totalPages}
+                onPageChange={goToPage}
+                nextLabel={ext.prayerRoom.paginationNext}
+                prevAriaLabel={isEn ? 'Previous page' : 'Halaman sebelumnya'}
+                nextAriaLabel={isEn ? 'Next page' : 'Halaman selanjutnya'}
+                caption={ext.prayerRoom.paginationLabel(safePage, totalPages)}
+                navAriaLabel={isEn ? 'Prayer feed pagination' : 'Navigasi halaman Ruang Doa'}
+                dotAriaLabel={(page) => (isEn ? `Go to page ${page}` : `Ke halaman ${page}`)}
+              />
+            </div>
           )}
         </div>
       )}

@@ -1,0 +1,161 @@
+/* Pagination 3 elemen terpisah (Komunitas / Ruang Doa).
+   Token tema aktual Nashira: --nashira-primary, --nashira-on-primary,
+   --nashira-surface, --nashira-surface-container, --nashira-text,
+   --nashira-text-muted, channel RGB --nashira-primary-r/g/b (tahap 14).
+   Tanpa border, tanpa color-mix(), tanpa backdrop blur. */
+
+.pagination-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.pagination-pill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 360px;
+  padding: 0 4px;
+  box-sizing: border-box;
+}
+
+.pagination-prev-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  border: none;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--nashira-surface);
+  color: var(--nashira-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  transition: transform 120ms ease, opacity 180ms ease, background-color 200ms ease;
+}
+
+.dark .pagination-prev-btn {
+  background: var(--nashira-surface-container);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.pagination-prev-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.pagination-prev-btn:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.pagination-dots-pill {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: var(--nashira-surface);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.dark .pagination-dots-pill {
+  background: var(--nashira-surface-container);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+
+.pagination-dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: var(--nashira-text-muted);
+  opacity: 0.28;
+  cursor: pointer;
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease,
+    background-color 200ms ease, transform 120ms ease;
+}
+
+/* Area sentuh titik diperluas tanpa mengubah tampilan kapsul. */
+.pagination-dot::after {
+  content: '';
+  position: absolute;
+  inset: -12px -5px;
+}
+
+.pagination-dot.is-edge {
+  width: 5px;
+  height: 5px;
+  opacity: 0.22;
+}
+
+.pagination-dot.is-active {
+  width: 14px;
+  opacity: 1;
+  background: var(--nashira-primary);
+}
+
+.pagination-next-btn {
+  height: 48px;
+  padding: 0 20px 0 24px;
+  border-radius: 9999px;
+  border: none;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--nashira-primary);
+  color: var(--nashira-on-primary);
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.26);
+  cursor: pointer;
+  transition: transform 120ms ease, opacity 180ms ease, background-color 200ms ease, color 200ms ease;
+}
+
+.dark .pagination-next-btn {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+
+.pagination-next-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.pagination-next-btn:disabled {
+  background: var(--nashira-surface-container);
+  color: var(--nashira-text-muted);
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.pagination-caption {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--nashira-text-muted);
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pagination-prev-btn,
+  .pagination-dot,
+  .pagination-next-btn {
+    transition: none;
+  }
+}
