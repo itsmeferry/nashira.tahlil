@@ -4,6 +4,7 @@ import {
   type IndonesiaRegion,
 } from '../data/indonesiaRegions';
 import {
+  buildMultiDayReminderItems,
   buildUpcomingReminderItems,
   checkAndFireDuePrayerReminders,
   checkUnifiedNotificationPermission,
@@ -273,14 +274,24 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
     [schedule, regionSelection, reminderSettings, scheduleAnchor]
   );
 
+  // Audit tahap 7: native Android menerima horizon 14 hari agar adzan tetap
+  // terkirim walau aplikasi tidak dibuka berhari-hari; service worker PWA
+  // tetap item hari ini (timer SW dibahas tahap 11).
+  const nativeHorizonItems = useMemo(
+    () => buildMultiDayReminderItems(regionSelection, reminderSettings, scheduleAnchor),
+    [regionSelection, reminderSettings, scheduleAnchor]
+  );
+
   useEffect(() => {
     if (!hasConfiguredLocation || !enableScheduler) return;
     void syncRemindersToServiceWorker(upcomingItems);
-    void syncRemindersToNativeAndroid(upcomingItems, reminderSettings);
-  }, [hasConfiguredLocation, enableScheduler, upcomingItems, reminderSettings, notificationPermission, zoneDateStamp]);
+    void syncRemindersToNativeAndroid(nativeHorizonItems, reminderSettings);
+  }, [hasConfiguredLocation, enableScheduler, upcomingItems, nativeHorizonItems, reminderSettings, notificationPermission, zoneDateStamp]);
 
   const upcomingItemsRef = useRef(upcomingItems);
   upcomingItemsRef.current = upcomingItems;
+  const nativeHorizonItemsRef = useRef(nativeHorizonItems);
+  nativeHorizonItemsRef.current = nativeHorizonItems;
   const reminderSettingsRef = useRef(reminderSettings);
   reminderSettingsRef.current = reminderSettings;
 
@@ -727,7 +738,7 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
     const perm = await requestPrayerNotificationPermission();
     setNotificationPermission(perm);
     if (perm === 'granted') {
-      void syncRemindersToNativeAndroid(upcomingItemsRef.current, reminderSettingsRef.current);
+      void syncRemindersToNativeAndroid(nativeHorizonItemsRef.current, reminderSettingsRef.current);
     }
     return perm;
   }, []);

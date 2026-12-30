@@ -7,6 +7,7 @@ import {
   ADZAN_TONE_OPTIONS,
   PRAYER_LABELS,
   SUNNAH_PRAYER_LABELS,
+  calculateKemenagPrayerSchedule,
   getZoneCalendarParts,
   type AdzanToneId,
   type ComputedPrayerSchedule,
@@ -1243,11 +1244,15 @@ export function resolveOptimalWiridTimes(schedule: ComputedPrayerSchedule): Wiri
   };
 }
 
-export function buildUpcomingReminderItems(
+type ReminderDayMode = 'upcoming' | 'calendarDay';
+
+function buildReminderItemsForDay(
   schedule: ComputedPrayerSchedule,
   regionSelection: RegionSelection,
   settings: PrayerReminderSettings,
-  nowDate: Date = new Date()
+  nowDate: Date,
+  mode: ReminderDayMode,
+  insightDays: number
 ): ScheduledReminderSyncItem[] {
   if (!settings.masterEnabled) {
     return [];
@@ -1313,7 +1318,7 @@ export function buildUpcomingReminderItems(
       regionSelection.region.timezone
     );
     const pagiTriggerMs =
-      pagiTriggerBase <= nowDate.getTime() + 1500
+      mode === 'upcoming' && pagiTriggerBase <= nowDate.getTime() + 1500
         ? pagiTriggerBase + 24 * 60 * 60 * 1000
         : pagiTriggerBase;
 
@@ -1326,7 +1331,7 @@ export function buildUpcomingReminderItems(
       regionSelection.region.timezone
     );
     const soreTriggerMs =
-      soreTriggerBase <= nowDate.getTime() + 1500
+      mode === 'upcoming' && soreTriggerBase <= nowDate.getTime() + 1500
         ? soreTriggerBase + 24 * 60 * 60 * 1000
         : soreTriggerBase;
 
@@ -1357,9 +1362,9 @@ export function buildUpcomingReminderItems(
     });
   }
 
-  // Daily Islamic Insight notifications at 07:00 local region time for the next 7 days
+  // Daily Islamic Insight notifications at 07:00 local region time
   // (full quote text for each day, suppressed in Quiet Mode, works offline even when app is closed)
-  if ((settings.dailyInsightEnabled ?? true) && !isQuietModeActive()) {
+  if (insightDays > 0 && (settings.dailyInsightEnabled ?? true) && !isQuietModeActive()) {
     const insightBase = getZoneTimestampMs(
       parts.year,
       parts.month,
@@ -1369,11 +1374,11 @@ export function buildUpcomingReminderItems(
       regionSelection.region.timezone
     );
     const firstTriggerMs =
-      insightBase <= nowDate.getTime() + 1500
+      mode === 'upcoming' && insightBase <= nowDate.getTime() + 1500
         ? insightBase + 24 * 60 * 60 * 1000
         : insightBase;
 
-    for (let dayOffset = 0; dayOffset < 7; dayOffset += 1) {
+    for (let dayOffset = 0; dayOffset < insightDays; dayOffset += 1) {
       const insightTriggerMs = firstTriggerMs + dayOffset * 24 * 60 * 60 * 1000;
       const targetInsightDate = new Date(insightTriggerMs);
       const targetParts = getZoneCalendarParts(
@@ -1417,13 +1422,64 @@ export function buildUpcomingReminderItems(
         ? `Sepertiga malam akhir hingga Subuh · Bangun sejenak bermunajat di ${regionLabel}.`
         : `Waktu Dhuha hingga sebelum Dzuhur · Raih keberkahan pagi di ${regionLabel}.`,
       image: isTahajud ? SUNNAH_SCENE_URLS.tahajud : SUNNAH_SCENE_URLS.dhuha,
-      triggerAtMs: sunnah.upcomingTimestampMs,
+      triggerAtMs: mode === 'upcoming' ? sunnah.upcomingTimestampMs : sunnah.timestampMs,
       sound: settings.soundEnabled,
       vibrate: settings.vibrateEnabled,
     });
   }
 
   return items;
+}
+
+export function buildUpcomingReminderItems(
+  schedule: ComputedPrayerSchedule,
+  regionSelection: RegionSelection,
+  settings: PrayerReminderSettings,
+  nowDate: Date = new Date()
+): ScheduledReminderSyncItem[] {
+  return buildReminderItemsForDay(schedule, regionSelection, settings, nowDate, 'upcoming', 7);
+}
+
+/**
+ * Audit tahap 7: horizon jadwal native. Semua pengingat (sholat wajib, -10 menit,
+ * wirid, sunnah, Nashira Daily) dijadwalkan ke AlarmManager untuk 14 hari ke depan
+ * setiap aplikasi dibuka, jadi adzan tetap terkirim walau aplikasi tidak dibuka
+ * berhari-hari. Membuka aplikasi memperbarui horizon ini dari hari itu.
+ */
+export const PRAYER_SCHEDULE_HORIZON_DAYS = 14;
+
+export function buildMultiDayReminderItems(
+  regionSelection: RegionSelection,
+  settings: PrayerReminderSettings,
+  nowDate: Date = new Date(),
+  horizonDays: number = PRAYER_SCHEDULE_HORIZON_DAYS
+): ScheduledReminderSyncItem[] {
+  if (!settings.masterEnabled || horizonDays <= 0) {
+    return [];
+  }
+  const byId = new Map<string, ScheduledReminderSyncItem>();
+  for (let dayOffset = 0; dayOffset < horizonDays; dayOffset += 1) {
+    const anchor = new Date(nowDate.getTime() + dayOffset * 24 * 60 * 60 * 1000);
+    const daySchedule = calculateKemenagPrayerSchedule(
+      regionSelection.coordinates,
+      regionSelection.region.timezone,
+      anchor
+    );
+    const dayItems = buildReminderItemsForDay(
+      daySchedule,
+      regionSelection,
+      settings,
+      anchor,
+      'calendarDay',
+      1
+    );
+    for (const item of dayItems) {
+      if (item.triggerAtMs > nowDate.getTime() + 1500 && !byId.has(item.id)) {
+        byId.set(item.id, item);
+      }
+    }
+  }
+  return [...byId.values()].sort((a, b) => a.triggerAtMs - b.triggerAtMs);
 }
 
 const NATIVE_PRAYER_NOTIFICATION_IDS: Record<
@@ -1454,12 +1510,23 @@ export function computeDeterministicPrayerNotifId(
   return (Math.abs(hash) % 800000) + 20000;
 }
 
-function getNativeSyncId(item: ScheduledReminderSyncItem): number {
-  if (typeof item.nativeId === 'number' && item.nativeId > 0) {
-    return item.nativeId;
+/**
+ * Request code PendingIntent alarm harus unik per tanggal+jenis: request code yang
+ * sama untuk hari berbeda membuat alarm hari berikutnya menimpa hari sebelumnya.
+ * ID ini deterministik dari id item, jadi sync ulang mengganti alarm yang sama,
+ * bukan menduplikat. ID tampilan notifikasi tetap terpisah (displayNotifId).
+ */
+export function computeReminderAlarmId(itemId: string): number {
+  const input = `alarm_${itemId}`;
+  let hash = 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash = (Math.imul(31, hash) + input.charCodeAt(i)) | 0;
   }
-  const base = NATIVE_PRAYER_NOTIFICATION_IDS[item.prayerKey] ?? 1099;
-  return item.kind === 'pre-prayer' ? base + 10 : base;
+  return (Math.abs(hash) % 800000) + 100000;
+}
+
+function getNativeSyncId(item: ScheduledReminderSyncItem): number {
+  return computeReminderAlarmId(item.id);
 }
 
 function extractDateKeyFromTrigger(triggerAtMs: number): string {
@@ -1499,6 +1566,7 @@ export async function syncRemindersToNativeAndroid(
               ? computeDeterministicPrayerNotifId(item.prayerKey, dateKey)
               : getNativeSyncId(item),
             dateKey,
+            kind: item.kind ?? 'prayer',
             prayerKey: item.prayerKey,
             routeTarget: item.routeTarget ?? 'ibadah',
             title: item.title,
@@ -1529,23 +1597,22 @@ export async function syncRemindersToNativeAndroid(
     if (perm !== 'granted') return scheduledNative;
     await ensureAndroidNotificationChannels();
 
-    // Cancel previously scheduled prayer IDs before re-scheduling fresh timestamps
+    // Cancel previously scheduled reminders (multi-day alarm ids + legacy ids)
+    // before re-scheduling fresh timestamps, so stale alarms never fire.
     if (plugin.cancel) {
+      const legacyIds = [
+        ...Object.values(NATIVE_PRAYER_NOTIFICATION_IDS),
+        1011, 1012, 1013, 1014, 1015, 1021, 1022, 1023, 1024, 1025, 1026,
+      ];
+      let pendingIds: number[] = [];
+      try {
+        const pending = await plugin.getPending?.();
+        pendingIds = (pending?.notifications ?? []).map((n) => n.id);
+      } catch {
+        pendingIds = [];
+      }
       await plugin.cancel({
-        notifications: [
-          ...Object.values(NATIVE_PRAYER_NOTIFICATION_IDS),
-          1011,
-          1012,
-          1013,
-          1014,
-          1015,
-          1021,
-          1022,
-          1023,
-          1024,
-          1025,
-          1026,
-        ].map((id) => ({ id })),
+        notifications: [...new Set([...legacyIds, ...pendingIds])].map((id) => ({ id })),
       });
     }
 
@@ -1554,7 +1621,7 @@ export async function syncRemindersToNativeAndroid(
     }
 
     const toSchedule = futureItems.map((item) => {
-      const isMainPrayer = item.id >= 1001 && item.id <= 1005;
+      const isMainPrayer = item.kind === 'prayer';
       const isDailyInsight = item.prayerKey === 'daily-insight';
       const itemChannel =
         isMainPrayer && settings.adzanEnabled
