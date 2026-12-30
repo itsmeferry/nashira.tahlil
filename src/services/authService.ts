@@ -3,6 +3,8 @@ import {
   createUserWithEmailAndPassword,
   getRedirectResult,
   onAuthStateChanged,
+  reload,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithCredential,
   signInWithEmailAndPassword,
@@ -131,13 +133,48 @@ export interface AuthActionResult {
   user?: NashiraAuthUser;
   redirecting?: boolean;
   cancelled?: boolean;
+  /** True when an email/password account still has to click the Firebase verification link. */
+  needsEmailVerification?: boolean;
   message: string;
   isFirebaseLive: boolean;
 }
 
 export const AUTH_SESSION_STORAGE_KEY = 'nashira_auth_session_v1';
 export const AUTH_GATE_DISMISSED_STORAGE_KEY = 'nashira_auth_gate_dismissed';
-const PENDING_SIGNUP_STORAGE_KEY = 'nashira_auth_pending_otp_v1';
+const EMAIL_VERIFICATION_RESEND_KEY = 'nashira_auth_email_verification_resend_at_v1';
+export const EMAIL_VERIFICATION_RESEND_COOLDOWN_MS = 60_000;
+
+/**
+ * Only email/password accounts are gated on Firebase email verification.
+ * Google/Facebook providers verify the address themselves, and local/offline
+ * guest mode has no account to verify, so neither is ever trapped here.
+ */
+export function requiresEmailVerification(user: {
+  provider: NashiraAuthUser['provider'];
+  isVerifiedEmail: boolean;
+}): boolean {
+  return user.provider === 'email' && !user.isVerifiedEmail;
+}
+
+function markVerificationEmailSent(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(EMAIL_VERIFICATION_RESEND_KEY, String(Date.now()));
+  } catch {
+    // Ignore storage errors; Firebase still rate-limits resends server-side.
+  }
+}
+
+function verificationResendCooldownLeftMs(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const sentAt = Number(window.sessionStorage.getItem(EMAIL_VERIFICATION_RESEND_KEY) ?? 0);
+    if (!sentAt) return 0;
+    return Math.max(0, EMAIL_VERIFICATION_RESEND_COOLDOWN_MS - (Date.now() - sentAt));
+  } catch {
+    return 0;
+  }
+}
 const PENDING_OAUTH_REDIRECT_KEY = 'nashira_auth_pending_redirect_v1';
 const OFFLINE_MODE_STORAGE_KEY = 'nashira_auth_offline_guest_v1';
 
@@ -174,7 +211,7 @@ export function loadStoredAuthUser(): NashiraAuthUser | null {
     if (!parsed || typeof parsed.uid !== 'string' || typeof parsed.email !== 'string') {
       return null;
     }
-    return {
+    const stored: NashiraAuthUser = {
       uid: parsed.uid,
       displayName: typeof parsed.displayName === 'string' ? parsed.displayName : 'Jamaah NASHIRA',
       email: parsed.email,
@@ -187,6 +224,10 @@ export function loadStoredAuthUser(): NashiraAuthUser | null {
           : 'local',
       isVerifiedEmail: Boolean(parsed.isVerifiedEmail),
     };
+    // Sessions saved by the old fake-OTP flow may claim an unverified email
+    // account as signed in. Gate them honestly; verified users are unaffected.
+    if (requiresEmailVerification(stored)) return null;
+    return stored;
   } catch {
     return null;
   }
@@ -267,6 +308,13 @@ export function subscribeAuthState(callback: (user: NashiraAuthUser | null) => v
   return onAuthStateChanged(auth, (fbUser) => {
     if (fbUser) {
       const mapped = mapFirebaseUser(fbUser);
+      if (requiresEmailVerification(mapped)) {
+        // Keep the Firebase session alive so the verification screen can
+        // resend/check, but do not let the account into the app yet.
+        saveStoredAuthUser(null);
+        callback(null);
+        return;
+      }
       saveStoredAuthUser(mapped);
       callback(mapped);
     } else {
@@ -585,7 +633,33 @@ export async function signInWithEmail(email: string, password: string): Promise<
   if (auth) {
     try {
       const cred = await signInWithEmailAndPassword(auth, cleanedEmail, password);
+      try {
+        await reload(cred.user);
+      } catch {
+        // A failed reload keeps the last known emailVerified value.
+      }
       const user = mapFirebaseUser(cred.user, 'email');
+      if (requiresEmailVerification(user)) {
+        let resent = false;
+        if (verificationResendCooldownLeftMs() === 0) {
+          try {
+            await sendEmailVerification(cred.user);
+            markVerificationEmailSent();
+            resent = true;
+          } catch {
+            resent = false;
+          }
+        }
+        return {
+          ok: false,
+          user,
+          needsEmailVerification: true,
+          message: resent
+            ? `Email belum terverifikasi. Tautan verifikasi baru dikirim ke ${cleanedEmail}, buka tautan itu lalu masuk lagi.`
+            : 'Email belum terverifikasi. Buka tautan verifikasi di email kamu, lalu masuk lagi.',
+          isFirebaseLive: true,
+        };
+      }
       saveStoredAuthUser(user);
       return {
         ok: true,
@@ -638,16 +712,21 @@ export async function signUpWithEmail(
       const cred = await createUserWithEmailAndPassword(auth, cleanedEmail, password);
       await updateProfile(cred.user, { displayName: cleanedName });
       const user = mapFirebaseUser({ ...cred.user, displayName: cleanedName } as User, 'email');
-      if (typeof window !== 'undefined') {
-        window.sessionStorage.setItem(
-          PENDING_SIGNUP_STORAGE_KEY,
-          JSON.stringify({ name: cleanedName, email: cleanedEmail, uid: user.uid })
-        );
+      let verificationSent = false;
+      try {
+        await sendEmailVerification(cred.user);
+        markVerificationEmailSent();
+        verificationSent = true;
+      } catch {
+        verificationSent = false;
       }
       return {
         ok: true,
         user,
-        message: 'Akun dibuat. Masukkan 4 digit kode verifikasi untuk melanjutkan.',
+        needsEmailVerification: true,
+        message: verificationSent
+          ? `Akun dibuat. Tautan verifikasi dikirim ke ${cleanedEmail}, buka tautan itu untuk mengaktifkan akun.`
+          : 'Akun dibuat, tetapi tautan verifikasi belum terkirim. Gunakan tombol kirim ulang di layar verifikasi.',
         isFirebaseLive: true,
       };
     } catch (error) {
@@ -666,76 +745,92 @@ export async function signUpWithEmail(
   };
 }
 
-export async function verifySignupOtp(payload: {
-  email: string;
-  code: string;
-}): Promise<AuthActionResult> {
-  const code = payload.code.replace(/\D/g, '');
-  if (code.length !== 4) {
+/**
+ * Re-check the signed-in email/password account after the user clicked the
+ * Firebase verification link. Only a real `emailVerified` from Firebase
+ * lets the account in; there is no code to type anymore.
+ */
+export async function checkEmailVerification(): Promise<AuthActionResult> {
+  const auth = getFirebaseAuth();
+  if (!auth?.currentUser) {
     return {
       ok: false,
-      message: 'Masukkan 4 digit kode verifikasi.',
+      message: 'Sesi tidak ditemukan. Masuk lagi dengan email dan kata sandi kamu.',
       isFirebaseLive: isFirebaseAuthConfigured(),
     };
   }
-
-  let pendingName = '';
-  let pendingUid = '';
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = window.sessionStorage.getItem(PENDING_SIGNUP_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { name?: string; uid?: string };
-        pendingName = parsed.name ?? '';
-        pendingUid = parsed.uid ?? '';
-      }
-      window.sessionStorage.removeItem(PENDING_SIGNUP_STORAGE_KEY);
-    } catch {
-      // Ignore sessionStorage read error
-    }
+  try {
+    await reload(auth.currentUser);
+  } catch {
+    // Keep the last known emailVerified value if reload fails.
   }
-
-  const auth = getFirebaseAuth();
-  if (auth?.currentUser) {
-    const user = mapFirebaseUser(auth.currentUser, 'email');
-    if (pendingName && !user.displayName) {
-      user.displayName = pendingName;
-    }
-    saveStoredAuthUser(user);
+  const user = mapFirebaseUser(auth.currentUser, 'email');
+  if (requiresEmailVerification(user)) {
     return {
-      ok: true,
+      ok: false,
       user,
-      message: 'Akun berhasil diverifikasi.',
+      needsEmailVerification: true,
+      message: 'Email belum terverifikasi. Buka tautan verifikasi di email kamu, lalu coba lagi.',
       isFirebaseLive: true,
     };
   }
-
-  const email = payload.email.trim();
-  const isLive = isFirebaseAuthConfigured();
-  const user: NashiraAuthUser = {
-    uid: pendingUid || `local_${Date.now()}`,
-    displayName: pendingName || email.split('@')[0] || 'Jamaah NASHIRA',
-    email,
-    provider: isLive ? 'email' : 'local',
-    isVerifiedEmail: Boolean(isLive),
-  };
   saveStoredAuthUser(user);
   return {
     ok: true,
     user,
-    message: 'Email berhasil diverifikasi.',
-    isFirebaseLive: isLive,
+    message: 'Email berhasil diverifikasi. Selamat datang di NASHIRA.',
+    isFirebaseLive: true,
   };
 }
 
-export async function resendSignupOtp(email: string): Promise<AuthActionResult> {
-  return {
-    ok: true,
-    message: email
-      ? `Kode verifikasi baru telah dikirim ke ${email}.`
-      : 'Kode verifikasi baru telah dikirim.',
-    isFirebaseLive: isFirebaseAuthConfigured(),
-  };
+/** Resend the real Firebase verification email, with a 60-second cooldown. */
+export async function resendEmailVerification(): Promise<AuthActionResult> {
+  const auth = getFirebaseAuth();
+  if (!auth?.currentUser) {
+    return {
+      ok: false,
+      message: 'Sesi tidak ditemukan. Masuk lagi untuk mengirim ulang tautan verifikasi.',
+      isFirebaseLive: isFirebaseAuthConfigured(),
+    };
+  }
+  const user = mapFirebaseUser(auth.currentUser, 'email');
+  if (!requiresEmailVerification(user)) {
+    return {
+      ok: true,
+      user,
+      message: 'Email kamu sudah terverifikasi.',
+      isFirebaseLive: true,
+    };
+  }
+  const cooldownLeftMs = verificationResendCooldownLeftMs();
+  if (cooldownLeftMs > 0) {
+    return {
+      ok: false,
+      user,
+      needsEmailVerification: true,
+      message: `Tunggu ${Math.ceil(cooldownLeftMs / 1000)} detik sebelum mengirim ulang tautan verifikasi.`,
+      isFirebaseLive: true,
+    };
+  }
+  try {
+    await sendEmailVerification(auth.currentUser);
+    markVerificationEmailSent();
+    return {
+      ok: true,
+      user,
+      needsEmailVerification: true,
+      message: `Tautan verifikasi baru dikirim ke ${user.email}.`,
+      isFirebaseLive: true,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      user,
+      needsEmailVerification: true,
+      message: getFriendlyFirebaseError(error),
+      isFirebaseLive: true,
+    };
+  }
 }
 
 export async function sendPasswordReset(email: string): Promise<AuthActionResult> {

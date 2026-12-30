@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
+  checkEmailVerification,
   consumeAuthRedirectResult,
   requestPasswordReset,
-  resendSignupOtp,
+  resendEmailVerification,
   saveAuthGateDismissed,
   signInWithEmail,
   signInWithFacebook,
   signInWithGoogle,
   signUpWithEmail,
-  verifySignupOtp,
   type NashiraAuthUser,
 } from '../../services/authService';
 import { markBiometricGracePeriod } from '../../services/biometricService';
@@ -33,7 +33,7 @@ export interface NashiraAuthModalProps {
 
 /**
  * Full-screen Material You host for the 3-screen NashiraAuthFlow
- * (Masuk, Buat Akun, Verifikasi Kode OTP) without a manual theme toggle
+ * (Masuk, Buat Akun, Verifikasi Email) without a manual theme toggle
  * or status pill in the header.
  */
 export function NashiraAuthModal({
@@ -48,6 +48,8 @@ export function NashiraAuthModal({
 }: NashiraAuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; isError: boolean } | null>(null);
+  const [flowStep, setFlowStep] = useState<AuthStep>(initialStep);
+  const [verifyEmail, setVerifyEmail] = useState('');
 
   useEffect(() => {
     if (!open) {
@@ -146,6 +148,10 @@ export function NashiraAuthModal({
     if (res.ok && res.user) {
       onAuthenticated(res.user, res.message);
       onClose();
+    } else if (res.needsEmailVerification) {
+      setVerifyEmail(payload.email);
+      setFlowStep('verify');
+      setFeedback({ text: res.message, isError: true });
     } else {
       setFeedback({ text: res.message, isError: true });
     }
@@ -158,7 +164,7 @@ export function NashiraAuthModal({
     setLoading(false);
     if (!res.ok) {
       setFeedback({ text: res.message, isError: true });
-      // Reject so NashiraAuthFlow stays on the sign-up step instead of advancing to OTP
+      // Reject so NashiraAuthFlow stays on the sign-up step instead of advancing to verification
       throw new Error(res.message);
     }
     if (payload.username) {
@@ -173,13 +179,14 @@ export function NashiraAuthModal({
         // Ignore storage errors
       }
     }
+    setVerifyEmail(payload.email);
     setFeedback({ text: res.message, isError: false });
   };
 
-  const handleVerifyOtp = async (payload: { email: string; code: string }) => {
+  const handleCheckEmailVerification = async () => {
     setLoading(true);
     setFeedback(null);
-    const res = await verifySignupOtp(payload);
+    const res = await checkEmailVerification();
     setLoading(false);
     if (res.ok && res.user) {
       onAuthenticated(res.user, res.message);
@@ -189,8 +196,8 @@ export function NashiraAuthModal({
     }
   };
 
-  const handleResendOtp = async (email: string) => {
-    const res = await resendSignupOtp(email);
+  const handleResendEmailVerification = async () => {
+    const res = await resendEmailVerification();
     setFeedback({ text: res.message, isError: !res.ok });
   };
 
@@ -240,14 +247,16 @@ export function NashiraAuthModal({
       )}
 
       <NashiraAuthFlow
-        initialStep={initialStep}
+        key={flowStep}
+        initialStep={flowStep}
+        verifyEmail={verifyEmail}
         loading={loading}
         onGoogleSignIn={handleGoogleSignIn}
         onFacebookSignIn={handleFacebookSignIn}
         onEmailSignIn={handleEmailSignIn}
         onEmailSignUp={handleEmailSignUp}
-        onVerifyOtp={handleVerifyOtp}
-        onResendOtp={handleResendOtp}
+        onCheckEmailVerification={handleCheckEmailVerification}
+        onResendEmailVerification={handleResendEmailVerification}
         onForgotPassword={(email) => {
           void handleForgotPassword(email);
         }}
