@@ -1,8 +1,7 @@
-/* Pagination Pill No. 3 + Tight Bottom Dock + Right-Aligned Flat FAB (Komunitas / Ruang Doa).
-   Token tema aktual Nashira: --nashira-bg, --nashira-bg-r/g/b,
-   --nashira-surface, --nashira-surface-container, --nashira-surface-high,
-   --nashira-primary, --nashira-primary-r/g/b, --nashira-on-primary,
-   --nashira-text, --nashira-text-muted.
+/* Pagination Pill No. 3 (STATIS / in-flow) + Fixed Flat FAB Titip Doa (Komunitas / Ruang Doa).
+   Token tema aktual Nashira: --nashira-surface, --nashira-surface-container,
+   --nashira-surface-high, --nashira-primary, --nashira-primary-r/g/b,
+   --nashira-on-primary, --nashira-text, --nashira-text-muted.
    Tanpa border, tanpa color-mix(), tanpa backdrop-filter blur, tanpa fallback hijau hardcoded. */
 
 /* Anchor awal daftar doa (sesuai tinggi sticky TopAppBar Komunitas) */
@@ -10,18 +9,16 @@
   scroll-margin-top: 72px;
 }
 
-/* Ruang bawah daftar kartu doa pas 18px di atas Pagination No. 3:
-   - Mobile (<main> di AppShell sudah memberi --nashira-footer-clearance: 84px + safe-inset).
-     Top Pagination = 60 + max(12, safe) + 10 (gap) + 44 (FAB) + 10 (gap) + 40 (Pagination) = 176px (safe<=12).
-     Target total bottom = 176 + 18 = 194px -> 194 - 84 = 110px (dikurangi min(12, safe)).
-   - Rail/Sidebar (<main> hanya memberi 24px). Total = 24 + 170 = 194px. */
+/* Ruang bawah daftar doa agar Pagination statis & kartu terakhir bebas dari FAB Titip Doa (88+44=132px).
+   Mobile: AppShell <main> sudah memberi --nashira-footer-clearance (84px + safe-inset), sehingga +64px = 148px.
+   Rail/Sidebar: AppShell <main> memberi 24px, sehingga +124px = 148px. */
 .komunitas-feed-list {
-  padding-bottom: calc(110px - min(12px, env(safe-area-inset-bottom, 0px)));
+  padding-bottom: 64px;
 }
 
 [data-nav-mode='rail'] .komunitas-feed-list,
 [data-nav-mode='sidebar'] .komunitas-feed-list {
-  padding-bottom: 170px;
+  padding-bottom: 124px;
 }
 
 /* Transisi masuk halaman daftar baru (GPU-only, 60fps) */
@@ -41,51 +38,12 @@
   will-change: transform, opacity;
 }
 
-/* Scrim fade bawah pelindung di belakang dock & Bottom Nav (tanpa blur) */
-.komunitas-bottom-fade {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: calc(188px + max(0px, env(safe-area-inset-bottom, 0px)));
-  pointer-events: none;
-  z-index: 28;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(var(--nashira-bg-r), var(--nashira-bg-g), var(--nashira-bg-b), 0.72) 28%,
-    var(--nashira-bg) 54%,
-    var(--nashira-bg) 100%
-  );
-}
-
-/* Dock Pagination No. 3 + FAB Titip Doa rapat:
-   - Pagination -> FAB Titip Doa = 10px (gap: 10px)
-   - FAB Titip Doa -> Bottom Nav = 10px (nav pill 60px + max(12px, safe-inset) + 10px) */
-.komunitas-action-dock {
-  position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: calc(60px + max(12px, env(safe-area-inset-bottom, 0px), var(--nashira-safe-bottom, 0px)) + 10px);
-  z-index: 29;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  pointer-events: none;
-}
-
-/* Baris khusus FAB Titip Doa — wajib rata kanan */
-.fab-row {
-  width: 100%;
-  display: flex;
-  justify-content: flex-end;
-  pointer-events: none;
-}
-
-/* FAB Titip Doa flat solid tanpa inset shadow, glow, maupun gradient */
+/* HANYA tombol Titip Doa yang tetap fixed di pojok kanan bawah (flat solid tanpa inset glow) */
 .fab-titip-doa {
-  pointer-events: auto;
+  position: fixed;
+  right: 16px;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
   height: 44px;
   padding: 0 18px 0 15px;
   border-radius: 9999px;
@@ -96,7 +54,7 @@
   gap: 6px;
   background: var(--nashira-primary);
   color: var(--nashira-on-primary);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.30);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -107,14 +65,16 @@
   transform: scale(0.92);
 }
 
-/* Baris Pagination No. 3 */
+/* Baris Pagination No. 3 — STATIS (in-flow) tepat setelah kartu doa terakhir */
 .pg-no3-wrap {
-  pointer-events: auto;
+  position: static;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
+  margin-top: 20px;
+  margin-bottom: 8px;
 }
 
 .pg-circle-btn {

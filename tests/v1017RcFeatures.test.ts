@@ -41,20 +41,20 @@ function walkSrc(dir: string): string[] {
 }
 
 test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.10');
-  assert.equal(compareAppVersions('1.0.16-rc', 'v1.4.10'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.11');
+  assert.equal(compareAppVersions('1.0.16-rc', 'v1.4.11'), 1);
 
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.4.10');
+  assert.equal(pkg.version, '1.4.11');
 
   const versionJson = JSON.parse(
     fs.readFileSync(path.join(process.cwd(), 'public/version.json'), 'utf8')
   );
-  assert.equal(versionJson.version, '1.4.10');
-  assert.equal(versionJson.versionCode, 104105);
-  assert.equal(versionJson.tagName, 'v1.4.10');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.10/nashira-v1.4.10.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.10'));
+  assert.equal(versionJson.version, '1.4.11');
+  assert.equal(versionJson.versionCode, 104115);
+  assert.equal(versionJson.tagName, 'v1.4.11');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.11/nashira-v1.4.11.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.11'));
 
   const workflow = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
@@ -201,8 +201,7 @@ test('v1.0.17-rc Beranda slow transition, PrayerRoomView pagination/FAB/emoji/mo
   assert.ok(prayerViewSrc.includes('PRAYER_PAGE_SIZE'));
   assert.ok(prayerViewSrc.includes('canModerateAll'));
   assert.ok(prayerViewSrc.includes('quickReplies'));
-  assert.ok(prayerViewSrc.includes('komunitas-action-dock'));
-  assert.ok(prayerViewSrc.includes('fab-row'));
+  assert.ok(prayerViewSrc.includes('PaginationPillNo3'));
   assert.ok(prayerViewSrc.includes('fab-titip-doa'));
 
   const rulesSrc = fs.readFileSync(path.join(process.cwd(), 'firestore.rules'), 'utf8');
