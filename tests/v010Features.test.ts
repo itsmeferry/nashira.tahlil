@@ -688,7 +688,7 @@ test('v0.1.6-alpha hidden scrollbars, brief Adzan toast, full-length Adzan servi
   const workflowSrc = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
-  );
+  ) + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflowSrc.includes('webView.setVerticalScrollBarEnabled(false);'));
   assert.ok(workflowSrc.includes('webView.setHorizontalScrollBarEnabled(false);'));
 
@@ -842,7 +842,7 @@ test('v0.1.7-alpha widget parity, clean Indonesian release notes, notification r
   const workflowSrc = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
-  );
+  ) + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflowSrc.includes('res/xml-v31'));
   assert.ok(workflowSrc.includes('widget_preview_compact'));
   assert.ok(workflowSrc.includes('widget_preview_medium'));
@@ -935,7 +935,7 @@ test('v0.1.8-alpha Panduan Sholat Wajib/Sunnah, 24h backdrop + Image-6 clouds, 7
   const workflowSrc = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
-  );
+  ) + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.equal(workflowSrc.includes('widget_weather_flipper'), false);
   assert.equal(workflowSrc.includes('renderWeatherAnimFrameBitmap'), false);
   assert.ok(workflowSrc.includes('renderAtmosphericBackdropBitmap'));
@@ -1057,7 +1057,7 @@ test('v0.1.9-alpha performance (deduped widget/tracker, code-splitting, precache
   const workflowSrc = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
-  );
+  ) + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflowSrc.includes('NashiraWidgetUpdateReceiver'));
   assert.ok(workflowSrc.includes('scheduleNextBoundaryAlarm'));
   assert.equal(workflowSrc.includes('nashira_widget_fade_in'), false);
@@ -1149,7 +1149,7 @@ test('v0.1.10-alpha Masjid & Mushola classification/GPS mutex, 10 BMKG weather s
   const workflowSrc = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
-  );
+  ) + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflowSrc.includes('ic_widget_partly_cloudy'));
   assert.ok(workflowSrc.includes('ic_widget_overcast'));
   assert.ok(workflowSrc.includes('ic_widget_heavy_rain'));
@@ -1226,7 +1226,7 @@ test('v0.2.0-beta 3-stage APK versioning, Tasbih-only haptics, circular Material
   assert.ok(themeSrc.includes('getSystemPaletteJson'));
   assert.ok(themeSrc.includes('syncSystemBars'));
 
-  const workflowSrc = fs.readFileSync(path.join(process.cwd(), '.github/workflows/release-apk.yml'), 'utf8');
+  const workflowSrc = fs.readFileSync(path.join(process.cwd(), '.github/workflows/release-apk.yml'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflowSrc.includes('EdgeToEdge.enable'));
   assert.ok(workflowSrc.includes('DynamicColors.applyIfAvailable'));
   assert.ok(workflowSrc.includes('NashiraThemeBridge'));
@@ -1240,7 +1240,7 @@ test('v0.2.1-beta Android top-bar white/splash glitch fix & permanent 4-phase ve
   const workflowSrc = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
-  );
+  ) + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflowSrc.includes('rm -f android/app/src/main/res/drawable/splash.png'));
   assert.equal(workflowSrc.includes('@drawable/splash'), false);
   assert.ok(workflowSrc.includes('initialViewportFitValueHint'));

@@ -23,7 +23,7 @@ test('v1.4.4 / v1.4.7 release metadata, versionCode 104075, README, CHANGELOG, V
   assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.7'));
   assert.equal(versionJson.highlights.length, 4);
 
-  const workflow = read('.github/workflows/release-apk.yml');
+  const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
   assert.ok(workflow.includes('"1.4.6": 104065'));
   assert.ok(workflow.includes('v1.4.6'));
 
@@ -62,14 +62,14 @@ test('v1.4.4 Dynamic Splash Screen v5 (moved to cold-start launch in v1.4.6), an
   assert.ok(!modal.includes('nashira-splash-v5-echo'));
   assert.ok(modal.includes('copy.splashTagline'));
 
-  const workflow = read('.github/workflows/release-apk.yml');
+  const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
   assert.ok(workflow.includes('resolveSavedBgColor'));
   assert.ok(workflow.includes('windowSplashScreenIconBackgroundColor'));
   assert.ok(workflow.includes('webView.setBackgroundColor(savedBgColor)'));
 });
 
 test('v1.4.4 / v1.4.6 dynamic color shortcuts across 10 palettes via Canvas 108x108 bitmap', () => {
-  const workflow = read('.github/workflows/release-apk.yml');
+  const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
   assert.ok(workflow.includes('int size = 108;'));
   assert.ok(workflow.includes('Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)'));
   assert.ok(workflow.includes('removeAllDynamicShortcuts'));

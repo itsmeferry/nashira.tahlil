@@ -28,7 +28,7 @@ test('v1.0.10-rc release metadata, versionCode 100103, README & CHANGELOG alignm
   assert.equal(versionJson.versionCode, 104075);
   assert.equal(versionJson.tagName, 'v1.4.7');
 
-  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
+  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml') + readWorkspaceFile('scripts/prepare-android.py') + readWorkspaceFile('scripts/configure-signing.py') + readWorkspaceFile('scripts/release-notes.py');
   assert.ok(workflow.includes('v1.4.6'));
   assert.ok(workflow.includes('104065'));
 
@@ -101,7 +101,7 @@ test('getApkProgressDisplayState formats sequential update stages accurately', (
 });
 
 test('NashiraUpdaterBridge defines nashira_apk_updates channel with live notification progress and POST_NOTIFICATIONS guard', () => {
-  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
+  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml') + readWorkspaceFile('scripts/prepare-android.py') + readWorkspaceFile('scripts/configure-signing.py') + readWorkspaceFile('scripts/release-notes.py');
   assert.ok(workflow.includes('UPDATE_CHANNEL_ID = "nashira_apk_updates"'));
   assert.ok(workflow.includes('.setProgress(100,'));
   assert.ok(workflow.includes('Manifest.permission.POST_NOTIFICATIONS'));

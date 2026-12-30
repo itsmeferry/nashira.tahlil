@@ -79,7 +79,7 @@ test('v1.0.1-rc version bump, CI versionCode 100013, & DECISIONS alignment', () 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
   assert.equal(pkg.version, '1.4.7');
 
-  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
+  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml') + readWorkspaceFile('scripts/prepare-android.py') + readWorkspaceFile('scripts/configure-signing.py') + readWorkspaceFile('scripts/release-notes.py');
   assert.ok(workflow.includes('v1.4.6'));
   assert.ok(workflow.includes('104065'));
 

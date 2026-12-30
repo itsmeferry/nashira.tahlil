@@ -31,7 +31,7 @@ test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignm
   assert.equal(versionJson.tagName, 'v1.4.7');
   assert.equal(versionJson.targetPackageId, 'com.nashira.fsw');
 
-  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml');
+  const workflow = readWorkspaceFile('.github/workflows/release-apk.yml') + readWorkspaceFile('scripts/prepare-android.py') + readWorkspaceFile('scripts/configure-signing.py') + readWorkspaceFile('scripts/release-notes.py');
   assert.ok(workflow.includes('v1.4.6'));
   assert.ok(workflow.includes('104065'));
 

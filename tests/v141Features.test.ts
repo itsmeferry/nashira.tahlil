@@ -35,7 +35,7 @@ test('v1.4.6 release metadata, versionCode 104065, highlights & locked tagline',
   assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.7'));
   assert.ok(Array.isArray(versionJson.highlights) && versionJson.highlights.length === 4);
 
-  const workflow = readText('.github/workflows/release-apk.yml');
+  const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('"1.4.6": 104065'));
   assert.ok(workflow.includes('v1.4.6'));
 
@@ -114,7 +114,7 @@ test('v1.4.6 enforces global no-border tokens and removes profile row dividers',
 });
 
 test('v1.4.6 Android prayer widget XML and Java eliminate strokes and keep rounded 16dp active slot', () => {
-  const workflow = readText('.github/workflows/release-apk.yml');
+  const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   const startDraw = workflow.indexOf('widget_drawables = {');
   const endDraw = workflow.indexOf('"ic_widget_pin.xml":', startDraw);
   assert.ok(startDraw > 0 && endDraw > startDraw);

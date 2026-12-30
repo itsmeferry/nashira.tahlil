@@ -352,7 +352,7 @@ test('Point 3: Battery optimization bridge checks browser fallback, native bridg
   const workflowSrc = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
-  );
+  ) + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflowSrc.includes('android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'));
   assert.ok(workflowSrc.includes('isIgnoringBatteryOptimizations'));
   assert.ok(workflowSrc.includes('requestIgnoreBatteryOptimizations'));
@@ -401,7 +401,7 @@ test('v0.3.1-beta assets integrity, clipping layout fixes & non-overlapping Wiri
   const notifModalSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/NotificationCenterModal.tsx'), 'utf8');
   assert.ok(notifModalSrc.includes('aspect-[12/5]'));
 
-  const workflowSrc = fs.readFileSync(path.join(process.cwd(), '.github/workflows/release-apk.yml'), 'utf8');
+  const workflowSrc = fs.readFileSync(path.join(process.cwd(), '.github/workflows/release-apk.yml'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflowSrc.includes('notif_scene_wirid_pagi'));
   assert.ok(workflowSrc.includes('notif_scene_wirid_sore'));
   assert.ok(workflowSrc.includes('inScaled = false'));
@@ -615,7 +615,7 @@ test('v0.3.5-beta Umm al-Qura Hijri accuracy, converter clamping, dual-month spa
   const workflowSrc = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
-  );
+  ) + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflowSrc.includes('UMMALQURA_MONTH_MASKS'));
   assert.ok(workflowSrc.includes('formatHijriDateForCalendar'));
 });
@@ -664,7 +664,7 @@ test('v0.3.6-beta smooth gradient TopAppBar scrim, unified action pill & silent 
   const workflowSrc = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
-  );
+  ) + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflowSrc.includes('public void downloadApkInBackground('));
   assert.ok(workflowSrc.includes('performApkDownload(downloadUrl, rawFilename, false);'));
   assert.ok(workflowSrc.includes('public void installLastDownloadedApk()'));
@@ -829,7 +829,7 @@ test('v0.3.9-beta Automatic Selametan 1-1000d sync, edit replacement, cascade de
   const workflowYml = fs.readFileSync(
     path.join(process.cwd(), '.github/workflows/release-apk.yml'),
     'utf8'
-  );
+  ) + fs.readFileSync(path.join(process.cwd(), 'scripts/prepare-android.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/configure-signing.py'), 'utf8') + fs.readFileSync(path.join(process.cwd(), 'scripts/release-notes.py'), 'utf8');
   assert.ok(workflowYml.includes('android.permission.READ_CALENDAR'));
   assert.ok(workflowYml.includes('android.permission.WRITE_CALENDAR'));
   assert.ok(workflowYml.includes('NashiraCalendarBridge'));

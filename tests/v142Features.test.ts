@@ -30,7 +30,7 @@ test('v1.4.7 release metadata, versionCode 104075, README, CHANGELOG & workflow 
   assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.7'));
   assert.equal(versionJson.highlights.length, 4);
 
-  const workflow = readText('.github/workflows/release-apk.yml');
+  const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('"1.4.6": 104065'));
   assert.ok(workflow.includes('v1.4.6'));
   assert.ok(workflow.includes('docs/android-launcher-pack/res'));

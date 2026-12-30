@@ -41,7 +41,7 @@ test('v1.0.14-rc historical docs & active v1.0.17-rc metadata, versionCode 10017
   assert.ok(versionJson.apkDownloadUrl.includes('v1.4.7/nashira-v1.4.7.apk'));
   assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.7'));
 
-  const workflow = readText('.github/workflows/release-apk.yml');
+  const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('v1.4.6'));
   assert.ok(workflow.includes('104065'));
 
@@ -173,7 +173,7 @@ test('QiblaCompassView and release-apk.yml ship upgraded sensor engine, UI marke
   assert.ok(view.includes('Hadap Saat Ini'));
   assert.ok(view.includes('Jarak Ka’bah'));
 
-  const workflow = readText('.github/workflows/release-apk.yml');
+  const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('NashiraCompassBridge'));
   assert.ok(workflow.includes('NashiraAndroidCompass'));
   assert.ok(workflow.includes('TYPE_ROTATION_VECTOR'));
