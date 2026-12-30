@@ -263,6 +263,7 @@ export function formatCleanReleaseNotes(rawBody: string, version?: string): stri
 function resolvePrereleaseRank(prePart?: string): number {
   if (!prePart) return 99;
   const lower = prePart.toLowerCase();
+  if (lower.includes('stable')) return 99;
   if (lower.includes('alpha')) return 1;
   if (lower.includes('beta')) return 2;
   if (lower.includes('rc')) return 3;
@@ -274,14 +275,21 @@ export function parseAppVersion(raw: string): ParsedVersion {
   const [corePart, prePart] = clean.split('-', 2);
   const [maj = '0', min = '0', pat = '0'] = corePart.split('.');
   const preDigits = prePart?.match(/\d+/)?.[0];
+  // "-stable" adalah tahap stable, sama seperti versi polos tanpa akhiran —
+  // bukan prerelease. Hanya alpha/beta/rc (dan akhiran lain) yang prerelease.
+  const isStableSuffix = Boolean(prePart && prePart.toLowerCase().includes('stable'));
   return {
     major: Number.parseInt(maj, 10) || 0,
     minor: Number.parseInt(min, 10) || 0,
     patch: Number.parseInt(pat, 10) || 0,
-    isPrerelease: Boolean(prePart),
+    isPrerelease: Boolean(prePart) && !isStableSuffix,
     prereleaseRank: resolvePrereleaseRank(prePart),
     prereleaseNum: preDigits ? Number.parseInt(preDigits, 10) : prePart ? 1 : 0,
   };
+}
+
+export function isPrereleaseVersion(raw: string): boolean {
+  return parseAppVersion(raw).isPrerelease;
 }
 
 /**
@@ -294,19 +302,28 @@ export function compareAppVersions(installedVersion: string, candidateVersion: s
 
   if (b.major !== a.major) return b.major > a.major ? 1 : -1;
   if (b.minor !== a.minor) return b.minor > a.minor ? 1 : -1;
-  if (b.patch !== a.patch) return b.patch > a.patch ? 1 : -1;
 
+  // Dalam satu siklus major.minor yang sama, tahap stable (polos atau
+  // "-stable") menutup siklus: ia di atas alpha/beta/rc berapa pun patch-nya,
+  // mis. 1.4.7-stable lebih baru dari 1.4.9-rc.
   if (a.isPrerelease && !b.isPrerelease) return 1;
   if (!a.isPrerelease && b.isPrerelease) return -1;
+
+  if (b.patch !== a.patch) return b.patch > a.patch ? 1 : -1;
+
   if (a.isPrerelease && b.isPrerelease) {
     if (b.prereleaseRank !== a.prereleaseRank) return b.prereleaseRank > a.prereleaseRank ? 1 : -1;
     if (b.prereleaseNum !== a.prereleaseNum) return b.prereleaseNum > a.prereleaseNum ? 1 : -1;
+    const normA = normalizeVersionTag(installedVersion).toLowerCase();
+    const normB = normalizeVersionTag(candidateVersion).toLowerCase();
+    if (normA === normB) return 0;
+    return normB > normA ? 1 : -1;
   }
 
-  const normA = normalizeVersionTag(installedVersion).toLowerCase();
-  const normB = normalizeVersionTag(candidateVersion).toLowerCase();
-  if (normA === normB) return 0;
-  return normB > normA ? 1 : -1;
+  // Sesama stable dengan core sama adalah versi yang sama, termasuk
+  // "1.4.7" vs "1.4.7-stable" — jangan sampai updater berputar menawarkan
+  // versi yang sudah terpasang.
+  return 0;
 }
 
 export function formatBytesMb(bytes: number): string {
@@ -369,7 +386,11 @@ export function loadCachedApkCheck(
         ),
       };
       const isNewer = compareAppVersions(installedVersion, parsed.release.version) === 1;
-      if (!isNewer && parsed.status === 'update-available') {
+      // Kandidat cache dari cek lama tidak boleh menawarkan prerelease ke
+      // instalasi stable, walau waktu itu tersimpan sebagai update-available.
+      const cachedPrereleaseForStable =
+        !isPrereleaseVersion(installedVersion) && isPrereleaseVersion(parsed.release.version);
+      if ((!isNewer || cachedPrereleaseForStable) && parsed.status === 'update-available') {
         const reconciled: ApkCheckResult = {
           status: 'up-to-date',
           release: parsed.release,
@@ -396,15 +417,22 @@ function saveCachedApkCheck(result: ApkCheckResult): void {
 
 export function selectLatestReleaseFromList(
   releases: GitHubReleasePayload[],
-  fallbackCheckedAt: string = new Date().toISOString()
+  fallbackCheckedAt: string = new Date().toISOString(),
+  installedVersion?: string
 ): ApkReleaseInfo | null {
   let best: ApkReleaseInfo | null = null;
+  // Instalasi stable hanya ditawari rilis stable. Instalasi prerelease
+  // (alpha/beta/rc) tetap boleh melihat prerelease berikutnya. Tanpa
+  // installedVersion (pemanggil lama/test), perilaku lama dipertahankan.
+  const installedIsStable =
+    installedVersion !== undefined && !isPrereleaseVersion(installedVersion);
 
   for (const item of releases) {
     if (!item || item.draft) continue;
     const tagName = item.tag_name ?? '';
     const version = normalizeVersionTag(tagName);
     if (!version) continue;
+    if (installedIsStable && (item.prerelease || isPrereleaseVersion(version))) continue;
 
     const apkAsset = (item.assets ?? []).find((a) =>
       (a.name ?? '').toLowerCase().endsWith('.apk')
@@ -514,7 +542,7 @@ export async function checkForLatestApkRelease(
 
     const payload = (await response.json()) as GitHubReleasePayload | GitHubReleasePayload[];
     const list = Array.isArray(payload) ? payload : [payload];
-    const release = selectLatestReleaseFromList(list, checkedAt);
+    const release = selectLatestReleaseFromList(list, checkedAt, installedVersion);
 
     if (!release) {
       const res: ApkCheckResult = {
@@ -531,6 +559,7 @@ export async function checkForLatestApkRelease(
     const installedVersionCode = getEffectiveInstalledVersionCode();
     const isNewerVersion = compareAppVersions(installedVersion, enrichedRelease.version) === 1;
     const isNewerCode =
+      compareAppVersions(installedVersion, enrichedRelease.version) >= 0 &&
       installedVersionCode !== null &&
       typeof enrichedRelease.versionCode === 'number' &&
       enrichedRelease.versionCode > installedVersionCode;
