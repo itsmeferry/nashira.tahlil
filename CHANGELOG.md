@@ -16,7 +16,12 @@
 
 Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pembaruan singkat) dan **5 versi sebelumnya** di dalam dropdown agar tetap ringkas.
 
-### `v1.4.8` — 2026-12-30 *(Latest)*
+### `v1.4.9` — 2026-12-30 *(Latest)*
+- **Pagination Pill No. 3 (Komunitas / Ruang Doa)**: mengganti pagination dots + tombol `Selanjutnya >` menjadi **lingkaran `<`**, **kapsul angka *sliding window*** (`1 2 3 … 9`), dan **lingkaran aksen `>`** tanpa caption `Hal X / Y`, lengkap getar haptik ringan dan dukungan penuh 10 palet Material You (Terang/Gelap) tanpa border maupun `backdrop-filter: blur`.
+- **Dock bawah rapat & *auto-scroll* halus**: menyatukan Pagination Pill No. 3 + tombol **Titip Doa** rapat (`10px` Pagination → Titip Doa → Bottom Nav) dengan *scrim fade* solid dan *padding* bawah daftar `204px`, transisi GPU `page-feed-enter` `200ms`, serta *auto-scroll* halus ke kartu doa pertama via `React.startTransition()` yang menghormati `prefers-reduced-motion`.
+- **Stabilitas React / Vite**: menambahkan `resolve.dedupe` dan `optimizeDeps.include` untuk seluruh *entrypoint* React/React DOM guna mencegah benturan instance React (`Invalid hook call` pada `PrayerCardBackdropSvg`).
+
+### `v1.4.8` — 2026-12-30
 - **Audit menyeluruh tahap 1–15**: verifikasi email kini sungguhan lewat tautan Firebase (bukan kode OTP palsu), pusat notifikasi hanya menampilkan yang sudah jatuh tempo, updater tidak lagi menawarkan prerelease ke instalasi stabil, dan seed Ruang Doa masuk 2 per hari secara acak lengkap dengan urutan terbaru di atas tanpa label contoh.
 - **Naskah penuh dari sumber terpercaya**: 7 koleksi Maulid lengkap 137 fasal Arab, latin, dan terjemah; Wirid/Ratib naik dari cuplikan menjadi 861 bagian termasuk Dalailul Khairat 8 hizib penuh dan Manaqib Bab 1–8. Catatan jujur: teks lengkap **Ratib al-Muhdhar** belum ditemukan dari sumber valid, entrinya sementara Qasidah Man Ana berlabel jelas, bukan ratib tersebut.
 - **Adzan otomatis tanpa batas**: jadwal sholat, pengingat 10 menit, wirid, tahajud, dan dhuha dihitung native per tanggal dari lokasi tersimpan dan memperpanjang sendiri, tetap berbunyi meski aplikasi tidak dibuka berhari-hari dan setelah HP reboot, mengikuti jam adzan tiap tanggalnya.
@@ -25,19 +30,15 @@ Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pe
 - **Tampilan dan kerapian**: pagination Komunitas jadi 3 elemen lingkaran, titik, dan pill aksen mengikuti tema; branding Pita N tanpa sabit; color-mix dibersihkan dari CSS WebView; kode mati dan dependensi tak terpakai dihapus; kode Android native dikeluarkan dari workflow rilis 7.164 baris menjadi file script normal.
 
 ### `v1.4.7` — 2026-12-30
-- Memperbaiki **ikon notifikasi yang terlihat dobel** di panel notifikasi HP: ikon bulat tambahan pada layout notifikasi dihapus, sehingga notifikasi shalat, Nashira Daily, dan adzan kini menampilkan **tepat satu ikon Nashira**.
-- Menyesuaikan **ukuran dan jarak teks notifikasi** agar judul dan isi memakai lebar penuh tanpa celah kosong bekas ikon kedua, sementara banner gambar shalat dan tombol **Hentikan Adzan** tetap tampil seperti sebelumnya.
-
-### `v1.4.6` — 2026-12-29
 
 <details>
 <summary><strong>Lihat Riwayat Versi Sebelumnya (5 versi)</strong></summary>
 
+- `v1.4.6`
 - `v1.4.5`
 - `v1.4.4`
 - `v1.4.3`
 - `v1.4.2`
-- `v1.4.1`
 
 </details>
 

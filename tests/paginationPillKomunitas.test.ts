@@ -2,65 +2,107 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { getVisiblePages } from '../src/components/ui/PaginationPill';
+import { getPaginationItems } from '../src/components/ui/PaginationPillNo3';
 
 const ROOT = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('pagination: jendela titik geser maksimal 5 untuk 9 halaman', () => {
-  assert.deepEqual(getVisiblePages(1, 9), [1, 2, 3, 4, 5]);
-  assert.deepEqual(getVisiblePages(3, 9), [1, 2, 3, 4, 5]);
-  assert.deepEqual(getVisiblePages(5, 9), [3, 4, 5, 6, 7]);
-  assert.deepEqual(getVisiblePages(7, 9), [5, 6, 7, 8, 9]);
-  assert.deepEqual(getVisiblePages(9, 9), [5, 6, 7, 8, 9]);
-  assert.deepEqual(getVisiblePages(2, 4), [1, 2, 3, 4]);
-  assert.deepEqual(getVisiblePages(1, 1), [1]);
+test('pagination no3: sliding window angka halaman akurat untuk berbagai total', () => {
+  // total <= 5 -> tampilkan semua
+  assert.deepEqual(getPaginationItems(1, 1), [1]);
+  assert.deepEqual(getPaginationItems(2, 4), [1, 2, 3, 4]);
+  assert.deepEqual(getPaginationItems(3, 5), [1, 2, 3, 4, 5]);
+
+  // page <= 3
+  assert.deepEqual(getPaginationItems(1, 9), [1, 2, 3, 'ellipsis', 9]);
+  assert.deepEqual(getPaginationItems(3, 9), [1, 2, 3, 'ellipsis', 9]);
+
+  // halaman tengah
+  assert.deepEqual(getPaginationItems(5, 9), [1, 'ellipsis', 4, 5, 6, 'ellipsis', 9]);
+  assert.deepEqual(getPaginationItems(4, 9), [1, 'ellipsis', 3, 4, 5, 'ellipsis', 9]);
+  assert.deepEqual(getPaginationItems(6, 9), [1, 'ellipsis', 5, 6, 7, 'ellipsis', 9]);
+
+  // page >= total - 2
+  assert.deepEqual(getPaginationItems(7, 9), [1, 'ellipsis', 7, 8, 9]);
+  assert.deepEqual(getPaginationItems(9, 9), [1, 'ellipsis', 7, 8, 9]);
 });
 
-test('pagination: komponen 3 elemen, disabled di ujung, aria lengkap', () => {
-  const comp = read('src/components/ui/PaginationPill.tsx');
-  assert.ok(comp.includes('pagination-prev-btn'));
-  assert.ok(comp.includes('pagination-dots-pill'));
-  assert.ok(comp.includes('pagination-next-btn'));
+test('pagination no3: komponen 3 elemen tanpa caption Hal X / Y dan aksesibel', () => {
+  const comp = read('src/components/ui/PaginationPillNo3.tsx');
+  assert.ok(comp.includes('pg-no3-wrap'));
+  assert.ok(comp.includes('pg-circle-btn pg-prev'));
+  assert.ok(comp.includes('pg-track-pill'));
+  assert.ok(comp.includes('pg-num'));
+  assert.ok(comp.includes('pg-ellipsis'));
+  assert.ok(comp.includes('pg-circle-btn pg-next'));
   assert.ok(comp.includes('disabled={isFirst}'));
   assert.ok(comp.includes('disabled={isLast}'));
-  assert.ok(comp.includes('aria-selected={isActive}'));
-  assert.ok(comp.includes('is-edge'));
-  assert.ok(comp.includes('aria-live="polite"'));
-  assert.ok(!/#f5c518|#ffd60a|yellow/i.test(comp), 'tidak ada kuning hardcoded');
+  assert.ok(comp.includes("aria-current={isActive ? 'page' : undefined}"));
+  assert.ok(comp.includes('strokeWidth={2.4}'));
+  assert.ok(comp.includes('navigator.vibrate?.(8)'));
+  assert.ok(!comp.includes('pagination-caption'), 'tidak boleh ada caption Hal X / Y');
+  const compCode = comp.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.ok(!/Hal\s+\$?\{|Hal\s+\d/.test(compCode), 'tidak boleh menampilkan teks Hal X / Y');
+  assert.ok(!/#f5c518|#ffd60a|yellow/i.test(comp), 'tidak ada warna kuning hardcoded');
 });
 
-test('pagination: CSS token tema, tanpa border, tanpa color-mix, reduced-motion', () => {
+test('pagination no3: CSS memakai token Nashira, tanpa border, tanpa color-mix, tanpa blur', () => {
   const css = read('src/styles/pagination.css');
-  assert.ok(!/color-mix\(\s*in[\s_]srgb/.test(css));
-  assert.ok(!/backdrop-filter/.test(css));
+  const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/color-mix\(/.test(cssCode), 'harus bebas color-mix()');
+  assert.ok(!/backdrop-filter/.test(cssCode), 'dilarang backdrop-filter blur');
+  assert.ok(!/#1a2720|#7cdbb1|#062b1c|#9eb3a8|#eef6f1/.test(cssCode), 'tidak boleh leave fallback hijau hardcoded');
+
   for (const token of [
+    'var(--nashira-bg)',
+    'var(--nashira-bg-r)',
     'var(--nashira-primary)',
+    'var(--nashira-primary-r)',
     'var(--nashira-on-primary)',
     'var(--nashira-surface)',
     'var(--nashira-surface-container)',
+    'var(--nashira-surface-high)',
     'var(--nashira-text)',
     'var(--nashira-text-muted)',
-    'var(--nashira-primary-r)',
+    'var(--good-shadow-fab)',
   ]) {
     assert.ok(css.includes(token), `${token} harus dipakai`);
   }
-  // Setiap deklarasi border harus none.
+
   for (const match of css.matchAll(/border\s*:\s*([^;]+);/g)) {
     assert.equal(match[1].trim(), 'none');
   }
-  assert.ok(css.includes('width: 48px'));
-  assert.ok(css.includes('height: 48px'));
-  assert.ok(css.includes('prefers-reduced-motion'));
-  assert.ok(css.includes('scale(0.95)'));
+
+  assert.ok(css.includes('scroll-margin-top: 72px;'));
+  assert.ok(css.includes('padding-bottom: calc(204px +'));
+  assert.ok(css.includes('gap: 10px;'));
+  assert.ok(css.includes('width: 40px;'));
+  assert.ok(css.includes('height: 40px;'));
+  assert.ok(css.includes('min-width: 30px;'));
+  assert.ok(css.includes('height: 30px;'));
+  assert.ok(css.includes('touch-action: manipulation;'));
+  assert.ok(css.includes('scale(0.92)'));
+  assert.ok(css.includes('scale(0.90)'));
+  assert.ok(css.includes('prefers-reduced-motion: reduce'));
+  assert.ok(css.includes('.komunitas-bottom-fade'));
+  assert.ok(css.includes('.komunitas-action-dock'));
+  assert.ok(css.includes('.page-feed-enter'));
   assert.ok(read('src/index.css').includes('@import "./styles/pagination.css";'));
 });
 
-test('pagination: terpasang di Komunitas in-flow dengan ruang FAB, bar lama hilang', () => {
+test('pagination no3: terpasang di Komunitas dengan dock rapat, scrim fade, dan smooth scroll', () => {
   const view = read('src/features/community/PrayerRoomView.tsx');
-  assert.ok(view.includes('<PaginationPill'));
+  assert.ok(view.includes('<PaginationPillNo3'));
   assert.ok(view.includes('data-prayer-pagination="true"'));
-  assert.ok(view.includes('pb-24'), 'padding bawah lega dari FAB Titip Doa');
+  assert.ok(view.includes('komunitas-bottom-fade'));
+  assert.ok(view.includes('komunitas-action-dock'));
+  assert.ok(view.includes('komunitas-fab'));
+  assert.ok(view.includes('komunitas-list-top'));
+  assert.ok(view.includes('komunitas-feed-list'));
+  assert.ok(view.includes('page-feed-enter'));
+  assert.ok(view.includes('listTopRef'));
+  assert.ok(view.includes('startTransition('));
+  assert.ok(view.includes('rect.top < 72'));
   assert.ok(view.includes("prefers-reduced-motion: reduce"));
-  assert.ok(!view.includes('Modern Dynamic-Theme Pagination Pill'));
+  assert.ok(!view.includes('paginationLabel('), 'caption Hal X / Y sudah dihapus dari UI');
 });
