@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 56" width="640" height="56" role="img" aria-label="Ibadah & Kalender">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 56" width="640" height="56" role="img" aria-label="Ibadah &amp; Kalender">
   <rect x="0" y="0" width="270" height="56" rx="28" fill="#12201B"/>
   <rect x="0" y="0" width="270" height="56" rx="28" fill="#6EE7B7" fill-opacity="0.11"/>
   <circle cx="28" cy="28" r="17" fill="#0F6B4F"/>
-    <g transform="translate(19,19) scale(0.75)" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></g>
-  <text x="58" y="34" font-family="Inter, Segoe UI, Roboto, Arial, sans-serif" font-size="18" font-weight="800" fill="#6EE7B7">Ibadah & Kalender</text>
+    <g transform="translate(19.5,19.5) scale(0.0332)" fill="#FFFFFF"><path d="M124 140C124 115.699 143.699 96 168 96C186.2 96 200.4 106.2 209.6 123.4L212 378C212 399.539 194.539 417 173 417H163C141.461 417 124 399.539 124 378V140Z"/><path d="M300 134C300 112.461 317.461 95 339 95H349C370.539 95 388 112.461 388 134V372C388 396.301 368.301 416 344 416C325.8 416 311.6 405.8 302.4 388.6L300 134Z"/><path d="M141 121.2C152.6 100.8 180.6 95.2 199.6 109.8L369.2 344.2C385.2 363.2 382.2 392.4 361.8 407C342.8 420.2 316.4 415.8 301.8 397.6L136.6 168C126.4 154.8 129.2 134.4 141 121.2Z"/></g>
+  <text x="58" y="34" font-family="Inter, Segoe UI, Roboto, Arial, sans-serif" font-size="18" font-weight="800" fill="#6EE7B7">Ibadah &amp; Kalender</text>
 </svg>
