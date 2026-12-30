@@ -173,9 +173,8 @@ test('Offline audio cache orphan detection, UI wiring, widget accuracy, and Mate
   assert.ok(audioPanel.includes('Hapus Semua'));
   assert.ok(audioPanel.includes('inspectOfflineAudioStorage'));
 
-  const accountCard = readWorkspaceFile('src/components/AccountSyncCard.tsx');
-  assert.ok(accountCard.includes('Masuk dengan Google'));
-  assert.ok(accountCard.includes('Mode Lokal'));
+  // AccountSyncCard legacy dihapus audit tahap 13 (tidak pernah dirender);
+  // login Google hidup di NashiraAuthModal/NashiraAuthFlow.
 
   const komunitas = readWorkspaceFile('src/features/community/KomunitasHub.tsx');
   assert.ok(komunitas.includes('ScheduleSyncBundleModal'));
