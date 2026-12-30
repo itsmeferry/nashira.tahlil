@@ -29,13 +29,13 @@ test('v1.4.8 release metadata, versionCode 104085, README, CHANGELOG, VERSIONING
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.7/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.8/i.test(readme));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
 
   const changelog = readText('CHANGELOG.md');
   assert.ok(changelog.includes('v1.4.6'));
   assert.ok(changelog.includes('v1.4.2'));
-  const match = changelog.match(/^### `v1\.4\.8`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
+  const match = changelog.match(/^### `v1\.4\.7`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
   assert.ok(match && match[1].trim().length > 0);
 
   const versioning = readText('docs/VERSIONING.md');

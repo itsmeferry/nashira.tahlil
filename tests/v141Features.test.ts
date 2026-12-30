@@ -40,7 +40,7 @@ test('v1.4.6 release metadata, versionCode 104065, highlights & locked tagline',
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.7/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.8/i.test(readme));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
 
   const changelog = readText('CHANGELOG.md');

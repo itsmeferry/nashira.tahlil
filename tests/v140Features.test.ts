@@ -55,7 +55,7 @@ test('v1.4.0 release metadata, versionCode 104065, README, CHANGELOG, DESIGN_SYS
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.7/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.8/i.test(readme));
   assert.ok(readme.includes('10%20PALET%20WARNA'));
   assert.ok(readme.includes('Burgundy'));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
