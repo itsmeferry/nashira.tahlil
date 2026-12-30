@@ -187,6 +187,12 @@ interface NashiraAndroidNotifierBridge {
     channelId: string,
     vibrate: boolean
   ) => boolean;
+  syncScheduleConfigJson?: (
+    configJson: string,
+    dailyTableJson: string,
+    channelId: string,
+    vibrate: boolean
+  ) => boolean;
   setWeatherCondition?: (condition: string) => void;
   isIgnoringBatteryOptimizations?: () => boolean;
   canScheduleExactAlarms?: () => boolean;
@@ -1441,10 +1447,11 @@ export function buildUpcomingReminderItems(
 }
 
 /**
- * Audit tahap 7: horizon jadwal native. Semua pengingat (sholat wajib, -10 menit,
- * wirid, sunnah, Nashira Daily) dijadwalkan ke AlarmManager untuk 14 hari ke depan
- * setiap aplikasi dibuka, jadi adzan tetap terkirim walau aplikasi tidak dibuka
- * berhari-hari. Membuka aplikasi memperbarui horizon ini dari hari itu.
+ * Audit tahap 7: horizon alarm yang terpasang di AlarmManager. Native
+ * memperpanjang horizon 14 hari ini sendiri dari konfigurasi tersimpan
+ * (lihat buildNativeScheduleConfig), jadi adzan tidak berhenti setelah
+ * 14 hari walau aplikasi tidak dibuka. Item JS ini adalah jalur fallback
+ * untuk bridge native lama dan plugin Capacitor.
  */
 export const PRAYER_SCHEDULE_HORIZON_DAYS = 14;
 
@@ -1537,9 +1544,128 @@ function extractDateKeyFromTrigger(triggerAtMs: number): string {
   return `${y}-${m}-${day}`;
 }
 
+
+/**
+ * Audit tahap 7 (revisi tanpa batas): konfigurasi yang disinkronkan ke native
+ * Android agar mesin native bisa menghitung jam adzan per tanggal sendiri dari
+ * koordinat + metode Kemenag tersimpan dan memperpanjang horizon alarm tanpa
+ * aplikasi dibuka. Membuka aplikasi / ganti lokasi / ganti pengaturan
+ * menyinkronkan ulang konfigurasi ini.
+ */
+export interface NativeScheduleConfig {
+  version: 2;
+  latitude: number;
+  longitude: number;
+  timezoneOffsetHours: number;
+  timezoneLabel: string;
+  regionName: string;
+  masterEnabled: boolean;
+  leadMinutes: number;
+  enabled: Record<PrayerKey, boolean>;
+  sunnahEnabled: Record<SunnahPrayerKey, boolean>;
+  prePrayer10mEnabled: boolean;
+  wiridReminderEnabled: boolean;
+  dailyInsightEnabled: boolean;
+  adzanEnabled: boolean;
+  soundEnabled: boolean;
+  vibrateEnabled: boolean;
+  quietManual: boolean;
+  quietExpiresAtMs: number | null;
+  atmosphere: Record<PrayerKey, { headline: string; reflection: string }>;
+}
+
+export function buildNativeScheduleConfig(
+  regionSelection: RegionSelection,
+  settings: PrayerReminderSettings,
+  nowMs: number = Date.now()
+): NativeScheduleConfig {
+  const quiet = loadQuietModeState(nowMs);
+  const atmosphere = {} as NativeScheduleConfig['atmosphere'];
+  (Object.keys(PRAYER_ATMOSPHERE) as PrayerKey[]).forEach((key) => {
+    atmosphere[key] = {
+      headline: PRAYER_ATMOSPHERE[key].headline,
+      reflection: PRAYER_ATMOSPHERE[key].reflection,
+    };
+  });
+  return {
+    version: 2,
+    latitude: regionSelection.coordinates.latitude,
+    longitude: regionSelection.coordinates.longitude,
+    timezoneOffsetHours: regionSelection.region.utcOffsetHours,
+    timezoneLabel: regionSelection.region.timezone,
+    regionName: regionSelection.region.name,
+    masterEnabled: settings.masterEnabled,
+    leadMinutes: settings.leadMinutes,
+    enabled: { ...settings.enabled },
+    sunnahEnabled: {
+      tahajud: settings.sunnahEnabled?.tahajud ?? true,
+      dhuha: settings.sunnahEnabled?.dhuha ?? true,
+    },
+    prePrayer10mEnabled: settings.prePrayer10mEnabled !== false,
+    wiridReminderEnabled: settings.wiridReminderEnabled !== false,
+    dailyInsightEnabled: settings.dailyInsightEnabled ?? true,
+    adzanEnabled: settings.adzanEnabled,
+    soundEnabled: settings.soundEnabled,
+    vibrateEnabled: settings.vibrateEnabled,
+    quietManual: quiet.enabled && quiet.expiresAtMs === null,
+    quietExpiresAtMs: quiet.enabled ? quiet.expiresAtMs : null,
+    atmosphere,
+  };
+}
+
+/**
+ * Nashira Daily content depends on the Hijri calendar and the insight pool,
+ * so JS precomputes a long table that native arms from during top-up. Adzan,
+ * wirid and sunnah are computed natively per date without any table and are
+ * therefore indefinite; Daily content covers this many days from last sync.
+ */
+export const DAILY_INSIGHT_TABLE_DAYS = 1096;
+
+export function buildDailyInsightTableItems(
+  regionSelection: RegionSelection,
+  settings: PrayerReminderSettings,
+  nowDate: Date = new Date(),
+  days: number = DAILY_INSIGHT_TABLE_DAYS
+): ScheduledReminderSyncItem[] {
+  if (!settings.masterEnabled || !(settings.dailyInsightEnabled ?? true) || days <= 0) {
+    return [];
+  }
+  const items: ScheduledReminderSyncItem[] = [];
+  const startParts = getZoneCalendarParts(nowDate, regionSelection.region.timezone);
+  for (let dayOffset = 0; dayOffset < days; dayOffset += 1) {
+    const triggerAtMs = getZoneTimestampMs(
+      startParts.year,
+      startParts.month,
+      startParts.day + dayOffset,
+      7,
+      0,
+      regionSelection.region.timezone
+    );
+    if (triggerAtMs <= nowDate.getTime() + 1500) continue;
+    const targetDate = new Date(triggerAtMs);
+    const targetParts = getZoneCalendarParts(targetDate, regionSelection.region.timezone);
+    const insightStamp = `${targetParts.year}-${String(targetParts.month).padStart(2, '0')}-${String(targetParts.day).padStart(2, '0')}`;
+    const insight = resolveDailyInsight(targetDate);
+    items.push({
+      id: `${insightStamp}:daily-insight`,
+      prayerKey: 'daily-insight',
+      kind: 'insight',
+      routeTarget: 'daily-insight',
+      title: `${DAILY_INSIGHT_BRAND_PILL} · ${resolveDailyInsightThemeLabel(insight, 'ID')}`,
+      body: `"${insight.entry.textId.trim()}" — ${insight.entry.source}`,
+      image: '/notif-scenes/wirid-pagi.png',
+      triggerAtMs,
+      sound: settings.soundEnabled,
+      vibrate: settings.vibrateEnabled,
+    });
+  }
+  return items;
+}
+
 export async function syncRemindersToNativeAndroid(
   items: ScheduledReminderSyncItem[],
-  settings: PrayerReminderSettings
+  settings: PrayerReminderSettings,
+  regionSelection?: RegionSelection
 ): Promise<boolean> {
   const nativeNotifier = getNativeNotifier();
   const channelId = settings.adzanEnabled
@@ -1576,7 +1702,38 @@ export async function syncRemindersToNativeAndroid(
         });
 
   let scheduledNative = false;
-  if (nativeNotifier?.scheduleAlarmsJson) {
+  if (nativeNotifier?.syncScheduleConfigJson && regionSelection) {
+    try {
+      await ensureAndroidNotificationChannels();
+      nativeNotifier.setWeatherCondition?.(getActiveRealtimeWeatherCondition());
+      // Native computes adzan/wirid/sunnah per date from this config and
+      // renews the armed horizon by itself; the Daily table only carries
+      // precomputed insight content. No app open is needed after this sync.
+      const config = buildNativeScheduleConfig(regionSelection, settings);
+      const dailyTable = buildDailyInsightTableItems(regionSelection, settings).map(
+        (item) => ({
+          id: getNativeSyncId(item),
+          displayNotifId: getNativeSyncId(item),
+          dateKey: extractDateKeyFromTrigger(item.triggerAtMs),
+          kind: 'insight',
+          prayerKey: item.prayerKey,
+          routeTarget: item.routeTarget ?? 'daily-insight',
+          title: item.title,
+          body: item.body,
+          triggerAtMs: item.triggerAtMs,
+        })
+      );
+      scheduledNative = nativeNotifier.syncScheduleConfigJson(
+        JSON.stringify(config),
+        JSON.stringify(dailyTable),
+        channelId,
+        settings.vibrateEnabled
+      );
+    } catch {
+      scheduledNative = false;
+    }
+  }
+  if (!scheduledNative && nativeNotifier?.scheduleAlarmsJson) {
     try {
       await ensureAndroidNotificationChannels();
       nativeNotifier.setWeatherCondition?.(getActiveRealtimeWeatherCondition());

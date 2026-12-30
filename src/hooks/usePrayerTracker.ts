@@ -274,9 +274,10 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
     [schedule, regionSelection, reminderSettings, scheduleAnchor]
   );
 
-  // Audit tahap 7: native Android menerima horizon 14 hari agar adzan tetap
-  // terkirim walau aplikasi tidak dibuka berhari-hari; service worker PWA
-  // tetap item hari ini (timer SW dibahas tahap 11).
+  // Audit tahap 7: native Android menerima konfigurasi lokasi+metode dan
+  // menghitung/memperpanjang jadwal adzan sendiri tanpa batas horizon;
+  // item 14 hari ini hanya fallback bridge lama. Service worker PWA tetap
+  // item hari ini (timer SW dibahas tahap 11).
   const nativeHorizonItems = useMemo(
     () => buildMultiDayReminderItems(regionSelection, reminderSettings, scheduleAnchor),
     [regionSelection, reminderSettings, scheduleAnchor]
@@ -285,8 +286,8 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
   useEffect(() => {
     if (!hasConfiguredLocation || !enableScheduler) return;
     void syncRemindersToServiceWorker(upcomingItems);
-    void syncRemindersToNativeAndroid(nativeHorizonItems, reminderSettings);
-  }, [hasConfiguredLocation, enableScheduler, upcomingItems, nativeHorizonItems, reminderSettings, notificationPermission, zoneDateStamp]);
+    void syncRemindersToNativeAndroid(nativeHorizonItems, reminderSettings, regionSelection);
+  }, [hasConfiguredLocation, enableScheduler, upcomingItems, nativeHorizonItems, reminderSettings, regionSelection, notificationPermission, zoneDateStamp]);
 
   const upcomingItemsRef = useRef(upcomingItems);
   upcomingItemsRef.current = upcomingItems;
@@ -294,6 +295,8 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
   nativeHorizonItemsRef.current = nativeHorizonItems;
   const reminderSettingsRef = useRef(reminderSettings);
   reminderSettingsRef.current = reminderSettings;
+  const regionSelectionRef = useRef(regionSelection);
+  regionSelectionRef.current = regionSelection;
 
   // Exact-millisecond chained trigger timer + 15s background check so Adzan & push notification
   // fire simultaneously at the exact second prayer time begins (even if >1h away at mount).
@@ -738,7 +741,11 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
     const perm = await requestPrayerNotificationPermission();
     setNotificationPermission(perm);
     if (perm === 'granted') {
-      void syncRemindersToNativeAndroid(nativeHorizonItemsRef.current, reminderSettingsRef.current);
+      void syncRemindersToNativeAndroid(
+        nativeHorizonItemsRef.current,
+        reminderSettingsRef.current,
+        regionSelectionRef.current
+      );
     }
     return perm;
   }, []);

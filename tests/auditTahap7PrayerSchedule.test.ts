@@ -1,11 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DAILY_INSIGHT_TABLE_DAYS,
   PRAYER_SCHEDULE_HORIZON_DAYS,
+  buildDailyInsightTableItems,
   buildMultiDayReminderItems,
+  buildNativeScheduleConfig,
   buildUpcomingReminderItems,
   computeReminderAlarmId,
+  resolveOptimalWiridTimes,
 } from '../src/services/prayerNotificationService.ts';
+import { computeNativeDayTimes } from '../src/services/prayerEnginePort.ts';
+import { INDONESIA_REGIONS } from '../src/data/indonesiaRegions.ts';
 import {
   DEFAULT_REMINDER_SETTINGS,
   calculateKemenagPrayerSchedule,
@@ -16,10 +22,13 @@ import {
 // Audit tahap 7: before, JS synced only today's remaining prayers to native
 // alarms (wirid/sunnah next occurrence, Nashira Daily 7 days), so adzan stopped
 // the next day if the app was not opened, and reboot wiped alarms with no boot
-// receiver. After: a 14-day horizon of unique-id alarms is synced on every app
-// open; native persists the set and reschedules it after reboot/timezone change
-// (workflow patch applied via AI Studio, Muse's GitHub App lacks workflows
-// permission).
+// receiver. Revision (Ferry: adzan must not stop after 14 days either): JS
+// syncs location+method config to native; the native engine recomputes each
+// future date's realtime adzan times from the stored coordinates (port of the
+// adhan/Kemenag calculation, mirrored in prayerEnginePort.ts) and renews the
+// armed 14-day horizon by itself via daily maintenance alarm, firing receiver
+// and boot/timezone/package-replaced receiver. Nashira Daily content is a
+// precomputed table; adzan/wirid/sunnah need no table and are indefinite.
 
 const region = createDefaultRegionSelection();
 const settings: PrayerReminderSettings = { ...DEFAULT_REMINDER_SETTINGS };
@@ -104,4 +113,82 @@ test('tahap7: today-only upcoming builder behaviour is unchanged', () => {
   const items = buildUpcomingReminderItems(schedule, region, settings, afterIsya);
   assert.equal(items.filter((i) => i.kind === 'insight').length, 7, 'Daily still 7 in today view');
   assert.ok(items.some((i) => i.prayerKey === 'wirid-pagi'), 'wirid next occurrence kept');
+});
+
+test('tahap7 revisi: native config carries location, method inputs and settings', () => {
+  const config = buildNativeScheduleConfig(region, settings, afterIsya.getTime());
+  assert.equal(config.version, 2);
+  assert.equal(config.latitude, region.coordinates.latitude);
+  assert.equal(config.longitude, region.coordinates.longitude);
+  assert.equal(config.timezoneOffsetHours, region.region.utcOffsetHours);
+  assert.equal(config.timezoneLabel, region.region.timezone);
+  assert.equal(config.masterEnabled, true);
+  assert.deepEqual(config.enabled, settings.enabled);
+  assert.equal(config.atmosphere.subuh.headline.length > 0, true);
+  const off = buildNativeScheduleConfig(
+    region,
+    { ...settings, masterEnabled: false },
+    afterIsya.getTime()
+  );
+  assert.equal(off.masterEnabled, false, 'master off syncs so native cancels renewal');
+});
+
+test('tahap7 revisi: Daily table is long, unique and future-only', () => {
+  const table = buildDailyInsightTableItems(region, settings, afterIsya);
+  assert.equal(DAILY_INSIGHT_TABLE_DAYS, 1096);
+  // 1096 days from today; today's 07:00 already passed at 20:00.
+  assert.equal(table.length, DAILY_INSIGHT_TABLE_DAYS - 1);
+  assert.equal(new Set(table.map((i) => i.id)).size, table.length);
+  assert.ok(table.every((i) => i.triggerAtMs > afterIsya.getTime()));
+  assert.ok(table[table.length - 1].id.startsWith('2029-'), 'table reaches ~3 years');
+  assert.deepEqual(
+    buildDailyInsightTableItems(region, { ...settings, dailyInsightEnabled: false }, afterIsya),
+    []
+  );
+});
+
+test('tahap7 revisi: native engine parity vs JS/Kemenag for distant dates', () => {
+  // The native Java engine is a line-for-line port of prayerEnginePort.ts.
+  // Each future date is computed from coordinates for that date (realtime
+  // daily adzan), never copied from today: Subuh clock time must drift.
+  const picks = ['jkt-pusat', 'makassar', 'jayapura', 'banda-aceh', 'kupang']
+    .map((id) => INDONESIA_REGIONS.find((r) => r.id === id))
+    .filter((r): r is (typeof INDONESIA_REGIONS)[number] => Boolean(r));
+  assert.ok(picks.length >= 3, `regions found: ${picks.map((r) => r.id).join(',')}`);
+  let maxDiffMin = 0;
+  const subuhClock = new Set();
+  for (const r of picks) {
+    for (const addDays of [0, 1, 30, 180, 365, 730]) {
+      const base = new Date(Date.UTC(2026, 11, 30, 12, 0) + addDays * 86400000);
+      const y = base.getUTCFullYear();
+      const m = base.getUTCMonth() + 1;
+      const d = base.getUTCDate();
+      const anchor = new Date(Date.UTC(y, m - 1, d, 12 - r.utcOffsetHours, 0));
+      const js = calculateKemenagPrayerSchedule(
+        { latitude: r.latitude, longitude: r.longitude },
+        r.timezone,
+        anchor
+      );
+      const nat = computeNativeDayTimes(r.latitude, r.longitude, y, m, d);
+      const pairs = [
+        [js.slots[0].timestampMs, nat.subuh],
+        [js.slots[1].timestampMs, nat.dzuhur],
+        [js.slots[2].timestampMs, nat.ashar],
+        [js.slots[3].timestampMs, nat.maghrib],
+        [js.slots[4].timestampMs, nat.isya],
+        [js.terbitTimestampMs, nat.sunrise],
+        [js.sunnahSlots[0].timestampMs, nat.tahajud],
+        [js.sunnahSlots[1].timestampMs, nat.dhuha],
+      ];
+      for (const [a, b] of pairs) {
+        maxDiffMin = Math.max(maxDiffMin, Math.abs(a - b) / 60000);
+      }
+      if (r.id === picks[0]?.id) subuhClock.add(js.slots[0].timeFormatted);
+      // Wirid windows derive from the same day's times in both engines.
+      const wirid = resolveOptimalWiridTimes(js);
+      assert.ok(wirid.pagiFormatted < wirid.soreFormatted);
+    }
+  }
+  assert.equal(maxDiffMin, 0, `max native-vs-JS diff ${maxDiffMin} minutes`);
+  assert.ok(subuhClock.size >= 3, `Subuh drifts across dates: ${[...subuhClock].join(' ')}`);
 });
