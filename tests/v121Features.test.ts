@@ -150,7 +150,9 @@ test('v1.3.1 Nashira Daily notification uses dynamic title and dedicated nashira
 
 test('v1.3.1 daily dummy Titip Doa generator seeds 2 posts/day with extended webp_96 reactions & flags', () => {
   const generated = generateDailyDummyPrayers(new Date('2026-12-22T12:00:00.000Z'), 16);
-  assert.equal(generated.length, 32);
+  // 2 slots/day, but today's evening slot has not arrived at midday yet.
+  assert.equal(generated.length, 31);
+  assert.ok(generated.every((p) => p.createdAtMs <= Date.parse('2026-12-22T12:00:00.000Z')));
   assert.ok(SEED_PRAYERS.every((p) => p.isDummy === true && p.seedSource === DUMMY_PRAYER_SEED_SOURCE));
 
   const hasExtendedReaction = generated.some((p) => {

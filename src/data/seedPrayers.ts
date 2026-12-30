@@ -181,7 +181,10 @@ export const SEED_PRAYER_COMMENTS: Record<string, ReadonlyArray<SeedCommentEntry
     makeComment('seed_doa_27', 2, 'Imam Ghazali', 'InsyaAllah mustajab, terus saling menguatkan dalam doa.', NOW - 66 * HOUR - 40 * MIN, 'istiqomah-dzikir'),
     makeComment('seed_doa_27', 3, 'Salsa Bila', 'Aamiin ya Allah, ikut mengaminkan dengan tulus.', NOW - 66 * HOUR - 5 * MIN),
   ],
-  seed_doa_28: [],
+  seed_doa_28: [
+    makeComment('seed_doa_28', 1, 'Fatimah Zahra', 'Aamiin ya Rabbal Alamin, semoga ukhuwah kita selalu terjaga.', NOW - 70 * HOUR - 15 * MIN),
+    makeComment('seed_doa_28', 2, 'Rahmat Hidayat', 'Semoga hati kita dibersihkan dari iri dan dengki.', NOW - 69 * HOUR - 40 * MIN, 'emerald-minimal'),
+  ],
   seed_doa_29: [
     makeComment('seed_doa_29', 1, 'Hendra Kusuma', 'Aamiin, semoga diberi ketenangan hati dan jalan keluar terbaik.', NOW - 73 * HOUR - 10 * MIN),
     makeComment('seed_doa_29', 2, 'Fitria Rahma', 'Semoga dipermudah & berkah urusannya.', NOW - 72 * HOUR - 30 * MIN),
@@ -194,7 +197,10 @@ export const SEED_PRAYER_COMMENTS: Record<string, ReadonlyArray<SeedCommentEntry
     makeComment('seed_doa_31', 1, 'Siti Aminah', 'Semoga lekas sembuh mata beliau dan kembali jelas melihat.', NOW - 79 * HOUR - 20 * MIN),
     makeComment('seed_doa_31', 2, 'Budi Utomo', 'Aamiin, semoga operasinya lancar tanpa komplikasi.', NOW - 78 * HOUR - 40 * MIN),
   ],
-  seed_doa_32: [],
+  seed_doa_32: [
+    makeComment('seed_doa_32', 1, 'Hj. Khadijah', 'Aamiin, semoga istiqamah tilawahnya sekeluarga.', NOW - 82 * HOUR - 20 * MIN, 'cahaya-tilawah'),
+    makeComment('seed_doa_32', 2, 'Fauzan Azima', 'Semoga setiap huruf Al-Qur’an menjadi cahaya di rumah.', NOW - 81 * HOUR - 35 * MIN),
+  ],
 };
 
 interface RawSeedPrayer {
@@ -420,66 +426,150 @@ function enrichSeedReactions(
 }
 
 /**
- * Deterministic generator producing 2 realistic dummy Titip Doa posts per day
- * (morning & evening slots) with varied custom webp_96 reaction counts, comments,
- * and showcase locked frames so the feed feels active every day offline-first.
+ * Deterministic pseudo-random generator (mulberry32). Seeding it from the
+ * calendar date makes the daily seed picks feel random while every user sees
+ * the same two prayers on the same day, stable across refreshes.
+ */
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const SEED_EPOCH_LOCAL_MS = new Date(2026, 11, 1).getTime();
+
+function dayIndexFor(startOfDayMs: number): number {
+  return Math.round((startOfDayMs - SEED_EPOCH_LOCAL_MS) / (24 * HOUR));
+}
+
+/**
+ * Daily picks are built as one deterministic sequence from the epoch: each
+ * day draws two prayers at random (seeded by the date) while rejecting any
+ * prayer used in the previous 15 days, so near repeats never happen while
+ * the pool is large enough. Same date always yields the same pair.
+ */
+const dailyPickCache = new Map<number, [number, number]>();
+let dailyPickCacheStart = 0;
+
+function buildDailyPicks(fromDay: number, toDay: number): void {
+  if (fromDay < dailyPickCacheStart) {
+    dailyPickCache.clear();
+    dailyPickCacheStart = fromDay;
+  }
+  const recent: number[] = [];
+  for (let d = dailyPickCacheStart; d <= toDay; d += 1) {
+    const cached = dailyPickCache.get(d);
+    if (cached) {
+      recent.push(cached[0], cached[1]);
+      continue;
+    }
+    const rand = mulberry32(((d + 0x9e3779b9) * 2654435761) >>> 0);
+    const order = Array.from({ length: RAW_SEED_PRAYERS.length }, (_, i) => i);
+    for (let i = order.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    const recentSet = new Set(recent.slice(-30)); // previous 15 days x 2, pool of 32
+    const picks = order.filter((idx) => !recentSet.has(idx)).slice(0, 2);
+    const pair: [number, number] = [picks[0], picks[1]];
+    dailyPickCache.set(d, pair);
+    recent.push(pair[0], pair[1]);
+  }
+}
+
+/** The two seed prayers (morning + evening) chosen for an absolute day index. */
+export function pickDailySeedPrayers(dayIndex: number): [RawSeedPrayer, RawSeedPrayer] {
+  buildDailyPicks(Math.min(0, dayIndex), dayIndex);
+  const pair = dailyPickCache.get(dayIndex) ?? [0, 1];
+  return [RAW_SEED_PRAYERS[pair[0]], RAW_SEED_PRAYERS[pair[1]]];
+}
+
+function slugUsername(authorName: string, authorId: string): string {
+  const slug = authorName
+    .toLowerCase()
+    .replace(/^(h\.|hj\.|ustadz|ustadzah|dr\.)\s+/g, '')
+    .replace(/[^a-z0-9]+/g, '');
+  const suffix = authorId.replace(/\D/g, '');
+  return slug ? `${slug}${suffix}` : `jamaah${suffix}`;
+}
+
+/**
+ * Generator producing exactly 2 Titip Doa posts per day (morning & evening
+ * slots), picked at random from the pool but deterministic per calendar
+ * date, so the community feed stays lively and every user sees the same
+ * daily entries. A slot only appears once its scheduled time has arrived:
+ * today's evening post is not shown in the morning, and tomorrow's posts
+ * never show early. Every entry is complete like a real prayer: name,
+ * username, city, category, content, entry time, aamiin and reactions.
  */
 export function generateDailyDummyPrayers(
   referenceDate: Date = new Date(),
   days: number = 16
 ): PrayerRequestItem[] {
   const totalDays = Math.max(1, Math.floor(days));
-  const targetCount = totalDays * 2;
   const refMs = referenceDate.getTime();
   const DAY_MS = 24 * HOUR;
   const startOfDay = new Date(refMs);
   startOfDay.setHours(0, 0, 0, 0);
   const startOfDayMs = startOfDay.getTime();
+  const todayIndex = dayIndexFor(startOfDayMs);
 
   const items: PrayerRequestItem[] = [];
-  for (let i = 0; i < targetCount; i += 1) {
-    const raw = RAW_SEED_PRAYERS[i % RAW_SEED_PRAYERS.length];
-    const dayOffset = Math.floor(i / 2); // 0 = today, 1 = yesterday, ..., (days-1)
-    const isEveningSlot = i % 2 === 1;
+  for (let dayOffset = 0; dayOffset < totalDays; dayOffset += 1) {
+    const dayIndex = todayIndex - dayOffset;
+    const pair = pickDailySeedPrayers(dayIndex);
+    for (let slot = 0; slot < 2; slot += 1) {
+      const raw = pair[slot];
+      const isEveningSlot = slot === 1;
+      // Slot time inside the morning/evening window, random per date+slot.
+      const slotRand = mulberry32(((dayIndex + 1) * 2 + slot) >>> 0)();
+      const slotMinuteOffset = isEveningSlot
+        ? 18 * 60 + 10 + Math.floor(slotRand * 210)
+        : 7 * 60 + 15 + Math.floor(slotRand * 200);
+      const ts = startOfDayMs - dayOffset * DAY_MS + slotMinuteOffset * MIN;
+      // Slot has not arrived yet: it enters the timeline at its scheduled time.
+      if (ts > refMs) continue;
 
-    // Morning slot ~07:15-10:40, Evening slot ~18:10-21:45 (never in the future relative to referenceDate)
-    const slotMinuteOffset = isEveningSlot
-      ? 18 * 60 + 10 + ((i * 29) % 210)
-      : 7 * 60 + 15 + ((i * 23) % 200);
-    let ts = startOfDayMs - dayOffset * DAY_MS + slotMinuteOffset * MIN;
-    if (ts > refMs - 5 * MIN) {
-      ts = refMs - ((i * 37 + 12) % 360) * MIN;
+      const id = `${raw.id}_d${dayIndex}_${isEveningSlot ? 'pm' : 'am'}`;
+      const reactions = enrichSeedReactions(
+        raw.reactions,
+        raw.category,
+        Math.abs(dayIndex * 2 + slot)
+      );
+      const coreAmen = reactions.aamiin + reactions.doa + reactions.berkah;
+      const realCommentCount = (SEED_PRAYER_COMMENTS[raw.id] ?? []).length;
+
+      items.push({
+        id,
+        authorId: raw.authorId,
+        authorName: raw.authorName,
+        authorUsername:
+          raw.authorUsername ??
+          (raw.isAnonymous ? undefined : slugUsername(raw.authorName, raw.authorId)),
+        authorFrameId: raw.authorFrameId,
+        isVerified: raw.isVerified,
+        isAnonymous: raw.isAnonymous,
+        locationLabel: raw.locationLabel,
+        category: raw.category,
+        deceasedName: raw.deceasedName,
+        content: raw.content,
+        amenCount: coreAmen,
+        commentCount: realCommentCount,
+        reactionCounts: reactions,
+        status: 'active',
+        dayKey: makeDayKey(ts),
+        createdAtMs: ts,
+        updatedAtMs: ts,
+        isSeed: true,
+        isDummy: true,
+        seedSource: DUMMY_PRAYER_SEED_SOURCE,
+      });
     }
-
-    const cycle = Math.floor(i / RAW_SEED_PRAYERS.length);
-    const id = cycle === 0 ? raw.id : `${raw.id}_d${dayOffset}_${isEveningSlot ? 'pm' : 'am'}`;
-    const reactions = enrichSeedReactions(raw.reactions, raw.category, i);
-    const coreAmen = reactions.aamiin + reactions.doa + reactions.berkah;
-    const realCommentCount = (SEED_PRAYER_COMMENTS[id] ?? []).length;
-
-    items.push({
-      id,
-      authorId: raw.authorId,
-      authorName: raw.authorName,
-      authorUsername: raw.authorUsername,
-      authorFrameId: raw.authorFrameId,
-      isVerified: raw.isVerified,
-      isAnonymous: raw.isAnonymous,
-      locationLabel: raw.locationLabel,
-      category: raw.category,
-      deceasedName: raw.deceasedName,
-      content: raw.content,
-      amenCount: coreAmen,
-      commentCount: realCommentCount,
-      reactionCounts: reactions,
-      status: 'active',
-      dayKey: makeDayKey(ts),
-      createdAtMs: ts,
-      updatedAtMs: ts,
-      isSeed: true,
-      isDummy: true,
-      seedSource: DUMMY_PRAYER_SEED_SOURCE,
-    });
   }
 
   return items;
@@ -497,7 +587,7 @@ export function computeCumulativeDummyPrayerDays(referenceDate: Date = new Date(
 }
 
 /**
- * Cumulative realistic, polite, diverse Nusantara seed prayers displayed below real Firestore prayers
+ * Cumulative seed prayers on the shared timeline with real Firestore prayers
  * (starts at 32 / 16 days and grows automatically by +2 new posts every day).
  */
 export const SEED_PRAYERS: ReadonlyArray<PrayerRequestItem> = generateDailyDummyPrayers(
@@ -507,4 +597,9 @@ export const SEED_PRAYERS: ReadonlyArray<PrayerRequestItem> = generateDailyDummy
 
 export function isSeedPrayerId(id: string): boolean {
   return id.startsWith('seed_doa_');
+}
+
+/** Base pool id behind a dated seed entry id, for comment-thread lookup. */
+export function seedPrayerBaseId(id: string): string {
+  return id.replace(/_d-?\d+_(am|pm)$/, '');
 }

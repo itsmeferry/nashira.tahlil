@@ -97,7 +97,7 @@ test('v1.0.16-rc dailyInsights returns valid quotes, share text, and Friday spec
   assert.ok(share.includes('NASHIRA'));
 });
 
-test('v1.0.16-rc seedPrayers has 15 entries and merges behind real Firestore prayers', () => {
+test('v1.0.16-rc seedPrayers has 15 entries and merges on one latest-first timeline', () => {
   assert.ok(SEED_PRAYERS.length >= 15);
   const realPrayer = {
     ...SEED_PRAYERS[0],
@@ -106,8 +106,11 @@ test('v1.0.16-rc seedPrayers has 15 entries and merges behind real Firestore pra
     content: 'Doa asli dari pengguna nyata.',
   };
   const merged = mergePrayersWithSeeds([realPrayer], SEED_PRAYERS);
-  assert.equal(merged[0].id, 'real_doc_1');
+  assert.ok(merged.some((p) => p.id === 'real_doc_1'));
   assert.ok(merged.length >= 16);
+  for (let i = 1; i < merged.length; i += 1) {
+    assert.ok(merged[i - 1].createdAtMs >= merged[i].createdAtMs);
+  }
 });
 
 test('v1.0.16-rc Titip Doa bin/binti detection, deceased pill extraction & developer whitelist', () => {

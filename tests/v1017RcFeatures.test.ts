@@ -19,7 +19,7 @@ import {
   buildUpcomingReminderItems,
   isNonCriticalNotification,
 } from '../src/services/prayerNotificationService';
-import { SEED_PRAYERS, SEED_PRAYER_COMMENTS } from '../src/data/seedPrayers';
+import { SEED_PRAYERS, SEED_PRAYER_COMMENTS, seedPrayerBaseId } from '../src/data/seedPrayers';
 import {
   PRAYER_PAGE_SIZE,
   PRAYER_REACTION_META,
@@ -130,7 +130,7 @@ test('v1.0.17-rc seedPrayers has 30+ entries with synced commentCount and reacti
   let commentedSeeds = 0;
 
   for (const seed of SEED_PRAYERS) {
-    const comments = SEED_PRAYER_COMMENTS[seed.id] ?? [];
+    const comments = SEED_PRAYER_COMMENTS[seedPrayerBaseId(seed.id)] ?? [];
     assert.equal(
       seed.commentCount,
       comments.length,
@@ -150,7 +150,7 @@ test('v1.0.17-rc seedPrayers has 30+ entries with synced commentCount and reacti
   assert.ok(commentedSeeds >= 28, `Expected almost all seeds commented, got ${commentedSeeds}`);
 });
 
-test('v1.0.17-rc pagination size 10, sorting newest-first with real prayers above seeds, reaction meta & quickReplies', () => {
+test('v1.0.17-rc pagination size 10, one timeline latest-on-top, reaction meta & quickReplies', () => {
   assert.equal(PRAYER_PAGE_SIZE, 10);
   assert.equal(PRAYER_REACTION_META.find((r) => r.id === 'aamiin')?.emoji, '🤲');
   assert.equal(PRAYER_REACTION_META.find((r) => r.id === 'doa')?.emoji, '🙏');
@@ -169,10 +169,11 @@ test('v1.0.17-rc pagination size 10, sorting newest-first with real prayers abov
     createdAtMs: 5000,
   };
   const merged = mergePrayersWithSeeds([realOlder, realNewer], SEED_PRAYERS);
-  assert.equal(merged[0].id, 'real_newer');
-  assert.equal(merged[1].id, 'real_older');
-  assert.equal(merged[2].isSeed, true);
-  assert.ok(merged[2].createdAtMs >= merged[3].createdAtMs);
+  for (let i = 1; i < merged.length; i += 1) {
+    assert.ok(merged[i - 1].createdAtMs >= merged[i].createdAtMs);
+  }
+  assert.ok(merged.some((p) => p.id === 'real_newer'));
+  assert.ok(merged.some((p) => p.isSeed === true));
 
   const idExt = getLocaleExt('ID');
   const enExt = getLocaleExt('EN');
