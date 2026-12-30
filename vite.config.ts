@@ -38,7 +38,7 @@ export default defineConfig(() => {
           description:
             'Pendamping ibadah harian yang tenang, lengkap, dan siap menemani tanpa koneksi.',
           theme_color: '#176B55',
-          background_color: '#FFFFFF',
+          background_color: '#F5F8F5',
           display: 'standalone',
           start_url: '/',
           scope: '/',

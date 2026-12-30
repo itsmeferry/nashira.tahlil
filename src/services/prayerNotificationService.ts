@@ -16,6 +16,7 @@ import {
   type RegionSelection,
   type SunnahPrayerKey,
 } from './prayerTimesService';
+import { PWA_PERIODIC_SYNC_TAG } from './pwaReminderSchedule';
 import {
   getActiveRealtimeWeatherCondition,
   type RealtimeWeatherCondition,
@@ -1839,10 +1840,20 @@ function markReminderDispatched(id: string): void {
   }
 }
 
+/**
+ * Audit tahap 11: sinkron jadwal multi-hari ke service worker PWA.
+ * SW menyimpannya persisten dan memasang ulang timer/trigger saat bangun
+ * (activate, periodic background sync, aplikasi dibuka). Ini best-effort
+ * khas web tanpa server push; jaminan tanpa batas hanya di APK native.
+ * Di APK fungsi ini tidak berjalan sama sekali.
+ */
 export async function syncRemindersToServiceWorker(
   items: ScheduledReminderSyncItem[]
 ): Promise<boolean> {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return false;
+  }
+  if (isNativeNotificationCapable()) {
     return false;
   }
   try {
@@ -1855,6 +1866,23 @@ export async function syncRemindersToServiceWorker(
         type: 'SCHEDULE_PRAYER_REMINDERS',
         payload: { items },
       });
+      // Periodic Background Sync: minta browser membangunkan SW berkala
+      // untuk memasang ulang timer. Butuh PWA terpasang + izin browser;
+      // kegagalan diabaikan, jalur lain tetap bekerja.
+      try {
+        const periodicSync = (
+          reg as ServiceWorkerRegistration & {
+            periodicSync?: {
+              register: (tag: string, options: { minInterval: number }) => Promise<void>;
+            };
+          }
+        ).periodicSync;
+        await periodicSync?.register(PWA_PERIODIC_SYNC_TAG, {
+          minInterval: 12 * 60 * 60 * 1000,
+        });
+      } catch {
+        // Izin periodic sync ditolak/tidak didukung: best-effort saja.
+      }
       return true;
     }
   } catch {

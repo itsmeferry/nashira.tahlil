@@ -276,8 +276,9 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
 
   // Audit tahap 7: native Android menerima konfigurasi lokasi+metode dan
   // menghitung/memperpanjang jadwal adzan sendiri tanpa batas horizon;
-  // item 14 hari ini hanya fallback bridge lama. Service worker PWA tetap
-  // item hari ini (timer SW dibahas tahap 11).
+  // item 14 hari ini hanya fallback bridge lama. Audit tahap 11: item
+  // multi-hari yang sama juga disinkronkan ke service worker PWA, yang
+  // menyimpannya persisten dan memasang ulang timer saat bangun.
   const nativeHorizonItems = useMemo(
     () => buildMultiDayReminderItems(regionSelection, reminderSettings, scheduleAnchor),
     [regionSelection, reminderSettings, scheduleAnchor]
@@ -285,9 +286,31 @@ export function usePrayerTracker(options?: { enableScheduler?: boolean }) {
 
   useEffect(() => {
     if (!hasConfiguredLocation || !enableScheduler) return;
-    void syncRemindersToServiceWorker(upcomingItems);
+    void syncRemindersToServiceWorker(nativeHorizonItems);
     void syncRemindersToNativeAndroid(nativeHorizonItems, reminderSettings, regionSelection);
   }, [hasConfiguredLocation, enableScheduler, upcomingItems, nativeHorizonItems, reminderSettings, regionSelection, notificationPermission, zoneDateStamp]);
+
+  const nativeHorizonItemsEarlyRef = useRef(nativeHorizonItems);
+  nativeHorizonItemsEarlyRef.current = nativeHorizonItems;
+
+  // Audit tahap 11: PWA memasang ulang jadwal SW saat aplikasi kembali
+  // terlihat atau koneksi pulih, karena browser bisa mematikan SW dan
+  // timernya di latar. Di APK sync ini no-op (guard native di service).
+  useEffect(() => {
+    if (!hasConfiguredLocation || !enableScheduler) return;
+    const reschedule = () => {
+      void syncRemindersToServiceWorker(nativeHorizonItemsEarlyRef.current);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') reschedule();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', reschedule);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', reschedule);
+    };
+  }, [hasConfiguredLocation, enableScheduler]);
 
   const upcomingItemsRef = useRef(upcomingItems);
   upcomingItemsRef.current = upcomingItems;
