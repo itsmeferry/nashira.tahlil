@@ -34,7 +34,7 @@ test('v1.4.4 / v1.4.8 release metadata, versionCode 104085, README, CHANGELOG, V
   const changelog = read('CHANGELOG.md');
   assert.ok(changelog.includes('### `v1.4.8`'));
   assert.ok(changelog.includes('### `v1.4.6`'));
-  assert.ok(changelog.includes('### `v1.4.5`'));
+  assert.ok(changelog.includes('### `v1.4.7`'));
   assert.ok(changelog.includes('<details>'));
 
   const versioning = read('docs/VERSIONING.md');

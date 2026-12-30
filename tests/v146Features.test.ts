@@ -40,7 +40,7 @@ test('v1.4.8 release metadata, versionCode 104085, README, CHANGELOG (3 visible 
   assert.equal(visibleCount, 3, 'CHANGELOG must show 3 latest versions outside <details>');
   assert.equal(archiveCount, 5, 'CHANGELOG must archive 5 older versions inside <details>');
   assert.ok(visibleSection.includes('### `v1.4.6`'));
-  assert.ok(visibleSection.includes('### `v1.4.5`'));
+  assert.ok(visibleSection.includes('### `v1.4.7`'));
   assert.ok(visibleSection.includes('### `v1.4.8`'));
 
   const versioning = read('docs/VERSIONING.md');

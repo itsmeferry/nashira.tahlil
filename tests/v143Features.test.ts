@@ -35,7 +35,7 @@ test('v1.4.8 release metadata, versionCode 104085, README, CHANGELOG, VERSIONING
   const changelog = readText('CHANGELOG.md');
   assert.ok(changelog.includes('v1.4.6'));
   assert.ok(changelog.includes('v1.4.2'));
-  const match = changelog.match(/^### `v1\.4\.7`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
+  const match = changelog.match(/^### `v1\.4\.8`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
   assert.ok(match && match[1].trim().length > 0);
 
   const versioning = readText('docs/VERSIONING.md');

@@ -38,13 +38,13 @@ test('v1.4.8 release metadata, versionCode 104085, README, CHANGELOG & workflow 
   const changelog = readText('CHANGELOG.md');
   assert.ok(changelog.includes('v1.4.6'));
   assert.ok(changelog.includes('v1.4.1'));
-  assert.ok(changelog.includes('v1.4.0'));
+  assert.ok(changelog.includes('v1.4.8'));
   assert.ok(changelog.includes('docs/branding/docs/changelog.svg'));
   assert.ok(changelog.includes('docs/branding/readme/footer.svg'));
   assert.ok(changelog.includes('<details>'));
 
   // Verify workflow regex extracts v1.4.8 bullets from Package 4 CHANGELOG format
-  const match = changelog.match(/^### `v1\.4\.7`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
+  const match = changelog.match(/^### `v1\.4\.8`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
   assert.ok(match && match[1].trim().length > 0);
   const versioningDoc = readText('docs/VERSIONING.md');
   assert.ok(versioningDoc.includes('Nashira Icon Launcher Pack v2'));
