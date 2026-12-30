@@ -502,7 +502,7 @@ const ID_MENU_ITEMS: Record<string, { label: string; subtitle: string }> = {
   },
   maulid: {
     label: 'Maulid & Qasidah',
-    subtitle: '7 kitab Maulid (137 bacaan) & Qasidah Li Khamsatun',
+    subtitle: '7 kitab Maulid (136 bacaan) & Qasidah Li Khamsatun',
   },
   'dzikir-doa': {
     label: 'Dzikir & Doa',
@@ -1422,7 +1422,7 @@ const EN_STRINGS: AppStrings = mergeStrings({
     items: {
       quran: { label: 'Al-Qur’an & Tafsir', subtitle: '114 Surahs, 30 Juz, Revelation order & Tafsir' },
       'cari-ayat': { label: 'Search Qur’an Verses', subtitle: 'Search Arabic/translation or surah:verse' },
-      maulid: { label: 'Maulid & Qasidah', subtitle: '7 Maulid books (137 sections) & Qasidah' },
+      maulid: { label: 'Maulid & Qasidah', subtitle: '7 Maulid books (136 sections) & Qasidah' },
       'dzikir-doa': { label: 'Dhikr & Daily Dua', subtitle: '180 Daily Duas across 16 categories' },
       wirid: { label: 'Wirid, Ratib & Hizib', subtitle: '88 recitations: Ratib al-Haddad, Istighotsah' },
       yasin: { label: 'Surah Yasin', subtitle: '83 verses with Arabic, Latin & verse audio' },
