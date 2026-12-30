@@ -27,18 +27,18 @@ Berbeda dengan `versionName` yang dibaca manusia, `versionCode` adalah bilangan 
 4. **Pemetaan Otomatis CI/CD NASHIRA**:
    - Formula: `versionCode = major * 100000 + minor * 1000 + patch * 10 + stageOffset`
    - Nilai `stageOffset`: `alpha = 1`, `beta = 2`, `rc = 3`, `stable = 5`.
-   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, **`1.1.2`** = `101025`, **`1.1.3`** = `101035`, **`1.1.4`** = `101045`, **`1.1.5`** = `101055`, **`1.2.0`** = `102005`, **`1.2.1`** = `102015`, **`1.3.0`** = `103005`, **`1.3.1`** = `103015`, **`1.4.0`** = `104005`, **`1.4.1`** = `104015`, **`1.4.2`** = `104025`, **`1.4.3`** = `104035`, **`1.4.4`** = `104045`, **`1.4.5`** = `104055`, **`1.4.6`** = **`104065`**, , **`1.4.7`** = **`104075`**, dan **`1.4.8`** = **`104085`**.
+   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, **`1.1.2`** = `101025`, **`1.1.3`** = `101035`, **`1.1.4`** = `101045`, **`1.1.5`** = `101055`, **`1.2.0`** = `102005`, **`1.2.1`** = `102015`, **`1.3.0`** = `103005`, **`1.3.1`** = `103015`, **`1.4.0`** = `104005`, **`1.4.1`** = `104015`, **`1.4.2`** = `104025`, **`1.4.3`** = `104035`, **`1.4.4`** = `104045`, **`1.4.5`** = `104055`, **`1.4.6`** = **`104065`**, **`1.4.7`** = **`104075`**, **`1.4.8`** = **`104085`**, dan **`1.4.9`** = **`104095`**.
 
 ## 3. Aturan Pasca-Rilis (`1.1.1` ke atas)
 
-Setelah aplikasi berada pada rilis stabil resmi **`1.4.8`** (`versionCode = 104085`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
+Setelah aplikasi berada pada rilis stabil resmi **`1.4.9`** (`versionCode = 104095`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
 
-- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.4.9`, `1.4.10`, dst. (tanpa fitur besar baru).
+- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.4.10`, `1.4.11`, dst. (tanpa fitur besar baru).
 - **Penambahan Fitur Baru (`+0.1.0`):** `1.5.0`, `1.6.0`, dst.
 - **Rombak Besar / Generasi v2 (`+1.0.0`):** siklus besar menuju **`2.0.0` / `2.1.0`**.
 - **Suffix `-rc` (Release Candidate):** hanya digunakan saat fitur sudah dibekukan (*feature freeze*) untuk pengujian akhir sebelum rilis stabil berikutnya (mis. `1.5.0-rc` → `1.5.0`).
 
-> **Catatan `versionCode` rilis `v1.4.8`:** APK resmi `nashira-v1.4.8.apk` menggunakan **`versionCode = 104085`** (`1 * 100000 + 4 * 1000 + 8 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 104085`.
+> **Catatan `versionCode` rilis `v1.4.9`:** APK resmi `nashira-v1.4.9.apk` menggunakan **`versionCode = 104095`** (`1 * 100000 + 4 * 1000 + 9 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 104095`.
 
 ## 4. Konvensi Tag Git, Changelog, GitHub Releases & Tagline Resmi
 
@@ -47,7 +47,7 @@ Gunakan prefix `v` pada Git tag agar konsisten di seluruh repositori dan alur ri
 - Alpha: `git tag v0.0.1-alpha`
 - Beta: `git tag v0.1.0-beta` (patch bugfix beta: `git tag v0.2.1-beta`)
 - RC: `git tag v1.0.1-rc`
-- Stable: `git tag v1.1.0` / `git tag v1.1.1` / `git tag v1.2.0` / `git tag v1.2.1` / `git tag v1.3.0` / `git tag v1.3.1` / `git tag v1.4.0` / `git tag v1.4.1` / `git tag v1.4.2` / `git tag v1.4.3` / `git tag v1.4.4` / `git tag v1.4.5` / `git tag v1.4.6` / `git tag v1.4.7` / `git tag v1.4.8`
+- Stable: `git tag v1.1.0` / `git tag v1.1.1` / `git tag v1.2.0` / `git tag v1.2.1` / `git tag v1.3.0` / `git tag v1.3.1` / `git tag v1.4.0` / `git tag v1.4.1` / `git tag v1.4.2` / `git tag v1.4.3` / `git tag v1.4.4` / `git tag v1.4.5` / `git tag v1.4.6` / `git tag v1.4.7` / `git tag v1.4.8` / `git tag v1.4.9`
 
 ### Aturan Wajib GitHub Releases & Sinkronisasi Rilis
 1. **Tag stabil selalu `Latest release`:** Setiap tag rilis stabil berformat `vX.Y.Z` (tanpa akhiran `-alpha`, `-beta`, atau `-rc`) **WAJIB** menggunakan `prerelease: false` dan `make_latest: true` sehingga tampil hijau sebagai **`Latest release`** di GitHub Releases. Hanya tag yang mengandung `-alpha`, `-beta`, atau `-rc` yang boleh menggunakan `prerelease: true`.
@@ -83,6 +83,8 @@ Gunakan prefix `v` pada Git tag agar konsisten di seluruh repositori dan alur ri
 
 - **`1.4.7` *(Rilis Stabil `versionCode = 104075`)***: Memperbaiki **ikon notifikasi dobel** di panel notifikasi Android dengan menghapus ikon bulat kustom 42dp pada layout `RemoteViews` collapsed/expanded sehingga yang tampil tepat **satu ikon** dari `setSmallIcon` sistem, serta menyesuaikan margin teks agar judul/isi notifikasi memakai lebar penuh tanpa celah kosong; banner scene, tombol **Hentikan Adzan**, channel, suara, dan jadwal tidak berubah.
 
-- **`1.4.8` *(Rilis Stabil Aktif `versionCode = 104085`)***: Rilis akhir **audit menyeluruh tahap 1–15** plus pagination Komunitas: verifikasi email sungguhan, naskah Maulid 137 fasal dan Wirid/Ratib 861 bagian penuh, adzan native tanpa batas per tanggal, Al-Qur'an offline 6.236 ayat, celah `firestore.rules` ditutup di repo (deploy setelah APK terpasang), Facebook native disiapkan menunggu konfigurasi Meta, PWA best-effort jujur, branding Pita N, color-mix bersih, dan kode native keluar workflow rilis ke `scripts/`.
+- **`1.4.8` *(Rilis Stabil `versionCode = 104085`)***: Rilis akhir **audit menyeluruh tahap 1–15** plus pagination Komunitas: verifikasi email sungguhan, naskah Maulid 137 fasal dan Wirid/Ratib 861 bagian penuh, adzan native tanpa batas per tanggal, Al-Qur'an offline 6.236 ayat, celah `firestore.rules` ditutup di repo (deploy setelah APK terpasang), Facebook native disiapkan menunggu konfigurasi Meta, PWA best-effort jujur, branding Pita N, color-mix bersih, dan kode native keluar workflow rilis ke `scripts/`.
+
+- **`1.4.9` *(Rilis Stabil Aktif `versionCode = 104095`)***: **Pagination Pill No. 3** di Ruang Doa (lingkaran `<`, kapsul angka *sliding window*, lingkaran aksen `>`, tanpa caption `Hal X / Y`, haptik ringan, 10 palet Material You), **dock bawah rapat `10px`** (Pagination → Titip Doa → Bottom Nav + *scrim fade* solid + `padding-bottom: 204px`), *auto-scroll* halus via `startTransition` & transisi GPU `page-feed-enter`, serta `resolve.dedupe` + `optimizeDeps.include` React di Vite.
 
 > Rincian perubahan lengkap per versi tercatat di [CHANGELOG.md](../CHANGELOG.md).

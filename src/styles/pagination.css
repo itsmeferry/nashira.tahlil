@@ -1,161 +1,230 @@
-/* Pagination 3 elemen terpisah (Komunitas / Ruang Doa).
-   Token tema aktual Nashira: --nashira-primary, --nashira-on-primary,
-   --nashira-surface, --nashira-surface-container, --nashira-text,
-   --nashira-text-muted, channel RGB --nashira-primary-r/g/b (tahap 14).
-   Tanpa border, tanpa color-mix(), tanpa backdrop blur. */
+/* Pagination Pill No. 3 + Tight Bottom Dock + Smooth List Enter (Komunitas / Ruang Doa).
+   Token tema aktual Nashira: --nashira-bg, --nashira-bg-r/g/b,
+   --nashira-surface, --nashira-surface-container, --nashira-surface-high,
+   --nashira-primary, --nashira-primary-r/g/b, --nashira-on-primary,
+   --nashira-text, --nashira-text-muted, --good-shadow-fab.
+   Tanpa border, tanpa color-mix(), tanpa backdrop-filter blur, tanpa fallback hijau hardcoded. */
 
-.pagination-pill {
+/* Anchor awal daftar doa (sesuai tinggi sticky TopAppBar Komunitas) */
+.komunitas-list-top {
+  scroll-margin-top: 72px;
+}
+
+/* Ruang bawah daftar kartu doa agar kartu terakhir selalu bebas di atas dock + navbar */
+.komunitas-feed-list {
+  padding-bottom: calc(204px + max(env(safe-area-inset-bottom, 0px), var(--nashira-safe-bottom, 0px)));
+}
+
+/* Transisi masuk halaman daftar baru (GPU-only, 60fps) */
+@keyframes pageFeedEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-feed-enter {
+  animation: pageFeedEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Scrim fade bawah pelindung di belakang dock & Bottom Nav (tanpa blur) */
+.komunitas-bottom-fade {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(196px + max(env(safe-area-inset-bottom, 0px), var(--nashira-safe-bottom, 0px)));
+  pointer-events: none;
+  z-index: 28;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(var(--nashira-bg-r), var(--nashira-bg-g), var(--nashira-bg-b), 0.72) 28%,
+    var(--nashira-bg) 54%,
+    var(--nashira-bg) 100%
+  );
+}
+
+/* Dock Pagination No. 3 + FAB Titip Doa rapat:
+   - Pagination -> FAB Titip Doa = 10px (gap: 10px)
+   - FAB Titip Doa -> Bottom Nav = 10px (nav pill 60px + max(12px, safe-inset) + 10px) */
+.komunitas-action-dock {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(60px + max(12px, env(safe-area-inset-bottom, 0px), var(--nashira-safe-bottom, 0px)) + 10px);
+  z-index: 29;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  width: 100%;
+  gap: 10px;
+  pointer-events: none;
 }
 
-.pagination-pill-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  max-width: 360px;
-  padding: 0 4px;
-  box-sizing: border-box;
-}
-
-.pagination-prev-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 9999px;
-  border: none;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--nashira-surface);
-  color: var(--nashira-text);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
-  cursor: pointer;
-  transition: transform 120ms ease, opacity 180ms ease, background-color 200ms ease;
-}
-
-.dark .pagination-prev-btn {
-  background: var(--nashira-surface-container);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-}
-
-.pagination-prev-btn:active:not(:disabled) {
-  transform: scale(0.94);
-}
-
-.pagination-prev-btn:disabled {
-  opacity: 0.4;
-  box-shadow: none;
-  cursor: not-allowed;
-}
-
-.pagination-dots-pill {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 9999px;
-  border: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  background: var(--nashira-surface);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
-}
-
-.dark .pagination-dots-pill {
-  background: var(--nashira-surface-container);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-}
-
-.pagination-dot {
-  position: relative;
-  width: 7px;
-  height: 7px;
-  padding: 0;
+.komunitas-fab {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 0 18px;
   border: none;
   border-radius: 9999px;
-  background: var(--nashira-text-muted);
-  opacity: 0.28;
-  cursor: pointer;
-  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease,
-    background-color 200ms ease, transform 120ms ease;
-}
-
-/* Area sentuh titik diperluas tanpa mengubah tampilan kapsul. */
-.pagination-dot::after {
-  content: '';
-  position: absolute;
-  inset: -12px -5px;
-}
-
-.pagination-dot.is-edge {
-  width: 5px;
-  height: 5px;
-  opacity: 0.22;
-}
-
-.pagination-dot.is-active {
-  width: 14px;
-  opacity: 1;
-  background: var(--nashira-primary);
-}
-
-.pagination-next-btn {
-  height: 48px;
-  padding: 0 20px 0 24px;
-  border-radius: 9999px;
-  border: none;
-  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   background: var(--nashira-primary);
   color: var(--nashira-on-primary);
-  font-size: 14.5px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1;
-  white-space: nowrap;
-  box-shadow: 0 6px 18px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.26);
+  box-shadow: var(--good-shadow-fab);
   cursor: pointer;
-  transition: transform 120ms ease, opacity 180ms ease, background-color 200ms ease, color 200ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 110ms ease, opacity 180ms ease, background-color 200ms ease, color 200ms ease;
 }
 
-.dark .pagination-next-btn {
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+.komunitas-fab:active {
+  transform: scale(0.92);
 }
 
-.pagination-next-btn:active:not(:disabled) {
-  transform: scale(0.95);
+/* Baris Pagination No. 3 */
+.pg-no3-wrap {
+  pointer-events: auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
 
-.pagination-next-btn:disabled {
-  background: var(--nashira-surface-container);
-  color: var(--nashira-text-muted);
-  opacity: 0.45;
+.pg-circle-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  border: none;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 110ms ease, opacity 180ms ease, background-color 200ms ease, color 200ms ease;
+}
+
+.pg-circle-btn:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.pg-prev {
+  background: var(--nashira-surface);
+  color: var(--nashira-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.dark .pg-prev {
+  background: var(--nashira-surface-high);
+  color: var(--nashira-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+}
+
+.pg-prev:disabled {
+  opacity: 0.36;
   box-shadow: none;
   cursor: not-allowed;
+  pointer-events: none;
 }
 
-.pagination-caption {
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
+.pg-next {
+  background: var(--nashira-primary);
+  color: var(--nashira-on-primary);
+  box-shadow: 0 6px 18px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.26);
+}
+
+.dark .pg-next {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.pg-next:disabled {
+  background: var(--nashira-surface-container);
   color: var(--nashira-text-muted);
-  opacity: 0.75;
+  opacity: 0.42;
+  box-shadow: none;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.dark .pg-next:disabled {
+  background: var(--nashira-surface-high);
+}
+
+.pg-track-pill {
+  height: 40px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  border: none;
+  background: var(--nashira-surface);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.03);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.dark .pg-track-pill {
+  background: var(--nashira-surface-high);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+.pg-num {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--nashira-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 110ms ease, background-color 200ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease;
+}
+
+.pg-num:active {
+  transform: scale(0.90);
+}
+
+.pg-num.is-active {
+  background: var(--nashira-primary);
+  color: var(--nashira-on-primary);
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.28);
+}
+
+.pg-ellipsis {
+  width: 18px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--nashira-text-muted);
+  opacity: 0.65;
+  user-select: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pagination-prev-btn,
-  .pagination-dot,
-  .pagination-next-btn {
+  .page-feed-enter {
+    animation: none;
+  }
+  .komunitas-fab,
+  .pg-circle-btn,
+  .pg-num {
     transition: none;
   }
 }

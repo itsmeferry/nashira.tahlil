@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Flag,
@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { FramedAvatar } from '../../components/profile/FramedAvatar';
-import { PaginationPill } from '../../components/ui/PaginationPill';
+import { PaginationPillNo3 } from '../../components/ui/PaginationPillNo3';
 import { UsernamePill } from '../../components/profile/UsernamePill';
 import { VerifiedSealIcon } from '../../components/profile/VerifiedSealIcon';
 import { SlidingSegmentedPill } from '../../components/ui/SlidingSegmentedPill';
@@ -167,7 +167,7 @@ export function PrayerRoomView({
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const commentInputRef = useRef<HTMLInputElement | null>(null);
-  const feedTopRef = useRef<HTMLDivElement | null>(null);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressTriggeredRef = useRef(false);
   const pickerCloseTimerRef = useRef<number | null>(null);
@@ -378,12 +378,24 @@ export function PrayerRoomView({
     return filteredPrayers.slice(start, start + PRAYER_PAGE_SIZE);
   }, [filteredPrayers, safePage]);
 
-  const goToPage = (nextPage: number) => {
+  const handlePageChange = (nextPage: number) => {
     const clamped = Math.max(1, Math.min(totalPages, nextPage));
-    setCurrentPage(clamped);
+    startTransition(() => {
+      setCurrentPage(clamped);
+    });
+
     window.requestAnimationFrame(() => {
-      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      feedTopRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      const el = listTopRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      // Scroll halus hanya jika posisi atas daftar sudah terlewati header
+      if (rect.top < 72) {
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({
+          behavior: reduced ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
     });
   };
 
@@ -934,7 +946,7 @@ export function PrayerRoomView({
   const isQuotaExhausted = !isDevUnlimited && remainingQuota <= 0;
 
   return (
-    <div ref={feedTopRef} className="space-y-4 pb-5 scroll-mt-20">
+    <div className="space-y-4 pb-5">
       {/* Compact User Identity Card + Unified Sliding Segmented Pill (All | My Prayers) */}
       <section
         className="rounded-3xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -1105,7 +1117,8 @@ export function PrayerRoomView({
           </button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div ref={listTopRef} className="komunitas-list-top komunitas-feed-list">
+          <div key={safePage} className="space-y-3 page-feed-enter">
           {paginatedPrayers.map((item) => {
             const isMine = Boolean(currentUser && item.authorId === currentUser.userId);
             const canDeletePost = isMine || canModerateAll;
@@ -1473,45 +1486,42 @@ export function PrayerRoomView({
             );
           })}
 
-          {/* Pagination 3 elemen: lingkaran sebelumnya, kapsul titik, pill selanjutnya.
-              In-flow di akhir daftar; padding bawah lega agar tidak tertutup FAB Titip Doa. */}
-          {totalPages > 1 && (
-            <div data-prayer-pagination="true" className="pt-2 pb-24">
-              <PaginationPill
-                currentPage={safePage}
-                totalPages={totalPages}
-                onPageChange={goToPage}
-                nextLabel={ext.prayerRoom.paginationNext}
-                prevAriaLabel={isEn ? 'Previous page' : 'Halaman sebelumnya'}
-                nextAriaLabel={isEn ? 'Next page' : 'Halaman selanjutnya'}
-                caption={ext.prayerRoom.paginationLabel(safePage, totalPages)}
-                navAriaLabel={isEn ? 'Prayer feed pagination' : 'Navigasi halaman Ruang Doa'}
-                dotAriaLabel={(page) => (isEn ? `Go to page ${page}` : `Ke halaman ${page}`)}
-              />
-            </div>
-          )}
+          </div>
         </div>
       )}
 
-      {/* Compact Floating Action Button ("Titip Doa") positioned neatly above floating pill navbar */}
+      {/* Dock bawah rapat: Scrim fade pelindung + Pagination Pill No. 3 (gap 10px) + FAB Titip Doa (gap 10px ke Bottom Nav) */}
       {isVisible &&
         typeof document !== 'undefined' &&
         createPortal(
-          <button
-            type="button"
-            onClick={openComposerModal}
-            data-prayer-room-fab="true"
-            className="nashira-tap fixed right-4 sm:right-6 z-30 min-h-[44px] px-4 rounded-full font-bold text-xs sm:text-[13px] inline-flex items-center gap-1.5 cursor-pointer transition-transform active:scale-95"
-            style={{
-              bottom: 'calc(74px + env(safe-area-inset-bottom))',
-              backgroundColor: 'var(--nashira-primary)',
-              color: 'var(--nashira-on-primary)',
-              boxShadow: '0 4px 14px rgba(calc((var(--nashira-primary-r)*0.3 + 0) / 0.412), calc((var(--nashira-primary-g)*0.3 + 0) / 0.412), calc((var(--nashira-primary-b)*0.3 + 0) / 0.412), 0.412)',
-            }}
-          >
-            <PenLine className="w-3.5 h-3.5 shrink-0" />
-            <span>{ext.prayerRoom.fabLabel}</span>
-          </button>,
+          <>
+            <div aria-hidden="true" className="komunitas-bottom-fade" />
+            <div className="komunitas-action-dock">
+              {totalPages > 1 && (
+                <div data-prayer-pagination="true" className="w-full flex justify-center">
+                  <PaginationPillNo3
+                    currentPage={safePage}
+                    totalPages={totalPages}
+                    onPageChange={handlePageChange}
+                    navAriaLabel={isEn ? 'Prayer feed pagination' : 'Navigasi halaman Ruang Doa'}
+                    prevAriaLabel={isEn ? 'Previous page' : 'Halaman sebelumnya'}
+                    nextAriaLabel={isEn ? 'Next page' : 'Halaman selanjutnya'}
+                    pageAriaLabel={(page) => (isEn ? `Page ${page}` : `Halaman ${page}`)}
+                  />
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={openComposerModal}
+                data-prayer-room-fab="true"
+                className="komunitas-fab font-bold text-xs sm:text-[13px]"
+              >
+                <PenLine className="w-3.5 h-3.5 shrink-0" />
+                <span>{ext.prayerRoom.fabLabel}</span>
+              </button>
+            </div>
+          </>,
           document.body
         )}
 

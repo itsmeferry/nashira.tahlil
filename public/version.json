@@ -1,37 +1,35 @@
 {
   "appName": "NASHIRA",
-  "version": "1.4.8",
-  "versionCode": 104085,
-  "tagName": "v1.4.8",
+  "version": "1.4.9",
+  "versionCode": 104095,
+  "tagName": "v1.4.9",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.8/nashira-v1.4.8.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.8",
-  "publishedAt": "2026-12-30T07:31:09.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.9/nashira-v1.4.9.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.9",
+  "publishedAt": "2026-12-30T11:18:00.000Z",
   "highlights": [
     {
-      "title": "Adzan Tanpa Batas",
-      "description": "Pengingat sholat dihitung per tanggal dan memperpanjang sendiri, tetap berbunyi meski aplikasi tidak dibuka berhari-hari dan setelah HP reboot."
+      "title": "Pagination Pill No. 3",
+      "description": "Navigasi halaman Ruang Doa kini tampil ringkas dengan lingkaran <, kapsul angka geser, dan lingkaran aksen > tanpa caption Hal X / Y."
     },
     {
-      "title": "Al-Qur'an Offline Penuh",
-      "description": "Teks Arab, latin, terjemah, dan tafsir 6.236 ayat kini terbundel, bisa dibaca dan dicari tanpa jaringan."
+      "title": "Dock Bawah Rapat & Fade Solid",
+      "description": "Pagination Pill dan tombol Titip Doa dirapatkan 10px di atas navbar lengkap scrim fade solid agar kartu doa tidak tembus."
     },
     {
-      "title": "Naskah Maulid dan Wirid Penuh",
-      "description": "137 fasal Maulid dan 861 bagian Wirid/Ratib lengkap Arab, latin, dan terjemah dari sumber terpercaya."
+      "title": "Auto-Scroll Halus & Anti-Lag",
+      "description": "Perpindahan halaman memakai React startTransition, transisi GPU ringan, dan auto-scroll halus langsung ke kartu doa pertama."
     },
     {
-      "title": "Pagination Komunitas Baru",
-      "description": "Navigasi halaman Ruang Doa jadi tombol lingkaran, indikator titik, dan pill Selanjutnya mengikuti warna tema."
+      "title": "Stabilitas React Pre-Bundle",
+      "description": "Dedupe React dan optimizeDeps pada konfigurasi Vite mencegah error Invalid hook call saat pemuatan komponen."
     }
   ],
   "releaseNotes": [
-    "Verifikasi email kini sungguhan lewat tautan Firebase; pusat notifikasi hanya menampilkan pengingat yang sudah jatuh tempo.",
-    "Adzan, pengingat 10 menit, wirid, tahajud, dan dhuha terjadwal native per tanggal tanpa batas, mengikuti jam tiap harinya.",
-    "Al-Qur'an, terjemah Indonesia, dan tafsir 6.236 ayat tersedia offline penuh; audio murottal tetap streaming.",
-    "Maulid 137 fasal dan Wirid/Ratib 861 bagian lengkap Arab, latin, dan terjemah. Ratib al-Muhdhar belum ditemukan teks lengkapnya dari sumber valid, entrinya berlabel jujur.",
-    "Seed Ruang Doa masuk 2 per hari secara acak dan lengkap, urutan terbaru di atas.",
-    "Pagination Komunitas baru 3 elemen mengikuti tema, branding Pita N tanpa sabit, dan pembersihan kode di balik layar.",
-    "Catatan: aturan keamanan Firestore baru diaktifkan setelah APK ini terpasang, dan login Facebook native aktif setelah konfigurasi Meta selesai."
+    "Pagination Ruang Doa diganti menjadi gaya Pill No. 3: tombol lingkaran kiri (<), kapsul angka sliding window (1 2 3 … 9), dan lingkaran aksen kanan (>) dengan getar haptik ringan.",
+    "Caption teks Hal X / Y di bawah pagination dihapus agar tampilan lebih ringkas; seluruh warna otomatis mengikuti 10 palet tema Material You (Terang/Gelap).",
+    "Jarak vertikal dock bawah dirapatkan: Pagination → Titip Doa = 10px dan Titip Doa → Bottom Nav = 10px, dengan scrim fade solid dan padding bawah daftar 204px.",
+    "Perpindahan halaman menggunakan startTransition, transisi GPU page-feed-enter 200ms, dan auto-scroll halus ke kartu doa pertama di bawah header Komunitas (menghormati prefers-reduced-motion).",
+    "Konfigurasi Vite menambahkan resolve.dedupe dan optimizeDeps.include untuk seluruh entrypoint React agar tidak terjadi duplikasi instance React."
   ]
 }
