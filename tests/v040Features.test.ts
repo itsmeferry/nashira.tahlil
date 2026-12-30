@@ -73,11 +73,11 @@ function withMockBrowser(fn: () => void) {
 }
 
 test('v1.0.1-rc version bump, CI versionCode 100013, & DECISIONS alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.9');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.4.9'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.10');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.4.10'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.9');
+  assert.equal(pkg.version, '1.4.10');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml') + readWorkspaceFile('scripts/prepare-android.py') + readWorkspaceFile('scripts/configure-signing.py') + readWorkspaceFile('scripts/release-notes.py');
   assert.ok(workflow.includes('v1.4.6'));

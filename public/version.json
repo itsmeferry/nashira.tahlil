@@ -1,35 +1,34 @@
 {
   "appName": "NASHIRA",
-  "version": "1.4.9",
-  "versionCode": 104095,
-  "tagName": "v1.4.9",
+  "version": "1.4.10",
+  "versionCode": 104105,
+  "tagName": "v1.4.10",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.9/nashira-v1.4.9.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.9",
-  "publishedAt": "2026-12-30T11:18:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.10/nashira-v1.4.10.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.10",
+  "publishedAt": "2026-12-30T11:34:00.000Z",
   "highlights": [
     {
-      "title": "Pagination Pill No. 3",
-      "description": "Navigasi halaman Ruang Doa kini tampil ringkas dengan lingkaran <, kapsul angka geser, dan lingkaran aksen > tanpa caption Hal X / Y."
+      "title": "FAB Titip Doa Rata Kanan",
+      "description": "Tombol Titip Doa diposisikan rata kanan dalam baris tersendiri dengan warna solid datar dan bayangan lembut tanpa glow atau gradient."
     },
     {
-      "title": "Dock Bawah Rapat & Fade Solid",
-      "description": "Pagination Pill dan tombol Titip Doa dirapatkan 10px di atas navbar lengkap scrim fade solid agar kartu doa tidak tembus."
+      "title": "Jarak Bawah Rapat & Presisi",
+      "description": "Celah kosong berlebih di atas Pagination No. 3 dihapus; jarak kartu terakhir ke pagination kini pas 18px dan tiap elemen berjarak 10px."
+    },
+    {
+      "title": "Pagination Pill No. 3",
+      "description": "Lingkaran <, kapsul angka geser (1 2 3 … 9), dan lingkaran aksen > tetap tampil ringkas tanpa caption Hal X / Y."
     },
     {
       "title": "Auto-Scroll Halus & Anti-Lag",
-      "description": "Perpindahan halaman memakai React startTransition, transisi GPU ringan, dan auto-scroll halus langsung ke kartu doa pertama."
-    },
-    {
-      "title": "Stabilitas React Pre-Bundle",
-      "description": "Dedupe React dan optimizeDeps pada konfigurasi Vite mencegah error Invalid hook call saat pemuatan komponen."
+      "description": "Perpindahan halaman tetap menggunakan React startTransition, transisi GPU ringan, dan auto-scroll halus langsung ke kartu doa pertama."
     }
   ],
   "releaseNotes": [
-    "Pagination Ruang Doa diganti menjadi gaya Pill No. 3: tombol lingkaran kiri (<), kapsul angka sliding window (1 2 3 … 9), dan lingkaran aksen kanan (>) dengan getar haptik ringan.",
-    "Caption teks Hal X / Y di bawah pagination dihapus agar tampilan lebih ringkas; seluruh warna otomatis mengikuti 10 palet tema Material You (Terang/Gelap).",
-    "Jarak vertikal dock bawah dirapatkan: Pagination → Titip Doa = 10px dan Titip Doa → Bottom Nav = 10px, dengan scrim fade solid dan padding bawah daftar 204px.",
-    "Perpindahan halaman menggunakan startTransition, transisi GPU page-feed-enter 200ms, dan auto-scroll halus ke kartu doa pertama di bawah header Komunitas (menghormati prefers-reduced-motion).",
-    "Konfigurasi Vite menambahkan resolve.dedupe dan optimizeDeps.include untuk seluruh entrypoint React agar tidak terjadi duplikasi instance React."
+    "FAB Titip Doa pada halaman Komunitas / Ruang Doa kini rata kanan di dalam baris khusus .fab-row di bawah Pagination Pill No. 3.",
+    "Tampilan FAB Titip Doa dibuat flat solid (tinggi 44px, padding 0 18px 0 15px, box-shadow 0 8px 20px rgba(0,0,0,0.30)) tanpa inset shadow, glow, maupun gradient.",
+    "Celah kosong berlebih di atas Pagination No. 3 dihilangkan dengan menyesuaikan padding-bottom daftar doa terhadap clearance AppShell (kartu terakhir → pagination pas 18px, pagination → FAB 10px, FAB → Bottom Nav 10px).",
+    "Gaya Pagination Pill No. 3 (40px), getar haptik ringan, startTransition, dan auto-scroll halus ke kartu pertama tetap dipertahankan."
   ]
 }

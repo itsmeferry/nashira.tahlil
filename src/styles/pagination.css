@@ -1,8 +1,8 @@
-/* Pagination Pill No. 3 + Tight Bottom Dock + Smooth List Enter (Komunitas / Ruang Doa).
+/* Pagination Pill No. 3 + Tight Bottom Dock + Right-Aligned Flat FAB (Komunitas / Ruang Doa).
    Token tema aktual Nashira: --nashira-bg, --nashira-bg-r/g/b,
    --nashira-surface, --nashira-surface-container, --nashira-surface-high,
    --nashira-primary, --nashira-primary-r/g/b, --nashira-on-primary,
-   --nashira-text, --nashira-text-muted, --good-shadow-fab.
+   --nashira-text, --nashira-text-muted.
    Tanpa border, tanpa color-mix(), tanpa backdrop-filter blur, tanpa fallback hijau hardcoded. */
 
 /* Anchor awal daftar doa (sesuai tinggi sticky TopAppBar Komunitas) */
@@ -10,9 +10,18 @@
   scroll-margin-top: 72px;
 }
 
-/* Ruang bawah daftar kartu doa agar kartu terakhir selalu bebas di atas dock + navbar */
+/* Ruang bawah daftar kartu doa pas 18px di atas Pagination No. 3:
+   - Mobile (<main> di AppShell sudah memberi --nashira-footer-clearance: 84px + safe-inset).
+     Top Pagination = 60 + max(12, safe) + 10 (gap) + 44 (FAB) + 10 (gap) + 40 (Pagination) = 176px (safe<=12).
+     Target total bottom = 176 + 18 = 194px -> 194 - 84 = 110px (dikurangi min(12, safe)).
+   - Rail/Sidebar (<main> hanya memberi 24px). Total = 24 + 170 = 194px. */
 .komunitas-feed-list {
-  padding-bottom: calc(204px + max(env(safe-area-inset-bottom, 0px), var(--nashira-safe-bottom, 0px)));
+  padding-bottom: calc(110px - min(12px, env(safe-area-inset-bottom, 0px)));
+}
+
+[data-nav-mode='rail'] .komunitas-feed-list,
+[data-nav-mode='sidebar'] .komunitas-feed-list {
+  padding-bottom: 170px;
 }
 
 /* Transisi masuk halaman daftar baru (GPU-only, 60fps) */
@@ -38,7 +47,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(196px + max(env(safe-area-inset-bottom, 0px), var(--nashira-safe-bottom, 0px)));
+  height: calc(188px + max(0px, env(safe-area-inset-bottom, 0px)));
   pointer-events: none;
   z-index: 28;
   background: linear-gradient(
@@ -66,26 +75,35 @@
   pointer-events: none;
 }
 
-.komunitas-fab {
+/* Baris khusus FAB Titip Doa — wajib rata kanan */
+.fab-row {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+/* FAB Titip Doa flat solid tanpa inset shadow, glow, maupun gradient */
+.fab-titip-doa {
   pointer-events: auto;
-  min-height: 44px;
-  padding: 0 18px;
-  border: none;
+  height: 44px;
+  padding: 0 18px 0 15px;
   border-radius: 9999px;
+  border: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   background: var(--nashira-primary);
   color: var(--nashira-on-primary);
-  box-shadow: var(--good-shadow-fab);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.30);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: transform 110ms ease, opacity 180ms ease, background-color 200ms ease, color 200ms ease;
 }
 
-.komunitas-fab:active {
+.fab-titip-doa:active {
   transform: scale(0.92);
 }
 
@@ -222,7 +240,7 @@
   .page-feed-enter {
     animation: none;
   }
-  .komunitas-fab,
+  .fab-titip-doa,
   .pg-circle-btn,
   .pg-num {
     transition: none;

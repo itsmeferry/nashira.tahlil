@@ -946,7 +946,7 @@ export function PrayerRoomView({
   const isQuotaExhausted = !isDevUnlimited && remainingQuota <= 0;
 
   return (
-    <div className="space-y-4 pb-5">
+    <div className="space-y-4">
       {/* Compact User Identity Card + Unified Sliding Segmented Pill (All | My Prayers) */}
       <section
         className="rounded-3xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -1511,15 +1511,17 @@ export function PrayerRoomView({
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={openComposerModal}
-                data-prayer-room-fab="true"
-                className="komunitas-fab font-bold text-xs sm:text-[13px]"
-              >
-                <PenLine className="w-3.5 h-3.5 shrink-0" />
-                <span>{ext.prayerRoom.fabLabel}</span>
-              </button>
+              <div className="fab-row">
+                <button
+                  type="button"
+                  onClick={openComposerModal}
+                  data-prayer-room-fab="true"
+                  className="fab-titip-doa font-bold text-xs sm:text-[13px]"
+                >
+                  <PenLine className="w-3.5 h-3.5 shrink-0" />
+                  <span>{ext.prayerRoom.fabLabel}</span>
+                </button>
+              </div>
             </div>
           </>,
           document.body
