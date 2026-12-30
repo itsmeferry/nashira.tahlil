@@ -129,11 +129,11 @@ test('Wirid & Doa corpora: 180 Doa (16 categories), 93 Wirid (8 categories), 40 
   }
 });
 
-test('Maulid (7 kitabs / 136 sections), Qari (12), Tahlil 3 versions & Khutbah collections are complete', () => {
+test('Maulid (7 kitabs / 137 sections), Qari (12), Tahlil 3 versions & Khutbah collections are complete', () => {
   assert.equal(MAULID_KITABS.length, 7);
   const sectionSum = MAULID_KITABS.reduce((sum, kitab) => sum + kitab.sections.length, 0);
-  assert.equal(sectionSum, 136);
-  assert.equal(TOTAL_MAULID_SECTIONS, 136);
+  assert.equal(sectionSum, 137);
+  assert.equal(TOTAL_MAULID_SECTIONS, 137);
   assert.ok(QASIDAH_COLLECTION.some((q) => q.id === 'qasidah_li_khamsatun'));
 
   assert.equal(QARI_OPTIONS.length, 12);

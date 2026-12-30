@@ -69,7 +69,7 @@ export const ALL_APPROVED_MENUS: readonly MenuCatalogItem[] = [
   {
     id: 'maulid',
     label: 'Maulid & Qasidah',
-    subtitle: '7 kitab Maulid (136 bacaan) & Qasidah Li Khamsatun',
+    subtitle: '7 kitab Maulid (137 bacaan) & Qasidah Li Khamsatun',
     group: 'bacaan',
     bg: '#9333EA',
     icon: ScrollText,

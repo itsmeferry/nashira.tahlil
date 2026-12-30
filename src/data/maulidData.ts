@@ -99,15 +99,15 @@ export const MAULID_KITABS: MaulidKitab[] = [
     title: 'Maulid al-Barzanji',
     arabicTitle: 'مَوْلِدُ الْبَرْزَنْجِيّ',
     author: 'Syaikh Ja’far al-Barzanji (w. 1177 H)',
-    eraNote: 'Madinah al-Munawwarah · 20 Bab Naskah Arab Penuh',
-    sourceLabel: 'Teks Arab salawat.com via dataset terbuka kitab-maulid (MIT)',
+    eraNote: 'Madinah al-Munawwarah · 20 Bab Naskah Penuh',
+    sourceLabel: 'Arab salawat.com via kitab-maulid (MIT); latin/terjemah LilMuslimin ditriangulasi',
     expectedCount: 20,
     summary:
-      'Karya agung Syaikh Ja’far al-Barzanji yang menuturkan sirah, nasab, kelahiran, dan kemuliaan budi pekerti Nabi Muhammad SAW dalam prosa berirama. Naskah Arab penuh 20 bab; latin dan terjemah Indonesia menyusul.',
+      'Karya agung Syaikh Ja’far al-Barzanji yang menuturkan sirah, nasab, kelahiran, dan kemuliaan budi pekerti Nabi Muhammad SAW dalam prosa berirama. Naskah penuh 20 bab: Arab, latin, dan terjemah Indonesia.',
     sections: buildKitabSections(
       'maulid_barzanji',
       BARZANJI_SECTIONS,
-      'Naskah Arab penuh Maulid al-Barzanji (20 bab). Latin dan terjemah Indonesia belum tersedia.'
+      'Naskah penuh Maulid al-Barzanji (20 bab): Arab, latin, dan terjemah Indonesia.'
     ),
   },
   {
@@ -115,15 +115,15 @@ export const MAULID_KITABS: MaulidKitab[] = [
     title: 'Maulid Syarafil Anam',
     arabicTitle: 'مَوْلِدُ شَرَفِ الْأَنَامِ',
     author: 'Imam Syihabuddin Ahmad bin Qasim al-Hariri',
-    eraNote: '38 Fasal Naskah Arab (dari 39)',
-    sourceLabel: 'PDF Ummu Zahwah (2014) + LQK Companion App via dataset kitab-maulid (MIT)',
-    expectedCount: 38,
+    eraNote: '39 Fasal Naskah Penuh',
+    sourceLabel: 'Arab Ummu Zahwah/LQK via kitab-maulid (MIT); latin/terjemah HISANIYAH (Menara Kudus)',
+    expectedCount: 39,
     summary:
-      'Kitab maulid yang diawali Assalamu ‘Alaika Zainal Anbiya hingga doa penutup majelis. Naskah Arab 38 fasal; satu fasal di tengah kisah Abdul Wahid serta latin dan terjemah Indonesia menyusul.',
+      'Kitab maulid yang diawali Assalamu ‘Alaika Zainal Anbiya hingga doa penutup majelis. Naskah penuh 39 fasal: Arab, latin, dan terjemah Indonesia.',
     sections: buildKitabSections(
       'maulid_syarafil',
       SYARAFIL_SECTIONS,
-      'Naskah Arab Maulid Syarafil Anam (38 dari 39 fasal). Latin dan terjemah Indonesia belum tersedia.'
+      'Naskah penuh Maulid Syarafil Anam (39 fasal): Arab, latin, dan terjemah Indonesia.'
     ),
   },
   {
@@ -135,7 +135,7 @@ export const MAULID_KITABS: MaulidKitab[] = [
     sourceLabel: 'NU Online via dataset terbuka kitab-maulid/sholawat-json (MIT)',
     expectedCount: 17,
     summary:
-      'Untaian mutiara kisah kelahiran dan keluhuran akhlak Rasulullah SAW (Maulid Habsyi) beserta Mahallul Qiyam. Naskah penuh 17 fasal: Arab dan terjemah Indonesia lengkap, latin sebagian besar.',
+      'Untaian mutiara kisah kelahiran dan keluhuran akhlak Rasulullah SAW (Maulid Habsyi) beserta Mahallul Qiyam. Naskah penuh 17 fasal: Arab, latin, dan terjemah Indonesia lengkap.',
     sections: buildKitabSections(
       'maulid_simthud',
       SIMTHUD_SECTIONS,

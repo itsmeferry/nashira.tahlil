@@ -4,26 +4,26 @@ import test from 'node:test';
 import { MAULID_KITABS, TOTAL_MAULID_SECTIONS } from '../src/data/maulidData.ts';
 
 // Audit tahap 5: naskah Maulid penuh, tanpa duplikat pengisi "Bagian N".
-// Jumlah jujur per kitab sesuai naskah sumber yang benar-benar tersedia:
-// Diba'i 29, Barzanji 20, Syarafil Anam 38 (dari 39), Simthud Durar 17,
-// Burdah 10, adl-Dliyaul Lami' 11, al-Azab 11 = 136 fasal/bab.
+// Jumlah per kitab: Diba'i 29, Barzanji 20, Syarafil Anam 39 (fasal
+// Lâ ilâha illallâh dari HISANIYAH/NU melengkapi yang hilang), Simthud
+// Durar 17, Burdah 10, adl-Dliyaul Lami' 11, al-Azab 11 = 137 fasal/bab.
 const EXPECTED: Record<string, number> = {
   maulid_dibai: 29,
   maulid_barzanji: 20,
-  maulid_syarafil: 38,
+  maulid_syarafil: 39,
   maulid_simthud: 17,
   maulid_burdah: 10,
   maulid_dliyaul: 11,
   maulid_azab: 11,
 };
 
-test('tahap 5: jumlah fasal per kitab jujur, total 136', () => {
+test('tahap 5: jumlah fasal per kitab jujur, total 137', () => {
   assert.equal(MAULID_KITABS.length, 7);
   for (const kitab of MAULID_KITABS) {
     assert.equal(kitab.sections.length, EXPECTED[kitab.id], kitab.id);
     assert.equal(kitab.expectedCount, kitab.sections.length, kitab.id);
   }
-  assert.equal(TOTAL_MAULID_SECTIONS, 136);
+  assert.equal(TOTAL_MAULID_SECTIONS, 137);
 });
 
 test('tahap 5: tidak ada judul pengisi "Bagian N" dan tidak ada badan Arab duplikat', () => {
@@ -38,28 +38,32 @@ test('tahap 5: tidak ada judul pengisi "Bagian N" dan tidak ada badan Arab dupli
       hashes.add(hash);
     }
   }
-  assert.equal(hashes.size, 136);
+  assert.equal(hashes.size, 137);
 });
 
-test('tahap 5: kelengkapan latin/terjemah sesuai sumber (gap dinyatakan, bukan dipalsukan)', () => {
-  const byId = Object.fromEntries(MAULID_KITABS.map((k) => [k.id, k]));
-  // Naskah penuh tiga lapis di setiap fasal.
-  for (const id of ['maulid_dibai', 'maulid_burdah', 'maulid_dliyaul', 'maulid_azab']) {
-    for (const sec of byId[id].sections) {
-      assert.ok(sec.latin.trim().length > 0, `${id} fasal ${sec.sequence} latin kosong`);
-      assert.ok(sec.translation.trim().length > 0, `${id} fasal ${sec.sequence} terjemah kosong`);
+test('tahap 5: latin + terjemah lengkap sejajar per baris di semua kitab', () => {
+  // Barzanji 479 baris (LilMuslimin/Ahsan Dasuki ditriangulasi Alkhoirot,
+  // salawat.com, HISANIYAH, archive.org) dan Syarafil Anam 319 baris
+  // (HISANIYAH selaras Menara Kudus, struktur 39 dikorroborasi NU Online)
+  // dilengkapi atas arahan Ferry; refrain latin Simthud Durar dilengkapi.
+  const lineTotals: Record<string, number> = {
+    maulid_barzanji: 479,
+    maulid_syarafil: 319,
+    maulid_simthud: 104,
+  };
+  for (const kitab of MAULID_KITABS) {
+    let total = 0;
+    for (const sec of kitab.sections) {
+      const arabic = sec.arabic.split('\n');
+      const latin = sec.latin.split('\n');
+      const translation = sec.translation.split('\n');
+      assert.equal(latin.length, arabic.length, `${kitab.id} fasal ${sec.sequence} latin tidak sejajar`);
+      assert.equal(translation.length, arabic.length, `${kitab.id} fasal ${sec.sequence} terjemah tidak sejajar`);
+      for (const line of [...latin, ...translation]) {
+        assert.ok(line.trim().length > 0, `${kitab.id} fasal ${sec.sequence} baris latin/terjemah kosong`);
+      }
+      total += arabic.length;
     }
-  }
-  // Simthud Durar: terjemah lengkap; latin 88 dari 104 baris di dataset sumber.
-  for (const sec of byId.maulid_simthud.sections) {
-    assert.ok(sec.translation.trim().length > 0, `simthud fasal ${sec.sequence} terjemah kosong`);
-  }
-  // Barzanji & Syarafil Anam: naskah Arab penuh; latin/terjemah belum tersedia
-  // di dataset sumber — kosong apa adanya, tidak diisi karangan.
-  for (const id of ['maulid_barzanji', 'maulid_syarafil']) {
-    for (const sec of byId[id].sections) {
-      assert.equal(sec.latin, '', `${id} fasal ${sec.sequence}`);
-      assert.equal(sec.translation, '', `${id} fasal ${sec.sequence}`);
-    }
+    if (lineTotals[kitab.id]) assert.equal(total, lineTotals[kitab.id], kitab.id);
   }
 });
