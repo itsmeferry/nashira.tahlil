@@ -234,23 +234,29 @@ export function extractDeceasedNameFromPrayer(
   return null;
 }
 
+/**
+ * One shared timeline: real prayers and the daily seed prayers interleaved
+ * strictly by entry time, latest on top. A brand-new real prayer lands at
+ * its own timestamp position, seed posts enter at their scheduled slot, and
+ * seed posts scheduled in the future are not shown yet.
+ */
 export function mergePrayersWithSeeds(
   realPrayers: ReadonlyArray<PrayerRequestItem>,
-  seedPrayers: ReadonlyArray<PrayerRequestItem>
+  seedPrayers: ReadonlyArray<PrayerRequestItem>,
+  nowMs: number = Date.now()
 ): PrayerRequestItem[] {
   const seen = new Set<string>();
+  const timeline: PrayerRequestItem[] = [
+    ...realPrayers,
+    ...seedPrayers
+      .filter((seed) => seed.createdAtMs <= nowMs)
+      .map((seed) => ({ ...seed, isSeed: true })),
+  ].sort((a, b) => b.createdAtMs - a.createdAtMs);
   const out: PrayerRequestItem[] = [];
-  const sortedReal = [...realPrayers].sort((a, b) => b.createdAtMs - a.createdAtMs);
-  for (const item of sortedReal) {
+  for (const item of timeline) {
     if (seen.has(item.id)) continue;
     seen.add(item.id);
     out.push(item);
-  }
-  const sortedSeeds = [...seedPrayers].sort((a, b) => b.createdAtMs - a.createdAtMs);
-  for (const seed of sortedSeeds) {
-    if (seen.has(seed.id)) continue;
-    seen.add(seed.id);
-    out.push({ ...seed, isSeed: true });
   }
   return out;
 }

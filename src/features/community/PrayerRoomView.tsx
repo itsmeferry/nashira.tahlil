@@ -36,7 +36,7 @@ import {
   parseStickerComment,
   type SantriSticker,
 } from '../../data/stickers';
-import { SEED_PRAYER_COMMENTS, SEED_PRAYERS, isSeedPrayerId } from '../../data/seedPrayers';
+import { SEED_PRAYER_COMMENTS, SEED_PRAYERS, isSeedPrayerId, seedPrayerBaseId } from '../../data/seedPrayers';
 import {
   formatKhususonNama,
   loadAhliKuburList,
@@ -186,7 +186,7 @@ export function PrayerRoomView({
     }, 130);
   }, []);
 
-  // Subscribe to real-time prayer feed (real Firestore prayers always appear on top, seeds fill underneath)
+  // Subscribe to real-time prayer feed (one timeline, latest entry on top)
   useEffect(() => {
     const unsub = subscribePrayerRequests(
       (items, fromCache) => {
@@ -246,7 +246,7 @@ export function PrayerRoomView({
       return;
     }
     if (isSeedPrayerId(activeCommentPrayer.id)) {
-      const base = (SEED_PRAYER_COMMENTS[activeCommentPrayer.id] ?? []).map((c) => ({ ...c }));
+      const base = (SEED_PRAYER_COMMENTS[seedPrayerBaseId(activeCommentPrayer.id)] ?? []).map((c) => ({ ...c }));
       const local = loadLocalSeedComments(activeCommentPrayer.id);
       const merged = [...base, ...local].filter((c) => !hiddenSeedCommentIds.has(c.id));
       setComments(merged);
@@ -368,10 +368,8 @@ export function PrayerRoomView({
       if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
       return true;
     });
-    // Sort real prayers newest-first on top, seed prayers newest-first right below
-    const real = visible.filter((p) => !isSeedPrayerId(p.id)).sort((a, b) => b.createdAtMs - a.createdAtMs);
-    const seeds = visible.filter((p) => isSeedPrayerId(p.id)).sort((a, b) => b.createdAtMs - a.createdAtMs);
-    return [...real, ...seeds];
+    // One timeline, latest entry on top, whatever its source.
+    return [...visible].sort((a, b) => b.createdAtMs - a.createdAtMs);
   }, [categoryFilter, currentUser, feedScope, hiddenSeedIds, prayers]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPrayers.length / PRAYER_PAGE_SIZE));

@@ -1286,7 +1286,7 @@ export function BerandaView({
   const { recentActivities } = activeSnapshot;
   const pullProgress = Math.min(1, Math.max(0, pullOffset / 48));
 
-  // Subscribe to live Firestore prayers for stacked Titip Doa card (real prayers first, seeds fill behind)
+  // Subscribe to live Firestore prayers for stacked Titip Doa card (latest entries on top)
   useEffect(() => {
     const unsub = subscribePrayerRequests(
       (items) => {
