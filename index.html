@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#176B55" />
     <script>
       (function () {
         try {
@@ -24,15 +25,21 @@
             'burgundy': '#FCF4F6'
           };
           if (!darkBg[pal]) pal = 'nashira-green';
+          var darkPrimary = { 'nashira-green': '#6AD6B4', 'mint-lavender': '#7BE3C6', 'samudra-blue': '#8CC0F5', 'lavender-violet': '#CDB6FF', 'lime-citrus': '#BEE66C', 'krem-hangat': '#E3BC93', 'terracotta-coral': '#FFB4A3', 'rose-quartz': '#FFB1CB', 'slate-monochrome': '#B9C6D4', 'burgundy': '#E8829C' };
+          var lightPrimary = { 'nashira-green': '#176B55', 'mint-lavender': '#1B6B5A', 'samudra-blue': '#315B85', 'lavender-violet': '#624699', 'lime-citrus': '#4E6B15', 'krem-hangat': '#7C5B3A', 'terracotta-coral': '#A64430', 'rose-quartz': '#9E4062', 'slate-monochrome': '#3D4956', 'burgundy': '#801531' };
           var isDark = mode === 'dark' || (mode !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var bg = isDark ? darkBg[pal] : lightBg[pal];
+          var primary = isDark ? darkPrimary[pal] : lightPrimary[pal];
           var root = document.documentElement;
           root.setAttribute('data-palette', pal);
           root.setAttribute('data-theme', pal);
           root.setAttribute('data-mode', mode);
           root.classList.toggle('dark', isDark);
           root.style.backgroundColor = bg;
+          root.style.setProperty('--nashira-bg', bg);
           root.style.colorScheme = isDark ? 'dark' : 'light';
+          var themeMeta = document.querySelector('meta[name="theme-color"]');
+          if (themeMeta && primary) themeMeta.setAttribute('content', primary);
         } catch (e) {}
       })();
     </script>
@@ -48,7 +55,6 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#176B55" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />

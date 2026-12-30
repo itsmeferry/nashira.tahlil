@@ -19,6 +19,7 @@ import { useAppStrings } from '../data/i18n';
 import type { AppLanguageCode } from '../data/languages';
 import {
   getBatteryOptimizationStatus,
+  isNativeNotificationCapable,
   openExactAlarmSettings,
   requestIgnoreBatteryOptimization,
   resolveOptimalWiridTimes,
@@ -51,6 +52,7 @@ interface ReminderCopy {
   pushGrantedDesc: string;
   pushDeniedDesc: string;
   pushNeedDesc: string;
+  pwaBestEffortNote: string;
   allowBtn: string;
   testPushBtn: string;
   testOk: string;
@@ -85,6 +87,8 @@ const REMINDER_COPY_BASE_ID: ReminderCopy = {
   pushGrantedDesc: 'Adzan & pengingat siap muncul di bilah notifikasi HP',
   pushDeniedDesc: 'Buka Pengaturan HP > Aplikasi > NASHIRA > Izinkan Notifikasi',
   pushNeedDesc: 'Ketuk Izinkan agar adzan & jadwal muncul di notifikasi HP',
+  pwaBestEffortNote:
+    'Di versi web/PWA pengingat adzan bersifat best-effort: browser bisa menghentikan pengingat saat aplikasi ditutup lama. Untuk adzan yang terus berjalan tanpa membuka aplikasi, gunakan APK Android.',
   allowBtn: 'Izinkan',
   testPushBtn: 'Tes Push',
   testOk: 'Notifikasi push & audio adzan terkirim ke perangkat.',
@@ -121,6 +125,8 @@ const REMINDER_COPY_OVERRIDES: Partial<Record<AppLanguageCode, Partial<ReminderC
     pushGrantedDesc: 'Adzan & reminders are ready on your phone notification bar',
     pushDeniedDesc: 'Open Phone Settings > Apps > NASHIRA > Allow Notifications',
     pushNeedDesc: 'Tap Allow so adzan & prayer times appear in phone notifications',
+    pwaBestEffortNote:
+      'In the web/PWA version adzan reminders are best-effort: the browser may stop reminders while the app stays closed. For adzan that keeps running without opening the app, use the Android APK.',
     allowBtn: 'Allow',
     testPushBtn: 'Test Push',
     testOk: 'Push notification & adzan audio sent to your device.',
@@ -593,6 +599,11 @@ export function PrayerReminderPanel({
               </button>
             )}
           </div>
+          {!isNativeNotificationCapable() && (
+            <p className="w-full text-[11px] leading-snug" style={{ color: 'var(--nashira-text-muted)' }}>
+              {copy.pwaBestEffortNote}
+            </p>
+          )}
           {testFeedback && (
             <p className="w-full text-[11px] font-medium pt-0.5" style={{ color: 'var(--nashira-primary)' }}>
               {testFeedback}
