@@ -31,8 +31,6 @@ Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pe
 - **Jarak bawah rapat & presisi**: menghilangkan celah kosong berlebih di atas pagination akibat akumulasi *padding* `AppShell` dan wrapper daftar, sehingga jarak **kartu terakhir → Pagination No. 3 = `18px`**, **Pagination → FAB = `10px`**, dan **FAB → Bottom Nav = `10px`** secara konsisten di semua ukuran layar.
 - **Tetap mempertahankan Pagination No. 3 & *smooth scroll***: lingkaran `<`/`>` (`40px`), kapsul angka *sliding window*, `React.startTransition`, dan *auto-scroll* halus ke kartu pertama tidak berubah.
 
-### `v1.4.9` — 2026-12-30
-
 <details>
 <summary><strong>Lihat Riwayat Versi Sebelumnya (5 versi)</strong></summary>
 
