@@ -7,7 +7,7 @@ export interface SlidingSegmentOption<T extends string> {
 }
 
 interface SlidingSegmentedPillProps<T extends string> {
-  options: readonly [SlidingSegmentOption<T>, SlidingSegmentOption<T>];
+  options: readonly SlidingSegmentOption<T>[];
   value: T;
   onChange: (value: T) => void;
   ariaLabel: string;
@@ -30,7 +30,9 @@ export function SlidingSegmentedPill<T extends string>({
   fullWidth = false,
   className = '',
 }: SlidingSegmentedPillProps<T>) {
-  const activeIndex = options[1].value === value ? 1 : 0;
+  const foundIndex = options.findIndex((option) => option.value === value);
+  const activeIndex = foundIndex >= 0 ? foundIndex : 0;
+  const optionCount = Math.max(1, options.length);
   const heightClass = size === 'sm' ? 'min-h-[34px] px-3 text-[11px]' : 'min-h-[42px] px-4 text-xs sm:text-sm';
 
   return (
@@ -38,10 +40,11 @@ export function SlidingSegmentedPill<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       data-unified-sliding-pill="true"
-      className={`relative grid grid-cols-2 items-center rounded-full p-1 border select-none ${
+      className={`relative grid items-center rounded-full p-1 border select-none ${
         fullWidth ? 'w-full' : 'inline-grid'
       } ${className}`}
       style={{
+        gridTemplateColumns: `repeat(${optionCount}, minmax(0, 1fr))`,
         backgroundColor: 'var(--nashira-surface-container)',
         borderColor: 'rgba(0, 0, 0, 0)',
       }}
@@ -51,8 +54,8 @@ export function SlidingSegmentedPill<T extends string>({
         aria-hidden="true"
         className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full transition-transform duration-300"
         style={{
-          width: 'calc(50% - 4px)',
-          transform: activeIndex === 1 ? 'translateX(100%)' : 'translateX(0%)',
+          width: `calc(${100 / optionCount}% - ${8 / optionCount}px)`,
+          transform: `translateX(${activeIndex * 100}%)`,
           transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
           backgroundColor: 'var(--nashira-primary)',
           boxShadow: '0 2px 8px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.3)',

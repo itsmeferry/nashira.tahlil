@@ -134,9 +134,27 @@ function tabularIsHijriLeapYear(hYear: number): boolean {
   return (11 * hYear + 14) % 30 < 11;
 }
 
-export function getHijriMonthLength(hYear: number, hMonth: number): number {
+export function getHijriMonthLength(
+  hYear: number,
+  hMonth: number,
+  method: HijriMethod = DEFAULT_HIJRI_METHOD
+): number {
   const m = Math.min(12, Math.max(1, Math.trunc(hMonth)));
   const y = Math.trunc(hYear);
+  if (normalizeHijriMethod(method) === 'nu') {
+    // Panjang bulan NU mengikuti jarak awal bulan ini ke awal bulan berikut
+    // menurut ikhbar/perkiraan, mis. Sya'ban 1448 H NU 29 hari.
+    const start = resolveGregorianFromHijri(y, m, 1, { method: 'nu' });
+    const next =
+      m === 12
+        ? resolveGregorianFromHijri(y + 1, 1, 1, { method: 'nu' })
+        : resolveGregorianFromHijri(y, m + 1, 1, { method: 'nu' });
+    return Math.round(
+      (Date.UTC(next.getFullYear(), next.getMonth(), next.getDate()) -
+        Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) /
+        MS_PER_DAY
+    );
+  }
   if (y >= UMMALQURA_START_YEAR && y <= UMMALQURA_END_YEAR) {
     const mask = UMMALQURA_MONTH_MASKS[y - UMMALQURA_START_YEAR];
     return (mask & (1 << (m - 1))) !== 0 ? 30 : 29;
@@ -241,7 +259,38 @@ export function hijriToGregorian(hYear: number, hMonth: number, hDay: number): D
   return jdToGregorianDate(jd);
 }
 
-export type HijriMethod = 'nu-kemenag' | 'umm-al-qura';
+export type HijriMethod = 'kemenag' | 'nu' | 'umm-al-qura';
+
+export const DEFAULT_HIJRI_METHOD: HijriMethod = 'kemenag';
+
+/**
+ * Migrasi preferensi lama: mode gabungan 'nu-kemenag' tidak lagi ada karena
+ * NU (LF PBNU) dan Kemenag bisa berbeda 1 hari (mis. Rajab 1448 H).
+ * Pengguna lama dipindah ke default Kemenag; metode NU dipilih manual.
+ */
+export function normalizeHijriMethod(value: unknown): HijriMethod {
+  if (value === 'nu' || value === 'umm-al-qura' || value === 'kemenag') return value;
+  return DEFAULT_HIJRI_METHOD;
+}
+
+/**
+ * Selisih metode NU (LF PBNU) terhadap basis Kemenag/Umm al-Qura, per bulan
+ * Hijriah, dari ikhbar resmi yang sudah diketahui. Nilai -1 berarti tanggal
+ * Hijriah NU satu hari lebih awal dari basis pada tanggal Masehi yang sama
+ * (awal bulan NU jatuh sehari sesudah Kemenag, mis. istikmal).
+ * Bulan yang tidak tercantum belum ada ikhbarnya di aplikasi: metode NU
+ * mengikuti Kemenag sebagai perkiraan, BUKAN offset tetap.
+ * Rajab 1448 H: ikhbar LF PBNU 1 Rajab = 11 Des 2026 (Kemenag 10 Des 2026).
+ * Sya'ban 1448 H: 1 Sya'ban NU = 10 Jan 2027 (Kemenag 9 Jan 2027).
+ */
+const NU_IKHBAR_OFFSET_DAYS: Readonly<Record<string, number>> = {
+  '1448-7': -1,
+  '1448-8': -1,
+};
+
+export function isNuIkhbarKnown(hYear: number, hMonth: number): boolean {
+  return `${Math.trunc(hYear)}-${Math.trunc(hMonth)}` in NU_IKHBAR_OFFSET_DAYS;
+}
 export type HijriNumeralStyle = 'latin' | 'arabic';
 
 export const JAVANESE_MONTH_NAMES = [
@@ -286,10 +335,17 @@ export function formatHijriNumber(
   return numeralStyle === 'arabic' ? toArabicIndicDigits(value) : String(value);
 }
 
-export function getMethodBaseOffsetDays(method: HijriMethod): number {
-  // NU / Kemenag Indonesia runs -1 day relative to Umm al-Qura for 2026-12-21 parity:
-  // 2026-12-21 => NU/Kemenag: 11 Rajab 1448 H | Umm al-Qura: 12 Rajab 1448 H.
-  return method === 'nu-kemenag' ? -1 : 0;
+export function getMethodBaseOffsetDays(
+  method: HijriMethod,
+  hYear?: number,
+  hMonth?: number
+): number {
+  // Kemenag (KHI/SKB) dan Umm al-Qura sama dengan tabel basis (offset 0):
+  // 1 Rajab 1448 H = 10 Des 2026, 1 Jan 2027 = 23 Rajab 1448 H.
+  // NU mengikuti ikhbar per bulan bila diketahui (Rajab 1448 H: -1, sehingga
+  // 1 Jan 2027 = 22 Rajab 1448 H); bulan lain perkiraan mengikuti Kemenag.
+  if (method !== 'nu' || hYear === undefined || hMonth === undefined) return 0;
+  return NU_IKHBAR_OFFSET_DAYS[`${Math.trunc(hYear)}-${Math.trunc(hMonth)}`] ?? 0;
 }
 
 export function resolveHijriDate(
@@ -301,9 +357,10 @@ export function resolveHijriDate(
   } = {}
 ): HijriDateInfo {
   const language = options.language ?? 'ID';
-  const method = options.method ?? 'nu-kemenag';
+  const method = normalizeHijriMethod(options.method ?? DEFAULT_HIJRI_METHOD);
   const adj = Math.max(-2, Math.min(2, Math.trunc(options.adjustmentDays ?? 0)));
-  const totalOffset = getMethodBaseOffsetDays(method) + adj;
+  const base = gregorianToHijri(date, language);
+  const totalOffset = getMethodBaseOffsetDays(method, base.year, base.month) + adj;
   const shifted = new Date(date.getFullYear(), date.getMonth(), date.getDate() + totalOffset);
   return gregorianToHijri(shifted, language);
 }
@@ -314,9 +371,9 @@ export function resolveGregorianFromHijri(
   hDay: number,
   options: { method?: HijriMethod; adjustmentDays?: number } = {}
 ): Date {
-  const method = options.method ?? 'nu-kemenag';
+  const method = normalizeHijriMethod(options.method ?? DEFAULT_HIJRI_METHOD);
   const adj = Math.max(-2, Math.min(2, Math.trunc(options.adjustmentDays ?? 0)));
-  const totalOffset = getMethodBaseOffsetDays(method) + adj;
+  const totalOffset = getMethodBaseOffsetDays(method, hYear, hMonth) + adj;
   const base = hijriToGregorian(hYear, hMonth, hDay);
   return new Date(base.getFullYear(), base.getMonth(), base.getDate() - totalOffset);
 }

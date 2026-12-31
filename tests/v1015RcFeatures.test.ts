@@ -167,7 +167,7 @@ test('Komunitas UI, zero Minta Doa/Sparkles audit, and Firestore hardened schema
 
 test('Kalender Hijriah & Jawa parity on 21 Dec 2026, Arabic numerals, Wulan Jawa, and holidays', () => {
   const dec21 = new Date(2026, 11, 21);
-  const nu = resolveHijriDate(dec21, { language: 'ID', method: 'nu-kemenag', adjustmentDays: 0 });
+  const nu = resolveHijriDate(dec21, { language: 'ID', method: 'nu', adjustmentDays: 0 });
   const ua = resolveHijriDate(dec21, { language: 'ID', method: 'umm-al-qura', adjustmentDays: 0 });
   const weton = calculateWetonNeptu(dec21);
 
@@ -184,7 +184,7 @@ test('Kalender Hijriah & Jawa parity on 21 Dec 2026, Arabic numerals, Wulan Jawa
   assert.equal(weton.neptu, 13);
 
   // Manual correction -2..+2
-  const shifted = resolveHijriDate(dec21, { language: 'ID', method: 'nu-kemenag', adjustmentDays: 2 });
+  const shifted = resolveHijriDate(dec21, { language: 'ID', method: 'nu', adjustmentDays: 2 });
   assert.equal(shifted.day, 13);
 
   // Arabic-Indic numerals
@@ -193,8 +193,8 @@ test('Kalender Hijriah & Jawa parity on 21 Dec 2026, Arabic numerals, Wulan Jawa
   assert.equal(formatHijriNumber(11, 'latin'), '11');
 
   // Wulan Jawa span for Dec 2026
-  const dec1Nu = resolveHijriDate(new Date(2026, 11, 1), { language: 'ID', method: 'nu-kemenag' });
-  const dec31Nu = resolveHijriDate(new Date(2026, 11, 31), { language: 'ID', method: 'nu-kemenag' });
+  const dec1Nu = resolveHijriDate(new Date(2026, 11, 1), { language: 'ID', method: 'nu' });
+  const dec31Nu = resolveHijriDate(new Date(2026, 11, 31), { language: 'ID', method: 'nu' });
   assert.equal(formatJavaneseMonthSpan(dec1Nu, dec31Nu), 'Jumadilakir – Rejeb');
 
   // Holidays

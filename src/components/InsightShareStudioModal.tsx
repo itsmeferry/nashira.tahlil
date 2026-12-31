@@ -217,7 +217,7 @@ export function formatInsightHeaderDates(
   const zoneParts = getZoneCalendarParts(date, timezone);
   const hijri = resolveHijriDate(
     new Date(zoneParts.year, zoneParts.month - 1, zoneParts.day, 12, 0, 0),
-    { method: 'nu-kemenag', adjustmentDays: 0, language }
+    { method: 'kemenag', adjustmentDays: 0, language }
   );
   const hijriLine = `${hijri.day} ${hijri.monthName} ${hijri.year} H`;
   const weton = calculateWetonNeptu(
