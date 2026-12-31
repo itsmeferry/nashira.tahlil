@@ -122,7 +122,7 @@ test('Komunitas UI, zero Minta Doa/Sparkles audit, and Firestore hardened schema
 
   const pill = readText('src/components/ui/SlidingSegmentedPill.tsx');
   assert.ok(pill.includes('data-unified-sliding-pill="true"'));
-  assert.ok(pill.includes('translateX(100%)'));
+  assert.ok(pill.includes('translateX(${activeIndex * 100}%)'));
 
   const rules = readText('firestore.rules');
   for (const col of [
