@@ -11,11 +11,11 @@ function readWorkspaceFile(relPath: string): string {
 }
 
 test('v1.0.13-rc historical docs & active v1.0.17-rc metadata, versionCode 100173, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.11');
+  assert.equal(NASHIRA_VERSION, '1.4.12');
   assert.equal(compareAppVersions('1.0.12-rc', 'v1.0.17-rc'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.11');
+  assert.equal(pkg.version, '1.4.12');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as {
     version: string;
@@ -23,9 +23,9 @@ test('v1.0.13-rc historical docs & active v1.0.17-rc metadata, versionCode 10017
     tagName: string;
     targetPackageId: string;
   };
-  assert.equal(versionJson.version, '1.4.11');
-  assert.equal(versionJson.versionCode, 104115);
-  assert.equal(versionJson.tagName, 'v1.4.11');
+  assert.equal(versionJson.version, '1.4.12');
+  assert.equal(versionJson.versionCode, 104125);
+  assert.equal(versionJson.tagName, 'v1.4.12');
   assert.equal(versionJson.targetPackageId, 'com.nashira.fsw');
 
   const workflow = readWorkspaceFile('.github/workflows/release-apk.yml') + readWorkspaceFile('scripts/prepare-android.py') + readWorkspaceFile('scripts/configure-signing.py') + readWorkspaceFile('scripts/release-notes.py');
