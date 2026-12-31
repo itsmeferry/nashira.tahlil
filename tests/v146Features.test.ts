@@ -39,7 +39,7 @@ test('v1.4.12 release metadata, versionCode 104125, README, CHANGELOG (3 visible
   const archiveCount = (archiveSection.match(/^- `v\d+\.\d+\.\d+`/gm) || []).length;
   assert.equal(visibleCount, 3, 'CHANGELOG must show 3 latest versions outside <details>');
   assert.equal(archiveCount, 5, 'CHANGELOG must archive 5 older versions inside <details>');
-  assert.ok(visibleSection.includes('### `v1.4.9`'));
+  assert.ok(visibleSection.includes('### `v1.4.11`'));
   assert.ok(visibleSection.includes('### `v1.4.10`'));
   assert.ok(visibleSection.includes('### `v1.4.12`'));
 
