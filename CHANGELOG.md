@@ -16,7 +16,12 @@
 
 Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pembaruan singkat) dan **5 versi sebelumnya** di dalam dropdown agar tetap ringkas.
 
-### `v1.4.11` — 2026-12-30 *(Latest)*
+### `v1.4.12` — 2026-12-31 *(Latest)*
+- **Metode Hijriah dipisahkan**: mode gabungan `NU / Kemenag` dengan offset tetap -1 hari dihapus. Kini ada tiga metode terpisah di panel Hisab: **Kemenag (KHI/SKB)** sebagai default (1 Januari 2027 = 23 Rajab 1448 H, Isra Mikraj 5 Januari), **NU (LF PBNU)** berbasis tabel ikhbar per bulan (1 Januari 2027 = 22 Rajab 1448 H), dan **Umm al-Qura**.
+- **Tanggal NU jujur perkiraan**: bulan NU tanpa ikhbar tercatat mengikuti Kemenag sebagai perkiraan dan diberi catatan di aplikasi; tabel ikhbar ditambah saat LF PBNU mengumumkannya.
+- **Pasaran Jawa tetap**: hitungan weton tidak berubah (1 Januari 2027 tetap Jumat Pon, neptu 13). Preferensi metode lama otomatis pindah ke default Kemenag.
+
+### `v1.4.11` — 2026-12-30
 - **Pagination Pill No. 3 statis (in-flow)**: memindahkan `PaginationPillNo3` keluar dari pembungkus `position: fixed` ke dalam aliran scroll tepat di bawah kartu doa terakhir (`position: static; margin-top: 20px; margin-bottom: 8px;`) agar tidak lagi menutupi teks kartu saat di-scroll.
 - **Hanya FAB `Titip Doa` yang `fixed`**: menghapus `.komunitas-action-dock` dan *scrim fade* tinggi sehingga area baca lebih lega, dan membiarkan tombol **Titip Doa** mengambang rata kanan bawah (`right: 16px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 40; height: 44px; padding: 0 18px 0 15px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);`).
 - **Tampilan No. 3 & *smooth scroll* tetap**: lingkaran `<`/`>` (`40px`), kapsul angka `1 2 3 … 9`, `React.startTransition`, dan *auto-scroll* halus ke kartu pertama tidak berubah.
