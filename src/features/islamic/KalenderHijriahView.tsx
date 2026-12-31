@@ -31,6 +31,8 @@ import {
   gregorianToHijri,
   gregorianPartsToHijri,
   hijriToGregorian,
+  isNuIkhbarKnown,
+  normalizeHijriMethod,
   resolveGregorianFromHijri,
   resolveHijriDate,
   type HijriDateInfo,
@@ -341,7 +343,7 @@ interface CalendarPrefs {
 }
 
 const DEFAULT_PREFS: CalendarPrefs = {
-  method: 'nu-kemenag',
+  method: 'kemenag',
   numeralStyle: 'latin',
   adjustmentDays: 0,
 };
@@ -353,7 +355,8 @@ function loadCalendarPrefs(): CalendarPrefs {
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw) as Partial<CalendarPrefs>;
     return {
-      method: parsed.method === 'umm-al-qura' ? 'umm-al-qura' : 'nu-kemenag',
+      // Preferensi lama 'nu-kemenag' dimigrasi ke default Kemenag.
+      method: normalizeHijriMethod(parsed.method),
       numeralStyle: parsed.numeralStyle === 'arabic' ? 'arabic' : 'latin',
       adjustmentDays:
         typeof parsed.adjustmentDays === 'number' && Number.isFinite(parsed.adjustmentDays)
@@ -574,8 +577,8 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
   const [convHDay, setConvHDay] = useState(initHijri.day);
 
   const maxConvHijriDay = useMemo(
-    () => getHijriMonthLength(convHYear, convHMonth),
-    [convHMonth, convHYear]
+    () => getHijriMonthLength(convHYear, convHMonth, prefs.method),
+    [convHMonth, convHYear, prefs.method]
   );
   const clampedConvHDay = Math.min(convHDay, maxConvHijriDay);
 
@@ -901,7 +904,8 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
                       value={prefs.method}
                       onChange={(method) => updatePrefs({ method })}
                       options={[
-                        { value: 'nu-kemenag', label: 'NU / Kemenag' },
+                        { value: 'kemenag', label: 'Kemenag' },
+                        { value: 'nu', label: 'NU' },
                         { value: 'umm-al-qura', label: 'Umm al-Qura' },
                       ]}
                     />
@@ -923,6 +927,18 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
                     />
                   </div>
                 </div>
+
+                {prefs.method === 'nu' && (
+                  <div className="text-[10px] leading-relaxed" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {isNuIkhbarKnown(selectedHijri.year, selectedHijri.month)
+                      ? isEn
+                        ? 'NU (LF PBNU) follows the official ikhbar for this month, which can differ by one day from Kemenag.'
+                        : 'NU (LF PBNU) mengikuti ikhbar resmi bulan ini, bisa berbeda 1 hari dari Kemenag.'
+                      : isEn
+                        ? 'No LF PBNU ikhbar recorded for this month yet: NU dates are an estimate following Kemenag.'
+                        : 'Ikhbar LF PBNU bulan ini belum tercatat: tanggal NU masih perkiraan mengikuti Kemenag.'}
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <div>
@@ -1629,5 +1645,6 @@ export function KalenderHijriahView({ language = 'ID' }: KalenderHijriahViewProp
 
 function methodLabel(method: HijriMethod, isEn: boolean): string {
   if (method === 'umm-al-qura') return 'Umm al-Qura';
-  return isEn ? 'NU / Kemenag' : 'NU / Kemenag';
+  if (method === 'nu') return 'NU (LF PBNU)';
+  return isEn ? 'Kemenag (KHI/SKB)' : 'Kemenag (KHI/SKB)';
 }

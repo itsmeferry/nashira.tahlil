@@ -468,7 +468,7 @@ export function resolveDailyInsight(date: Date = new Date()): ResolvedDailyInsig
   const dayOfYear = getLocalDayOfYear(date);
   const dateKey = getLocalDateKey(date);
   const weekday = date.getDay(); // 0=Sun, 1=Mon, 4=Thu, 5=Fri
-  const hijri = resolveHijriDate(date, { method: 'nu-kemenag', adjustmentDays: 0 });
+  const hijri = resolveHijriDate(date, { method: 'kemenag', adjustmentDays: 0 });
   const hijriKey = `${hijri.month}-${hijri.day}`;
 
   // Priority 1: Major Hijri Day
