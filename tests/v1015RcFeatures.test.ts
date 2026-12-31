@@ -24,11 +24,11 @@ const rootDir = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(rootDir, rel), 'utf8');
 
 test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.11');
+  assert.equal(NASHIRA_VERSION, '1.4.12');
   assert.equal(compareAppVersions('1.0.14-rc', 'v1.0.17-rc'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.11');
+  assert.equal(pkg.version, '1.4.12');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -37,11 +37,11 @@ test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignm
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.4.11');
-  assert.equal(versionJson.versionCode, 104115);
-  assert.equal(versionJson.tagName, 'v1.4.11');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.11/nashira-v1.4.11.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.11'));
+  assert.equal(versionJson.version, '1.4.12');
+  assert.equal(versionJson.versionCode, 104125);
+  assert.equal(versionJson.tagName, 'v1.4.12');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.12/nashira-v1.4.12.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.12'));
 
   const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('v1.4.6'));
