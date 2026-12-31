@@ -4,6 +4,7 @@ from pathlib import Path
 tag = os.environ.get("GITHUB_REF_NAME") or "v1.4.6"
 clean_ver = tag.lstrip("v")
 version_code_overrides = {
+    "1.4.12": 104125,
     "1.4.11": 104115,
     "1.4.10": 104105,
     "1.4.9": 104095,
