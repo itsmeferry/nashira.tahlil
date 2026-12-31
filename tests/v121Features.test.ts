@@ -56,7 +56,7 @@ test('v1.3.1 release metadata, versionCode 104065, README, CHANGELOG & workflow 
   assert.ok(workflow.includes('nashira_daily'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.11/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.12/i.test(readme));
 
   const changelog = readText('CHANGELOG.md');
   assert.ok(changelog.includes('v1.4.6'));
