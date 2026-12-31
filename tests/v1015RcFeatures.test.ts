@@ -48,7 +48,7 @@ test('v1.0.17-rc release metadata, versionCode 100173, README & CHANGELOG alignm
   assert.ok(workflow.includes('104065'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.11/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.12/i.test(readme));
   assert.ok(readme.includes('CHANGELOG.md'));
   assert.ok(readme.includes('Titip Doa') || readme.includes('Komunitas'));
   assert.ok(readme.includes('Komunitas'));

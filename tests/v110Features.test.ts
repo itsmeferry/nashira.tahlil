@@ -54,7 +54,7 @@ test('v1.3.1 release metadata, versionCode 104065, README & CHANGELOG alignment'
   assert.ok(workflow.includes('"1.4.6": 104065'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.11/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.12/i.test(readme));
   assert.ok(readme.includes('CHANGELOG.md'));
 
   const changelog = readText('CHANGELOG.md');
