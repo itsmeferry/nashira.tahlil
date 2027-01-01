@@ -1,34 +1,33 @@
 {
   "appName": "NASHIRA",
-  "version": "1.4.12",
-  "versionCode": 104125,
-  "tagName": "v1.4.12",
+  "version": "1.4.13",
+  "versionCode": 104135,
+  "tagName": "v1.4.13",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.12/nashira-v1.4.12.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.12",
-  "publishedAt": "2026-12-31T13:15:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.13/nashira-v1.4.13.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.13",
+  "publishedAt": "2027-01-01T11:20:00.000Z",
   "highlights": [
     {
-      "title": "Metode Hijriah Kemenag & NU Dipisahkan",
-      "description": "Mode gabungan NU / Kemenag dihapus. Kemenag (KHI/SKB) menjadi default, NU (LF PBNU) berbasis ikhbar per bulan, Umm al-Qura tetap tersedia."
+      "title": "Chatbox Borderless",
+      "description": "Kotak tulis Balasan & Doa tidak lagi bergaris siku di dalam pill; fokus hanya latar sedikit lebih terang dengan bayangan lembut."
     },
     {
-      "title": "Tanggal Hijriah Sesuai SKB",
-      "description": "Default Kemenag: 1 Januari 2027 = 23 Rajab 1448 H dan Isra Mikraj jatuh 5 Januari 2027, sama dengan kalender resmi."
+      "title": "Fokus Tanpa Kotak Siku",
+      "description": "Pencarian Shalawat, composer Titip Doa, dan input teks lain memakai indikator fokus glow lembut mengikuti bentuk elemen."
     },
     {
-      "title": "NU Berbasis Ikhbar",
-      "description": "Metode NU mengikuti ikhbar LF PBNU per bulan; bulan tanpa ikhbar tercatat dilabeli perkiraan mengikuti Kemenag."
+      "title": "Semua Palet Terang & Gelap",
+      "description": "Gaya borderless mengikuti token warna semua palet, tanpa garis tegas yang tabrakan dengan bentuk pill."
     },
     {
-      "title": "Pasaran Jawa Tetap Benar",
-      "description": "Hitungan weton tidak berubah: 1 Januari 2027 tetap Jumat Pon dengan neptu 13."
+      "title": "Fungsi Tetap Sama",
+      "description": "Stiker, tombol kirim, dan seluruh alur komentar Ruang Doa tidak berubah."
     }
   ],
   "releaseNotes": [
-    "Metode Hijriah dipisahkan: Kemenag (KHI/SKB) default, NU (LF PBNU) berbasis tabel ikhbar per bulan, Umm al-Qura tetap ada; offset tetap -1 hari dihapus.",
-    "Default Kemenag menampilkan 1 Januari 2027 sebagai 23 Rajab 1448 H dan Isra Mikraj 27 Rajab pada 5 Januari 2027 sesuai SKB.",
-    "Metode NU menampilkan 1 Januari 2027 sebagai 22 Rajab 1448 H sesuai ikhbar LF PBNU; bulan tanpa ikhbar dilabeli perkiraan.",
-    "Pasaran Jawa tidak berubah (1 Januari 2027 Jumat Pon, neptu 13) dan preferensi metode lama otomatis pindah ke Kemenag."
+    "Chatbox Balasan & Doa kini borderless: garis fokus kotak siku di dalam pill dihapus, fokus hanya latar pill sedikit lebih terang + bayangan lembut + glow halus.",
+    "Pencarian Shalawat dan composer Titip Doa memakai gaya yang sama; input teks mandiri mendapat glow fokus mengikuti radius elemen.",
+    "Berlaku di semua palet terang/gelap via token warna; fungsi stiker dan kirim komentar tidak berubah."
   ]
 }
