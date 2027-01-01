@@ -1127,3 +1127,52 @@ main .rounded-3xl:not(.nashira-profile-hero-card):not(.nashira-group-card) {
 
 
 
+
+/* Borderless chatbox (Balasan & Doa + permukaan input sejenis).
+   Kotak siku yang terlihat di HP adalah outline :focus-visible global pada
+   <input> transparan di dalam pill: outline menggambar mengikuti kotak
+   input, bukan pill-nya, dan CSS tanpa layer mengalahkan utility
+   focus:outline-none. Fokus sekarang ditunjukkan pill/kontainernya:
+   latar sedikit lebih terang + bayangan lembut, tanpa garis. */
+.nashira-chatbox-pill {
+  border: none;
+  border-radius: 999px;
+  background-color: var(--nashira-surface-container-low);
+  box-shadow: var(--good-shadow-sm);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.nashira-borderless-field {
+  border: none;
+  background-color: var(--nashira-surface-container-low);
+  box-shadow: var(--good-shadow-sm);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.nashira-chatbox-pill:focus-within,
+.nashira-borderless-field:focus-within {
+  background-color: rgb(calc(var(--nashira-primary-container-r)*0.22 + var(--nashira-surface-container-r)*0.78), calc(var(--nashira-primary-container-g)*0.22 + var(--nashira-surface-container-g)*0.78), calc(var(--nashira-primary-container-b)*0.22 + var(--nashira-surface-container-b)*0.78));
+  box-shadow: var(--good-shadow-md), 0 0 0 4px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.12);
+}
+
+.nashira-chatbox-input,
+.nashira-chatbox-input:focus,
+.nashira-chatbox-input:focus-visible {
+  background-color: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+/* Input teks mandiri (pencarian, form, composer): indikator fokus berupa
+   glow lembut mengikuti radius elemen, bukan outline siku. Tombol/tautan
+   tetap memakai outline :focus-visible di atas; auth/profil punya gaya
+   fokus borderless sendiri yang lebih spesifik. */
+:where(
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']),
+  textarea,
+  select
+):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(var(--nashira-primary-r), var(--nashira-primary-g), var(--nashira-primary-b), 0.14);
+}

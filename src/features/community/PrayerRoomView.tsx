@@ -1667,7 +1667,7 @@ export function PrayerRoomView({
                       setComposerText(el.value);
                       if (composerError) setComposerError(null);
                     }}
-                    className="w-full rounded-2xl border px-3.5 pt-3.5 pb-3 text-sm leading-[1.6] resize-none overflow-hidden focus:outline-none focus:ring-2"
+                    className="w-full rounded-2xl px-3.5 pt-3.5 pb-3 text-sm leading-[1.6] resize-none overflow-hidden"
                     style={{
                       backgroundColor: 'var(--nashira-surface-container-low)',
                       borderColor: composerError ? '#DC2626' : 'var(--nashira-outline)',
@@ -2115,12 +2115,9 @@ export function PrayerRoomView({
                 )}
                 <div className="flex items-center gap-2">
                   <div
-                    className="flex-1 min-h-[44px] flex items-center gap-1 pl-1.5 pr-3 rounded-full border focus-within:ring-2"
-                    style={{
-                      backgroundColor: 'var(--nashira-surface-container-low)',
-                      borderColor: 'var(--nashira-outline)',
-                      color: 'var(--nashira-text)',
-                    }}
+                    data-comment-chatbox="true"
+                    className="nashira-chatbox-pill flex-1 min-h-[44px] flex items-center gap-1 pl-1.5 pr-3"
+                    style={{ color: 'var(--nashira-text)' }}
                   >
                     <button
                       type="button"
@@ -2175,7 +2172,7 @@ export function PrayerRoomView({
                         if (commentError) setCommentError(null);
                       }}
                       placeholder={ext.prayerRoom.replyPlaceholder}
-                      className="flex-1 min-w-0 bg-transparent py-2 text-xs sm:text-sm focus:outline-none"
+                      className="nashira-chatbox-input flex-1 min-w-0 py-2 text-xs sm:text-sm"
                       style={{ color: 'var(--nashira-text)' }}
                     />
                   </div>

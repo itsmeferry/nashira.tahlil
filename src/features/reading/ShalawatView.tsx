@@ -205,21 +205,14 @@ export function ShalawatView({
       </div>
 
       {/* Instant Search Bar */}
-      <div
-        className="rounded-2xl border px-3.5 py-2.5 flex items-center gap-2.5"
-        style={{
-          backgroundColor: 'var(--nashira-surface)',
-          borderColor: 'var(--nashira-outline)',
-          boxShadow: 'var(--nashira-elevation-1)',
-        }}
-      >
+      <div className="nashira-borderless-field rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5">
         <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--nashira-primary)' }} />
         <input
           type="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={t.shalawat.searchPlaceholder}
-          className="w-full bg-transparent text-sm outline-none"
+          className="nashira-chatbox-input w-full text-sm"
           style={{ color: 'var(--nashira-text)' }}
         />
         {searchQuery && (
