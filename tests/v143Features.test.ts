@@ -9,19 +9,19 @@ import { compareAppVersions } from '../src/services/apkUpdateService';
 const root = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('v1.4.12 release metadata, versionCode 104125, README, CHANGELOG, VERSIONING & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.12');
-  assert.equal(compareAppVersions('1.4.2', 'v1.4.12'), 1);
+test('v1.4.13 release metadata, versionCode 104135, README, CHANGELOG, VERSIONING & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.13');
+  assert.equal(compareAppVersions('1.4.2', 'v1.4.13'), 1);
 
   const pkg = JSON.parse(readText('package.json'));
-  assert.equal(pkg.version, '1.4.12');
+  assert.equal(pkg.version, '1.4.13');
 
   const versionJson = JSON.parse(readText('public/version.json'));
-  assert.equal(versionJson.version, '1.4.12');
-  assert.equal(versionJson.versionCode, 104125);
-  assert.equal(versionJson.tagName, 'v1.4.12');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.12/nashira-v1.4.12.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.12'));
+  assert.equal(versionJson.version, '1.4.13');
+  assert.equal(versionJson.versionCode, 104135);
+  assert.equal(versionJson.tagName, 'v1.4.13');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.13/nashira-v1.4.13.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.13'));
   assert.ok(Array.isArray(versionJson.highlights) && versionJson.highlights.length === 4);
 
   const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
@@ -29,7 +29,7 @@ test('v1.4.12 release metadata, versionCode 104125, README, CHANGELOG, VERSIONIN
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.12/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.13/i.test(readme));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
 
   const changelog = readText('CHANGELOG.md');
