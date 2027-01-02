@@ -1,5 +1,5 @@
 name: Build and Release NASHIRA APK
-# Active stable version: v1.4.17 (versionCode 104175)
+# Active stable version: v1.4.18 (versionCode 104185)
 
 on:
   push:

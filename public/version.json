@@ -1,34 +1,34 @@
 {
   "appName": "NASHIRA",
-  "version": "1.4.17",
-  "versionCode": 104175,
-  "tagName": "v1.4.17",
+  "version": "1.4.18",
+  "versionCode": 104185,
+  "tagName": "v1.4.18",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.17/nashira-v1.4.17.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.17",
-  "publishedAt": "2027-01-02T12:45:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.18/nashira-v1.4.18.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.18",
+  "publishedAt": "2027-01-02T14:15:00.000Z",
   "highlights": [
     {
-      "title": "Tentang NASHIRA Ringkas",
-      "description": "Deskripsi di halaman Tentang NASHIRA kini menampilkan versi pendek resmi yang rapi dan konsisten dengan README."
+      "title": "Ikon Resmi Valid WhatsApp",
+      "description": "WhatsApp Dukungan kini menggunakan path SVG resmi Simple Icons di dalam badge monokrom .nashira-icon-badge tanpa kotak hijau neon #25D366."
     },
     {
-      "title": "Kontras Tombol Hentikan Adzan",
-      "description": "Tombol Hentikan Adzan di notifikasi kini memakai background hijau pill kontras tinggi dengan teks putih tegas di mode terang dan gelap."
+      "title": "4 Ikon Resmi E-wallet",
+      "description": "ShopeePay, DANA, GoPay, dan OVO pada modal Donasi via E-wallet kini memakai path SVG resmi Simple Icons & Wikimedia Commons yang tajam dan proporsional."
     },
     {
-      "title": "Saluran Kontak & Ikon Resmi",
-      "description": "WhatsApp Dukungan memakai SVG resmi tanpa nomor HP, GitHub Issues memakai Octocat resmi, dan seluruh ikon kanan seragam ExternalLink."
+      "title": "100% Selaras 10 Tema Material You",
+      "description": "Seluruh ikon Saluran Kontak dan E-wallet memakai fill=\"currentColor\" di dalam .nashira-icon-badge agar otomatis mengikuti tema aktif mode terang dan gelap."
     },
     {
-      "title": "Modal QRIS & E-wallet Fokus Blur",
-      "description": "Modal QRIS dan E-wallet kini tampil tepat di tengah via portal z-[120] dengan backdrop blur penuh, ikon brand resmi, dan tanpa nomor HP."
+      "title": "Bersih Tanpa Nomor HP",
+      "description": "Baris e-wallet tetap ringkas menampilkan Ketuk untuk salin nomor tanpa nomor telepon, tanpa border, dan responsif dengan sentuhan halus."
     }
   ],
   "releaseNotes": [
-    "Tentang NASHIRA kini menampilkan OFFICIAL_DESCRIPTION_SHORT yang ringkas dan seragam dengan README.",
-    "Notifikasi adzan: tombol Hentikan Adzan kini memakai drawable pill kontras tinggi (#0F6B4F terang, #1E6F52 gelap) dengan teks putih tegas dan state pressed.",
-    "Saluran Kontak: ikon resmi WhatsApp (#25D366) & GitHub Octocat, hapus tampilan nomor WA di subtitle, dan seragamkan ikon kanan ExternalLink.",
-    "Modal Scan QRIS & Donasi via E-wallet dirender via createPortal di tengah layar (z-[120]) dengan backdrop blur(14px), lock body scroll, tanpa nomor HP, ikon brand ShopeePay/DANA/GoPay/OVO, dan helper global .nashira-touch/.nashira-modal-pop."
+    "Saluran Kontak: WhatsApp Dukungan memakai SVG resmi Simple Icons (whatsapp) di dalam .nashira-icon-badge monokrom selaras Email Pengembang dan GitHub Issues.",
+    "Donasi via E-wallet: ganti keempat ikon menjadi SVG resmi valid ShopeePay (Simple Icons), DANA, GoPay, dan OVO (Wikimedia Commons) dengan fill=\"currentColor\".",
+    "Hapus kotak warna mencolok (#25D366, #EE4D2D, #118EEA, #00AED6, #4C3494) agar seluruh ikon otomatis mengikuti 10 palet warna Material You mode terang/gelap.",
+    "Tetap menjaga modal bebas nomor HP (Ketuk untuk salin nomor), tanpa border, tanpa scrollbar, dan sinkronisasi versi rilis v1.4.18 (versionCode 104185)."
   ]
 }

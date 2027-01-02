@@ -28,8 +28,8 @@ test('dukung nashira: ikon Lucide resmi dan SVG brand resmi WhatsApp/GitHub', ()
   for (const icon of ['Award', 'Heart', 'Moon', 'Mail', 'MessageCircle']) {
     assert.match(profileSubViews, new RegExp(`<${icon} className="w-\\[18px\\] h-\\[18px\\]" />`));
   }
-  assert.match(profileSubViews, /#25D366/);
-  assert.match(profileSubViews, /M12\.04 2C6\.58 2 2\.13 6\.45/);
+  assert.doesNotMatch(profileSubViews, /#25D366/);
+  assert.match(profileSubViews, /M17\.472 14\.382c-\.297-\.149-1\.758-\.867-2\.03-\.967/);
   assert.match(profileSubViews, /M12 2C6\.477 2 2 6\.484/);
   assert.match(profileSubViews, /<ExternalLink className="nashira-profile-chevron" \/>/);
   assert.doesNotMatch(profileSubViews, /Sparkles/);

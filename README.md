@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/VERSION-V1.4.17-0F6B4F?style=for-the-badge&labelColor=1A2E27" alt="Version V1.4.17" />
+  <img src="https://img.shields.io/badge/VERSION-V1.4.18-0F6B4F?style=for-the-badge&labelColor=1A2E27" alt="Version V1.4.18" />
   <img src="https://img.shields.io/badge/PLATFORM-ANDROID%20APK%20%26%20PWA-0F6B4F?style=for-the-badge&labelColor=1A2E27" alt="Android APK and PWA" />
   <img src="https://img.shields.io/badge/DESIGN-MATERIAL%203%20EXPRESSIVE-0F6B4F?style=for-the-badge&labelColor=1A2E27" alt="Material 3 Expressive" />
   <img src="https://img.shields.io/badge/THEME-10%20PALET%20WARNA-0F6B4F?style=for-the-badge&labelColor=1A2E27" alt="10 Palet Warna" />

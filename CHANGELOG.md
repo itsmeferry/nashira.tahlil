@@ -16,7 +16,13 @@
 
 Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pembaruan singkat) dan **5 versi sebelumnya** di dalam dropdown agar tetap ringkas.
 
-### `v1.4.17` — 2027-01-02 *(Latest)*
+### `v1.4.18` — 2027-01-02 *(Latest)*
+- **Ikon resmi valid WhatsApp**: WhatsApp Dukungan di `Saluran Kontak` kini memakai SVG resmi Simple Icons (`whatsapp`) di dalam `.nashira-icon-badge` monokrom (`fill="currentColor"`), tanpa kotak hijau neon `#25D366`.
+- **4 ikon resmi e-wallet**: modal `Donasi via E-wallet` kini memakai path SVG resmi **ShopeePay** (Simple Icons), **DANA**, **GoPay**, dan **OVO** (Wikimedia Commons) di dalam `.nashira-icon-badge` tanpa kotak warna mencolok.
+- **100% selaras 10 tema Material You**: seluruh 3 ikon `Saluran Kontak` (`Email Pengembang`, `WhatsApp Dukungan`, `GitHub Issues`) dan 4 ikon e-wallet otomatis mengikuti `var(--nashira-primary)` pada mode terang maupun gelap.
+- **Tetap bersih & responsif**: baris e-wallet tetap menampilkan `Ketuk untuk salin nomor` tanpa nomor HP, tanpa border, tanpa scrollbar, dengan umpan balik sentuh `.nashira-touch`.
+
+### `v1.4.17` — 2027-01-02
 - **Tentang NASHIRA ringkas**: deskripsi halaman Tentang NASHIRA kini memakai `OFFICIAL_DESCRIPTION_SHORT` yang singkat dan konsisten dengan `README.md`.
 - **Kontras tombol `Hentikan Adzan`**: drawable pill baru `nashira_notif_stop_btn_bg.xml` dengan warna kontras tinggi (`#0F6B4F` terang, `#1E6F52` gelap), teks `#FFFFFF` tegas, tanpa elevation bawaan, dan state pressed lebih gelap.
 - **Saluran Kontak rapi & ikon resmi**: baris WhatsApp Dukungan memakai SVG resmi WhatsApp di badge `#25D366` tanpa menampilkan nomor HP, GitHub Issues memakai SVG resmi Octocat, dan seluruh baris seragam memakai ikon kanan `ExternalLink`.
@@ -28,19 +34,15 @@ Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pe
 - **Badge Pendukung sementara**: unggah bukti transfer membuat badge Pendukung langsung aktif sementara di profil dan komunitas, nama masuk Terima Kasih atau Hamba Allah bila anonim, dengan panel pengembang untuk verifikasi atau cabut.
 - **Catatan manual**: fitur bukti dan badge memerlukan deploy `firestore.rules` terbaru oleh pengembang sebelum berjalan di produksi; tidak ada verifikasi pembayaran otomatis.
 
-### `v1.4.15` — 2027-01-02
-- **Dukung Nashira**: halaman Bantuan & Dukungan kini memiliki section Dukung Nashira paling atas dengan pilihan nominal Rp10rb/25rb/50rb/Lainnya, pilihan Sekali/Tiap bulan, tombol Donasi via QRIS dan E-wallet/Transfer bank, serta keuntungan pendukung (badge, halaman terima kasih, semua fitur tetap gratis).
-- **Jumlah komen Komunitas konsisten**: angka komentar pada kartu doa kini sama dengan isi Balasan & Doa, termasuk balasan lokal pengguna berupa teks dan stiker.
-
 
 <details>
 <summary><strong>Lihat Riwayat Versi Sebelumnya (5 versi)</strong></summary>
 
+- `v1.4.15`
 - `v1.4.8`
 - `v1.4.7`
 - `v1.4.6`
 - `v1.4.5`
-- `v1.4.4`
 
 </details>
 

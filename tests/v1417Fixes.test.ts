@@ -23,20 +23,22 @@ test('v1.4.17 Item 2: Tombol Hentikan Adzan memakai drawable pill kontras tinggi
   assert.ok(py.includes('android:stateListAnimator="@null"'));
 });
 
-test('v1.4.17 Item 3: Saluran Kontak memakai ikon resmi WhatsApp/GitHub, tanpa nomor WA di subtitle, ExternalLink seragam', () => {
+test('v1.4.17 / v1.4.18 Item 3: Saluran Kontak memakai ikon resmi WhatsApp/GitHub monokrom, tanpa nomor WA di subtitle, ExternalLink seragam', () => {
   const sub = read('src/features/settings/ProfileSubViews.tsx');
   assert.ok(!sub.includes('DEVELOPER_WHATSAPP_DISPLAY'));
   assert.ok(!sub.includes('+62 815-8663-2947'));
-  assert.ok(sub.includes("background: '#25D366'"));
-  assert.ok(sub.includes('M12.04 2C6.58 2 2.13 6.45'));
+  assert.ok(!sub.includes('#25D366'));
+  assert.ok(sub.includes('M17.472 14.382c-.297-.149-1.758-.867-2.03-.967'));
   assert.ok(sub.includes('M12 2C6.477 2 2 6.484'));
   const contactSection = sub.slice(sub.indexOf('t.profile.contactChannels'), sub.indexOf('t.profile.quickTroubleshooting'));
+  const iconBadges = (contactSection.match(/className="nashira-icon-badge"/g) || []).length;
+  assert.equal(iconBadges, 3);
   const externalChevronCount = (contactSection.match(/<ExternalLink className="nashira-profile-chevron" \/>/g) || []).length;
   assert.equal(externalChevronCount, 3);
   assert.ok(!contactSection.includes('<ChevronRight'));
 });
 
-test('v1.4.17 Items 4 & 5: Modal QRIS & E-wallet via portal z-[120] fokus tengah + blur + tanpa nomor HP + ikon brand resmi', () => {
+test('v1.4.17 / v1.4.18 Items 4 & 5: Modal QRIS & E-wallet via portal z-[120] fokus tengah + blur + tanpa nomor HP + ikon resmi monokrom', () => {
   const sub = read('src/features/settings/ProfileSubViews.tsx');
   assert.ok(sub.includes('createPortal('));
   assert.ok(sub.includes('z-[120] flex items-center justify-center p-4'));
@@ -47,9 +49,10 @@ test('v1.4.17 Items 4 & 5: Modal QRIS & E-wallet via portal z-[120] fokus tengah
   assert.ok(sub.includes('max-w-[260px] mx-auto'));
   assert.ok(sub.includes('Ketuk untuk salin nomor'));
   assert.ok(!sub.includes('aria-label={`${wallet} ${t.profile.supportCopyNumber} ${DEVELOPER_WHATSAPP_LOCAL}`}'));
-  for (const hex of ['#EE4D2D', '#118EEA', '#00AED6', '#4C3494']) {
-    assert.ok(sub.includes(hex), `Missing e-wallet brand color ${hex}`);
+  for (const hex of ['#25D366', '#EE4D2D', '#118EEA', '#00AED6', '#4C3494']) {
+    assert.ok(!sub.includes(hex), `Hardcoded neon/brand badge color ${hex} must be removed`);
   }
+  assert.ok(sub.includes('className="nashira-icon-badge shrink-0"'));
   assert.ok(sub.includes('Nomor ${walletName} berhasil disalin'));
 });
 

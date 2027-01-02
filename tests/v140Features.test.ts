@@ -31,11 +31,11 @@ function contrastRatio(hexA: string, hexB: string): number {
 }
 
 test('v1.4.0 release metadata, versionCode 104065, README, CHANGELOG, DESIGN_SYSTEM & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.17');
-  assert.equal(compareAppVersions('1.3.1', 'v1.4.17'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.18');
+  assert.equal(compareAppVersions('1.3.1', 'v1.4.18'), 1);
 
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.17');
+  assert.equal(pkg.version, '1.4.18');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -44,18 +44,18 @@ test('v1.4.0 release metadata, versionCode 104065, README, CHANGELOG, DESIGN_SYS
     apkDownloadUrl: string;
     releaseNotesUrl: string;
   };
-  assert.equal(versionJson.version, '1.4.17');
-  assert.equal(versionJson.versionCode, 104175);
-  assert.equal(versionJson.tagName, 'v1.4.17');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.17/nashira-v1.4.17.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.17'));
+  assert.equal(versionJson.version, '1.4.18');
+  assert.equal(versionJson.versionCode, 104185);
+  assert.equal(versionJson.tagName, 'v1.4.18');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.18/nashira-v1.4.18.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.18'));
 
   const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('"1.4.6": 104065'));
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.17/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.18/i.test(readme));
   assert.ok(readme.includes('10%20PALET%20WARNA'));
   assert.ok(readme.includes('Burgundy'));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
