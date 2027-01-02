@@ -112,8 +112,8 @@ function withMockBrowser<T>(fn: (win: Record<string, unknown>) => T): T {
 }
 
 test('v1.0.1-rc version metadata, CI versionCode (100013), & elderMode reading preference', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.13');
-  assert.equal(compareAppVersions('0.4.1-beta', 'v1.4.13'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.14');
+  assert.equal(compareAppVersions('0.4.1-beta', 'v1.4.14'), 1);
   assert.equal(DEFAULT_READING_PREFS.elderMode, false);
 
   withMockBrowser(() => {
@@ -124,7 +124,7 @@ test('v1.0.1-rc version metadata, CI versionCode (100013), & elderMode reading p
   const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')) as {
     version: string;
   };
-  assert.equal(pkg.version, '1.4.13');
+  assert.equal(pkg.version, '1.4.14');
 
   const bullets = extractReleaseFeatureBullets('', '1.0.1-rc');
   assert.ok(bullets.length >= 2);
