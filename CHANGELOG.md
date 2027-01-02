@@ -16,7 +16,12 @@
 
 Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pembaruan singkat) dan **5 versi sebelumnya** di dalam dropdown agar tetap ringkas.
 
-### `v1.4.14` — 2027-01-02 *(Latest)*
+### `v1.4.15` — 2027-01-02 *(Latest)*
+- **Dukung Nashira**: halaman Bantuan & Dukungan kini memiliki section Dukung Nashira paling atas dengan pilihan nominal Rp10rb/25rb/50rb/Lainnya, pilihan Sekali/Tiap bulan, tombol Donasi via QRIS dan E-wallet/Transfer bank, serta keuntungan pendukung (badge, halaman terima kasih, semua fitur tetap gratis).
+- **Catatan jujur**: penyedia pembayaran donasi belum terhubung, jadi tombol menampilkan pesan pembayaran belum aktif dan mengarahkan ke WhatsApp/email pengembang. Tidak ada pembayaran pura-pura.
+- **Jumlah komen Komunitas konsisten**: angka komentar pada kartu doa kini sama dengan isi Balasan & Doa, termasuk balasan lokal pengguna berupa teks dan stiker.
+
+### `v1.4.14` — 2027-01-02
 - **Login Facebook native di APK**: Facebook SDK asli kini ikut ter-build setelah platform Android + Website ditambahkan di aplikasi Meta Nashira dan secret build `FACEBOOK_APP_ID`/`FACEBOOK_CLIENT_TOKEN` ditambahkan; provider Facebook di Firebase berstatus Enabled. Tombol Facebook di APK tidak lagi berhenti di pesan konfigurasi belum ada.
 - **Untuk tes di HP**: rilis ini membuktikan jalur native di perangkat (masuk Beranda, konflik email Google tertaut, pembatalan tidak macet) dengan akun pengembang/admin.
 - **Catatan jujur**: aplikasi Meta masih **Unpublished** menunggu verifikasi bisnis, jadi login Facebook untuk pengguna umum belum dibuka.
@@ -25,11 +30,6 @@ Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pe
 - **Chatbox borderless**: kotak tulis Balasan & Doa tidak lagi bergaris siku di dalam pill; fokus hanya latar pill sedikit lebih terang dengan bayangan lembut dan glow halus.
 - **Fokus tanpa kotak siku**: pencarian Shalawat, composer Titip Doa, dan input teks lain memakai indikator fokus lembut mengikuti bentuk elemen, di semua palet terang/gelap.
 - **Fungsi tetap sama**: stiker, tombol kirim, dan alur komentar Ruang Doa tidak berubah.
-
-### `v1.4.12` — 2026-12-31
-- **Metode Hijriah dipisahkan**: mode gabungan `NU / Kemenag` dengan offset tetap -1 hari dihapus. Kini ada tiga metode terpisah di panel Hisab: **Kemenag (KHI/SKB)** sebagai default (1 Januari 2027 = 23 Rajab 1448 H, Isra Mikraj 5 Januari), **NU (LF PBNU)** berbasis tabel ikhbar per bulan (1 Januari 2027 = 22 Rajab 1448 H), dan **Umm al-Qura**.
-- **Tanggal NU jujur perkiraan**: bulan NU tanpa ikhbar tercatat mengikuti Kemenag sebagai perkiraan dan diberi catatan di aplikasi; tabel ikhbar ditambah saat LF PBNU mengumumkannya.
-- **Pasaran Jawa tetap**: hitungan weton tidak berubah (1 Januari 2027 tetap Jumat Pon, neptu 13). Preferensi metode lama otomatis pindah ke default Kemenag.
 
 
 <details>
