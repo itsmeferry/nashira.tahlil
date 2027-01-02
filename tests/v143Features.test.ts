@@ -29,7 +29,7 @@ test('v1.4.16 release metadata, versionCode 104165, README, CHANGELOG, VERSIONIN
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.15/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.16/i.test(readme));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
 
   const changelog = readText('CHANGELOG.md');
