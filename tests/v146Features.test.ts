@@ -6,19 +6,19 @@ import { compareAppVersions } from '../src/services/apkUpdateService';
 
 const read = (rel: string) => fs.readFileSync(rel, 'utf8');
 
-test('v1.4.16 release metadata, versionCode 104165, README, CHANGELOG (3 visible + 5 details) & VERSIONING', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.16');
-  assert.equal(compareAppVersions('1.4.6', 'v1.4.16'), 1);
+test('v1.4.17 release metadata, versionCode 104175, README, CHANGELOG (3 visible + 5 details) & VERSIONING', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.17');
+  assert.equal(compareAppVersions('1.4.6', 'v1.4.17'), 1);
 
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.4.16');
+  assert.equal(pkg.version, '1.4.17');
 
   const versionJson = JSON.parse(read('public/version.json'));
-  assert.equal(versionJson.version, '1.4.16');
-  assert.equal(versionJson.versionCode, 104165);
-  assert.equal(versionJson.tagName, 'v1.4.16');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.16/nashira-v1.4.16.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.16'));
+  assert.equal(versionJson.version, '1.4.17');
+  assert.equal(versionJson.versionCode, 104175);
+  assert.equal(versionJson.tagName, 'v1.4.17');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.17/nashira-v1.4.17.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.17'));
   assert.equal(versionJson.highlights.length, 4);
 
   const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
@@ -27,7 +27,7 @@ test('v1.4.16 release metadata, versionCode 104165, README, CHANGELOG (3 visible
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = read('README.md');
-  assert.ok(readme.includes('VERSION-V1.4.16'));
+  assert.ok(readme.includes('VERSION-V1.4.17'));
   assert.ok(readme.includes('Your Islamic Companion'));
 
   const changelog = read('CHANGELOG.md');
@@ -39,9 +39,9 @@ test('v1.4.16 release metadata, versionCode 104165, README, CHANGELOG (3 visible
   const archiveCount = (archiveSection.match(/^- `v\d+\.\d+\.\d+`/gm) || []).length;
   assert.equal(visibleCount, 3, 'CHANGELOG must show 3 latest versions outside <details>');
   assert.equal(archiveCount, 5, 'CHANGELOG must archive 5 older versions inside <details>');
+  assert.ok(visibleSection.includes('### `v1.4.17`'));
   assert.ok(visibleSection.includes('### `v1.4.16`'));
   assert.ok(visibleSection.includes('### `v1.4.15`'));
-  assert.ok(visibleSection.includes('### `v1.4.14`'));
 
   const versioning = read('docs/VERSIONING.md');
   assert.ok(versioning.includes('104065'));
@@ -104,7 +104,7 @@ test('v1.4.6 Item 3: WhatsApp Dukungan opens +62 815-8663-2947 externally withou
   const subViews = read('src/features/settings/ProfileSubViews.tsx');
   assert.ok(!subViews.includes('WA belum diatur'));
   assert.ok(subViews.includes('081586632947'));
-  assert.ok(subViews.includes('+62 815-8663-2947'));
+  assert.ok(!subViews.includes('+62 815-8663-2947'));
   assert.ok(subViews.includes('6281586632947'));
   assert.ok(subViews.includes('https://wa.me/'));
   assert.ok(subViews.includes('openExternalUrl'));

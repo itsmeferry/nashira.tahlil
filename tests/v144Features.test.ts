@@ -8,19 +8,19 @@ import { getScopedProfileStorageKey } from '../src/services/profileService';
 
 const read = (rel: string) => fs.readFileSync(rel, 'utf8');
 
-test('v1.4.4 / v1.4.16 release metadata, versionCode 104165, README, CHANGELOG, VERSIONING & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.16');
-  assert.equal(compareAppVersions('1.4.4', 'v1.4.16'), 1);
+test('v1.4.4 / v1.4.17 release metadata, versionCode 104175, README, CHANGELOG, VERSIONING & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.17');
+  assert.equal(compareAppVersions('1.4.4', 'v1.4.17'), 1);
 
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '1.4.16');
+  assert.equal(pkg.version, '1.4.17');
 
   const versionJson = JSON.parse(read('public/version.json'));
-  assert.equal(versionJson.version, '1.4.16');
-  assert.equal(versionJson.versionCode, 104165);
-  assert.equal(versionJson.tagName, 'v1.4.16');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.16/nashira-v1.4.16.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.16'));
+  assert.equal(versionJson.version, '1.4.17');
+  assert.equal(versionJson.versionCode, 104175);
+  assert.equal(versionJson.tagName, 'v1.4.17');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.17/nashira-v1.4.17.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.17'));
   assert.equal(versionJson.highlights.length, 4);
 
   const workflow = read('.github/workflows/release-apk.yml') + read('scripts/prepare-android.py') + read('scripts/configure-signing.py') + read('scripts/release-notes.py');
@@ -28,11 +28,11 @@ test('v1.4.4 / v1.4.16 release metadata, versionCode 104165, README, CHANGELOG, 
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = read('README.md');
-  assert.ok(readme.includes('VERSION-V1.4.16'));
+  assert.ok(readme.includes('VERSION-V1.4.17'));
   assert.ok(readme.includes('Your Islamic Companion'));
 
   const changelog = read('CHANGELOG.md');
-  assert.ok(changelog.includes('### `v1.4.16`'));
+  assert.ok(changelog.includes('### `v1.4.17`'));
   assert.ok(changelog.includes('`v1.4.6`'));
   assert.ok(changelog.includes('`v1.4.7`'));
   assert.ok(changelog.includes('<details>'));

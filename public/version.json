@@ -1,33 +1,34 @@
 {
   "appName": "NASHIRA",
-  "version": "1.4.16",
-  "versionCode": 104165,
-  "tagName": "v1.4.16",
+  "version": "1.4.17",
+  "versionCode": 104175,
+  "tagName": "v1.4.17",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.16/nashira-v1.4.16.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.16",
-  "publishedAt": "2027-01-02T10:51:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.17/nashira-v1.4.17.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.17",
+  "publishedAt": "2027-01-02T12:45:00.000Z",
   "highlights": [
     {
-      "title": "Toast Kartu Rapi",
-      "description": "Toast global kini kartu rapi di atas navigasi bawah, tidak menutupi isi, dengan ikon resmi serta judul dan subjudul terpisah."
+      "title": "Tentang NASHIRA Ringkas",
+      "description": "Deskripsi di halaman Tentang NASHIRA kini menampilkan versi pendek resmi yang rapi dan konsisten dengan README."
     },
     {
-      "title": "QRIS & E-wallet Gratis",
-      "description": "Dukung Nashira membuka kode QRIS untuk discan dan daftar ShopeePay, DANA, GoPay, OVO ketuk salin nomor."
+      "title": "Kontras Tombol Hentikan Adzan",
+      "description": "Tombol Hentikan Adzan di notifikasi kini memakai background hijau pill kontras tinggi dengan teks putih tegas di mode terang dan gelap."
     },
     {
-      "title": "Badge Pendukung Sementara",
-      "description": "Unggah bukti transfer mengaktifkan badge Pendukung sementara dan nama di Terima Kasih, atau Hamba Allah bila anonim."
+      "title": "Saluran Kontak & Ikon Resmi",
+      "description": "WhatsApp Dukungan memakai SVG resmi tanpa nomor HP, GitHub Issues memakai Octocat resmi, dan seluruh ikon kanan seragam ExternalLink."
     },
     {
-      "title": "Panel Pengembang",
-      "description": "Pengembang dapat memeriksa bukti lalu memverifikasi atau mencabut badge; deploy rules terbaru diperlukan sebelum fitur bukti berjalan."
+      "title": "Modal QRIS & E-wallet Fokus Blur",
+      "description": "Modal QRIS dan E-wallet kini tampil tepat di tengah via portal z-[120] dengan backdrop blur penuh, ikon brand resmi, dan tanpa nomor HP."
     }
   ],
   "releaseNotes": [
-    "Toast global menjadi kartu radius 20px di atas navigasi bawah dengan ikon resmi, judul/subjudul terpisah, dan tombol tutup.",
-    "Dukung Nashira: QRIS gratis untuk discan serta e-wallet ShopeePay/DANA/GoPay/OVO ketuk salin nomor.",
-    "Unggah bukti transfer mengaktifkan badge Pendukung sementara; panel pengembang untuk verifikasi/cabut. Deploy firestore.rules terbaru manual sebelum fitur bukti produksi."
+    "Tentang NASHIRA kini menampilkan OFFICIAL_DESCRIPTION_SHORT yang ringkas dan seragam dengan README.",
+    "Notifikasi adzan: tombol Hentikan Adzan kini memakai drawable pill kontras tinggi (#0F6B4F terang, #1E6F52 gelap) dengan teks putih tegas dan state pressed.",
+    "Saluran Kontak: ikon resmi WhatsApp (#25D366) & GitHub Octocat, hapus tampilan nomor WA di subtitle, dan seragamkan ikon kanan ExternalLink.",
+    "Modal Scan QRIS & Donasi via E-wallet dirender via createPortal di tengah layar (z-[120]) dengan backdrop blur(14px), lock body scroll, tanpa nomor HP, ikon brand ShopeePay/DANA/GoPay/OVO, dan helper global .nashira-touch/.nashira-modal-pop."
   ]
 }

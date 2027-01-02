@@ -39,16 +39,16 @@ const COMPLETE_PROFILE: NashiraUserProfile = {
 };
 
 test('v1.0.6-rc historical cleanup & active v1.0.17-rc version metadata, and About itsmefsw portfolio link', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.16');
-  assert.equal(compareAppVersions('1.0.7-rc', 'v1.4.16'), 1);
+  assert.equal(NASHIRA_VERSION, '1.4.17');
+  assert.equal(compareAppVersions('1.0.7-rc', 'v1.4.17'), 1);
 
   const pkg = JSON.parse(readWorkspaceFile('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.16');
+  assert.equal(pkg.version, '1.4.17');
 
   const versionJson = JSON.parse(readWorkspaceFile('public/version.json')) as Record<string, unknown>;
-  assert.equal(versionJson.version, '1.4.16');
-  assert.equal(versionJson.versionCode, 104165);
-  assert.equal(versionJson.tagName, 'v1.4.16');
+  assert.equal(versionJson.version, '1.4.17');
+  assert.equal(versionJson.versionCode, 104175);
+  assert.equal(versionJson.tagName, 'v1.4.17');
   assert.equal('migratedFromPackageId' in versionJson, false);
   assert.equal('requiresFreshInstall' in versionJson, false);
   assert.equal('migrationNotice' in versionJson, false);

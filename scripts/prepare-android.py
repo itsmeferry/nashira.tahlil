@@ -4110,6 +4110,9 @@ light_color_lines = [
     '    <color name="nashira_notif_title">#10231C</color>',
     '    <color name="nashira_notif_body">#4B6359</color>',
     '    <color name="nashira_notif_time">#6A7F76</color>',
+    '    <color name="nashira_notif_stop_btn_bg">#0F6B4F</color>',
+    '    <color name="nashira_notif_stop_btn_bg_pressed">#0B523C</color>',
+    '    <color name="nashira_notif_stop_btn_text">#FFFFFF</color>',
 ]
 dark_color_lines = [
     '<?xml version="1.0" encoding="utf-8"?>',
@@ -4119,6 +4122,9 @@ dark_color_lines = [
     '    <color name="nashira_notif_title">#F2F7F5</color>',
     '    <color name="nashira_notif_body">#B6C7C0</color>',
     '    <color name="nashira_notif_time">#8FA59C</color>',
+    '    <color name="nashira_notif_stop_btn_bg">#1E6F52</color>',
+    '    <color name="nashira_notif_stop_btn_bg_pressed">#16543E</color>',
+    '    <color name="nashira_notif_stop_btn_text">#FFFFFF</color>',
 ]
 for slug, _style_name, light_bg, dark_bg in splash_palettes:
     light_color_lines.append(f'    <color name="nashira_splash_bg_{slug}">{light_bg}</color>')
@@ -4403,6 +4409,22 @@ widget_drawables = {
     <path android:fillColor="#176B55" android:pathData="M12,1A11,11 0,1 1,1 12A11,11 0,0 1,12 1Z" />
     <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,7.2v4.8l3.2,1.9M6,12a6,6 0,1 0,12 0a6,6 0,1 0,-12 0" />
 </vector>
+''',
+    "nashira_notif_stop_btn_bg.xml": '''<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/nashira_notif_stop_btn_bg_pressed" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/nashira_notif_stop_btn_bg" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+</selector>
 ''',
 }
 for name, content in widget_drawables.items():
@@ -5243,14 +5265,20 @@ widget_layouts = {
     <Button
         android:id="@+id/notif_stop_btn"
         android:layout_width="wrap_content"
-        android:layout_height="34dp"
-        android:layout_marginTop="8dp"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
+        android:layout_height="36dp"
+        android:layout_marginTop="10dp"
+        android:minHeight="36dp"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:background="@drawable/nashira_notif_stop_btn_bg"
+        android:backgroundTint="@null"
+        android:elevation="0dp"
+        android:stateListAnimator="@null"
         android:text="Hentikan Adzan"
         android:textAllCaps="false"
-        android:textColor="@color/nashira_notif_title"
-        android:textSize="12sp"
+        android:textColor="#FFFFFF"
+        android:textSize="12.5sp"
+        android:textStyle="bold"
         android:visibility="gone" />
 </LinearLayout>
 ''',
