@@ -2,6 +2,7 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import {
   Flag,
+  Heart,
   Keyboard,
   MapPin,
   MessageCircle,
@@ -86,6 +87,10 @@ import {
   type PrayerReportReason,
   type PrayerRequestItem,
 } from '../../services/prayerRoomService';
+import {
+  fetchSupporters,
+  type SupporterRecord,
+} from '../../services/donationSupportService';
 
 interface PrayerRoomViewProps {
   language: AppLanguageCode;
@@ -115,6 +120,12 @@ export function PrayerRoomView({
   const [categoryFilter, setCategoryFilter] = useState<PrayerFilterCategory>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [hiddenSeedIds, setHiddenSeedIds] = useState<Set<string>>(() => loadHiddenSeedIds());
+  const [supporterByUid, setSupporterByUid] = useState<Record<string, SupporterRecord>>({});
+  useEffect(() => {
+    void fetchSupporters().then((list) =>
+      setSupporterByUid(Object.fromEntries(list.map((item) => [item.uid, item])))
+    );
+  }, []);
   const [prayers, setPrayers] = useState<PrayerRequestItem[]>(() =>
     withSeedThreadCommentCounts(mergePrayersWithSeeds(loadCachedPrayers(), SEED_PRAYERS), (id) => loadLocalSeedComments(id).length)
   );
@@ -1196,6 +1207,20 @@ export function PrayerRoomView({
                       <div className="flex items-center gap-1 min-w-0">
                         <span className="text-sm font-bold truncate">{displayAuthor}</span>
                         {!item.isAnonymous && item.isVerified && <VerifiedSealIcon size={15} />}
+                        {!item.isAnonymous && supporterByUid[item.authorId] && (
+                          <span
+                            data-supporter-badge={supporterByUid[item.authorId].status}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0"
+                            style={{
+                              backgroundColor: 'var(--nashira-primary-container)',
+                              color: 'var(--nashira-on-primary-container)',
+                            }}
+                          >
+                            <Heart className="w-2.5 h-2.5" aria-hidden="true" />
+                            {isEn ? 'Supporter' : 'Pendukung'}
+                          </span>
+                        )}
+
                       </div>
                       <div
                         className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]"
@@ -1915,6 +1940,20 @@ export function PrayerRoomView({
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span className="text-xs font-bold truncate">{c.authorName}</span>
                             {c.isVerified && <VerifiedSealIcon size={13} />}
+                            {supporterByUid[c.authorId] && (
+                              <span
+                                data-supporter-badge={supporterByUid[c.authorId].status}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0"
+                                style={{
+                                  backgroundColor: 'var(--nashira-primary-container)',
+                                  color: 'var(--nashira-on-primary-container)',
+                                }}
+                              >
+                                <Heart className="w-2.5 h-2.5" aria-hidden="true" />
+                                {isEn ? 'Supporter' : 'Pendukung'}
+                              </span>
+                            )}
+
                             <span
                               className="text-[10px] font-medium tabular-nums ml-auto shrink-0"
                               style={{ color: 'var(--nashira-text-muted)' }}

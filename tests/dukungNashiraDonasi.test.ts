@@ -31,15 +31,67 @@ test('dukung nashira: ikon Lucide resmi, ikon lama tidak berubah', () => {
   assert.doesNotMatch(profileSubViews, /Sparkles/);
 });
 
-test('dukung nashira: pembayaran belum aktif jujur, tidak pura-pura berhasil', () => {
-  assert.match(profileSubViews, /handleDonationClick/);
-  assert.match(profileSubViews, /supportPaymentInactive/);
-  assert.match(i18n, /Pembayaran donasi belum aktif\. Hubungi pengembang/);
-  assert.doesNotMatch(profileSubViews, /midtrans|xendit|snap\.pay|payment.*success/i);
+test('dukung nashira: gratis langsung, tidak pura-pura otomatis', () => {
+  assert.doesNotMatch(profileSubViews, /midtrans|xendit|snap\.pay/i);
+  assert.match(i18n, /tanpa potongan perantara/);
 });
 
 test('dukung nashira: i18n ID dan EN lengkap', () => {
   assert.match(i18n, /supportNashira: 'Dukung Nashira'/);
   assert.match(i18n, /supportNashira: 'Support Nashira'/);
   assert.match(i18n, /supportFreeFeaturesSubtitle: 'Donatur atau bukan, ibadah tidak dikunci'/);
+});
+
+test('dukung nashira: QRIS gratis sheet QR saja, e-wallet salin nomor, manual jujur', () => {
+  assert.match(profileSubViews, /setDonationSheet\('qris'\)/);
+  assert.match(profileSubViews, /setDonationSheet\('ewallet'\)/);
+  assert.match(profileSubViews, /\/assets\/qris-nashira\.svg/);
+  assert.match(profileSubViews, /supportSaveQr/);
+  assert.match(profileSubViews, /supportShareQr/);
+  assert.match(profileSubViews, /supportConfirmWhatsapp/);
+  for (const wallet of ['ShopeePay', 'DANA', 'GoPay', 'OVO']) {
+    assert.match(profileSubViews, new RegExp(wallet));
+  }
+  assert.match(profileSubViews, /navigator\.clipboard\.writeText\(DEVELOPER_WHATSAPP_LOCAL\)/);
+  assert.match(profileSubViews, /supportNumberCopied/);
+  assert.match(i18n, /langsung aktif sementara/);
+  assert.match(i18n, /activates provisionally right away/);
+  const qrSvg = fs.readFileSync(path.join(ROOT, 'public/assets/qris-nashira.svg'), 'utf8');
+  assert.match(qrSvg, /<svg/);
+  assert.doesNotMatch(qrSvg, /itsmefsw|NMID|podcast/i);
+  assert.doesNotMatch(profileSubViews, /supportPaymentInactive/);
+});
+
+test('dukung nashira: unggah bukti badge sementara otomatis, panel pengembang, rules aman', () => {
+  const service = fs.readFileSync(path.join(ROOT, 'src/services/donationSupportService.ts'), 'utf8');
+  const rules = fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8');
+  const manageProfile = fs.readFileSync(
+    path.join(ROOT, 'src/features/settings/ManageProfileView.tsx'),
+    'utf8'
+  );
+  const prayerRoom = fs.readFileSync(
+    path.join(ROOT, 'src/features/community/PrayerRoomView.tsx'),
+    'utf8'
+  );
+  assert.match(profileSubViews, /compressProofImage/);
+  assert.match(profileSubViews, /submitDonationProof/);
+  assert.match(profileSubViews, /supportAnonymous/);
+  assert.match(profileSubViews, /supportThanksList/);
+  assert.match(profileSubViews, /supportDeveloperPanel/);
+  assert.match(profileSubViews, /handleReviewProof\(proof, 'verified'\)/);
+  assert.match(profileSubViews, /handleReviewProof\(proof, 'revoked'\)/);
+  assert.match(service, /status: 'provisional'/);
+  assert.match(service, /Hamba Allah/);
+  assert.match(service, /isDeveloperSupportAccount/);
+  assert.match(manageProfile, /data-supporter-badge/);
+  assert.match(prayerRoom, /data-supporter-badge/);
+  // Rules: bukti privat owner/developer, klaim provisional wajib bukti,
+  // verified/cabut hanya developer, tidak ada pelonggaran default-deny.
+  assert.match(rules, /match \/donation_proofs\/\{proofId\}/);
+  assert.match(rules, /allow list: if isDeveloperAccount\(\);/);
+  assert.match(rules, /hasProvisionalProofAfter/);
+  assert.match(rules, /incoming\(\)\.status == 'provisional'/);
+  assert.match(rules, /match \/supporters\/\{userId\}/);
+  assert.match(rules, /allow read, write: if false;/);
+  assert.doesNotMatch(rules, /allow (read|write|create|update|delete): if true/);
 });

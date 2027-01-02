@@ -1,10 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ComponentType } from 'react';
 import {
   Award,
   ChevronDown,
   ChevronRight,
+  Copy,
+  Download,
+  Share2,
+  Upload,
+  X,
   ExternalLink,
   Fingerprint,
   Heart,
@@ -30,6 +35,17 @@ import {
   ProfileHeaderPill,
 } from '../../components/profile';
 import type { NashiraAuthUser } from '../../services/authService';
+import {
+  compressProofImage,
+  fetchDonationProofsForDeveloper,
+  fetchOwnSupporter,
+  fetchSupporters,
+  isDeveloperSupportAccount,
+  reviewDonationProof,
+  submitDonationProof,
+  type DonationProofRecord,
+  type SupporterRecord,
+} from '../../services/donationSupportService';
 import {
   checkBiometricAvailability,
   verifyBiometricIdentity,
@@ -440,19 +456,107 @@ export function HelpSupportSubView({
   language = 'ID',
   onBack,
   onToast,
+  authUser,
+  profileName,
 }: {
   language?: AppLanguageCode;
   onBack: () => void;
   onToast?: (message: string) => void;
+  authUser?: NashiraAuthUser | null;
+  profileName?: string;
 }) {
   const t = useAppStrings(language);
   const [selectedNominal, setSelectedNominal] = useState<string>('Rp25rb');
   const [donationFrequency, setDonationFrequency] = useState<'once' | 'monthly'>('once');
-  const [paymentInactiveShown, setPaymentInactiveShown] = useState(false);
-  const handleDonationClick = () => {
-    // Penyedia pembayaran resmi belum terhubung: jangan pura-pura berhasil.
-    setPaymentInactiveShown(true);
-    onToast?.(t.profile.supportPaymentInactive);
+  const [donationSheet, setDonationSheet] = useState<'qris' | 'ewallet' | null>(null);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofAnonymous, setProofAnonymous] = useState(false);
+  const [proofSubmitting, setProofSubmitting] = useState(false);
+  const [ownSupporter, setOwnSupporter] = useState<SupporterRecord | null>(null);
+  const [supporters, setSupporters] = useState<SupporterRecord[]>([]);
+  const [developerProofs, setDeveloperProofs] = useState<DonationProofRecord[]>([]);
+  const nominalLabel =
+    selectedNominal === t.profile.supportCustomNominal
+      ? t.profile.supportCustomNominal
+      : selectedNominal.replace('rb', '.000');
+  const isDeveloper = isDeveloperSupportAccount(authUser?.email, authUser?.isVerifiedEmail);
+  useEffect(() => {
+    void fetchSupporters().then(setSupporters);
+    if (authUser?.uid) void fetchOwnSupporter(authUser.uid).then(setOwnSupporter);
+    if (isDeveloper) void fetchDonationProofsForDeveloper().then(setDeveloperProofs);
+  }, [authUser?.uid, isDeveloper]);
+  const handleSubmitProof = async (method: string) => {
+    if (!authUser?.uid || !authUser.isVerifiedEmail) {
+      onToast?.(t.profile.supportNeedSignIn);
+      return;
+    }
+    if (!proofFile) return;
+    setProofSubmitting(true);
+    try {
+      const imageDataUrl = await compressProofImage(proofFile);
+      const result = await submitDonationProof({
+        displayName: profileName?.trim() || authUser.displayName || 'Jamaah NASHIRA',
+        isAnonymous: proofAnonymous,
+        amountLabel: nominalLabel,
+        method,
+        frequency: donationFrequency,
+        imageDataUrl,
+      });
+      if (!result.ok) throw new Error(result.error ?? 'SUBMIT_FAILED');
+      onToast?.(
+        result.status === 'verified'
+          ? t.profile.supportVerifiedActive
+          : t.profile.supportProvisionalActive
+      );
+      setProofFile(null);
+      setDonationSheet(null);
+      void fetchSupporters().then(setSupporters);
+      void fetchOwnSupporter(authUser.uid).then(setOwnSupporter);
+    } catch {
+      onToast?.(t.profile.supportProofFailed);
+    } finally {
+      setProofSubmitting(false);
+    }
+  };
+  const handleReviewProof = async (proof: DonationProofRecord, decision: 'verified' | 'revoked') => {
+    const ok = await reviewDonationProof(proof, decision);
+    if (ok) {
+      setDeveloperProofs((prev) =>
+        prev.map((item) => (item.id === proof.id ? { ...item, status: decision } : item))
+      );
+      void fetchSupporters().then(setSupporters);
+    }
+  };
+  const confirmUrl = (method: string) =>
+    `https://wa.me/${DEVELOPER_WHATSAPP_INTL}?text=${encodeURIComponent(
+      `Assalamu'alaikum, saya sudah donasi Dukung Nashira via ${method} sebesar ${nominalLabel} (${donationFrequency === 'monthly' ? t.profile.supportMonthly : t.profile.supportOnce}). Mohon aktifkan Badge Pendukung saya.`
+    )}`;
+  const copyEwalletNumber = async () => {
+    try {
+      await navigator.clipboard.writeText(DEVELOPER_WHATSAPP_LOCAL);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = DEVELOPER_WHATSAPP_LOCAL;
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    onToast?.(t.profile.supportNumberCopied);
+  };
+  const shareQris = async () => {
+    try {
+      const response = await fetch('/assets/qris-nashira.svg');
+      const blob = await response.blob();
+      const file = new File([blob], 'qris-nashira.svg', { type: 'image/svg+xml' });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: t.profile.supportQrisTitle });
+        return;
+      }
+    } catch {
+      // Fall through to opening the QR image.
+    }
+    window.open('/assets/qris-nashira.svg', '_blank', 'noopener,noreferrer');
   };
   const openExternalSupportLink = (event: React.MouseEvent<HTMLAnchorElement>, url: string) => {
     event.preventDefault();
@@ -531,7 +635,7 @@ export function HelpSupportSubView({
             </div>
             <button
               type="button"
-              onClick={handleDonationClick}
+              onClick={() => setDonationSheet('qris')}
               className="w-full rounded-full py-3.5 mt-4 text-[14px] font-extrabold cursor-pointer"
               style={{ background: 'var(--nashira-primary)', color: 'var(--nashira-on-primary)' }}
             >
@@ -539,17 +643,12 @@ export function HelpSupportSubView({
             </button>
             <button
               type="button"
-              onClick={handleDonationClick}
+              onClick={() => setDonationSheet('ewallet')}
               className="w-full rounded-full py-3.5 mt-2 text-[14px] font-bold cursor-pointer"
               style={{ background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }}
             >
               {t.profile.supportViaEwallet}
             </button>
-            {paymentInactiveShown && (
-              <p className="text-xs leading-relaxed mt-3" role="status" style={{ color: 'var(--nashira-primary)' }}>
-                {t.profile.supportPaymentInactive}
-              </p>
-            )}
             <p className="text-[11px] leading-relaxed mt-3 text-center" style={{ color: 'var(--nashira-text-muted)' }}>
               {t.profile.supportPaymentNote}
             </p>
@@ -594,6 +693,85 @@ export function HelpSupportSubView({
             </div>
           </div>
         </section>
+
+
+        <section>
+          <h2 className="nashira-section-label">{t.profile.supportThanksList}</h2>
+          <div className="nashira-group-card nashira-menu-group">
+            {supporters.length === 0 ? (
+              <div className="nashira-row-item">
+                <span className="text-[13px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.profile.supportThanksEmpty}
+                </span>
+              </div>
+            ) : (
+              supporters.map((supporter) => (
+                <div key={supporter.uid} className="nashira-row-item">
+                  <span className="nashira-icon-badge">
+                    <Heart className="w-[18px] h-[18px]" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[14px] font-medium truncate">{supporter.displayName}</span>
+                    <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                      {supporter.status === 'verified'
+                        ? t.profile.supportStatusVerified
+                        : t.profile.supportStatusProvisional}
+                    </span>
+                  </span>
+                  <span
+                    className="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                    style={{ background: 'var(--nashira-primary-container)', color: 'var(--nashira-on-primary-container)' }}
+                  >
+                    {t.profile.supportBadge}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        {isDeveloper && (
+          <section>
+            <h2 className="nashira-section-label">{t.profile.supportDeveloperPanel}</h2>
+            <div className="space-y-3">
+              {developerProofs.map((proof) => (
+                <div key={proof.id} className="nashira-group-card p-4">
+                  <div className="text-[14px] font-bold">
+                    {proof.displayName} · {proof.amountLabel} · {proof.method}
+                  </div>
+                  <div className="text-[11px] mt-0.5" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {proof.status === 'verified'
+                      ? t.profile.supportStatusVerified
+                      : proof.status === 'revoked'
+                        ? t.profile.supportStatusRevoked
+                        : t.profile.supportStatusProvisional}
+                  </div>
+                  {proof.imageDataUrl && (
+                    <img src={proof.imageDataUrl} alt={t.profile.supportUploadProof} className="w-full rounded-[16px] mt-3" />
+                  )}
+                  <div className="flex gap-2 mt-3">
+                    <button
+                      type="button"
+                      onClick={() => void handleReviewProof(proof, 'verified')}
+                      className="flex-1 rounded-full py-2.5 text-[13px] font-bold cursor-pointer"
+                      style={{ background: 'var(--nashira-primary)', color: 'var(--nashira-on-primary)' }}
+                    >
+                      {t.profile.supportVerifyProof}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleReviewProof(proof, 'revoked')}
+                      className="flex-1 rounded-full py-2.5 text-[13px] font-bold cursor-pointer"
+                      style={{ background: 'var(--nashira-danger-container)', color: 'var(--nashira-danger)' }}
+                    >
+                      {t.profile.supportRevokeProof}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section>
           <h2 className="nashira-section-label">{t.profile.contactChannels}</h2>
@@ -678,6 +856,167 @@ export function HelpSupportSubView({
           </div>
         </section>
       </div>
+      {donationSheet && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center"
+          style={{ background: 'rgba(0,0,0,0.55)' }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={donationSheet === 'qris' ? t.profile.supportQrisTitle : t.profile.supportEwalletTitle}
+          onClick={() => setDonationSheet(null)}
+        >
+          <div
+            className="w-full max-w-md max-h-[92dvh] overflow-y-auto p-5"
+            style={{
+              background: 'var(--nashira-surface)',
+              color: 'var(--nashira-text)',
+              borderRadius: '28px 28px 0 0',
+              paddingBottom: 'calc(20px + env(safe-area-inset-bottom))',
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <span className="nashira-icon-badge">
+                <Heart className="w-[18px] h-[18px]" />
+              </span>
+              <div className="flex-1 text-[16px] font-extrabold">
+                {donationSheet === 'qris' ? t.profile.supportQrisTitle : t.profile.supportEwalletTitle}
+              </div>
+              <button
+                type="button"
+                aria-label={t.profile.supportClose}
+                onClick={() => setDonationSheet(null)}
+                className="nashira-icon-badge cursor-pointer"
+              >
+                <X className="w-[18px] h-[18px]" />
+              </button>
+            </div>
+
+            {donationSheet === 'qris' ? (
+              <>
+                <div className="rounded-[24px] bg-white p-4 mt-4">
+                  <img
+                    src="/assets/qris-nashira.svg"
+                    alt={t.profile.supportQrisTitle}
+                    className="w-full aspect-square"
+                  />
+                </div>
+                <p className="text-[13px] leading-relaxed mt-4 text-center">
+                  {selectedNominal === t.profile.supportCustomNominal
+                    ? t.profile.supportQrisCustomInstruction
+                    : `${t.profile.supportQrisInstruction} ${nominalLabel}.`}
+                </p>
+                <div className="flex gap-2 mt-4">
+                  <a
+                    href="/assets/qris-nashira.svg"
+                    download="qris-nashira.svg"
+                    className="flex-1 rounded-full py-3 text-[13px] font-bold flex items-center justify-center gap-2"
+                    style={{ background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }}
+                  >
+                    <Download className="w-[18px] h-[18px]" /> {t.profile.supportSaveQr}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={shareQris}
+                    className="flex-1 rounded-full py-3 text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+                    style={{ background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }}
+                  >
+                    <Share2 className="w-[18px] h-[18px]" /> {t.profile.supportShareQr}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-[13px] leading-relaxed mt-3" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.profile.supportEwalletInstruction} {nominalLabel}.
+                </p>
+                <div className="nashira-group-card nashira-menu-group mt-4">
+                  {['ShopeePay', 'DANA', 'GoPay', 'OVO'].map((wallet) => (
+                    <button
+                      key={wallet}
+                      type="button"
+                      onClick={copyEwalletNumber}
+                      aria-label={`${wallet} ${t.profile.supportCopyNumber} ${DEVELOPER_WHATSAPP_LOCAL}`}
+                      className="nashira-row-item cursor-pointer text-left w-full"
+                    >
+                      <span className="nashira-icon-badge">
+                        <Smartphone className="w-[18px] h-[18px]" />
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-[14px] font-medium">{wallet}</span>
+                        <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                          {DEVELOPER_WHATSAPP_LOCAL}
+                        </span>
+                      </span>
+                      <Copy className="w-[18px] h-[18px]" />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+
+            <div className="mt-5">
+              <div className="text-[13px] font-bold">{t.profile.supportUploadProof}</div>
+              <p className="text-[11px] leading-relaxed mt-1" style={{ color: 'var(--nashira-text-muted)' }}>
+                {t.profile.supportUploadProofHint}
+              </p>
+              <label
+                className="mt-3 rounded-full py-3 text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
+                style={{ background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }}
+              >
+                <Upload className="w-[18px] h-[18px]" />
+                {proofFile ? proofFile.name : t.profile.supportUploadProof}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(event) => setProofFile(event.target.files?.[0] ?? null)}
+                />
+              </label>
+              <label className="flex items-center gap-2 mt-3 text-[12px] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={proofAnonymous}
+                  onChange={(event) => setProofAnonymous(event.target.checked)}
+                />
+                {t.profile.supportAnonymous}
+              </label>
+              <button
+                type="button"
+                disabled={!proofFile || proofSubmitting}
+                onClick={() => void handleSubmitProof(donationSheet === 'qris' ? 'QRIS' : 'e-wallet')}
+                className="w-full rounded-full py-3.5 mt-3 text-[14px] font-extrabold cursor-pointer disabled:opacity-50"
+                style={{ background: 'var(--nashira-primary)', color: 'var(--nashira-on-primary)' }}
+              >
+                {proofSubmitting ? t.profile.supportSubmitting : t.profile.supportSubmitProof}
+              </button>
+              {ownSupporter && (
+                <p className="text-[12px] font-semibold mt-3 text-center" style={{ color: 'var(--nashira-primary)' }}>
+                  {ownSupporter.status === 'verified'
+                    ? t.profile.supportVerifiedActive
+                    : t.profile.supportProvisionalActive}
+                </p>
+              )}
+            </div>
+            <p className="text-[11px] leading-relaxed mt-4" style={{ color: 'var(--nashira-text-muted)' }}>
+              {t.profile.supportManualNote}
+            </p>
+            <a
+              href={confirmUrl(donationSheet === 'qris' ? 'QRIS' : 'e-wallet')}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) =>
+                openExternalSupportLink(event, confirmUrl(donationSheet === 'qris' ? 'QRIS' : 'e-wallet'))
+              }
+              className="w-full rounded-full py-3.5 mt-4 text-[14px] font-extrabold flex items-center justify-center gap-2"
+              style={{ background: 'var(--nashira-primary)', color: 'var(--nashira-on-primary)' }}
+            >
+              <MessageCircle className="w-[18px] h-[18px]" /> {t.profile.supportConfirmWhatsapp}
+            </a>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
