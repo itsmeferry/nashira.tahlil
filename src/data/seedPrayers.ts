@@ -603,3 +603,21 @@ export function isSeedPrayerId(id: string): boolean {
 export function seedPrayerBaseId(id: string): string {
   return id.replace(/_d-?\d+_(am|pm)$/, '');
 }
+
+/**
+ * Card comment count must equal the opened thread: curated seed comments
+ * plus the user's own local replies (text and stickers alike) stored for
+ * that dated seed entry. Without the local part the card undercounts
+ * after reload, e.g. card 2 while Balasan & Doa shows 4.
+ */
+export function withSeedThreadCommentCounts(
+  items: ReadonlyArray<PrayerRequestItem>,
+  localCommentCountFor: (prayerId: string) => number
+): PrayerRequestItem[] {
+  return items.map((item) => {
+    if (!isSeedPrayerId(item.id)) return item;
+    const baseCount = (SEED_PRAYER_COMMENTS[seedPrayerBaseId(item.id)] ?? []).length;
+    const localCount = Math.max(0, Math.floor(localCommentCountFor(item.id)) || 0);
+    return { ...item, commentCount: baseCount + localCount };
+  });
+}

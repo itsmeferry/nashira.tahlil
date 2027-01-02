@@ -58,9 +58,9 @@ import {
   resolveDailyInsight,
   resolveDailyInsightThemeLabel,
 } from '../../data/dailyInsights';
-import { SEED_PRAYERS } from '../../data/seedPrayers';
+import { SEED_PRAYERS, withSeedThreadCommentCounts } from '../../data/seedPrayers';
 import { OFFICIAL_TAGLINE, type AppLanguageCode } from '../../data/languages';
-import { loadCachedPrayers, subscribePrayerRequests } from '../../services/prayerRoomService';
+import { loadCachedPrayers, loadLocalSeedComments, subscribePrayerRequests } from '../../services/prayerRoomService';
 import {
   extractDeceasedNameFromPrayer,
   mergePrayersWithSeeds,
@@ -175,7 +175,7 @@ export function BerandaView({
   const [pullOffset, setPullOffset] = useState(0);
   const [isRefreshingPull, setIsRefreshingPull] = useState(false);
   const [homePrayers, setHomePrayers] = useState<PrayerRequestItem[]>(() =>
-    mergePrayersWithSeeds(loadCachedPrayers(), SEED_PRAYERS).slice(0, 6)
+    withSeedThreadCommentCounts(mergePrayersWithSeeds(loadCachedPrayers(), SEED_PRAYERS), (id) => loadLocalSeedComments(id).length).slice(0, 6)
   );
   const [activePrayerIdx, setActivePrayerIdx] = useState(0);
   const [prayerPaused, setPrayerPaused] = useState(false);
@@ -719,13 +719,13 @@ export function BerandaView({
   useEffect(() => {
     const unsub = subscribePrayerRequests(
       (items) => {
-        setHomePrayers(mergePrayersWithSeeds(items, SEED_PRAYERS).slice(0, 6));
+        setHomePrayers(withSeedThreadCommentCounts(mergePrayersWithSeeds(items, SEED_PRAYERS), (id) => loadLocalSeedComments(id).length).slice(0, 6));
       },
       () => {
         setHomePrayers((prev) =>
-          mergePrayersWithSeeds(
-            prev.filter((p) => !p.isSeed),
-            SEED_PRAYERS
+          withSeedThreadCommentCounts(
+            mergePrayersWithSeeds(prev.filter((p) => !p.isSeed), SEED_PRAYERS),
+            (id) => loadLocalSeedComments(id).length
           ).slice(0, 6)
         );
       }
