@@ -16,7 +16,13 @@
 
 Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pembaruan singkat) dan **5 versi sebelumnya** di dalam dropdown agar tetap ringkas.
 
-### `v1.4.15` — 2027-01-02 *(Latest)*
+### `v1.4.16` — 2027-01-02 *(Latest)*
+- **Toast kartu rapi**: notifikasi toast global kini kartu radius 20px di atas navigasi bawah dengan ikon resmi, judul dan subjudul terpisah, tombol tutup, dan tidak menutupi isi halaman.
+- **QRIS dan e-wallet gratis**: Dukung Nashira kini membuka kode QRIS untuk discan serta daftar ShopeePay, DANA, GoPay, dan OVO yang ketuk untuk menyalin nomor, tanpa potongan penyedia pembayaran.
+- **Badge Pendukung sementara**: unggah bukti transfer membuat badge Pendukung langsung aktif sementara di profil dan komunitas, nama masuk Terima Kasih atau Hamba Allah bila anonim, dengan panel pengembang untuk verifikasi atau cabut.
+- **Catatan manual**: fitur bukti dan badge memerlukan deploy `firestore.rules` terbaru oleh pengembang sebelum berjalan di produksi; tidak ada verifikasi pembayaran otomatis.
+
+### `v1.4.15` — 2027-01-02
 - **Dukung Nashira**: halaman Bantuan & Dukungan kini memiliki section Dukung Nashira paling atas dengan pilihan nominal Rp10rb/25rb/50rb/Lainnya, pilihan Sekali/Tiap bulan, tombol Donasi via QRIS dan E-wallet/Transfer bank, serta keuntungan pendukung (badge, halaman terima kasih, semua fitur tetap gratis).
 - **Catatan jujur**: penyedia pembayaran donasi belum terhubung, jadi tombol menampilkan pesan pembayaran belum aktif dan mengarahkan ke WhatsApp/email pengembang. Tidak ada pembayaran pura-pura.
 - **Jumlah komen Komunitas konsisten**: angka komentar pada kartu doa kini sama dengan isi Balasan & Doa, termasuk balasan lokal pengguna berupa teks dan stiker.
@@ -25,11 +31,6 @@ Menampilkan **3 versi terbaru** secara langsung (2 versi teratas beserta poin pe
 - **Login Facebook native di APK**: Facebook SDK asli kini ikut ter-build setelah platform Android + Website ditambahkan di aplikasi Meta Nashira dan secret build `FACEBOOK_APP_ID`/`FACEBOOK_CLIENT_TOKEN` ditambahkan; provider Facebook di Firebase berstatus Enabled. Tombol Facebook di APK tidak lagi berhenti di pesan konfigurasi belum ada.
 - **Untuk tes di HP**: rilis ini membuktikan jalur native di perangkat (masuk Beranda, konflik email Google tertaut, pembatalan tidak macet) dengan akun pengembang/admin.
 - **Catatan jujur**: aplikasi Meta masih **Unpublished** menunggu verifikasi bisnis, jadi login Facebook untuk pengguna umum belum dibuka.
-
-### `v1.4.13` — 2027-01-01
-- **Chatbox borderless**: kotak tulis Balasan & Doa tidak lagi bergaris siku di dalam pill; fokus hanya latar pill sedikit lebih terang dengan bayangan lembut dan glow halus.
-- **Fokus tanpa kotak siku**: pencarian Shalawat, composer Titip Doa, dan input teks lain memakai indikator fokus lembut mengikuti bentuk elemen, di semua palet terang/gelap.
-- **Fungsi tetap sama**: stiker, tombol kirim, dan alur komentar Ruang Doa tidak berubah.
 
 
 <details>
