@@ -35,7 +35,7 @@ import {
   parseStickerComment,
   type SantriSticker,
 } from '../../data/stickers';
-import { SEED_PRAYER_COMMENTS, SEED_PRAYERS, isSeedPrayerId, seedPrayerBaseId } from '../../data/seedPrayers';
+import { SEED_PRAYER_COMMENTS, SEED_PRAYERS, isSeedPrayerId, seedPrayerBaseId, withSeedThreadCommentCounts } from '../../data/seedPrayers';
 import {
   formatKhususonNama,
   loadAhliKuburList,
@@ -116,7 +116,7 @@ export function PrayerRoomView({
   const [currentPage, setCurrentPage] = useState(1);
   const [hiddenSeedIds, setHiddenSeedIds] = useState<Set<string>>(() => loadHiddenSeedIds());
   const [prayers, setPrayers] = useState<PrayerRequestItem[]>(() =>
-    mergePrayersWithSeeds(loadCachedPrayers(), SEED_PRAYERS)
+    withSeedThreadCommentCounts(mergePrayersWithSeeds(loadCachedPrayers(), SEED_PRAYERS), (id) => loadLocalSeedComments(id).length)
   );
   const [isOfflineCache, setIsOfflineCache] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -189,12 +189,12 @@ export function PrayerRoomView({
   useEffect(() => {
     const unsub = subscribePrayerRequests(
       (items, fromCache) => {
-        setPrayers(mergePrayersWithSeeds(items, SEED_PRAYERS));
+        setPrayers(withSeedThreadCommentCounts(mergePrayersWithSeeds(items, SEED_PRAYERS), (id) => loadLocalSeedComments(id).length));
         setIsOfflineCache(fromCache);
         setIsLoading(false);
       },
       () => {
-        setPrayers((prev) => mergePrayersWithSeeds(prev.filter((p) => !p.isSeed), SEED_PRAYERS));
+        setPrayers((prev) => withSeedThreadCommentCounts(mergePrayersWithSeeds(prev.filter((p) => !p.isSeed), SEED_PRAYERS), (id) => loadLocalSeedComments(id).length));
         setIsOfflineCache(true);
         setIsLoading(false);
       }

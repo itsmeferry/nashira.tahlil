@@ -472,6 +472,23 @@ export interface AppStrings {
     thisDeviceActive: string;
     oneActive: string;
     contactChannels: string;
+    supportNashira: string;
+    supportNashiraSubtitle: string;
+    supportNominalLabel: string;
+    supportCustomNominal: string;
+    supportOnce: string;
+    supportMonthly: string;
+    supportViaQris: string;
+    supportViaEwallet: string;
+    supportPaymentNote: string;
+    supportPaymentInactive: string;
+    supportBenefits: string;
+    supportBadge: string;
+    supportBadgeSubtitle: string;
+    supportThanksPage: string;
+    supportThanksPageSubtitle: string;
+    supportFreeFeatures: string;
+    supportFreeFeaturesSubtitle: string;
     developerEmail: string;
     whatsappSupport: string;
     whatsappSupportSubtitle: string;
@@ -1095,6 +1112,23 @@ const ID_STRINGS: AppStrings = {
     thisDeviceActive: 'Perangkat ini · Aktif sekarang',
     oneActive: '1 Aktif',
     contactChannels: 'Saluran Kontak',
+    supportNashira: 'Dukung Nashira',
+    supportNashiraSubtitle: 'Nashira gratis untuk semua jamaah. Dukunganmu membantu server dan pengembangan, dan menjaga aplikasi tetap tanpa iklan mengganggu.',
+    supportNominalLabel: 'Pilih nominal',
+    supportCustomNominal: 'Lainnya',
+    supportOnce: 'Sekali',
+    supportMonthly: 'Tiap bulan',
+    supportViaQris: 'Donasi via QRIS',
+    supportViaEwallet: 'E-wallet / Transfer bank',
+    supportPaymentNote: 'Pembayaran aman lewat penyedia resmi. Nashira tidak menyimpan data pembayaranmu.',
+    supportPaymentInactive: 'Pembayaran donasi belum aktif. Hubungi pengembang lewat WhatsApp atau email di bawah untuk mendukung Nashira.',
+    supportBenefits: 'Keuntungan Pendukung',
+    supportBadge: 'Badge Pendukung',
+    supportBadgeSubtitle: 'Tampil di profil dan komunitas',
+    supportThanksPage: 'Halaman Terima Kasih',
+    supportThanksPageSubtitle: 'Namamu tercatat sebagai pendukung Nashira',
+    supportFreeFeatures: 'Semua fitur tetap gratis',
+    supportFreeFeaturesSubtitle: 'Donatur atau bukan, ibadah tidak dikunci',
     developerEmail: 'Email Pengembang',
     whatsappSupport: 'WhatsApp Dukungan',
     whatsappSupportSubtitle: 'Respon cepat kendala majelis & aplikasi',
@@ -1698,6 +1732,23 @@ const EN_STRINGS: AppStrings = mergeStrings({
     thisDeviceActive: 'This device · Active now',
     oneActive: '1 Active',
     contactChannels: 'Contact Channels',
+    supportNashira: 'Support Nashira',
+    supportNashiraSubtitle: 'Nashira is free for everyone. Your support helps cover servers and development, and keeps the app free of intrusive ads.',
+    supportNominalLabel: 'Choose an amount',
+    supportCustomNominal: 'Other',
+    supportOnce: 'One-time',
+    supportMonthly: 'Monthly',
+    supportViaQris: 'Donate via QRIS',
+    supportViaEwallet: 'E-wallet / Bank transfer',
+    supportPaymentNote: 'Secure payment through an official provider. Nashira does not store your payment data.',
+    supportPaymentInactive: 'Donation payment is not active yet. Contact the developer via WhatsApp or email below to support Nashira.',
+    supportBenefits: 'Supporter Benefits',
+    supportBadge: 'Supporter Badge',
+    supportBadgeSubtitle: 'Shown on your profile and in the community',
+    supportThanksPage: 'Thank-You Page',
+    supportThanksPageSubtitle: 'Your name is listed as a Nashira supporter',
+    supportFreeFeatures: 'All features stay free',
+    supportFreeFeaturesSubtitle: 'Supporter or not, worship is never locked',
     developerEmail: 'Developer Email',
     whatsappSupport: 'Support WhatsApp',
     whatsappSupportSubtitle: 'Fast help for app & gathering questions',

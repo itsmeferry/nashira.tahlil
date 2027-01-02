@@ -2,16 +2,19 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ComponentType } from 'react';
 import {
+  Award,
   ChevronDown,
   ChevronRight,
   ExternalLink,
   Fingerprint,
+  Heart,
   HelpCircle,
   KeyRound,
   Lock,
   Mail,
   MessageCircle,
   MessageSquare,
+  Moon,
   Shield,
   ShieldCheck,
   Smartphone,
@@ -431,15 +434,26 @@ export function PrivacyPolicySubView({ language = 'ID', onBack }: { language?: A
   );
 }
 
+const DONATION_NOMINALS = ['Rp10rb', 'Rp25rb', 'Rp50rb'] as const;
+
 export function HelpSupportSubView({
   language = 'ID',
   onBack,
+  onToast,
 }: {
   language?: AppLanguageCode;
   onBack: () => void;
   onToast?: (message: string) => void;
 }) {
   const t = useAppStrings(language);
+  const [selectedNominal, setSelectedNominal] = useState<string>('Rp25rb');
+  const [donationFrequency, setDonationFrequency] = useState<'once' | 'monthly'>('once');
+  const [paymentInactiveShown, setPaymentInactiveShown] = useState(false);
+  const handleDonationClick = () => {
+    // Penyedia pembayaran resmi belum terhubung: jangan pura-pura berhasil.
+    setPaymentInactiveShown(true);
+    onToast?.(t.profile.supportPaymentInactive);
+  };
   const openExternalSupportLink = (event: React.MouseEvent<HTMLAnchorElement>, url: string) => {
     event.preventDefault();
     const nativeBack = (window as unknown as {
@@ -464,6 +478,123 @@ export function HelpSupportSubView({
       <ProfileSubHeader title={t.profile.helpSupport} icon={ExternalLink} onBack={onBack} backLabel={t.profile.backToProfile} />
 
       <div className="space-y-5 pt-1">
+        <section>
+          <h2 className="nashira-section-label">{t.profile.supportNashira}</h2>
+          <div className="nashira-group-card p-4">
+            <div className="text-[20px] font-extrabold">{t.profile.supportNashira}</div>
+            <p className="text-xs leading-relaxed mt-1" style={{ color: 'var(--nashira-text-muted)' }}>
+              {t.profile.supportNashiraSubtitle}
+            </p>
+            <div className="text-[12px] font-semibold mt-4 mb-2">{t.profile.supportNominalLabel}</div>
+            <div className="flex gap-2" role="radiogroup" aria-label={t.profile.supportNominalLabel}>
+              {[...DONATION_NOMINALS, t.profile.supportCustomNominal].map((nominal) => (
+                <button
+                  key={nominal}
+                  type="button"
+                  role="radio"
+                  aria-checked={selectedNominal === nominal}
+                  onClick={() => setSelectedNominal(nominal)}
+                  className="flex-1 rounded-full py-2.5 text-[13px] cursor-pointer"
+                  style={
+                    selectedNominal === nominal
+                      ? { background: 'var(--nashira-primary)', color: 'var(--nashira-on-primary)', fontWeight: 800 }
+                      : { background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }
+                  }
+                >
+                  {nominal}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2 mt-2" role="radiogroup" aria-label={t.profile.supportOnce}>
+              {(
+                [
+                  { value: 'once', label: t.profile.supportOnce },
+                  { value: 'monthly', label: t.profile.supportMonthly },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={donationFrequency === option.value}
+                  onClick={() => setDonationFrequency(option.value)}
+                  className="flex-1 rounded-full py-2.5 text-[13px] cursor-pointer"
+                  style={
+                    donationFrequency === option.value
+                      ? { background: 'var(--nashira-primary)', color: 'var(--nashira-on-primary)', fontWeight: 800 }
+                      : { background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }
+                  }
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={handleDonationClick}
+              className="w-full rounded-full py-3.5 mt-4 text-[14px] font-extrabold cursor-pointer"
+              style={{ background: 'var(--nashira-primary)', color: 'var(--nashira-on-primary)' }}
+            >
+              {t.profile.supportViaQris}
+            </button>
+            <button
+              type="button"
+              onClick={handleDonationClick}
+              className="w-full rounded-full py-3.5 mt-2 text-[14px] font-bold cursor-pointer"
+              style={{ background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }}
+            >
+              {t.profile.supportViaEwallet}
+            </button>
+            {paymentInactiveShown && (
+              <p className="text-xs leading-relaxed mt-3" role="status" style={{ color: 'var(--nashira-primary)' }}>
+                {t.profile.supportPaymentInactive}
+              </p>
+            )}
+            <p className="text-[11px] leading-relaxed mt-3 text-center" style={{ color: 'var(--nashira-text-muted)' }}>
+              {t.profile.supportPaymentNote}
+            </p>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="nashira-section-label">{t.profile.supportBenefits}</h2>
+          <div className="nashira-group-card nashira-menu-group">
+            <div className="nashira-row-item">
+              <span className="nashira-icon-badge">
+                <Award className="w-[18px] h-[18px]" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-medium">{t.profile.supportBadge}</span>
+                <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.profile.supportBadgeSubtitle}
+                </span>
+              </span>
+            </div>
+            <div className="nashira-row-item">
+              <span className="nashira-icon-badge">
+                <Heart className="w-[18px] h-[18px]" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-medium">{t.profile.supportThanksPage}</span>
+                <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.profile.supportThanksPageSubtitle}
+                </span>
+              </span>
+            </div>
+            <div className="nashira-row-item">
+              <span className="nashira-icon-badge">
+                <Moon className="w-[18px] h-[18px]" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px] font-medium">{t.profile.supportFreeFeatures}</span>
+                <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.profile.supportFreeFeaturesSubtitle}
+                </span>
+              </span>
+            </div>
+          </div>
+        </section>
+
         <section>
           <h2 className="nashira-section-label">{t.profile.contactChannels}</h2>
           <div className="nashira-group-card nashira-menu-group">
