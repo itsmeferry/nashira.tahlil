@@ -1,33 +1,33 @@
 {
   "appName": "NASHIRA",
-  "version": "1.4.14",
-  "versionCode": 104145,
-  "tagName": "v1.4.14",
+  "version": "1.4.15",
+  "versionCode": 104155,
+  "tagName": "v1.4.15",
   "targetPackageId": "com.nashira.fsw",
-  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.14/nashira-v1.4.14.apk",
-  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.14",
-  "publishedAt": "2027-01-02T08:26:00.000Z",
+  "apkDownloadUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/download/v1.4.15/nashira-v1.4.15.apk",
+  "releaseNotesUrl": "https://github.com/itsmeferry/nashira.tahlil/releases/tag/v1.4.15",
+  "publishedAt": "2027-01-02T09:30:00.000Z",
   "highlights": [
     {
-      "title": "Login Facebook Native di APK",
-      "description": "Facebook SDK asli kini ikut ter-build di APK setelah konfigurasi Meta dan secret build ditambahkan, menggantikan stub lama."
+      "title": "Dukung Nashira",
+      "description": "Section donasi baru di Bantuan & Dukungan dengan pilihan nominal dan keuntungan pendukung; semua fitur tetap gratis untuk semua jamaah."
     },
     {
-      "title": "Platform Android & Website Terdaftar",
-      "description": "Aplikasi Meta Nashira kini memiliki platform Android dan Website, dan provider Facebook di Firebase berstatus Enabled."
+      "title": "Pembayaran Belum Aktif",
+      "description": "Penyedia pembayaran donasi belum terhubung, tombol jujur menampilkan pesan belum aktif dan mengarahkan ke kontak pengembang."
     },
     {
-      "title": "Tes di HP",
-      "description": "Rilis ini untuk membuktikan login Facebook native di perangkat; akun pengembang/admin dapat mengujinya lebih dulu."
+      "title": "Jumlah Komen Konsisten",
+      "description": "Angka komentar kartu doa Komunitas kini sama dengan isi Balasan & Doa, termasuk balasan teks dan stiker pengguna."
     },
     {
-      "title": "Pengguna Umum Menyusul",
-      "description": "Aplikasi Meta masih Unpublished menunggu verifikasi bisnis, jadi login Facebook untuk pengguna umum belum dibuka."
+      "title": "Ikon & Tampilan Resmi",
+      "description": "Section baru mengikuti pola, token warna, dan ikon resmi aplikasi yang sudah ada."
     }
   ],
   "releaseNotes": [
-    "Login Facebook native di APK: Facebook SDK asli kini ikut ter-build setelah platform Android + Website ditambahkan di aplikasi Meta Nashira dan secret build FACEBOOK_APP_ID/FACEBOOK_CLIENT_TOKEN ditambahkan; provider Facebook di Firebase berstatus Enabled.",
-    "Rilis ini membuktikan jalur native di HP (masuk Beranda, konflik email Google, pembatalan) menggantikan stub konfigurasi-belum-ada di APK sebelumnya.",
-    "Catatan jujur: aplikasi Meta masih Unpublished menunggu verifikasi bisnis, sehingga login Facebook untuk pengguna umum belum dibuka; pengujian awal untuk akun pengembang/admin."
+    "Dukung Nashira: section donasi di atas Saluran Kontak pada Bantuan & Dukungan, nominal Rp10rb/25rb/50rb/Lainnya, Sekali/Tiap bulan, QRIS dan e-wallet/transfer bank.",
+    "Catatan jujur: penyedia pembayaran belum terhubung, tombol menampilkan pesan pembayaran donasi belum aktif, tidak ada pembayaran pura-pura.",
+    "Jumlah komen Komunitas diperbaiki agar angka di kartu sama dengan isi Balasan & Doa, termasuk balasan lokal teks dan stiker."
   ]
 }
