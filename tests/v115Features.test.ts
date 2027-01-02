@@ -15,9 +15,9 @@ function readText(relPath: string): string {
 }
 
 test('v1.3.1 release metadata, versionCode 104065, README, CHANGELOG & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.15');
+  assert.equal(NASHIRA_VERSION, '1.4.16');
   const pkg = JSON.parse(readText('package.json')) as { version: string };
-  assert.equal(pkg.version, '1.4.15');
+  assert.equal(pkg.version, '1.4.16');
 
   const versionJson = JSON.parse(readText('public/version.json')) as {
     version: string;
@@ -25,10 +25,10 @@ test('v1.3.1 release metadata, versionCode 104065, README, CHANGELOG & workflow 
     tagName: string;
     apkDownloadUrl: string;
   };
-  assert.equal(versionJson.version, '1.4.15');
-  assert.equal(versionJson.versionCode, 104155);
-  assert.equal(versionJson.tagName, 'v1.4.15');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.15/nashira-v1.4.15.apk'));
+  assert.equal(versionJson.version, '1.4.16');
+  assert.equal(versionJson.versionCode, 104165);
+  assert.equal(versionJson.tagName, 'v1.4.16');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.16/nashira-v1.4.16.apk'));
 
   const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
   assert.ok(workflow.includes('"1.4.6": 104065'));
