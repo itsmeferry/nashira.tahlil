@@ -37,7 +37,7 @@ test('v1.3.1 release metadata, versionCode 104065, README, CHANGELOG & workflow 
   assert.ok(workflow.includes('KEEP=10'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.15/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.16/i.test(readme));
   assert.ok(readme.includes('Your Islamic Companion'));
 
   const changelog = readText('CHANGELOG.md');
