@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, CheckCircle2, WifiOff } from 'lucide-react';
+import { AlertCircle, Bell, CheckCircle2, Heart, WifiOff, X } from 'lucide-react';
 
 export type GlobalToastTone = 'default' | 'success' | 'error' | 'warning';
-export type GlobalToastIcon = 'auto' | 'none' | 'check' | 'error' | 'offline';
+export type GlobalToastIcon = 'auto' | 'none' | 'check' | 'error' | 'offline' | 'heart' | 'bell';
 
 export interface GlobalToastAction {
   label: string;
@@ -11,6 +11,10 @@ export interface GlobalToastAction {
 }
 
 export interface GlobalToastOptions {
+  /** Optional bold first line. Defaults to the first sentence of a long message. */
+  title?: string;
+  /** Optional muted second line under the title. */
+  subtitle?: string;
   durationMs?: number;
   tone?: GlobalToastTone;
   /** Optional icon — shown only when it improves recognition. Defaults to 'none' for neutral toasts. */
@@ -24,6 +28,8 @@ export interface GlobalToastOptions {
 interface GlobalToastDetail {
   id: number;
   message: string;
+  title?: string;
+  subtitle?: string;
   durationMs: number;
   tone: GlobalToastTone;
   icon: GlobalToastIcon;
@@ -45,7 +51,9 @@ export function showGlobalToast(message: string, options?: GlobalToastOptions): 
   const detail: GlobalToastDetail = {
     id: toastSeq,
     message: message.trim(),
-    durationMs: options?.durationMs ?? (hasAction ? 4200 : 2100),
+    title: options?.title?.trim() || undefined,
+    subtitle: options?.subtitle?.trim() || undefined,
+    durationMs: options?.durationMs ?? (hasAction || message.trim().length > 80 ? 4200 : 2600),
     tone: options?.tone ?? 'default',
     icon: options?.icon ?? 'auto',
     action: options?.action,
@@ -59,10 +67,11 @@ function resolveToastIcon(tone: GlobalToastTone, icon: GlobalToastIcon) {
   if (icon === 'check') return CheckCircle2;
   if (icon === 'error') return AlertCircle;
   if (icon === 'offline') return WifiOff;
-  // auto: only show icon when it genuinely speeds recognition
-  if (tone === 'error') return AlertCircle;
+  if (icon === 'heart') return Heart;
+  if (icon === 'bell') return Bell;
+  if (tone === 'error' || tone === 'warning') return AlertCircle;
   if (tone === 'success') return CheckCircle2;
-  return null;
+  return Bell;
 }
 
 export function GlobalToastHost() {
@@ -98,77 +107,104 @@ export function GlobalToastHost() {
   }
 
   const isError = activeToast.tone === 'error';
-  const isWarning = activeToast.tone === 'warning';
   const hasAction = Boolean(activeToast.action);
   const IconComp = resolveToastIcon(activeToast.tone, activeToast.icon);
 
   const bottomStyle =
     activeToast.bottomOffset === 'safe'
       ? 'calc(18px + env(safe-area-inset-bottom))'
-      : 'calc(74px + env(safe-area-inset-bottom))';
+      : 'calc(86px + env(safe-area-inset-bottom))';
 
-  const bgColor = isError
-    ? 'rgba(var(--nashira-danger-container-r), var(--nashira-danger-container-g), var(--nashira-danger-container-b), 0.92)'
-    : isWarning
-      ? 'rgb(calc(49 + var(--nashira-surface-r)*0.8), calc(31.6 + var(--nashira-surface-g)*0.8), calc(2.2 + var(--nashira-surface-b)*0.8))'
-      : 'rgba(var(--nashira-primary-container-r), var(--nashira-primary-container-g), var(--nashira-primary-container-b), 0.9)';
-  const textColor = isError
-    ? 'var(--nashira-danger)'
-    : isWarning
-      ? 'var(--nashira-text)'
-      : 'var(--nashira-on-primary-container)';
+  // Long single-string messages split into title + subtitle at the first
+  // sentence so the card never becomes a centered oval of wrapped text.
+  const sentenceSplit = activeToast.message.match(/^(.{8,64}?[.!?])\s+(.+)$/s);
+  const title =
+    activeToast.title ??
+    (sentenceSplit && activeToast.message.length > 48 ? sentenceSplit[1] : activeToast.message);
+  const subtitle =
+    activeToast.subtitle ??
+    (sentenceSplit && activeToast.message.length > 48 && !activeToast.title
+      ? sentenceSplit[2]
+      : undefined);
+
+  const dismiss = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setActiveToast(null);
+  };
 
   return createPortal(
     <div
       key={activeToast.id}
       role={isError ? 'alert' : 'status'}
       aria-live={isError ? 'assertive' : 'polite'}
+      aria-label={activeToast.message}
       data-global-toast="portal"
       data-toast-kind={hasAction ? 'snackbar' : 'toast'}
-      className={`nashira-modal-enter nashira-global-toast fixed left-1/2 -translate-x-1/2 z-[9999] inline-flex items-center justify-center gap-1.5 text-[11.5px] font-semibold leading-snug tracking-tight ${
-        hasAction
-          ? 'pointer-events-auto pl-3 pr-1.5 py-1'
-          : 'pointer-events-none px-3 py-1 text-center'
-      }`}
+      className="nashira-modal-enter nashira-global-toast pointer-events-auto fixed left-4 right-4 z-[9999] mx-auto flex max-w-[430px] items-start gap-3 p-3.5 text-left"
       style={{
         bottom: bottomStyle,
-        maxWidth: 'min(78vw, 240px)',
-        backgroundColor: bgColor,
-        color: textColor,
+        backgroundColor: 'var(--nashira-surface)',
+        color: 'var(--nashira-text)',
       }}
     >
       {IconComp && (
-        <IconComp
-          className="w-3 h-3 shrink-0"
-          strokeWidth={2.25}
+        <span
+          className="nashira-icon-badge"
+          style={
+            isError
+              ? {
+                  backgroundColor: 'var(--nashira-danger-container)',
+                  color: 'var(--nashira-danger)',
+                }
+              : undefined
+          }
           aria-hidden="true"
-        />
-      )}
-      <span className={hasAction ? 'text-left' : 'text-center'}>
-        {activeToast.message}
-      </span>
-      {activeToast.action && (
-        <button
-          type="button"
-          data-toast-action-btn="true"
-          onClick={() => {
-            const fn = activeToast.action?.onClick;
-            if (timerRef.current !== null) {
-              window.clearTimeout(timerRef.current);
-              timerRef.current = null;
-            }
-            setActiveToast(null);
-            fn?.();
-          }}
-          className="nashira-tap shrink-0 ml-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold cursor-pointer"
-          style={{
-            backgroundColor: isError ? 'var(--nashira-danger)' : 'var(--nashira-primary)',
-            color: isError ? '#ffffff' : 'var(--nashira-on-primary)',
-          }}
         >
-          {activeToast.action.label}
-        </button>
+          <IconComp className="h-[18px] w-[18px]" strokeWidth={2.1} />
+        </span>
       )}
+      <span className="min-w-0 flex-1 pt-0.5">
+        <span className="block text-[14px] font-bold leading-snug">{title}</span>
+        {subtitle && (
+          <span
+            className="mt-0.5 block text-[12px] leading-relaxed"
+            style={{ color: 'var(--nashira-text-muted)' }}
+          >
+            {subtitle}
+          </span>
+        )}
+        {activeToast.action && (
+          <button
+            type="button"
+            data-toast-action-btn="true"
+            onClick={() => {
+              const fn = activeToast.action?.onClick;
+              dismiss();
+              fn?.();
+            }}
+            className="nashira-tap mt-2 cursor-pointer rounded-full px-3.5 py-1.5 text-[12px] font-bold"
+            style={{
+              backgroundColor: isError ? 'var(--nashira-danger)' : 'var(--nashira-primary)',
+              color: isError ? '#ffffff' : 'var(--nashira-on-primary)',
+            }}
+          >
+            {activeToast.action.label}
+          </button>
+        )}
+      </span>
+      <button
+        type="button"
+        data-toast-close-btn="true"
+        aria-label="Tutup"
+        onClick={dismiss}
+        className="nashira-tap -mr-1 -mt-1 shrink-0 cursor-pointer rounded-full p-1.5"
+        style={{ color: 'var(--nashira-text-muted)' }}
+      >
+        <X className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+      </button>
     </div>,
     document.body
   );

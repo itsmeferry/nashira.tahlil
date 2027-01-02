@@ -137,7 +137,7 @@ test('GlobalToast portal, Beranda greeting + pull-to-refresh offset, and Quiet M
   const globalToast = readWorkspaceFile('src/components/GlobalToast.tsx');
   assert.ok(globalToast.includes("createPortal("));
   assert.ok(globalToast.includes("document.body"));
-  assert.ok(globalToast.includes("calc(74px + env(safe-area-inset-bottom))"));
+  assert.ok(globalToast.includes("calc(86px + env(safe-area-inset-bottom))"));
   assert.ok(globalToast.includes("z-[9999]"));
 
   const appSrc = readWorkspaceFile('src/App.tsx');
