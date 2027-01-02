@@ -574,10 +574,8 @@
 
 .nashira-global-toast {
   border: none;
-  border-radius: 999px;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--good-shadow-fab);
+  border-radius: 20px;
+  box-shadow: var(--good-shadow-md);
 }
 
 /* ============================================================================

@@ -113,8 +113,8 @@ test('GlobalToast supports compact icon + interactive snackbar action, FramedAva
   const toastSrc = readText('src/components/GlobalToast.tsx');
   assert.ok(toastSrc.includes('data-toast-kind='));
   assert.ok(toastSrc.includes('data-toast-action-btn="true"'));
-  assert.ok(toastSrc.includes("min(78vw, 240px)"));
-  assert.ok(toastSrc.includes('calc(74px + env(safe-area-inset-bottom))'));
+  assert.ok(toastSrc.includes("max-w-[430px]"));
+  assert.ok(toastSrc.includes('calc(86px + env(safe-area-inset-bottom))'));
   assert.equal(toastSrc.includes('backdropFilter'), false);
 
   const avatarSrc = readText('src/components/profile/FramedAvatar.tsx');

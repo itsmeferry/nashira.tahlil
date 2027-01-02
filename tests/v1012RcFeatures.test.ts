@@ -118,9 +118,9 @@ test('Uniform 6-frame avatar ratio, updated emerald description, tidy Manage Pro
   assert.ok(profileSubViews.includes('data-profile-save-btn="true"'));
 
   const globalToast = readWorkspaceFile('src/components/GlobalToast.tsx');
-  assert.ok(globalToast.includes('calc(74px + env(safe-area-inset-bottom))'));
-  assert.ok(globalToast.includes('min(78vw, 240px)'));
-  assert.ok(globalToast.includes('var(--nashira-primary-container-r)')); // channel RGB pengganti color-mix
+  assert.ok(globalToast.includes('calc(86px + env(safe-area-inset-bottom))'));
+  assert.ok(globalToast.includes('max-w-[430px]'));
+  assert.ok(globalToast.includes('var(--nashira-surface)')); // channel RGB pengganti color-mix
   assert.equal(globalToast.includes('backdropFilter'), false);
 
   const beranda = readWorkspaceFile('src/features/dashboard/BerandaView.tsx');

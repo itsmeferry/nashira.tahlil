@@ -64,8 +64,8 @@ test('v1.3.1 back navigation listeners guard topmost overlays LIFO across modals
 
 test('v1.3.1 compact toast, Android gallery bridge, reaction picker without X, max 3 chips & profile hero', () => {
   const toast = readText('src/components/GlobalToast.tsx');
-  assert.ok(toast.includes('min(78vw, 240px)'));
-  assert.ok(toast.includes('text-[11.5px]'));
+  assert.ok(toast.includes('max-w-[430px]'));
+  assert.ok(toast.includes('text-[14px]'));
   assert.equal(toast.includes('backdropFilter'), false);
 
   const shareStudio = readText('src/components/InsightShareStudioModal.tsx');
