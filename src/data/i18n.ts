@@ -482,6 +482,35 @@ export interface AppStrings {
     supportViaEwallet: string;
     supportPaymentNote: string;
     supportPaymentInactive: string;
+    supportQrisTitle: string;
+    supportQrisInstruction: string;
+    supportQrisCustomInstruction: string;
+    supportSaveQr: string;
+    supportShareQr: string;
+    supportConfirmWhatsapp: string;
+    supportEwalletTitle: string;
+    supportEwalletInstruction: string;
+    supportCopyNumber: string;
+    supportNumberCopied: string;
+    supportManualNote: string;
+    supportClose: string;
+    supportUploadProof: string;
+    supportUploadProofHint: string;
+    supportAnonymous: string;
+    supportSubmitProof: string;
+    supportSubmitting: string;
+    supportProvisionalActive: string;
+    supportVerifiedActive: string;
+    supportNeedSignIn: string;
+    supportProofFailed: string;
+    supportThanksList: string;
+    supportThanksEmpty: string;
+    supportDeveloperPanel: string;
+    supportVerifyProof: string;
+    supportRevokeProof: string;
+    supportStatusProvisional: string;
+    supportStatusVerified: string;
+    supportStatusRevoked: string;
     supportBenefits: string;
     supportBadge: string;
     supportBadgeSubtitle: string;
@@ -1119,14 +1148,43 @@ const ID_STRINGS: AppStrings = {
     supportOnce: 'Sekali',
     supportMonthly: 'Tiap bulan',
     supportViaQris: 'Donasi via QRIS',
-    supportViaEwallet: 'E-wallet / Transfer bank',
-    supportPaymentNote: 'Pembayaran aman lewat penyedia resmi. Nashira tidak menyimpan data pembayaranmu.',
+    supportViaEwallet: 'E-wallet (ShopeePay, DANA, GoPay, OVO)',
+    supportPaymentNote: 'QRIS dan e-wallet langsung ke pengembang, tanpa potongan perantara. Nashira tidak menyimpan data pembayaranmu.',
+    supportQrisTitle: 'Scan QRIS Dukung Nashira',
+    supportQrisInstruction: 'Scan dengan aplikasi pembayaran apa pun, lalu masukkan nominal',
+    supportQrisCustomInstruction: 'Scan dengan aplikasi pembayaran apa pun, lalu masukkan nominal seikhlasnya.',
+    supportSaveQr: 'Simpan QR',
+    supportShareQr: 'Bagikan QR',
+    supportConfirmWhatsapp: 'Konfirmasi via WhatsApp',
+    supportEwalletTitle: 'Donasi via E-wallet',
+    supportEwalletInstruction: 'Kirim ke nomor berikut, lalu ketuk untuk menyalin nomornya.',
+    supportCopyNumber: 'Salin nomor',
+    supportNumberCopied: 'Nomor tersalin. Tempel di aplikasi e-wallet pilihanmu.',
+    supportManualNote: 'Setelah donasi, unggah bukti transfer di bawah: Badge Pendukung dan nama di Halaman Terima Kasih langsung aktif sementara, pengembang memeriksa belakangan.',
+    supportClose: 'Tutup',
+    supportUploadProof: 'Unggah Bukti Transfer',
+    supportUploadProofHint: 'Badge Pendukung langsung aktif sementara. Pengembang memeriksa bukti belakangan dan dapat mencabutnya bila tidak valid.',
+    supportAnonymous: 'Tampil sebagai Hamba Allah',
+    supportSubmitProof: 'Kirim Bukti & Aktifkan Badge',
+    supportSubmitting: 'Mengirim bukti…',
+    supportProvisionalActive: 'Badge Pendukung sementara aktif. Terima kasih!',
+    supportVerifiedActive: 'Badge Pendukung terverifikasi aktif. Terima kasih!',
+    supportNeedSignIn: 'Masuk akun terverifikasi dulu untuk mengunggah bukti dan mengaktifkan badge.',
+    supportProofFailed: 'Bukti gagal terkirim. Periksa koneksi dan coba lagi.',
+    supportThanksList: 'Terima Kasih Para Pendukung',
+    supportThanksEmpty: 'Belum ada pendukung tercatat.',
+    supportDeveloperPanel: 'Panel Pengembang: Verifikasi Donasi',
+    supportVerifyProof: 'Verifikasi',
+    supportRevokeProof: 'Cabut',
+    supportStatusProvisional: 'Sementara',
+    supportStatusVerified: 'Terverifikasi',
+    supportStatusRevoked: 'Dicabut',
     supportPaymentInactive: 'Pembayaran donasi belum aktif. Hubungi pengembang lewat WhatsApp atau email di bawah untuk mendukung Nashira.',
     supportBenefits: 'Keuntungan Pendukung',
     supportBadge: 'Badge Pendukung',
-    supportBadgeSubtitle: 'Tampil di profil dan komunitas',
+    supportBadgeSubtitle: 'Langsung aktif sementara setelah unggah bukti',
     supportThanksPage: 'Halaman Terima Kasih',
-    supportThanksPageSubtitle: 'Namamu tercatat sebagai pendukung Nashira',
+    supportThanksPageSubtitle: 'Namamu langsung tercatat, atau Hamba Allah bila anonim',
     supportFreeFeatures: 'Semua fitur tetap gratis',
     supportFreeFeaturesSubtitle: 'Donatur atau bukan, ibadah tidak dikunci',
     developerEmail: 'Email Pengembang',
@@ -1739,14 +1797,43 @@ const EN_STRINGS: AppStrings = mergeStrings({
     supportOnce: 'One-time',
     supportMonthly: 'Monthly',
     supportViaQris: 'Donate via QRIS',
-    supportViaEwallet: 'E-wallet / Bank transfer',
-    supportPaymentNote: 'Secure payment through an official provider. Nashira does not store your payment data.',
+    supportViaEwallet: 'E-wallet (ShopeePay, DANA, GoPay, OVO)',
+    supportPaymentNote: 'QRIS and e-wallet go directly to the developer, with no intermediary cut. Nashira does not store your payment data.',
+    supportQrisTitle: 'Scan the Support Nashira QRIS',
+    supportQrisInstruction: 'Scan with any payment app, then enter the amount',
+    supportQrisCustomInstruction: 'Scan with any payment app, then enter any amount you wish.',
+    supportSaveQr: 'Save QR',
+    supportShareQr: 'Share QR',
+    supportConfirmWhatsapp: 'Confirm via WhatsApp',
+    supportEwalletTitle: 'Donate via E-wallet',
+    supportEwalletInstruction: 'Send to the number below, tap to copy it.',
+    supportCopyNumber: 'Copy number',
+    supportNumberCopied: 'Number copied. Paste it in your chosen e-wallet app.',
+    supportManualNote: 'After donating, upload your transfer proof below: the Supporter Badge and Thank-You Page listing activate provisionally right away, the developer checks later.',
+    supportClose: 'Close',
+    supportUploadProof: 'Upload Transfer Proof',
+    supportUploadProofHint: 'The Supporter Badge activates provisionally right away. The developer checks the proof later and may revoke it if invalid.',
+    supportAnonymous: 'Show as Hamba Allah',
+    supportSubmitProof: 'Send Proof & Activate Badge',
+    supportSubmitting: 'Sending proof…',
+    supportProvisionalActive: 'Provisional Supporter Badge is active. Thank you!',
+    supportVerifiedActive: 'Verified Supporter Badge is active. Thank you!',
+    supportNeedSignIn: 'Sign in with a verified account first to upload proof and activate the badge.',
+    supportProofFailed: 'Proof failed to send. Check your connection and try again.',
+    supportThanksList: 'Thank You, Supporters',
+    supportThanksEmpty: 'No supporters recorded yet.',
+    supportDeveloperPanel: 'Developer Panel: Donation Review',
+    supportVerifyProof: 'Verify',
+    supportRevokeProof: 'Revoke',
+    supportStatusProvisional: 'Provisional',
+    supportStatusVerified: 'Verified',
+    supportStatusRevoked: 'Revoked',
     supportPaymentInactive: 'Donation payment is not active yet. Contact the developer via WhatsApp or email below to support Nashira.',
     supportBenefits: 'Supporter Benefits',
     supportBadge: 'Supporter Badge',
-    supportBadgeSubtitle: 'Shown on your profile and in the community',
+    supportBadgeSubtitle: 'Activates provisionally right after proof upload',
     supportThanksPage: 'Thank-You Page',
-    supportThanksPageSubtitle: 'Your name is listed as a Nashira supporter',
+    supportThanksPageSubtitle: 'Your name is listed right away, or Hamba Allah if anonymous',
     supportFreeFeatures: 'All features stay free',
     supportFreeFeaturesSubtitle: 'Supporter or not, worship is never locked',
     developerEmail: 'Developer Email',

@@ -249,6 +249,44 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+
+    function isValidDonationProof(data) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'isAnonymous', 'amountLabel', 'method', 'frequency', 'imageDataUrl', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'isAnonymous', 'amountLabel', 'method', 'frequency', 'imageDataUrl', 'status', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.isAnonymous is bool
+        && data.amountLabel is string && data.amountLabel.size() >= 1 && data.amountLabel.size() <= 40
+        && data.method is string && data.method.size() >= 1 && data.method.size() <= 40
+        && data.frequency in ['once', 'monthly']
+        && data.imageDataUrl is string
+        && data.imageDataUrl.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
+        && data.imageDataUrl.size() <= 700000
+        && data.status in ['provisional', 'verified', 'revoked']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupporter(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'isAnonymous', 'status', 'proofId', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'isAnonymous', 'status', 'proofId', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.isAnonymous is bool
+        && (!data.isAnonymous || data.displayName == 'Hamba Allah')
+        && data.status in ['provisional', 'verified']
+        && data.proofId is string && isValidId(data.proofId)
+        && data.updatedAt is timestamp;
+    }
+
+    // Bukti yang dirujuk harus ada setelah batch, milik pengguna yang sama,
+    // dan masih provisional: badge sementara tidak bisa diklaim tanpa bukti.
+    function hasProvisionalProofAfter(proofId, userId) {
+      return existsAfter(/databases/$(database)/documents/donation_proofs/$(proofId))
+        && getAfter(/databases/$(database)/documents/donation_proofs/$(proofId)).data.ownerId == userId
+        && getAfter(/databases/$(database)/documents/donation_proofs/$(proofId)).data.status == 'provisional';
+    }
+
     // Owner-only private profile document (PII isolated per user UID)
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
@@ -489,6 +527,71 @@ service cloud.firestore {
         && reportId == request.auth.uid + '_' + incoming().prayerId
         && exists(/databases/$(database)/documents/prayer_requests/$(incoming().prayerId))
         && incoming().createdAt == request.time;
+    }
+
+
+    // Bukti transfer donasi: privat, hanya pemilik dan akun pengembang.
+    match /donation_proofs/{proofId} {
+      allow get: if isValidId(proofId) && (isOwner(existing().ownerId) || isDeveloperAccount());
+      allow list: if isDeveloperAccount();
+
+      allow create: if isSignedIn()
+        && canClaimVerified()
+        && isValidId(proofId)
+        && isValidDonationProof(incoming())
+        && incoming().status == 'provisional'
+        && !('reviewedBy' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Hanya pengembang yang boleh memverifikasi/mencabut; isi bukti tidak berubah.
+      allow update: if isDeveloperAccount()
+        && isValidId(proofId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().imageDataUrl == existing().imageDataUrl
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().status in ['verified', 'revoked']
+        && incoming().reviewedBy == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']);
+
+      allow delete: if isValidId(proofId) && (isOwner(existing().ownerId) || isDeveloperAccount());
+    }
+
+    // Status pendukung publik (nama + status saja, tanpa bukti/nominal).
+    // Pengguna hanya bisa membuat status provisional berpasangan dengan bukti;
+    // verified dan pencabutan hanya oleh akun pengembang.
+    match /supporters/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if existing().status in ['provisional', 'verified'];
+
+      allow create: if isSignedIn()
+        && canClaimVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidSupporter(incoming(), userId)
+        && incoming().status == 'provisional'
+        && hasProvisionalProofAfter(incoming().proofId, userId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) && (
+        (
+          isOwner(userId)
+          && canClaimVerified()
+          && existing().status == 'provisional'
+          && isValidSupporter(incoming(), userId)
+          && incoming().status == 'provisional'
+          && hasProvisionalProofAfter(incoming().proofId, userId)
+          && incoming().updatedAt == request.time
+        )
+        || (
+          isDeveloperAccount()
+          && isValidSupporter(incoming(), userId)
+          && incoming().updatedAt == request.time
+        )
+      );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isDeveloperAccount());
     }
 
     // Lightweight connectivity probe (non-sensitive sentinel, read-only)

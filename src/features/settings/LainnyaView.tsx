@@ -498,7 +498,7 @@ export function LainnyaView({
   if (subView === 'help') {
     return (
       <>
-        <HelpSupportSubView language={language} onBack={() => onChangeSubView('menu')} onToast={triggerToast} />
+        <HelpSupportSubView language={language} onBack={() => onChangeSubView('menu')} onToast={triggerToast} authUser={authUser} profileName={userProfile.fullName} />
         {toastEl}
       </>
     );

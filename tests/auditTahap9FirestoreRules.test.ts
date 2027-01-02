@@ -23,9 +23,11 @@ test('tahap9: default-deny and only client-used collections are opened', () => {
   assert.match(rules, /match \/\{document=\*\*\} \{\s*allow read, write: if false;/);
   const matches = [...rules.matchAll(/^ {4}match \/([a-z_]+)\//gm)].map((m) => m[1]);
   assert.deepEqual([...new Set(matches)].sort(), [
+    'donation_proofs',
     'prayer_daily_quota',
     'prayer_reports',
     'prayer_requests',
+    'supporters',
     'test',
     'usernames',
     'users',

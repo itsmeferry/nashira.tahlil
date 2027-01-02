@@ -3,6 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react';
 import {
   Check,
   CheckCircle2,
+  Heart,
   ImagePlus,
   Loader2,
   Lock,
@@ -58,6 +59,10 @@ import {
   type SecurityPreferences,
 } from '../../services/profileService';
 import { ProfileSubHeader } from './ProfileSubViews';
+import {
+  fetchOwnSupporter,
+  type SupporterRecord,
+} from '../../services/donationSupportService';
 
 export type ManageProfileTab = 'avatar' | 'frame' | 'identity';
 type AvatarFilter = 'all' | AvatarCategory;
@@ -230,6 +235,10 @@ export function ManageProfileView({
     }
   );
 
+  const [ownSupporter, setOwnSupporter] = useState<SupporterRecord | null>(null);
+  useEffect(() => {
+    if (authUser?.uid) void fetchOwnSupporter(authUser.uid).then(setOwnSupporter);
+  }, [authUser?.uid]);
   const initials = getInitials(draft.fullName || authUser?.displayName || 'N', draft.email);
   const displayName = draft.fullName.trim() || authUser?.displayName || 'Jamaah NASHIRA';
   const displayBio = (draft.bio ?? '').trim();
@@ -616,6 +625,22 @@ export function ManageProfileView({
                     style={{ backgroundColor: activeFrameBadge.textColor }}
                   />
                   <span>{activeFrameBadge.label}</span>
+                </span>
+              )}
+              {ownSupporter && (
+                <span
+                  data-supporter-badge={ownSupporter.status}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap"
+                  style={{
+                    backgroundColor: 'var(--nashira-primary-container)',
+                    color: 'var(--nashira-on-primary-container)',
+                  }}
+                >
+                  <Heart className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  {t.profile.supportBadge} ·{' '}
+                  {ownSupporter.status === 'verified'
+                    ? t.profile.supportStatusVerified
+                    : t.profile.supportStatusProvisional}
                 </span>
               )}
               <span
