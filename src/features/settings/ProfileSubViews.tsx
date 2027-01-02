@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { FormEvent } from 'react';
 import type { ComponentType } from 'react';
 import {
@@ -59,11 +60,57 @@ export { ManageProfileView as MyProfileSubView } from './ManageProfileView';
 
 const DEVELOPER_EMAIL = 'fsurya1992@gmail.com';
 const DEVELOPER_WHATSAPP_LOCAL = '081586632947';
-const DEVELOPER_WHATSAPP_DISPLAY = '+62 815-8663-2947';
 const DEVELOPER_WHATSAPP_INTL = '6281586632947';
 const DEVELOPER_WHATSAPP_URL = `https://wa.me/${DEVELOPER_WHATSAPP_INTL}?text=Assalamu%27alaikum%20Admin%20NASHIRA%2C%20saya%20ingin%20bertanya%20atau%20melaporkan%20kendala%20aplikasi%20NASHIRA.`;
 const REPO_FULL_NAME = 'itsmeferry/nashira.tahlil';
 const REPO_ISSUES_URL = 'https://github.com/itsmeferry/nashira.tahlil/issues';
+
+const EWALLET_PROVIDERS = [
+  {
+    name: 'ShopeePay',
+    bg: '#EE4D2D',
+    fg: '#FFFFFF',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" aria-hidden="true">
+        <path d="M8.5 7.5a3.5 3.5 0 0 1 7 0" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+        <rect x="4.5" y="7.5" width="15" height="12" rx="3" fill="currentColor" />
+        <path d="M13.9 11.4c-.35-.5-1-.78-1.9-.78-1.1 0-1.8.48-1.8 1.2 0 .74.66 1.03 1.85 1.26 1.32.25 2.05.68 2.05 1.67 0 1.05-.9 1.72-2.25 1.72-1.18 0-2.03-.42-2.42-1.12" stroke="#EE4D2D" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    name: 'DANA',
+    bg: '#118EEA',
+    fg: '#FFFFFF',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" aria-hidden="true">
+        <path d="M4.5 11.2c2.1-1.9 4.2-1.9 7.5 0 3.3 1.9 5.4 1.9 7.5 0v3.6c-2.1 1.9-4.2 1.9-7.5 0-3.3-1.9-5.4-1.9-7.5 0v-3.6z" fill="currentColor" />
+      </svg>
+    ),
+  },
+  {
+    name: 'GoPay',
+    bg: '#00AED6',
+    fg: '#FFFFFF',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" aria-hidden="true">
+        <rect x="4" y="6.5" width="16" height="11" rx="3.5" fill="currentColor" />
+        <circle cx="15.3" cy="12" r="2.1" fill="#00AED6" />
+        <path d="M7.8 12h4.2" stroke="#00AED6" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    name: 'OVO',
+    bg: '#4C3494',
+    fg: '#FFFFFF',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="6.2" stroke="currentColor" strokeWidth="3.2" />
+      </svg>
+    ),
+  },
+];
 
 export interface ProfileSubHeaderProps {
   title: string;
@@ -531,7 +578,16 @@ export function HelpSupportSubView({
     `https://wa.me/${DEVELOPER_WHATSAPP_INTL}?text=${encodeURIComponent(
       `Assalamu'alaikum, saya sudah donasi Dukung Nashira via ${method} sebesar ${nominalLabel} (${donationFrequency === 'monthly' ? t.profile.supportMonthly : t.profile.supportOnce}). Mohon aktifkan Badge Pendukung saya.`
     )}`;
-  const copyEwalletNumber = async () => {
+  useEffect(() => {
+    if (!donationSheet || typeof document === 'undefined') return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [donationSheet]);
+
+  const copyEwalletNumber = async (walletName?: string) => {
     try {
       await navigator.clipboard.writeText(DEVELOPER_WHATSAPP_LOCAL);
     } catch {
@@ -542,7 +598,7 @@ export function HelpSupportSubView({
       document.execCommand('copy');
       area.remove();
     }
-    onToast?.(t.profile.supportNumberCopied);
+    onToast?.(walletName ? `Nomor ${walletName} berhasil disalin` : t.profile.supportNumberCopied);
   };
   const shareQris = async () => {
     try {
@@ -778,7 +834,7 @@ export function HelpSupportSubView({
           <div className="nashira-group-card nashira-menu-group">
             <a
               href={`mailto:${DEVELOPER_EMAIL}?subject=Dukungan%20NASHIRA%20(${NASHIRA_APP_ID})`}
-              className="nashira-row-item cursor-pointer"
+              className="nashira-row-item nashira-touch cursor-pointer"
             >
               <span className="nashira-icon-badge">
                 <Mail className="w-[18px] h-[18px]" />
@@ -798,15 +854,20 @@ export function HelpSupportSubView({
               rel="noopener noreferrer"
               onClick={(event) => openExternalSupportLink(event, DEVELOPER_WHATSAPP_URL)}
               data-whatsapp-number={DEVELOPER_WHATSAPP_LOCAL}
-              className="nashira-row-item cursor-pointer"
+              className="nashira-row-item nashira-touch cursor-pointer"
             >
-              <span className="nashira-icon-badge">
-                <MessageCircle className="w-[18px] h-[18px]" />
+              <span
+                className="w-10 h-10 rounded-[14px] inline-flex items-center justify-center shrink-0"
+                style={{ background: '#25D366', color: '#FFFFFF' }}
+              >
+                <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="currentColor" aria-hidden="true">
+                  <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm5.81 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.2-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.15.12.32.02.51-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.35 1.46.29.15.46.12.63-.07.17-.2.73-.85.92-1.14.2-.29.39-.24.66-.15.27.1 1.71.81 2 .95.29.15.49.22.56.34.07.12.07.7-.17 1.38z" />
+                </svg>
               </span>
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px] font-medium">{t.profile.whatsappSupport}</span>
                 <span className="block text-[11px] truncate" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {t.profile.whatsappSupportSubtitle} · {DEVELOPER_WHATSAPP_DISPLAY}
+                  {t.profile.whatsappSupportSubtitle}
                 </span>
               </span>
               <ExternalLink className="nashira-profile-chevron" />
@@ -816,10 +877,12 @@ export function HelpSupportSubView({
               href={REPO_ISSUES_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="nashira-row-item cursor-pointer"
+              className="nashira-row-item nashira-touch cursor-pointer"
             >
               <span className="nashira-icon-badge">
-                <ExternalLink className="w-[18px] h-[18px]" />
+                <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2z" />
+                </svg>
               </span>
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px] font-medium">GitHub Issues</span>
@@ -827,7 +890,7 @@ export function HelpSupportSubView({
                   {REPO_FULL_NAME}
                 </span>
               </span>
-              <ChevronRight className="nashira-profile-chevron" />
+              <ExternalLink className="nashira-profile-chevron" />
             </a>
           </div>
         </section>
@@ -856,167 +919,176 @@ export function HelpSupportSubView({
           </div>
         </section>
       </div>
-      {donationSheet && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center"
-          style={{ background: 'rgba(0,0,0,0.55)' }}
-          role="dialog"
-          aria-modal="true"
-          aria-label={donationSheet === 'qris' ? t.profile.supportQrisTitle : t.profile.supportEwalletTitle}
-          onClick={() => setDonationSheet(null)}
-        >
+      {donationSheet &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="w-full max-w-md max-h-[92dvh] overflow-y-auto p-5"
+            className="fixed inset-0 z-[120] flex items-center justify-center p-4"
             style={{
-              background: 'var(--nashira-surface)',
-              color: 'var(--nashira-text)',
-              borderRadius: '28px 28px 0 0',
-              paddingBottom: 'calc(20px + env(safe-area-inset-bottom))',
+              background: 'rgba(0, 0, 0, 0.58)',
+              backdropFilter: 'blur(14px)',
+              WebkitBackdropFilter: 'blur(14px)',
             }}
-            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={donationSheet === 'qris' ? t.profile.supportQrisTitle : t.profile.supportEwalletTitle}
+            onClick={() => setDonationSheet(null)}
           >
-            <div className="flex items-center gap-3">
-              <span className="nashira-icon-badge">
-                <Heart className="w-[18px] h-[18px]" />
-              </span>
-              <div className="flex-1 text-[16px] font-extrabold">
-                {donationSheet === 'qris' ? t.profile.supportQrisTitle : t.profile.supportEwalletTitle}
+            <div
+              className="w-full max-w-[380px] max-h-[88dvh] overflow-y-auto rounded-[28px] p-5 nashira-no-scrollbar nashira-modal-pop"
+              style={{
+                background: 'var(--nashira-surface)',
+                color: 'var(--nashira-text)',
+                border: 'none',
+                boxShadow: '0 24px 56px rgba(0, 0, 0, 0.36)',
+              }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-center gap-3">
+                <span className="nashira-icon-badge">
+                  <Heart className="w-[18px] h-[18px]" />
+                </span>
+                <div className="flex-1 text-[16px] font-extrabold">
+                  {donationSheet === 'qris' ? t.profile.supportQrisTitle : t.profile.supportEwalletTitle}
+                </div>
+                <button
+                  type="button"
+                  aria-label={t.profile.supportClose}
+                  onClick={() => setDonationSheet(null)}
+                  className="nashira-icon-badge nashira-touch cursor-pointer"
+                >
+                  <X className="w-[18px] h-[18px]" />
+                </button>
               </div>
-              <button
-                type="button"
-                aria-label={t.profile.supportClose}
-                onClick={() => setDonationSheet(null)}
-                className="nashira-icon-badge cursor-pointer"
-              >
-                <X className="w-[18px] h-[18px]" />
-              </button>
-            </div>
 
-            {donationSheet === 'qris' ? (
-              <>
-                <div className="rounded-[24px] bg-white p-4 mt-4">
-                  <img
-                    src="/assets/qris-nashira.svg"
-                    alt={t.profile.supportQrisTitle}
-                    className="w-full aspect-square"
-                  />
-                </div>
-                <p className="text-[13px] leading-relaxed mt-4 text-center">
-                  {selectedNominal === t.profile.supportCustomNominal
-                    ? t.profile.supportQrisCustomInstruction
-                    : `${t.profile.supportQrisInstruction} ${nominalLabel}.`}
-                </p>
-                <div className="flex gap-2 mt-4">
-                  <a
-                    href="/assets/qris-nashira.svg"
-                    download="qris-nashira.svg"
-                    className="flex-1 rounded-full py-3 text-[13px] font-bold flex items-center justify-center gap-2"
-                    style={{ background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }}
-                  >
-                    <Download className="w-[18px] h-[18px]" /> {t.profile.supportSaveQr}
-                  </a>
-                  <button
-                    type="button"
-                    onClick={shareQris}
-                    className="flex-1 rounded-full py-3 text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
-                    style={{ background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }}
-                  >
-                    <Share2 className="w-[18px] h-[18px]" /> {t.profile.supportShareQr}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="text-[13px] leading-relaxed mt-3" style={{ color: 'var(--nashira-text-muted)' }}>
-                  {t.profile.supportEwalletInstruction} {nominalLabel}.
-                </p>
-                <div className="nashira-group-card nashira-menu-group mt-4">
-                  {['ShopeePay', 'DANA', 'GoPay', 'OVO'].map((wallet) => (
-                    <button
-                      key={wallet}
-                      type="button"
-                      onClick={copyEwalletNumber}
-                      aria-label={`${wallet} ${t.profile.supportCopyNumber} ${DEVELOPER_WHATSAPP_LOCAL}`}
-                      className="nashira-row-item cursor-pointer text-left w-full"
+              {donationSheet === 'qris' ? (
+                <>
+                  <div className="rounded-[24px] bg-white p-3.5 mt-4 max-w-[260px] mx-auto">
+                    <img
+                      src="/assets/qris-nashira.svg"
+                      alt={t.profile.supportQrisTitle}
+                      className="w-full h-auto block aspect-square"
+                    />
+                  </div>
+                  <p className="text-[13px] leading-relaxed mt-4 text-center">
+                    {selectedNominal === t.profile.supportCustomNominal
+                      ? t.profile.supportQrisCustomInstruction
+                      : `${t.profile.supportQrisInstruction} ${nominalLabel}.`}
+                  </p>
+                  <div className="flex gap-2 mt-4">
+                    <a
+                      href="/assets/qris-nashira.svg"
+                      download="qris-nashira.svg"
+                      className="flex-1 rounded-full py-3 text-[13px] font-bold flex items-center justify-center gap-2 nashira-touch"
+                      style={{ background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }}
                     >
-                      <span className="nashira-icon-badge">
-                        <Smartphone className="w-[18px] h-[18px]" />
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-[14px] font-medium">{wallet}</span>
-                        <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
-                          {DEVELOPER_WHATSAPP_LOCAL}
-                        </span>
-                      </span>
-                      <Copy className="w-[18px] h-[18px]" />
+                      <Download className="w-[18px] h-[18px]" /> {t.profile.supportSaveQr}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={shareQris}
+                      className="flex-1 rounded-full py-3 text-[13px] font-bold flex items-center justify-center gap-2 nashira-touch cursor-pointer"
+                      style={{ background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }}
+                    >
+                      <Share2 className="w-[18px] h-[18px]" /> {t.profile.supportShareQr}
                     </button>
-                  ))}
-                </div>
-              </>
-            )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-[13px] leading-relaxed mt-3" style={{ color: 'var(--nashira-text-muted)' }}>
+                    {t.profile.supportEwalletInstruction} {nominalLabel}.
+                  </p>
+                  <div className="nashira-group-card nashira-menu-group mt-4">
+                    {EWALLET_PROVIDERS.map((wallet) => (
+                      <button
+                        key={wallet.name}
+                        type="button"
+                        onClick={() => void copyEwalletNumber(wallet.name)}
+                        aria-label={`${wallet.name} - Ketuk untuk salin nomor`}
+                        className="nashira-row-item nashira-touch cursor-pointer text-left w-full"
+                      >
+                        <span
+                          className="w-10 h-10 rounded-[14px] inline-flex items-center justify-center shrink-0"
+                          style={{ background: wallet.bg, color: wallet.fg }}
+                        >
+                          {wallet.icon}
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[14px] font-semibold">{wallet.name}</span>
+                          <span className="block text-[11px]" style={{ color: 'var(--nashira-text-muted)' }}>
+                            Ketuk untuk salin nomor
+                          </span>
+                        </span>
+                        <Copy className="w-[18px] h-[18px]" style={{ color: 'var(--nashira-text-muted)' }} />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
 
-
-            <div className="mt-5">
-              <div className="text-[13px] font-bold">{t.profile.supportUploadProof}</div>
-              <p className="text-[11px] leading-relaxed mt-1" style={{ color: 'var(--nashira-text-muted)' }}>
-                {t.profile.supportUploadProofHint}
+              <div className="mt-5">
+                <div className="text-[13px] font-bold">{t.profile.supportUploadProof}</div>
+                <p className="text-[11px] leading-relaxed mt-1" style={{ color: 'var(--nashira-text-muted)' }}>
+                  {t.profile.supportUploadProofHint}
+                </p>
+                <label
+                  className="mt-3 rounded-full py-3 text-[13px] font-bold flex items-center justify-center gap-2 nashira-touch cursor-pointer"
+                  style={{ background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }}
+                >
+                  <Upload className="w-[18px] h-[18px]" />
+                  {proofFile ? proofFile.name : t.profile.supportUploadProof}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(event) => setProofFile(event.target.files?.[0] ?? null)}
+                  />
+                </label>
+                <label className="flex items-center gap-2 mt-3 text-[12px] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={proofAnonymous}
+                    onChange={(event) => setProofAnonymous(event.target.checked)}
+                  />
+                  {t.profile.supportAnonymous}
+                </label>
+                <button
+                  type="button"
+                  disabled={!proofFile || proofSubmitting}
+                  onClick={() => void handleSubmitProof(donationSheet === 'qris' ? 'QRIS' : 'e-wallet')}
+                  className="w-full rounded-full py-3.5 mt-3 text-[14px] font-extrabold nashira-touch cursor-pointer disabled:opacity-50"
+                  style={{ background: 'var(--nashira-primary)', color: 'var(--nashira-on-primary)' }}
+                >
+                  {proofSubmitting ? t.profile.supportSubmitting : t.profile.supportSubmitProof}
+                </button>
+                {ownSupporter && (
+                  <p className="text-[12px] font-semibold mt-3 text-center" style={{ color: 'var(--nashira-primary)' }}>
+                    {ownSupporter.status === 'verified'
+                      ? t.profile.supportVerifiedActive
+                      : t.profile.supportProvisionalActive}
+                  </p>
+                )}
+              </div>
+              <p className="text-[11px] leading-relaxed mt-4" style={{ color: 'var(--nashira-text-muted)' }}>
+                {t.profile.supportManualNote}
               </p>
-              <label
-                className="mt-3 rounded-full py-3 text-[13px] font-bold flex items-center justify-center gap-2 cursor-pointer"
-                style={{ background: 'var(--nashira-surface-2)', color: 'var(--nashira-text)' }}
-              >
-                <Upload className="w-[18px] h-[18px]" />
-                {proofFile ? proofFile.name : t.profile.supportUploadProof}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(event) => setProofFile(event.target.files?.[0] ?? null)}
-                />
-              </label>
-              <label className="flex items-center gap-2 mt-3 text-[12px] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={proofAnonymous}
-                  onChange={(event) => setProofAnonymous(event.target.checked)}
-                />
-                {t.profile.supportAnonymous}
-              </label>
-              <button
-                type="button"
-                disabled={!proofFile || proofSubmitting}
-                onClick={() => void handleSubmitProof(donationSheet === 'qris' ? 'QRIS' : 'e-wallet')}
-                className="w-full rounded-full py-3.5 mt-3 text-[14px] font-extrabold cursor-pointer disabled:opacity-50"
+              <a
+                href={confirmUrl(donationSheet === 'qris' ? 'QRIS' : 'e-wallet')}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) =>
+                  openExternalSupportLink(event, confirmUrl(donationSheet === 'qris' ? 'QRIS' : 'e-wallet'))
+                }
+                className="w-full rounded-full py-3.5 mt-4 text-[14px] font-extrabold flex items-center justify-center gap-2 nashira-touch"
                 style={{ background: 'var(--nashira-primary)', color: 'var(--nashira-on-primary)' }}
               >
-                {proofSubmitting ? t.profile.supportSubmitting : t.profile.supportSubmitProof}
-              </button>
-              {ownSupporter && (
-                <p className="text-[12px] font-semibold mt-3 text-center" style={{ color: 'var(--nashira-primary)' }}>
-                  {ownSupporter.status === 'verified'
-                    ? t.profile.supportVerifiedActive
-                    : t.profile.supportProvisionalActive}
-                </p>
-              )}
+                <MessageCircle className="w-[18px] h-[18px]" /> {t.profile.supportConfirmWhatsapp}
+              </a>
             </div>
-            <p className="text-[11px] leading-relaxed mt-4" style={{ color: 'var(--nashira-text-muted)' }}>
-              {t.profile.supportManualNote}
-            </p>
-            <a
-              href={confirmUrl(donationSheet === 'qris' ? 'QRIS' : 'e-wallet')}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(event) =>
-                openExternalSupportLink(event, confirmUrl(donationSheet === 'qris' ? 'QRIS' : 'e-wallet'))
-              }
-              className="w-full rounded-full py-3.5 mt-4 text-[14px] font-extrabold flex items-center justify-center gap-2"
-              style={{ background: 'var(--nashira-primary)', color: 'var(--nashira-on-primary)' }}
-            >
-              <MessageCircle className="w-[18px] h-[18px]" /> {t.profile.supportConfirmWhatsapp}
-            </a>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

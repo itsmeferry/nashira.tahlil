@@ -27,18 +27,18 @@ Berbeda dengan `versionName` yang dibaca manusia, `versionCode` adalah bilangan 
 4. **Pemetaan Otomatis CI/CD NASHIRA**:
    - Formula: `versionCode = major * 100000 + minor * 1000 + patch * 10 + stageOffset`
    - Nilai `stageOffset`: `alpha = 1`, `beta = 2`, `rc = 3`, `stable = 5`.
-   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, **`1.1.2`** = `101025`, **`1.1.3`** = `101035`, **`1.1.4`** = `101045`, **`1.1.5`** = `101055`, **`1.2.0`** = `102005`, **`1.2.1`** = `102015`, **`1.3.0`** = `103005`, **`1.3.1`** = `103015`, **`1.4.0`** = `104005`, **`1.4.1`** = `104015`, **`1.4.2`** = `104025`, **`1.4.3`** = `104035`, **`1.4.4`** = `104045`, **`1.4.5`** = `104055`, **`1.4.6`** = **`104065`**, **`1.4.7`** = **`104075`**, **`1.4.8`** = **`104085`**, **`1.4.9`** = **`104095`**, **`1.4.10`** = **`104105`**, **`1.4.11`** = **`104115`**, **`1.4.12`** = **`104125`**, **`1.4.13`** = **`104135`**, **`1.4.14`** = **`104145`**, **`1.4.15`** = **`104155`**, dan **`1.4.16`** = **`104165`**.
+   - Kesinambungan perangkat aktif: karena `v0.2.0-beta` telah rilis dengan `versionCode = 2000`, rilis patch **`0.2.1-beta`** menghasilkan **`versionCode = 2012`** (`> 2000`), **`0.2.2-beta`** = `2022`, **`0.3.0-beta`** = `3002`, **`1.0.1-rc`** = `100013`, **`1.1.0`** = `101005`, **`1.1.1`** = `101015`, **`1.1.2`** = `101025`, **`1.1.3`** = `101035`, **`1.1.4`** = `101045`, **`1.1.5`** = `101055`, **`1.2.0`** = `102005`, **`1.2.1`** = `102015`, **`1.3.0`** = `103005`, **`1.3.1`** = `103015`, **`1.4.0`** = `104005`, **`1.4.1`** = `104015`, **`1.4.2`** = `104025`, **`1.4.3`** = `104035`, **`1.4.4`** = `104045`, **`1.4.5`** = `104055`, **`1.4.6`** = **`104065`**, **`1.4.7`** = **`104075`**, **`1.4.8`** = **`104085`**, **`1.4.9`** = **`104095`**, **`1.4.10`** = **`104105`**, **`1.4.11`** = **`104115`**, **`1.4.12`** = **`104125`**, **`1.4.13`** = **`104135`**, **`1.4.14`** = **`104145`**, **`1.4.15`** = **`104155`**, **`1.4.16`** = **`104165`**, dan **`1.4.17`** = **`104175`**.
 
 ## 3. Aturan Pasca-Rilis (`1.1.1` ke atas)
 
-Setelah aplikasi berada pada rilis stabil resmi **`1.4.16`** (`versionCode = 104165`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
+Setelah aplikasi berada pada rilis stabil resmi **`1.4.17`** (`versionCode = 104175`), seluruh rilis berikutnya mengikuti **Semantic Versioning (SemVer)** standar:
 
-- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.4.17`, `1.4.18`, dst. (tanpa fitur besar baru).
+- **Perbaikan Bug / Hotfix (`+0.0.1`):** `1.4.18`, `1.4.19`, dst. (tanpa fitur besar baru).
 - **Penambahan Fitur Baru (`+0.1.0`):** `1.5.0`, `1.6.0`, dst.
 - **Rombak Besar / Generasi v2 (`+1.0.0`):** siklus besar menuju **`2.0.0` / `2.1.0`**.
 - **Suffix `-rc` (Release Candidate):** hanya digunakan saat fitur sudah dibekukan (*feature freeze*) untuk pengujian akhir sebelum rilis stabil berikutnya (mis. `1.5.0-rc` → `1.5.0`).
 
-> **Catatan `versionCode` rilis `v1.4.16`:** APK resmi `nashira-v1.4.16.apk` menggunakan **`versionCode = 104165`** (`1 * 100000 + 4 * 1000 + 16 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 104155`.
+> **Catatan `versionCode` rilis `v1.4.17`:** APK resmi `nashira-v1.4.17.apk` menggunakan **`versionCode = 104175`** (`1 * 100000 + 4 * 1000 + 17 * 10 + 5`). Seluruh rilis berikutnya wajib menggunakan `versionCode > 104165`.
 
 ## 4. Konvensi Tag Git, Changelog, GitHub Releases & Tagline Resmi
 

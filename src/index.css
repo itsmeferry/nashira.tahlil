@@ -869,6 +869,33 @@ body::-webkit-scrollbar,
   height: 0;
 }
 
+.nashira-touch {
+  border: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease, background-color 180ms ease;
+}
+
+.nashira-touch:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+@keyframes nashiraModalPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.nashira-modal-pop {
+  animation: nashiraModalPop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
 @keyframes nashiraDropdownPop {
   from {
     opacity: 0;

@@ -1345,7 +1345,7 @@ export function LainnyaView({
               </p>
             </div>
             <p className="text-xs leading-relaxed max-w-[340px]" style={{ color: 'var(--nashira-text-muted)' }}>
-              {OFFICIAL_DESCRIPTION_LONG}
+              {OFFICIAL_DESCRIPTION_SHORT}
             </p>
           </div>
 
