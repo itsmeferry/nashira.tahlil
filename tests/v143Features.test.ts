@@ -9,19 +9,19 @@ import { compareAppVersions } from '../src/services/apkUpdateService';
 const root = process.cwd();
 const readText = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('v1.4.17 release metadata, versionCode 104175, README, CHANGELOG, VERSIONING & workflow alignment', () => {
-  assert.equal(NASHIRA_VERSION, '1.4.17');
-  assert.equal(compareAppVersions('1.4.2', 'v1.4.17'), 1);
+test('v1.4.18 release metadata, versionCode 104185, README, CHANGELOG, VERSIONING & workflow alignment', () => {
+  assert.equal(NASHIRA_VERSION, '1.4.18');
+  assert.equal(compareAppVersions('1.4.2', 'v1.4.18'), 1);
 
   const pkg = JSON.parse(readText('package.json'));
-  assert.equal(pkg.version, '1.4.17');
+  assert.equal(pkg.version, '1.4.18');
 
   const versionJson = JSON.parse(readText('public/version.json'));
-  assert.equal(versionJson.version, '1.4.17');
-  assert.equal(versionJson.versionCode, 104175);
-  assert.equal(versionJson.tagName, 'v1.4.17');
-  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.17/nashira-v1.4.17.apk'));
-  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.17'));
+  assert.equal(versionJson.version, '1.4.18');
+  assert.equal(versionJson.versionCode, 104185);
+  assert.equal(versionJson.tagName, 'v1.4.18');
+  assert.ok(versionJson.apkDownloadUrl.includes('v1.4.18/nashira-v1.4.18.apk'));
+  assert.ok(versionJson.releaseNotesUrl.includes('releases/tag/v1.4.18'));
   assert.ok(Array.isArray(versionJson.highlights) && versionJson.highlights.length === 4);
 
   const workflow = readText('.github/workflows/release-apk.yml') + readText('scripts/prepare-android.py') + readText('scripts/configure-signing.py') + readText('scripts/release-notes.py');
@@ -29,13 +29,13 @@ test('v1.4.17 release metadata, versionCode 104175, README, CHANGELOG, VERSIONIN
   assert.ok(workflow.includes('v1.4.6'));
 
   const readme = readText('README.md');
-  assert.ok(/VERSION-V1\.4\.17/i.test(readme));
+  assert.ok(/VERSION-V1\.4\.18/i.test(readme));
   assert.ok(readme.includes(OFFICIAL_TAGLINE));
 
   const changelog = readText('CHANGELOG.md');
   assert.ok(changelog.includes('v1.4.6'));
-  assert.ok(changelog.includes('v1.4.4'));
-  const match = changelog.match(/^### `v1\.4\.15`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
+  assert.ok(changelog.includes('v1.4.15'));
+  const match = changelog.match(/^### `v1\.4\.18`[^\n]*\n([\s\S]*?)(?=\n## \[|\n### `?v|\n<details>|$)/m);
   assert.ok(match && match[1].trim().length > 0);
 
   const versioning = readText('docs/VERSIONING.md');
